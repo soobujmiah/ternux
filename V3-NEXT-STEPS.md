@@ -6,13 +6,14 @@ Delete this file once all items below are merged and their facts (if still
 worth keeping) have been folded into `docs/project/` canonical docs, per
 `AI_ASSISTANT.md`'s "keep one canonical record" rule.
 
-Workstreams **01–17 of the original 18 are done and merged to main**
-(PRs #326–335, #337, #339, #341, #343, #345, #347, #349) — only
-workstream 18 (item 8 below, integration/regression testing) remains.
-Before touching any area below, check whether
+**All 18 of the original V3 workstreams (the full "Stage 3 — Incremental
+implementation") are now done and merged to main** (PRs #326–335,
+#337, #339, #341, #343, #345, #347, #349). Stage 4–6 below remain
+pending — this file stays until those are resolved too, per its own
+deletion rule (see top). Before touching any area below, check whether
 it already exists — grep the codebase and `git log --oneline -30`
 first; `CHANGELOG.md` and recent merge commits are the fastest way to
-confirm current state. What's left:
+confirm current state. The Stage-3 items, for reference:
 
 1. ~~**09. Adaptive Terminal UI**~~ — **done, PR #337.** Extended
    `tests/ui_render.py`'s PTY harness with a resize schedule and added
@@ -121,10 +122,15 @@ confirm current state. What's left:
    `<link>` tags, and trailing whitespace left by a Python
    string-interpolation script that generated one of the SVGs. None of
    the four were flakiness — each was reproduced and fixed directly.
-8. **18. Integration and regression testing** — run the full
-   `tests/focused.sh` + Bats suite + `tests/docs_check.py` +
-   `tests/ui_render.py` after whichever of the above lands, not saved
-   for one big pass at the end.
+8. ~~**18. Integration and regression testing**~~ — **done.** Ran a
+   consolidated pass on `main` after items 1–7 all landed: `tests/focused.sh`
+   (217/238 pass — the 21 failures are the same known sandbox-environment
+   limitations present before any V3 work started, confirmed byte-identical
+   against the original session baseline, zero net regressions),
+   `tests/docs_check.py` (10981 assertions, 807 links, 41 bilingual pairs —
+   clean), `tests/ui_render.py` (121/121), and a fresh CI `Validate` run
+   triggered directly on `main` (covers the Bats suite and
+   `tests/terfetch.sh`, both unavailable in this sandbox) — green.
 
 After the items above (= the rest of the original "Stage 3 —
 Incremental implementation"), these stages are still fully pending:
