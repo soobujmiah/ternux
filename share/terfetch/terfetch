@@ -726,11 +726,21 @@ set_logo() {
       '        `ggg`'
     ) ;;
     sobuj) logo_lines=(
-      'SSSS  OOO  BBB  U   U JJJ'
-      'S     O O  B  B U   U   J'
-      'SSS   O O  BBB  U   U   J'
-      '  S   O O  B  B U   U J J'
-      'SSSS  OOO  BBB  UUUUU JJJ'
+      '      ,ddMMMMbb,'
+      '    ,dMMMMMMMMMMb,'
+      '   dMMMMMMMMMMMMMd'
+      '  dMM'
+      '  MMb'
+      '   `dMb,'
+      '     `dMMb,'
+      '       `dMMb,'
+      '         `dMMb,'
+      '           `dMMb,'
+      '             dMM'
+      '             MMb'
+      'dMMMMMMMMMMMMMd'
+      ',dMMMMMMMMMMb,'
+      '  `bbMMMMdd`'
     ) ;;
     generic) logo_lines=(
       '  .----------------.'

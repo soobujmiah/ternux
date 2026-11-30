@@ -402,13 +402,15 @@ for source, required in (
     page = read(ROOT / source)
     for phrase in required:
         check(phrase in page, f"{source}: missing localized landing content {phrase}")
-readme_install_lines = [
-    line.strip()
-    for line in read(ROOT / "README.md").splitlines()
-    if line.startswith("pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '")
-]
-check(len(readme_install_lines) == 1, "README.md: expected one canonical pinned installer command")
-install_command = readme_install_lines[0] if readme_install_lines else ""
+readme_text = read(ROOT / "README.md")
+install_start_marker = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '"
+check(readme_text.count(install_start_marker) == 1, "README.md: expected one canonical pinned installer command")
+install_start = readme_text.find(install_start_marker)
+install_end = readme_text.find("\n```", install_start) if install_start != -1 else -1
+# The one-command installer spans multiple lines (readable multi-line bash,
+# not a single giant line); capture the whole block up to the closing code
+# fence rather than just its first line.
+install_command = readme_text[install_start:install_end].rstrip() if install_end != -1 else ""
 bootstrap_commits = re.findall(
     r"https://raw\.githubusercontent\.com/soobujmiah/ternux/([0-9a-f]{40})/install\.sh",
     install_command,

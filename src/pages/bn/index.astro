@@ -4,7 +4,12 @@ import WorkstationDiagram from "../../components/WorkstationDiagram.astro";
 import ComputeBench from "../../components/ComputeBench.astro";
 import RenderBench from "../../components/RenderBench.astro";
 
-const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c 's=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"'`;
+const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'`;
 ---
 
 <SiteLayout
@@ -278,25 +283,26 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
       <div class="container">
         <div class="device-panel profile-panel status-panel">
           <div class="device-copy">
-            <span class="eyebrow">প্রকল্পের অবস্থা · ২০ নভেম্বর ২০২৬</span>
-            <h2>v2.0.0 প্রত্যাহৃত। v2.0.1-এর সোর্স রিলিজ প্রকাশিত।</h2>
+            <span class="eyebrow">প্রকল্পের অবস্থা · ৩০ নভেম্বর ২০২৬</span>
+            <h2>v3.0.0 প্রকাশিত: Green ও Crimson থিম, ওয়ালপেপার গ্যালারি, আর একটি উন্নত লগ ভিউয়ার।</h2>
             <p>
               v2.0.0 GitHub রিলিজ ও স্থিতিশীল APT বিতরণ ২০২৬-১১-১৪ তারিখে
               প্রত্যাহার করা হয়েছে; ইতিহাস যাচাইয়ের জন্য উৎস ট্যাগটি রাখা
               হয়েছে। Debian, Ubuntu, Kali Linux ও Alpine—এই চারটি ডেস্কটপ
-              পরিবেশ v2-তে সমর্থিত; আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি নথিভুক্ত,
-              তবে যাচাইকৃত নয়—মোট ১৫টি প্রোফাইল। প্রতিটির যাচাইয়ের মাত্রা
-              আলাদা। বর্তমান মূল
-              উৎসে কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড, সামনে চলা
-              ইউনিক্স সকেট পরিষেবা এবং নিশ্চিতকরণসহ ডেস্কটপ চালু-বন্ধ করার `tx
-              control` পূর্বরূপ আছে; এর জন্য ঐচ্ছিক পাইথন ৩ লাগে। v2.0.1
-              যাচাইকৃত ট্যাগ থেকে সোর্স আর্কাইভ হিসেবে প্রকাশিত। নির্দিষ্ট
-              সংস্করণের{" "}
-              <a href="/ternux/bn/docs/release/pages/v2.0.1-INSTALLATION.html">
-                ইনস্টলেশন নির্দেশিকা
-              </a>{" "}
-              দেখুন। পূর্ণ পরিষেবা-তদারকি, ড্যাশবোর্ডের বাকি অংশ এবং নতুন v3
-              কাঠামো ভবিষ্যৎ কাজ; স্থিতিশীল APT এখনো বন্ধ।
+              পরিবেশই যাচাইকৃত প্রোফাইল থেকে যাচ্ছে; আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি
+              নথিভুক্ত, তবে যাচাইকৃত নয়—মোট ১৫টি প্রোফাইল। বর্তমান মূল উৎসে
+              কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড, সামনে চলা ইউনিক্স
+              সকেট পরিষেবা এবং নিশ্চিতকরণসহ ডেস্কটপ চালু-বন্ধ করার `tx control`
+              পূর্বরূপ আছে; এর জন্য ঐচ্ছিক পাইথন ৩ লাগে। v3.0.0-এ
+              যুক্ত হয়েছে লাইভ-সুইচেবল Green ও Crimson ডেস্কটপ থিম, দুই
+              রঙবিন্যাসে ১৫টি ধারণার ওয়ালপেপার গ্যালারি, একটি উন্নত লগ ভিউয়ার
+              (খোঁজ, এক্সপোর্ট, লাইভ ফলো), একটি নেটিভ GTK Welcome Center, একটি
+              গ্রাফিতি-ধাঁচের ব্র্যান্ড পরিচয়, সংকীর্ণ টার্মিনালের জন্য
+              তিন-লাইনের লেআউটসহ পুনর্নির্মিত নেটিভ Terfetch পরিচয়, এবং এখন
+              প্রতি-প্যাকেজ লাইভ ডাউনলোড অগ্রগতি দেখানো একটি ইনস্টলার
+              ড্যাশবোর্ড। `tx control`-এর লুপব্যাক ড্যাশবোর্ড (ডেস্কটপ
+              চালু-বন্ধ করার কাজ, স্থায়ী স্থানীয় জব রেকর্ড, ঐচ্ছিক পাইথন ৩)
+              অপরিবর্তিত আছে। স্থিতিশীল APT এখনো বন্ধ।
             </p>
           </div>
           <div class="profile-grid">
@@ -308,9 +314,14 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               <strong>v2.0.1 প্রকাশিত</strong>
               <span>প্রকাশনার নথি দেখুন ↗</span>
             </a>
+            <a class="profile-card" href="/ternux/bn/CHANGELOG.html">
+              <small>v3 রিলিজ</small>
+              <strong>v3.0.0 প্রকাশিত</strong>
+              <span>সম্পূর্ণ পরিবর্তন তালিকা ↗</span>
+            </a>
             <a class="profile-card" href="/ternux/bn/docs/V3-ARCHITECTURE.html">
               <small>প্রকল্পের কর্মপরিকল্পনা</small>
-              <strong>v3-এর ভবিষ্যৎ কাজ</strong>
+              <strong>v3-পরবর্তী কাজ</strong>
               <span>বর্তমান অবস্থা ও পরবর্তী ধাপ ↗</span>
             </a>
             <a class="profile-card" href="https://github.com/soobujmiah/ternux">

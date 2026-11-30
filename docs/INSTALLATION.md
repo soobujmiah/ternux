@@ -56,7 +56,12 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ## Method 1 — One command (recommended)
 
 ```bash
-pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c 's=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"'
+pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'
 ```
 
 The command downloads the installer over HTTPS to a temporary file and runs it.
@@ -476,7 +481,7 @@ current phase; the complete stream is always appended to the log file.
 
 ```text
 +=========================================================+
-|           ternux v2.0.1 - ONE-CLICK INSTALLER           |
+|           ternux v3.0.0 - ONE-CLICK INSTALLER           |
 | by Sobuj Miah  -  base ~4-4.6 GB  -  complete ~10.5-12.5 GB   |
 +=========================================================+
 | Device    Redmi Turbo 4 Pro - Android 15 (SDK 35)       |

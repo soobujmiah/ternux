@@ -10,13 +10,69 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 
 ---
 
-## [Unreleased] — Next Version foundation
+## [3.0.0] — ২০২৬-১১-৩০
 
-- যাচাইকৃত source release প্রকাশের পর পরবর্তী সংস্করণের উন্নয়ন সক্রিয় হয়েছে। APT feasibility recommendation, আট-distro qualification matrix, security roadmap এবং স্তরভিত্তিক test strategy যোগ হয়েছে; অসম্পূর্ণ সুবিধাকে প্রকাশিত বলে দেখানো হয়নি।
+পরবর্তী-প্রজন্মের প্ল্যাটফর্ম রিলিজ: লাইভ ডেস্কটপ থিমিং, একটি ওয়ালপেপার গ্যালারি,
+ইনস্টলারে বাস্তব ডাউনলোড অগ্রগতি, একটি উন্নত লগ ভিউয়ার, একটি নেটিভ
+Welcome Center, পুনর্নির্মিত ব্র্যান্ড পরিচয়, এবং একটি CLI ডিজাইন-টোকেন
+ভিত্তি। Debian, Ubuntu, Kali Linux ও Alpine-ই এখনও চারটি যাচাইকৃত ডেস্কটপ
+প্রোফাইল; এই রিলিজে নতুন কোনো ডিস্ট্রো সমর্থন যোগ হয়নি।
+
+- লাইভ-সুইচেবল Green ও Crimson ডেস্কটপ থিম যোগ হয়েছে
+  (`ternux theme show|list|set <Green|Crimson> [DISTRO]`), প্রতিটির
+  সাথে মিলিত GTK2/3/4 ও xfwm4 অ্যাসেট সেট, প্রতি-গেস্ট নির্বাচন, এবং
+  managed-section মার্কার—যাতে থিম বদলালে ব্যবহারকারীর নিজের GTK CSS
+  এডিট নষ্ট না হয়।
+- Wallpaper Generator, Apply Manager ও Gallery যোগ হয়েছে
+  (`ternux wallpaper list|current|set|refresh [DISTRO]`): দুই
+  রঙবিন্যাসে (Green ও Crimson) ১৫টি নামযুক্ত ধারণা (মোট ৩০টি ওয়ালপেপার),
+  বিদ্যমান versioned-migration প্যাটার্ন পুনর্ব্যবহার করে—যাতে পুনরায়
+  চালালে ব্যবহারকারীর বেছে নেওয়া ওয়ালপেপার মুছে না যায়।
+- একটি progress-event bus যোগ হয়েছে এবং আসল APT ডাউনলোড/ইনস্টল
+  অগ্রগতি (`-o APT::Status-Fd` দিয়ে byte/percent/package) ইনস্টলার
+  ড্যাশবোর্ডের phase task row-তে যুক্ত হয়েছে—আগের সাদামাটা
+  started/done/failed অবস্থার বদলে এখন লাইভ
+  `<phase> - <package> <percent>%` দেখা যায়।
+- Advanced Log Viewer যোগ হয়েছে (`ternux logs view [FILE]`):
+  live-follow, `/` দিয়ে খোঁজ ও `n`/`N` দিয়ে পরের/আগের মিল, scrollback
+  পেজিং, এবং এক্সপোর্ট (খোঁজের মিল বা পুরো বাফার), বিদ্যমান
+  geometry/SIGWINCH কাঠামোর উপর তৈরি।
+- প্রথম সফল GUI চালুর সময় খোলা একটি নেটিভ GTK Welcome Center যোগ
+  হয়েছে, যা লাইভ Green/Crimson থিম পড়ে নিজেকে সাজায় এবং নতুন
+  wallpaper/theme/log-viewer কমান্ডসহ বর্তমান কমান্ড তালিকা দেখায়; GTK
+  অ্যাপটি ভুলভাবে website/zenity fallback-এর পেছনে ছিল (যা কখনো আসলে
+  ট্রিগার হতে পারত না)—তা ঠিক করা হয়েছে।
+- গেস্ট সেটআপে থিম অ্যাসেট প্রস্তুতি আগে সরিয়ে প্রথম-বুটের XFCE
+  থিম/ওয়ালপেপার ফ্লিকার ঠিক করা হয়েছে, এবং X11-ready/XFWM4-ready/
+  panel-ready/desktop-ready সীমানায় টাইমিং instrumentation যোগ হয়েছে।
+- নেটিভ Terfetch-এর Workstation প্রতীক নতুন করে সাজানো হয়েছে এবং তার
+  পরিচালিত-ডিস্ট্রো-লোগো ঘূর্ণনের বদলে আটটি নতুন প্রযুক্তি/বিজ্ঞান-বিষয়ক
+  প্রতীক (atom, circuit, DNA, rocket, satellite, telescope, radar,
+  flask) যোগ হয়েছে, সাথে Sobuj-র ব্যক্তিগত মনোগ্রামের একটি নতুন
+  dense-filled-art সংস্করণ; প্রুট গেস্টে কোনো প্রভাব নেই, তারা এখনও
+  নিজের ডিস্ট্রো-লোগো দেখায়। অতি সরু টার্মিনালে (যেখানে ছোট
+  ব্র্যাকেট-ট্যাগও ধরে না) একটি সুরক্ষিত মনোগ্রাম-অঞ্চলসহ তিন-লাইনের
+  সংক্ষিপ্ত সাজ যোগ হয়েছে।
+- একটি গ্রাফিতি-ধাঁচের ব্র্যান্ড পরিচয় যোগ হয়েছে: স্প্রে-স্টেনসিল
+  টেক্সচারসহ একটি বাবল-লেটার "T" মনোগ্রাম এবং পূর্ণ "TERNUX" ওয়ার্ডমার্ক।
+  ওয়েবসাইটের ফেভিকন সেটে (SVG, ICO, মানসম্মত আকারের PNG) আগের জেনেরিক
+  আইকনের বদলে মনোগ্রামটি, README/bn README-এর হেডারে ওয়ার্ডমার্কটি,
+  এবং সফল ইনস্টল-শেষের celebration ব্যানারে মনোগ্রামের একটি ASCII
+  সংস্করণ যুক্ত হয়েছে।
+- থিম ও ওয়ালপেপার জেনারেটর এবং হাতে-রাখা CSS/themerc/terminalrc
+  ফাইলগুলোর জন্য একটি একক প্রামাণিক Green/Crimson color-token table
+  (`tools/ternux_palette.py`) বের করা হয়েছে, সাথে drift-detection
+  test—যাতে ভবিষ্যতে রঙ বদলালে তিন জায়গার মধ্যে অসামঞ্জস্য নিঃশব্দে
+  ঘটতে না পারে।
+- CLI আউটপুটে একটি status-tag spacing অসামঞ্জস্য ঠিক করা হয়েছে, এবং
+  নতুন `ternux wallpaper`, `ternux theme`, `ternux logs view` কমান্ড
+  নথিভুক্ত করতে `ternux guides` নতুন করে লেখা হয়েছে।
+- বিদ্যমান adaptive terminal UI (SIGWINCH/resize হ্যান্ডলিং,
+  kernel-measured geometry) এবং desktop/window management (Window Fit)
+  বাস্তব ডিভাইসের পরিস্থিতিতে হার্ডেন-টেস্ট করা হয়েছে; দুটোই আগে থেকেই
+  ঠিক কাজ করছিল, তাই নতুন করে লেখার দরকার হয়নি।
 - সম্পন্ন release gate এবং বর্তমান পরবর্তী-সংস্করণের সীমা অনুযায়ী English/Bengali project status ও document-scope inventory মিলিয়ে নেওয়া হয়েছে।
 - Stale update-lock recovery-তে exit status সঠিকভাবে ফেরত দেওয়ার bug fix এবং journal-সহ/ছাড়া stale lock-এর regression test যোগ হয়েছে। Production shell source-এর জন্য ShellCheck error-level CI baseline যোগ হয়েছে।
-- নেটিভ Terfetch-এর Workstation প্রতীক নতুন করে সাজানো হয়েছে এবং তার পরিচালিত-ডিস্ট্রো-লোগো ঘূর্ণনের বদলে আটটি নতুন প্রযুক্তি/বিজ্ঞান-বিষয়ক প্রতীক (atom, circuit, DNA, rocket, satellite, telescope, radar, flask) যোগ হয়েছে; প্রুট গেস্টে কোনো প্রভাব নেই, তারা এখনও নিজের ডিস্ট্রো-লোগো দেখায়। অতি সরু টার্মিনালে (যেখানে ছোট ব্র্যাকেট-ট্যাগও ধরে না) একটি সুরক্ষিত মনোগ্রাম-অঞ্চলসহ তিন-লাইনের সংক্ষিপ্ত সাজ যোগ হয়েছে।
-- একটি গ্রাফিতি-ধাঁচের ব্র্যান্ড পরিচয় যোগ হয়েছে: স্প্রে-স্টেনসিল টেক্সচারসহ একটি বাবল-লেটার "T" মনোগ্রাম এবং পূর্ণ "TERNUX" ওয়ার্ডমার্ক। ওয়েবসাইটের ফেভিকন সেটে (SVG, ICO, মানসম্মত আকারের PNG) আগের জেনেরিক আইকনের বদলে মনোগ্রামটি, README/bn README-এর হেডারে ওয়ার্ডমার্কটি, এবং সফল ইনস্টল-শেষের celebration ব্যানারে মনোগ্রামের একটি ASCII সংস্করণ যুক্ত হয়েছে।
 
 ## [Historical source tag] — ২০২৬-১১-১৯
 

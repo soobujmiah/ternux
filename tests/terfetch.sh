@@ -33,8 +33,10 @@ for index in {0..10}; do
   if [ "$index" -eq 10 ]; then
     grep -q 'Presented by' <<< "$output"
     ! grep -Fq '@soobujmiah' <<< "$output"
-    grep -Fq 'SSSS  OOO  BBB  U   U JJJ' <<< "$output"
-    ! grep -Eq 'M I A H|M     M' <<< "$output"
+    # Dense filled monogram (matching the Android/flask/atom-style redesign),
+    # not the old flat spelled-out "SOBUJ" block letters.
+    grep -Fq ',ddMMMMbb,' <<< "$output"
+    ! grep -Fq 'SSSS  OOO  BBB' <<< "$output"
   else
     grep -Fq 'Presented by @soobujmiah' <<< "$output"
   fi
