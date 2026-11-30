@@ -27,10 +27,9 @@ tnx_help() {
     return 0
   fi
 
-  tnx_print_centered 'Ternux' "$TNX_CG"
-  tnx_print_centered 'Workstation In Your Pocket' "$TNX_CG"
-  tnx_print_centered 'Linux desktop for Android with Zink and VirGL graphics routes' "$TNX_CG"
-  tnx_print_centered "v${TERNUX_VERSION} · ${TERNUX_REPO}" "$TNX_CG"
+  tnx_print_centered 'Ternux — Command Reference' "$TNX_CG"
+  tnx_print_centered "v${TERNUX_VERSION} · ${TERNUX_REPO}" "$TNX_CD"
+  tnx_print_centered "New here? Run 'tx guides' for a friendlier quick start." "$TNX_CD"
   printf '\n%sUsage:%s\n' "$TNX_CW" "$TNX_C0"
   tnx_print_two_col 'tx' '<command> [options] [subcommand]' "$TNX_CC"
 

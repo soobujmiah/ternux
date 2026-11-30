@@ -50,11 +50,13 @@ before `lib/core.sh` can load is necessarily plain stderr, not JSON.
 
 ### `tx -h` and `tx mic` / `tx cam`
 
-`tx -h` presents the centered Ternux name, “Workstation In Your Pocket”
-tagline, version, color-coded command tree, grouped aliases, global options and
-examples. `ternux -h` prints the same reference; use `tx COMMAND -h` for
-command-specific details. The built-in `tx guides` gives a formatted quick-start
-path, guest user/root shell shortcuts, and links to the longer guides.
+`tx -h` presents the centered "Ternux — Command Reference" header, version,
+color-coded command tree, grouped aliases, global options and examples --
+deliberately distinct from `tx guides`' friendlier onboarding screen so the
+two are never confused for each other. `ternux -h` prints the same reference;
+use `tx COMMAND -h` for command-specific details. The built-in `tx guides`
+gives a formatted quick-start path with the full "Workstation In Your Pocket"
+tagline, guest user/root shell shortcuts, and links to the longer guides.
 
 `xgo` opens the installed guest desktop picker; `killx` stops selected desktop sessions; `sysmon` summarizes CPU, memory and GPU information. The guest-only `clean-mesa` shortcut clears the current guest’s Mesa shader cache. There is no one-letter `x` command.
 
