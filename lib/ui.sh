@@ -1353,9 +1353,15 @@ tnx_brand_banner() {
   width="$(tnx_terminal_width)"
   if (( width >= logo_width + 4 )); then
     pad=$(( (width - logo_width) / 2 ))
+    # A light-from-above shading pass (bright top rows fading to a dim
+    # bottom row) gives the block glyphs a simple extruded/3D feel without
+    # leaving pure ASCII or the project's named color palette.
+    local -a shade=("$TNX_CG" "$TNX_CG" "$TNX_CW" "$TNX_CD" "$TNX_CD")
+    local i=0
     printf '\n'
     for line in "${logo[@]}"; do
-      printf '%*s%s%s%s\n' "$pad" '' "$TNX_CG" "$line" "$TNX_C0"
+      printf '%*s%s%s%s\n' "$pad" '' "${shade[$i]:-$TNX_CG}" "$line" "$TNX_C0"
+      i=$((i + 1))
     done
     printf '\n'
     tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
