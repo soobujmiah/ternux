@@ -358,11 +358,11 @@ _tnx_frame_layout() {
   local R="$_TNX_FRAME_ROWS" C="$_TNX_FRAME_COLS"
   _TNX_LY_DEV_ON=0; _TNX_LY_DEV_COMPACT=0
   if (( R >= 32 && C >= 44 )); then
-    _TNX_LY_LOGO_ROWS=0
-    _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
-    _TNX_LY_IDENT=0; _TNX_LY_VER=5; _TNX_LY_BY=0; _TNX_LY_DIV1=6
-    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=7
-    _TNX_LY_PROG=13; _TNX_LY_BAR=14; _TNX_LY_TASK=15; _TNX_LY_DIV2=16; _TNX_LY_LOGTOP=17
+    _TNX_LY_LOGO_ROWS=4
+    _TNX_LY_TITLE=6; _TNX_LY_TITLE2=7; _TNX_LY_TITLE3=8; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
+    _TNX_LY_IDENT=0; _TNX_LY_VER=9; _TNX_LY_BY=0; _TNX_LY_DIV1=10
+    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=11
+    _TNX_LY_PROG=17; _TNX_LY_BAR=18; _TNX_LY_TASK=19; _TNX_LY_DIV2=20; _TNX_LY_LOGTOP=21
   elif (( R >= 24 && C >= 44 )); then
     _TNX_LY_LOGO_ROWS=0
     _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
@@ -500,7 +500,28 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
+# Bubble-letter "TERNUX" wordmark, shaded light-from-above for a simple 3D
+# feel -- only painted when _tnx_frame_layout gave this geometry spare rows
+# (_TNX_LY_LOGO_ROWS > 0); every narrower/shorter tier keeps it at 0 and
+# falls back to the plain text title, since there is no room to spare there.
+_tnx_frame_paint_logo() {
+  (( _TNX_LY_LOGO_ROWS > 0 )) || return 0
+  local -a logo=(
+    '  _   _   _   _   _   _  '
+    ' / \ / \ / \ / \ / \ / \ '
+    '( T | E | R | N | U | X )'
+    ' \_/ \_/ \_/ \_/ \_/ \_/ '
+  )
+  local -a shade=("$TNX_CG" "$TNX_CW" "$TNX_CW" "$TNX_CD")
+  local i row
+  for ((i = 0; i < ${#logo[@]} && i < _TNX_LY_LOGO_ROWS; i++)); do
+    row=$(( 2 + i ))
+    _tnx_frame_center_line "$row" "${logo[$i]}" "${shade[$i]:-$TNX_CG}"
+  done
+}
+
 _tnx_frame_paint_header() {
+  _tnx_frame_paint_logo
   _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
   if (( _TNX_LY_TITLE2 > 0 )); then
     _tnx_frame_center_line "$_TNX_LY_TITLE2" "INSTALLING  ${_TNX_FRAME_GUEST:-Linux desktop}" "$TNX_CC"
