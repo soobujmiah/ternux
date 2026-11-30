@@ -4253,6 +4253,7 @@ tnx_install_single() {
   plan_summary+=("Storage estimate" "$storage_estimate")
   TERNUX_SELECTED_EXTRAS="$(IFS=,; printf '%s' "${extras[*]}")"
   export TERNUX_SELECTED_EXTRAS
+  tnx_brand_banner
   tnx_summary_box "Install Plan" "${plan_summary[@]}"
 
   if [ "$batch_confirmed" -eq 0 ] && ! tnx_confirm "Plan ready. Press Enter to install, or type n to cancel (backend '$backend', user '$user_name')?" yes; then
