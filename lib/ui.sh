@@ -500,10 +500,11 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
-# Bubble-letter "TERNUX" wordmark, shaded light-from-above for a simple 3D
-# feel -- only painted when _tnx_frame_layout gave this geometry spare rows
-# (_TNX_LY_LOGO_ROWS > 0); every narrower/shorter tier keeps it at 0 and
-# falls back to the plain text title, since there is no room to spare there.
+# Bubble-letter "TERNUX" wordmark, cyan -> blue -> magenta top-to-bottom
+# (matching the reference look the user asked for) -- only painted when
+# _tnx_frame_layout gave this geometry spare rows (_TNX_LY_LOGO_ROWS > 0);
+# every narrower/shorter tier keeps it at 0 and falls back to the plain
+# text title, since there is no room to spare there.
 _tnx_frame_paint_logo() {
   (( _TNX_LY_LOGO_ROWS > 0 )) || return 0
   local -a logo=(
@@ -512,17 +513,21 @@ _tnx_frame_paint_logo() {
     '( T | E | R | N | U | X )'
     ' \_/ \_/ \_/ \_/ \_/ \_/ '
   )
-  local -a shade=("$TNX_CG" "$TNX_CW" "$TNX_CW" "$TNX_CD")
+  local -a shade=("$TNX_CC" "$TNX_CC" "$TNX_CB" "$TNX_CM")
   local i row
   for ((i = 0; i < ${#logo[@]} && i < _TNX_LY_LOGO_ROWS; i++)); do
     row=$(( 2 + i ))
-    _tnx_frame_center_line "$row" "${logo[$i]}" "${shade[$i]:-$TNX_CG}"
+    _tnx_frame_center_line "$row" "${logo[$i]}" "${shade[$i]:-$TNX_CC}"
   done
 }
 
 _tnx_frame_paint_header() {
   _tnx_frame_paint_logo
-  _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
+  if (( _TNX_LY_LOGO_ROWS > 0 )); then
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "Workstation In Your Pocket" "$TNX_CD"
+  else
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
+  fi
   if (( _TNX_LY_TITLE2 > 0 )); then
     _tnx_frame_center_line "$_TNX_LY_TITLE2" "INSTALLING  ${_TNX_FRAME_GUEST:-Linux desktop}" "$TNX_CC"
     _tnx_frame_center_line "$_TNX_LY_TITLE3" "v${TERNUX_VERSION}  |  ${_TNX_FRAME_PROFILE^^}  |  ${_TNX_FRAME_BACKEND^^}" "$TNX_CY"
@@ -1374,20 +1379,20 @@ tnx_brand_banner() {
   width="$(tnx_terminal_width)"
   if (( width >= logo_width + 4 )); then
     pad=$(( (width - logo_width) / 2 ))
-    # A light-from-above shading pass (bright top rows fading to a dim
-    # bottom row) gives the block glyphs a simple extruded/3D feel without
-    # leaving pure ASCII or the project's named color palette.
-    local -a shade=("$TNX_CG" "$TNX_CG" "$TNX_CW" "$TNX_CD" "$TNX_CD")
+    # A cyan -> blue -> magenta top-to-bottom gradient gives the block
+    # glyphs depth without leaving pure ASCII or the project's named color
+    # palette.
+    local -a shade=("$TNX_CC" "$TNX_CC" "$TNX_CB" "$TNX_CM" "$TNX_CM")
     local i=0
     printf '\n'
     for line in "${logo[@]}"; do
-      printf '%*s%s%s%s\n' "$pad" '' "${shade[$i]:-$TNX_CG}" "$line" "$TNX_C0"
+      printf '%*s%s%s%s\n' "$pad" '' "${shade[$i]:-$TNX_CC}" "$line" "$TNX_C0"
       i=$((i + 1))
     done
     printf '\n'
     tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
   else
-    tnx_print_centered "T E R N U X" "$TNX_CG"
+    tnx_print_centered "T E R N U X" "$TNX_CC"
     tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
   fi
   printf '\n'
