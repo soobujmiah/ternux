@@ -1336,6 +1336,36 @@ tnx_summary_box() {
 }
 
 
+# One-time graffiti-style wordmark banner, printed before the Install Plan
+# summary (not inside the fixed-row dashboard frame, which has no spare rows
+# for a multi-line logo). Falls back to a plain one-liner on narrow terminals
+# so it never wraps mid-word.
+tnx_brand_banner() {
+  [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
+  local width logo_width=65 pad=0 line
+  local -a logo=(
+    '_|_|_|_|_|  _|_|_|_|  _|_|_|    _|      _|  _|    _|  _|      _|'
+    '    _|      _|        _|    _|  _|_|    _|  _|    _|    _|  _|'
+    '    _|      _|_|_|    _|_|_|    _|  _|  _|  _|    _|      _|'
+    '    _|      _|        _|    _|  _|    _|_|  _|    _|    _|  _|'
+    '    _|      _|_|_|_|  _|    _|  _|      _|    _|_|    _|      _|'
+  )
+  width="$(tnx_terminal_width)"
+  if (( width >= logo_width + 4 )); then
+    pad=$(( (width - logo_width) / 2 ))
+    printf '\n'
+    for line in "${logo[@]}"; do
+      printf '%*s%s%s%s\n' "$pad" '' "$TNX_CG" "$line" "$TNX_C0"
+    done
+    printf '\n'
+    tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
+  else
+    tnx_print_centered "T E R N U X" "$TNX_CG"
+    tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
+  fi
+  printf '\n'
+}
+
 tnx_celebrate() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
   _tnx_sigv 0

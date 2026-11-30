@@ -190,22 +190,23 @@ _tnx_dispatch() {
   local lib_map=""
   case "$cmd" in
     guides)
-      printf '%s\n' "${TNX_CG}Ternux · Workstation In Your Pocket${TNX_C0}" "${TNX_CD}Linux desktop for Android with Zink and VirGL graphics routes${TNX_C0}" "${TNX_CW}QUICK START${TNX_C0}"
-      printf '  %s1.%s Install a desktop: %stx install --distro debian%s (or ubuntu, kali, alpine).\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s2.%s Start one or more desktops: %stx start db ub kali alp%s.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s3.%s Check sessions: %stx status%s · Diagnose: %stx doctor%s · Repair: %stx repair%s.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s4.%s Resume setup: %stx install --resume%s · Logs: %stx logs desktop tail%s · Live viewer: %stx logs view%s.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s5.%s Open a guest: %stx distro shell debian%s; user/root shortcuts are listed below.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '     %sDebian%s db/dbr/dbroot   %sUbuntu%s ub/ubr/ubroot   %sKali%s kali/kalir/kaliroot   %sAlpine%s alp/alpr/alproot\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s6.%s Android permissions: %stx mic%s or %stx cam%s; Termux:API is optional.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s7.%s List guest profiles: %stx distro list%s · Read system details: %stx info%s.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
-      printf '  %s8.%s Customize the look: %stx wallpaper list%s/%sset <id>%s · %stx theme list%s/%sset Green|Crimson%s.\n' "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0" "$TNX_CC" "$TNX_C0"
+      tnx_print_centered 'Ternux · Workstation In Your Pocket' "$TNX_CG"
+      tnx_print_centered 'Linux desktop for Android with Zink and VirGL graphics routes' "$TNX_CD"
+      printf '\n%sQUICK START%s\n' "$TNX_CW" "$TNX_C0"
+      tnx_print_two_col '1.' 'Install a desktop: tx install --distro debian (or ubuntu, kali, alpine).' "$TNX_CC"
+      tnx_print_two_col '2.' 'Start one or more desktops: tx start db ub kali alp.' "$TNX_CC"
+      tnx_print_two_col '3.' 'Check sessions: tx status · Diagnose: tx doctor · Repair: tx repair.' "$TNX_CC"
+      tnx_print_two_col '4.' 'Resume setup: tx install --resume · Logs: tx logs desktop tail · Live viewer: tx logs view.' "$TNX_CC"
+      tnx_print_two_col '5.' 'Open a guest: tx distro shell debian; user/root shortcuts: db/dbr/dbroot, ub/ubr/ubroot, kali/kalir/kaliroot, alp/alpr/alproot.' "$TNX_CC"
+      tnx_print_two_col '6.' 'Android permissions: tx mic or tx cam; Termux:API is optional.' "$TNX_CC"
+      tnx_print_two_col '7.' 'List guest profiles: tx distro list · Read system details: tx info.' "$TNX_CC"
+      tnx_print_two_col '8.' 'Customize the look: tx wallpaper list/set <id> · tx theme list/set Green|Crimson.' "$TNX_CC"
       printf '\n%sREFERENCE GUIDES%s\n' "$TNX_CW" "$TNX_C0"
-      printf '  %s%-25s%s %s\n' "$TNX_CC" 'Installation' "$TNX_C0" 'https://soobujmiah.github.io/ternux/docs/INSTALLATION.html'
-      printf '  %s%-25s%s %s\n' "$TNX_CC" 'Manual setup' "$TNX_C0" 'https://soobujmiah.github.io/ternux/docs/MANUAL.html'
-      printf '  %s%-25s%s %s\n' "$TNX_CC" 'Daily use' "$TNX_C0" 'https://soobujmiah.github.io/ternux/docs/USAGE.html'
-      printf '  %s%-25s%s %s\n' "$TNX_CC" 'Graphics persistence' "$TNX_C0" 'https://soobujmiah.github.io/ternux/docs/GRAPHICS-PERSISTENCE.html'
-      printf '  %s%-25s%s %s\n' "$TNX_CC" 'Workloads' "$TNX_C0" 'https://soobujmiah.github.io/ternux/docs/WORKLOADS.html'
+      tnx_print_two_col 'Installation' 'https://soobujmiah.github.io/ternux/docs/INSTALLATION.html' "$TNX_CC"
+      tnx_print_two_col 'Manual setup' 'https://soobujmiah.github.io/ternux/docs/MANUAL.html' "$TNX_CC"
+      tnx_print_two_col 'Daily use' 'https://soobujmiah.github.io/ternux/docs/USAGE.html' "$TNX_CC"
+      tnx_print_two_col 'Graphics persistence' 'https://soobujmiah.github.io/ternux/docs/GRAPHICS-PERSISTENCE.html' "$TNX_CC"
+      tnx_print_two_col 'Workloads' 'https://soobujmiah.github.io/ternux/docs/WORKLOADS.html' "$TNX_CC"
       printf '\nOpen a link in a browser when needed. This command only prints guidance.\n'
       return 0 ;;
     start|stop|restart|status) lib_map="desktop" ;;
