@@ -42,7 +42,7 @@ if cli_help="$(bash "$ROOT/bin/ternux" --help 2>&1)" \
   && printf '%s\n' "$cli_help" | grep -Fq -- '--version, -V' \
   && printf '%s\n' "$tx_help" | grep -Fq '<command> [options] [subcommand]' \
   && printf '%s\n' "$tx_help" | grep -Fq 'Complete command tree:' \
-  && printf '%s\n' "$tx_help" | grep -Fq 'Workstation In Your Pocket' \
+  && printf '%s\n' "$tx_help" | grep -Fq 'Command Reference' \
   && printf '%s\n' "$tx_help" | grep -Fq 'kali/kalir/kaliroot' \
   && printf '%s\n' "$tx_help" | grep -Fq 'uninstall' \
   && printf '%s\n' "$tx_help" | grep -Fq 'The compatibility command' \
