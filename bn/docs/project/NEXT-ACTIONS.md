@@ -17,6 +17,25 @@ alt_url: "/docs/project/NEXT-ACTIONS.html"
    বাস্তবায়িত feature বা release commitment বলবেন না।
 5. English ও বাংলা user guidance মিলিয়ে রাখুন; documentation edit-এর পর link ও
    build পরীক্ষা করুন।
+6. v3.0.0 pre-release হিসেবে প্রকাশিত হয়েছে, v2.0.0-র মতো পূর্ণ ২০-gate
+   physical-device qualification (`docs/release-gates.json`) ছাড়াই। মুছে
+   ফেলা V3 handoff record থেকে বাকি থাকা কাজ:
+   - চারটি প্রোফাইলেই (Debian, Ubuntu, Kali Linux, Alpine) নতুন করে
+     physical-device install করা, শুধু এই release-এ পরীক্ষিত একটি
+     প্রোফাইল নয়।
+   - দীর্ঘ-সময় ব্যবহারে device testing: desktop lifecycle (start/stop/
+     crash recovery), audio, storage, এবং নতুন theme/wallpaper/
+     log-viewer/Welcome Center feature বাস্তব multi-hour ব্যবহারে, শুধু
+     fresh install নয়।
+   - v3.0.0-এর জন্য APT-channel qualification (stable channel বর্তমানে
+     প্রত্যাহৃত; এই pre-release-কে পূর্ণ release করার আগে v3-এর জন্য তা
+     আবার প্রকাশ করা হবে কিনা/কীভাবে তা ঠিক করা দরকার)।
+   - বাস্তব ডিভাইসে v2.0.1-থেকে-v3.0.0 upgrade-এর
+     `tests/update_transaction.sh`-ধাঁচের যাচাই, শুধু local transaction
+     fixture নয়।
+   - সম্পূর্ণ bn/en documentation A-Z পাস, `docs/audit/` ও
+     `docs/project/`-এর দীর্ঘদিনের মুলতুবি থাকা বাংলা-মিরর scope প্রশ্নসহ
+     (মালিককে জিজ্ঞাসা করুন, নিজে থেকে ঠিক করবেন না)।
 
 বর্তমান অবস্থা: [release status](RELEASE-STATUS.html),
 [implementation status](IMPLEMENTATION-STATUS.html), এবং

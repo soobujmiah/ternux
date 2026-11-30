@@ -7,11 +7,14 @@ alt_url: "/bn/docs/project/RELEASE-STATUS.html"
 
 ## Current status
 
-- **Latest GitHub Release:** v1.4.0. Keep its release artifacts and
-  documentation unchanged.
-- **Later source provenance:** a later source tag remains in Git history for
-  provenance. Its GitHub Release entry was removed; do not present it as an
-  available GitHub Release.
+- **Latest GitHub Release:** v3.0.0, published as a pre-release (not put
+  through the same multi-day, 20-gate physical-device qualification process
+  used for v2.0.0; see `docs/release-gates.json`). See the
+  [full changelog](../../CHANGELOG.html) for what it ships.
+- **Prior releases:** v1.4.0 remains a published GitHub Release; keep its
+  artifacts and documentation unchanged. v2.0.0's GitHub Release entry was
+  removed after a withdrawal; its source tag remains in Git history for
+  provenance only, not as an available GitHub Release.
 - **APT/package channel:** unavailable. `pkg install ternux` is not a working
   installation route. See [package-channel status](../TERMUX-APT.md).
 - **Maintained desktop setups:** Debian, Ubuntu, Kali Linux, and Alpine. The
