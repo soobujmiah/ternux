@@ -75,6 +75,18 @@ profiles; no new distro support shipped in this release.
 - Fix stale update-lock recovery status propagation and add regression
   coverage for stale locks with and without recovery journals. Add a
   ShellCheck error-level CI baseline for production shell sources.
+- Add a branded wordmark banner to the standalone installer: a
+  cyan-to-magenta gradient bubble-letter "TERNUX" mark with a tagline,
+  printed once before the Install Plan summary, with a plain-text
+  fallback on terminals too narrow for the full mark.
+- Make the fixed-row installer dashboard's own header show the same
+  gradient wordmark for the whole install on terminals wide enough to
+  spare the rows, instead of a one-time flash beforehand; replace the
+  dashboard's duplicate plain title with the tagline when the wordmark
+  is shown.
+- Give `tx -h`/`tx --help` a distinct "Command Reference" header
+  instead of opening with the same wordmark/tagline/description lines
+  as `tx guides`, so the two screens are no longer easy to confuse.
 
 ## [Historical source tag] — 2026-11-19
 
