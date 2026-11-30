@@ -95,7 +95,12 @@ renderer depends on the device and Android graphics stack, so check it with
    and removes the downloaded installer script after it exits:
 
 ```bash
-pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c 's=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f578a0049b9f542a6cf2dd6a002583fea4124ecf/install.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"'
+pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/62fe512ba569271b3820702cbe1cda343f2fbec6/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/62fe512ba569271b3820702cbe1cda343f2fbec6/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'
 ```
 
 If an installation stops at a required phase, run the same command again. It
@@ -143,6 +148,9 @@ tx stop           # choose one/many running guest desktops
 tx distro list    # show every installed PRoot guest
 tx distro search alpine # search available OCI images
 tx distro uninstall NAME # remove a Ternux-managed guest
+tx theme list     # show Green and Crimson, switch with `tx theme set NAME`
+tx wallpaper list # browse the wallpaper gallery, apply with `tx wallpaper set ID`
+tx logs view      # live-following log viewer: search, export, scroll
 ```
 
 Use `tx stop --all` to close every managed Ternux desktop. With the Termux:X11 nightly app, each Ternux desktop guest gets its own tagged Android window and separate settings; `tx start db`, `tx start ub`, `tx start kali`, or `tx start alp` brings the selected window forward. Older X11 apps use one shared window and cannot reliably switch among concurrently running guests. Install multiple profiles with `tx install --distros debian,ubuntu,kali,alpine`; each receives the family-matched Ternux base desktop. `xgo` lists every installed guest and asks which desktop to start when there is more than one. Generic images without a Ternux package recipe are shown as shell-only. See the [support matrix](docs/audit/FEATURE-MATRIX.md) for tested scope and evidence limits.
@@ -166,20 +174,28 @@ Celestia is available as an optional astronomy simulator and is not installed by
 mail client; common providers can use OAuth, and other hosts support manual IMAP/POP
 setup. Firefox is installed in every fresh guest and handles OAuth in the guest;
 the Android default browser remains the fallback. One-click Camera, Photos, and Sound Recorder shortcuts
-are on the Xfce panel. Qt5 applications such as VLC use the matching GTK platform theme. The systemwide graphite-and-emerald Ternux GTK theme covers apps, menus,
-and panel; custom Ternux Xfwm frames cover window borders and title bars. GTK client-side titlebar buttons, including Firefox controls, use visible Ternux styling. The
+are on the Xfce panel. Qt5 applications such as VLC use the matching GTK platform theme. The systemwide Ternux GTK theme covers apps, menus, and panel; custom Ternux
+Xfwm frames cover window borders and title bars. Two full theme palettes ship
+today, Green and Crimson, switchable live with `ternux theme set Green|Crimson`
+and no required desktop restart, with the current selection stored per guest. GTK client-side titlebar buttons, including Firefox controls, use visible Ternux styling. The
 Ternux icon theme uses original app, folder, Thunar-action, category, and panel
 icons, plus branded aliases for optional GUI apps such as Blender, GIMP,
 Krita, Inkscape, Audacity, Geany, and LibreOffice; Evince is a base app; Evolution has a branded icon when selected from optional software. Thunar actions have their own
 icon context. Adwaita remains the neutral fallback for uncommon or newly installed apps;
-Papirus is not inherited. Fifteen selectable portrait-first branded wallpapers preserve
-their proportions in landscape. Ternux Camera lists
+Papirus is not inherited. A wallpaper gallery offers 15 named concepts in both Green and Crimson
+colorways (30 wallpapers total), browsable with `ternux wallpaper list` and
+applied with `ternux wallpaper set ID`; they preserve their proportions in
+landscape. Ternux Camera lists
 Android front/rear cameras and captures photos through Termux:API after Camera
 permission is granted to the Termux:API app. Each photo appears in the app preview after capture with its EXIF orientation corrected; compact controls fit the window. Photos save in the active guest at `~/Pictures/Ternux`. A validated capture is staged in Termux app storage, then copied into PRoot; no Gallery scan is performed. Ristretto is the
 default image viewer. Termux:API provides still-photo capture; it does not expose a continuous camera stream for live preview.
 Ternux Sound Recorder captures only after you press Start. Save as AAC/M4A by default, or choose MP3; MP3 is encoded with the guest FFmpeg. Recordings stay in the active guest at `~/Music/Ternux`.
 
-A one-time first-run welcome opens the project website in the included Firefox ESR.
+A native GTK Welcome Center opens automatically on the first successful
+desktop launch: it reads the live Green/Crimson theme to style itself and
+lists the current day-to-day command set, including theme, wallpaper, and
+log-viewer commands. It falls back to opening the project website in the
+included Firefox ESR only if the guest's GTK bindings are unavailable.
 Ubuntu uses Mozilla’s official ESR build because Ubuntu’s archive Firefox package
 requires Snap, which Ternux disables in PRoot.
 
@@ -218,11 +234,14 @@ session, device and install state; run diagnostics and safe repair; verify the
 installation; inspect or update the graphics backend; capture GPU benchmarks
 and device profiles; view logs; update Ternux; manage extensions; and remove
 selected components. Commands support help, and documented commands also offer
-machine-readable JSON.
+machine-readable JSON. The installer's own dashboard shows live per-package
+download progress during setup, and `ternux logs view` opens an interactive,
+live-following log viewer with search, export, and scrollback paging.
 
 ```bash
 ternux info             # device and system summary
 ternux logs desktop show # recent desktop log
+ternux logs view         # interactive live-following log viewer
 ternux gpu show          # graphics route and renderer status
 ternux --help            # command list
 ```

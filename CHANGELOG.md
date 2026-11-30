@@ -10,13 +10,71 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ---
 
-## [Unreleased] — Next Version foundation
+## [3.0.0] — 2026-11-30
 
-- Mark development for the next version as active following publication of the verified source release. Add APT feasibility recommendations, an eight-distro qualification matrix, a security roadmap, and a layered test strategy; no unfinished next-version capability is presented as shipped.
-- Reconcile English/Bengali project status and the document-scope inventory with the completed release gate and current next-version boundary.
-- Fix stale update-lock recovery status propagation and add regression coverage for stale locks with and without recovery journals. Add a ShellCheck error-level CI baseline for production shell sources.
-- Redesign the native Terfetch Workstation mark and replace its managed-distro-logo rotation with eight new tech/science marks (atom, circuit, DNA, rocket, satellite, telescope, radar, flask); PRoot guests are unaffected and keep showing their own distro logo. Add a 3-line stacked layout with a protected monogram region for terminals too narrow even for the compact bracket tag.
-- Add a graffiti-style brand identity: a bubble-letter "T" monogram and full "TERNUX" wordmark with spray-stencil texture. Wire the monogram into the website's favicon set (SVG, ICO, PNG at standard sizes) replacing the generic placeholder icon, the wordmark into the README/bn README header, and an ASCII rendering of the monogram into the successful-install celebration banner.
+The next-generation platform release: live desktop theming, a wallpaper gallery, real
+installer download progress, an advanced log viewer, a native Welcome
+Center, a refreshed brand identity, and a CLI design-token foundation.
+Debian, Ubuntu, Kali Linux, and Alpine remain the four verified desktop
+profiles; no new distro support shipped in this release.
+
+- Add live-switchable Green and Crimson desktop themes (`ternux theme
+  show|list|set <Green|Crimson> [DISTRO]`), each with matching GTK2/3/4
+  and xfwm4 asset sets, per-guest selection, and managed-section markers
+  so switching never clobbers a user's own GTK CSS edits.
+- Add a Wallpaper Generator, Apply Manager, and Gallery
+  (`ternux wallpaper list|current|set|refresh [DISTRO]`): 15 named
+  concepts in both Green and Crimson colorways (30 wallpapers total),
+  reusing the existing versioned-migration pattern so re-runs never
+  overwrite a user's chosen wallpaper.
+- Add a progress-event bus and wire real APT download/install progress
+  (byte/percent/package via `-o APT::Status-Fd`) into the installer
+  dashboard's phase task row, replacing the previous plain
+  task-started/done/failed state with a live `<phase> - <package> <percent>%`
+  readout.
+- Add the Advanced Log Viewer (`ternux logs view [FILE]`): live-follow,
+  `/` search with `n`/`N` next/previous, scrollback paging, and export
+  (search matches or the whole buffer), built on the existing
+  geometry/SIGWINCH primitives.
+- Add a native GTK Welcome Center that opens on first successful GUI
+  launch, reads the live Green/Crimson theme to style itself, and lists
+  the current command set including the new wallpaper/theme/log-viewer
+  commands; fixed the GTK app being wrongly ordered behind a
+  website/zenity fallback that could never actually trigger.
+- Fix the first-boot XFCE theme/wallpaper flicker by moving theme asset
+  preparation earlier in guest setup, and add timing instrumentation
+  around the X11-ready/XFWM4-ready/panel-ready/desktop-ready boundaries.
+- Redesign the native Terfetch Workstation mark and replace its
+  managed-distro-logo rotation with eight new tech/science marks (atom,
+  circuit, DNA, rocket, satellite, telescope, radar, flask) plus a
+  redesigned, dense-filled-art version of Sobuj's personal monogram;
+  PRoot guests are unaffected and keep showing their own distro logo.
+  Add a 3-line stacked layout with a protected monogram region for
+  terminals too narrow even for the compact bracket tag.
+- Add a graffiti-style brand identity: a bubble-letter "T" monogram and
+  full "TERNUX" wordmark with spray-stencil texture. Wire the monogram
+  into the website's favicon set (SVG, ICO, PNG at standard sizes)
+  replacing the generic placeholder icon, the wordmark into the
+  README/bn README header, and an ASCII rendering of the monogram into
+  the successful-install celebration banner.
+- Extract a single canonical Green/Crimson color-token table
+  (`tools/ternux_palette.py`) shared by the theme and wallpaper
+  generators and the hand-maintained CSS/themerc/terminalrc files, with
+  a drift-detection test so future color changes can't silently fall
+  out of sync across the three.
+- Fix a CLI status-tag spacing inconsistency across command output, and
+  refresh `ternux guides` to document the new `ternux wallpaper`,
+  `ternux theme`, and `ternux logs view` commands.
+- Harden-test the existing adaptive terminal UI (SIGWINCH/resize
+  handling, kernel-measured geometry) and desktop/window management
+  (Window Fit) against real-device scenarios; both already worked
+  correctly, so no rewrite was needed.
+- Reconcile English/Bengali project status and the document-scope
+  inventory with the completed release gate and current next-version
+  boundary.
+- Fix stale update-lock recovery status propagation and add regression
+  coverage for stale locks with and without recovery journals. Add a
+  ShellCheck error-level CI baseline for production shell sources.
 
 ## [Historical source tag] — 2026-11-19
 
