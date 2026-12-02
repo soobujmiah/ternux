@@ -1,0 +1,114 @@
+---
+title: "Ternux V3 master requirements tracker"
+description: "Living status of every tracked requirement from the master engineering assignment, by unique ID."
+lang: "en"
+---
+
+## Ternux V3 master requirements tracker
+
+**Current phase: Phase 1 complete and merged. Phase 2 not started — awaiting
+owner approval and resolution of the open questions below before
+proceeding**, per [MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13.
+
+Statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTING`,
+`VERIFIED`, `COMPLETED`, `DEFERRED`. A requirement is `COMPLETED` only when
+its acceptance criteria and required tests actually passed — not merely
+because source exists.
+
+## Phase 0 — Audit and Documentation
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| AUDIT-001 | Full repository audit against current `main` | `docs/audit/*-2026-12-02.md` | 7 domain audits complete, consolidated | COMPLETED | `docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md` |
+| AUDIT-002 | File inventory reconciliation vs. old baseline | `docs/audit/FILE-INVENTORY-2026-12-02.md` | Diff categorized, component breakdown, dead-file candidates flagged | COMPLETED | 2,050 files, +263/-4/170-renamed vs. 2026-11-20 baseline |
+| DOC-001 | Multi-agent instruction system, self-contained | `docs/project/AGENT-INSTRUCTIONS.md` | No external KB dependency to understand/continue work | COMPLETED | this file set |
+| DOC-002 | Master requirements tracker with unique IDs | `docs/project/REQUIREMENTS-TRACKER.md` | This file | IMPLEMENTED | — |
+| DOC-003 | `AI_ASSISTANT.md` ambiguous SKB-relative reference, broke self-containment for non-Claude-Code agents | `AI_ASSISTANT.md` | Self-contained entry point added, SKB paths marked optional/SKB-relative | COMPLETED | Points to AGENT-INSTRUCTIONS.md first |
+| DOC-004 | `DOCUMENT-SCOPE.md` missing 21 real files | `DOCUMENT-SCOPE.md` | Inventory matches actual tree | NOT_STARTED | Flagged in docs-governance audit |
+
+## Phase 1 — Security and Reliability
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| SECURITY-001 | Pin uninstaller's remote-fetch path (was mutable `main`, no digest) | `uninstall.sh` | Pinned+SHA-256-verified codeload archive, matching install.sh's pattern | COMPLETED | PR #359, merged `aab38ab` |
+| SECURITY-002 | Constant-time startup-password comparison | `lib/auth.sh` | No early-exit timing on mismatch | COMPLETED | PR #359. Full KDF upgrade explicitly DEFERRED — see open question below |
+| SECURITY-003 | Verify Firefox ESR download against an authoritative source | `lib/ternux-install-firefox-esr.sh` | Resolved alias verified against Mozilla's own SHA256SUMS; archive extraction sanitized | COMPLETED | PR #359, includes a Codex-review fix (HEAD vs. GET for alias resolution) |
+| SECURITY-004 | Pin Powerlevel10k clone to a verified commit | `lib/phases.sh` | Tagged release + HEAD-commit verification, matching llama.cpp pattern | COMPLETED | PR #359 |
+| SECURITY-005 | Bound update-backup retention | `lib/update.sh` | Quota/pruning logic added | COMPLETED | PR #359, keeps 5 most recent |
+| TEST-001 | Fix `update_transaction.sh` fixture using a hardcoded stale version | `tests/update_transaction.sh` | Test passes against the dynamic baseline | COMPLETED | PR #359 |
+
+## Phase 2 — Native Manager and Service Architecture (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| MANAGER-001 | Implement cancellation for in-flight manager jobs | `lib/managerd.py`, `lib/control_center.py` | `"cancelable"` actually true where applicable; a job can be cancelled mid-flight | NOT_STARTED | Gap confirmed in `docs/audit/NATIVE-MANAGER-AUDIT-2026-12-02.md` |
+| MANAGER-002 | Expose `tx manager migrate` in the capabilities introspection catalog | `lib/manager.sh` | ADR-0004 conformance | NOT_STARTED | Same audit |
+| MANAGER-003 | Service supervision / auto-restart for the manager daemon | `lib/managerd.py` | Daemon recovers from a crash without manual restart | NOT_STARTED | Confirmed absent in same audit |
+| MANAGER-004 | Termux:Boot integration | new | Optional manager startup after boot, enable/disable from the management interface, safe startup checks | NOT_STARTED | Confirmed zero code integration today |
+
+## Phase 3 — Native GUI and Control Center (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| GUI-001 | Native Android GUI (not just the browser-based Control Center) | new | Actual native-side graphical management experience | NOT_STARTED | Browser-only Control Center confirmed as current state |
+
+## Phase 4 — CLI and Installer (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` (~3451-3607, ~3816-3987) | Width-aware wrapping via `tnx_print_two_col`/`tnx_print_centered`, no silent truncation | NOT_STARTED | Confirmed in `docs/audit/CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md` |
+| INSTALLER-001 | Reconcile "graffiti/3D-shaded" terminology with the actual banner rendering | `lib/ui.sh` (`tnx_brand_banner`) | Docs/CHANGELOG match what's actually rendered, or banner is upgraded to match | NOT_STARTED | Cosmetic drift flagged in same audit |
+
+## Phase 5 — Theme and Desktop Experience (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| THEME-001 | Make Crimson the default theme (Green becomes the alternative) | `lib/theme.sh:76-77`, `lib/phases.sh:495-496,2020,2088,2090` | Fresh install defaults to Crimson across GTK + xfwm4 + terminal profile | NOT_STARTED | Confirmed still Green-default in reconciliation audit — real code change needed, explicitly out of Phase 0/1 scope |
+
+## Phase 6 — Distribution and Compatibility
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| DEVICE-001 | Fresh installs of all 4 profiles on the actual v3.0.0 release | device | All 4 guests pass `ternux doctor` on v3.0.0 | COMPLETED | 2026-12-02 session: 54 OK/0 fail across debian/ubuntu/kali/alpine, see `~/ternux-audit/docs/V3-PROGRESS.md` |
+| DEVICE-002 | Sustained-use device testing (desktop lifecycle, audio, storage, new features under multi-hour use) | device | Real multi-hour session, not just fresh install | NOT_STARTED | `docs/project/NEXT-ACTIONS.md` priority 6 |
+| DEVICE-003 | Real-device update-transaction verification (2.0.1→3.0.0) | device | Actual upgrade path exercised, not just the local fixture | NOT_STARTED | Same |
+| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | NOT_STARTED | Stable channel currently withdrawn |
+
+## Phase 7 — Website and Documentation Publication
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | NOT_STARTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
+| WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | NOT_STARTED | Same |
+| WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | NOT_STARTED | Same |
+| WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
+| DOC-005 | Full bn/en documentation A-Z pass, including `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | BLOCKED | Long-deferred open question, carried from the earlier V3 track too |
+
+## Phase 8 — Final Qualification
+
+Not started. Depends on Phases 2-7.
+
+## Open questions (owner decision needed — do not invent)
+
+1. **Numbered-version policy vs. reality**: `engineering/MASTER-GOAL.md` /
+   `OWNER-AMENDMENTS.md` forbid labeling future work as a numbered version,
+   but `v3.0.0` is already tagged and published as a GitHub pre-release by
+   an earlier workstream. Is that rule now superseded, or should v3.0.0's
+   release status be walked back?
+2. **Which release's GitHub entry was actually removed** — docs disagree
+   between v2.0.0 and v2.0.1; live `gh release list` shows neither exists.
+3. **SECURITY-002's full scope**: constant-time comparison is done; a real
+   KDF upgrade (PBKDF2/Argon2/multi-round) was deliberately deferred — no
+   guaranteed `openssl`/`python3` host dependency, and per-round forking
+   benchmarked too slow. Revisit only if the owner wants this pursued
+   despite the format-migration cost.
+4. See WEBSITE-004 and DOC-005 above.
+
+## Session continuity
+
+This tracker and [AGENT-INSTRUCTIONS.md](AGENT-INSTRUCTIONS.md) are the
+canonical handoff for any future session or agent. The older,
+session-scoped narrative log at `~/ternux-audit/docs/V3-PROGRESS.md` (not
+part of this repository — a local working-session memory file) has more
+granular play-by-play detail if needed, but this tracker is authoritative
+for current status.
