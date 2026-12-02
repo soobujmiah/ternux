@@ -95,9 +95,11 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.capabilities','manager.displays','manager.guests','manager.status']
+assert [x['id'] for x in c['operations']]==['manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.status']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
-assert all(x['access']=='read-only' and x['argument_count']==0 for x in c['operations'])
+by_id={x['id']:x for x in c['operations']}
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.capabilities','manager.displays','manager.guests','manager.status'))
+assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
 
