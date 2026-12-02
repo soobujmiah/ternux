@@ -98,21 +98,32 @@ Not started. Depends on Phases 2-7.
 |---|---|---|---|
 | DOC-006 | Current-state System/Component/Repo-Structure/Native-Android/CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and a Risk Register | NOT_STARTED | `docs/next/architecture/` does **not** satisfy this — it is explicitly a forward-looking "Next Version" proposal tree, not documentation of the actual shipped V3 architecture. `docs/CLI.md` is a user-facing command reference, not architecture. `docs/project/ARCHITECTURE-DECISIONS.md` is an ADR index, not content. `PROJECT-ROADMAP.md`/`TECHNICAL-DEBT.md` already cover 2 of section 7's dev-management items. Genuinely missing: ~9-10 real documents, each needing source inspection to write accurately — not started this session; flagged for explicit owner prioritization before writing, since it's a large effort. |
 
+## Resolved questions
+
+1. ~~**Numbered-version policy vs. reality**~~ — **RESOLVED 2026-12-02, owner
+   decision: superseded.** `v3.0.0`'s shipped/tagged/published status
+   stands; the old "never label future work as a numbered version" rule
+   now applies only to work *beyond* v3.0.0. Fixed in
+   `engineering/MASTER-GOAL.md`, `engineering/OWNER-AMENDMENTS.md`,
+   `docs/project/PROJECT-ROADMAP.md`, `docs/project/IMPLEMENTATION-STATUS.md`.
+2. ~~**Which release's GitHub entry was actually removed**~~ — **RESOLVED
+   by evidence, no owner input needed.** `docs/release/V2-RELEASE-RECONCILIATION.md`
+   (dated 2026-11-19) documents that v2.0.0's release was withdrawn and
+   v2.0.1 published to replace it; live `gh release list` today shows
+   neither exists, meaning v2.0.1's own entry was *also* later withdrawn.
+   Both facts are true, just different points in the same timeline — not
+   a real contradiction, just `docs/project/RELEASE-STATUS.md` being
+   incomplete (only mentioned the v2.0.0 half). Fixed in `RELEASE-STATUS.md`
+   and `docs/release/README.md`.
+
 ## Open questions (owner decision needed — do not invent)
 
-1. **Numbered-version policy vs. reality**: `engineering/MASTER-GOAL.md` /
-   `OWNER-AMENDMENTS.md` forbid labeling future work as a numbered version,
-   but `v3.0.0` is already tagged and published as a GitHub pre-release by
-   an earlier workstream. Is that rule now superseded, or should v3.0.0's
-   release status be walked back?
-2. **Which release's GitHub entry was actually removed** — docs disagree
-   between v2.0.0 and v2.0.1; live `gh release list` shows neither exists.
-3. **SECURITY-002's full scope**: constant-time comparison is done; a real
+1. **SECURITY-002's full scope**: constant-time comparison is done; a real
    KDF upgrade (PBKDF2/Argon2/multi-round) was deliberately deferred — no
    guaranteed `openssl`/`python3` host dependency, and per-round forking
    benchmarked too slow. Revisit only if the owner wants this pursued
    despite the format-migration cost.
-4. See WEBSITE-004 and DOC-005 above.
+2. See WEBSITE-004 and DOC-005 above.
 
 ## Session continuity
 

@@ -1,22 +1,34 @@
 # Ternux project goal and current scope
 
-**Last reviewed:** 2026-11-21
+**Last reviewed:** 2026-12-02 (superseded the 2026-11-21 numbered-version
+rule below per explicit owner decision; see
+[REQUIREMENTS-TRACKER.md](../docs/project/REQUIREMENTS-TRACKER.md) open
+question 1)
 **Repository:** <https://github.com/soobujmiah/ternux>
 
 ## Mission
 
 Maintain Ternux as a reliable Android/Termux Linux-workspace project. Keep release
-history and current installation/support claims evidence-based. Treat future
-architecture and feature ideas as proposals under **Next Version / পরবর্তী
-সংস্করণ**, not as shipped features or a numbered future release.
+history and current installation/support claims evidence-based.
+**Superseded 2026-12-02:** the original rule here — treat future work as
+Next Version proposals only, never a numbered release — no longer holds.
+`v3.0.0` has shipped as a real, tagged, published GitHub pre-release (see
+[RELEASE-STATUS.md](../docs/project/RELEASE-STATUS.md)). Treat future work
+*beyond* v3.0.0 under **Next Version / পরবর্তী সংস্করণ** until it, too, is
+actually released.
 
 ## Current public facts
 
 - The v1.4.0 release and its installation documentation are historical records
   and must remain unchanged.
-- The v2.0.1 GitHub Release entry was removed. Its Git source tag is retained
-  solely for provenance; do not imply that it is a published or supported
-  GitHub Release.
+- **v3.0.0 is the current latest release**, published as a GitHub
+  pre-release (not through the full v2.0.0-style 20-gate qualification —
+  see `docs/release-gates.json`).
+- The v2.0.0 GitHub Release entry was withdrawn; v2.0.1 was published to
+  replace it, then v2.0.1's own GitHub Release entry was *also* later
+  withdrawn (neither appears in `gh release list` today). Both tags are
+  retained solely for provenance; do not imply either is a published or
+  supported GitHub Release.
 - The stable APT/package channel is unavailable. Do not recommend `pkg install
   ternux` or imply that it currently works. Keep current installation guidance
   pinned to the verified source route and its evidence.
