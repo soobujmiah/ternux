@@ -13,8 +13,10 @@ alt_url: "/docs/project/RELEASE-STATUS.html"
   [সম্পূর্ণ changelog](../../CHANGELOG.html) দেখুন।
 - **আগের release:** v1.4.0 এখনো প্রকাশিত GitHub Release হিসেবে আছে; এর
   artifact ও documentation অপরিবর্তিত রাখুন। v2.0.0-র GitHub Release entry
-  প্রত্যাহারের পর সরানো হয়েছে; এর source tag শুধু provenance-এর জন্য
-  Git-এ রাখা আছে, উপলভ্য GitHub Release হিসেবে নয়।
+  প্রত্যাহারের পর সরানো হয়েছে; তার জায়গায় v2.0.1 প্রকাশিত হয়েছিল, কিন্তু
+  v2.0.1-এর নিজের entry-ও পরে প্রত্যাহার হয়েছে (আজ `gh release list`-এ
+  দুটোই নেই)। দুটো source tag শুধু provenance-এর জন্য Git-এ রাখা আছে,
+  উপলভ্য GitHub Release হিসেবে নয়।
 - **APT/package channel:** অনুপলভ্য। `pkg install ternux` কার্যকর install পথ নয়।
   [Package channel-এর অবস্থা](../TERMUX-APT.html) দেখুন।
 - **রক্ষিত desktop setup:** Debian, Ubuntu, Kali Linux ও Alpine। setup recipe

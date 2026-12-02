@@ -12,10 +12,14 @@ alt_url: "/docs/release/README.html"
 - [Ternux v1.4.0 — ঐতিহাসিক install guide](pages/v1.4.0-INSTALLATION.md):
   source tag `v1.4.0`, commit
   `3e6c07e2afcb5f1e65ecd57af19b0382a948835a`।
-- [Ternux v2.0.1 — প্রকাশিত installation guide](pages/v2.0.1-INSTALLATION.md):
-  tag, source commit, archive, checksum ও GitHub release page যাচাই হয়েছে.
-- [v2 release audit reconciliation](V2-RELEASE-RECONCILIATION.md): release
-  evidence, scope সিদ্ধান্ত, সীমাবদ্ধতা ও follow-up boundary-এর প্রতিবেদন।
+- [Ternux v2.0.1 — ঐতিহাসিক installation guide](pages/v2.0.1-INSTALLATION.md):
+  tag, source commit, archive ও checksum লেখার সময় যাচাই হয়েছিল; এর GitHub
+  release page পরে প্রত্যাহার হয়েছে এবং আর সক্রিয় নয় ([release
+  status](../project/RELEASE-STATUS.md) দেখুন)।
+- [v2 release audit reconciliation](V2-RELEASE-RECONCILIATION.md): সেই
+  সময়কার release evidence, scope সিদ্ধান্ত, সীমাবদ্ধতা ও follow-up
+  boundary-এর প্রতিবেদন; v3.0.0 দ্বারা superseded, বর্তমান অবস্থার জন্য
+  [release status](../project/RELEASE-STATUS.md) দেখুন।
 - [Release guide template](../../../docs/release/templates/RELEASE-INSTALLATION-TEMPLATE.md):
   ভবিষ্যৎ release-এর জন্য ব্যবহার করুন এবং provenance ও recovery-এর সব তথ্য পূরণ করুন।
 

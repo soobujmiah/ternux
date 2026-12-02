@@ -12,7 +12,7 @@ device-এ যাচাই হয়েছে—এমন নয়। প্র
 
 | ক্ষেত্র | অবস্থা | Evidence-এর সীমা |
 | --- | --- | --- |
-| Release | v1.4.0 artifact অপরিবর্তিত; পরবর্তী source tag provenance-এর জন্য রাখা, তবে তার GitHub Release entry সরানো হয়েছে | [Release status](RELEASE-STATUS.html) ও [historical release archive](../release/README.html) |
+| Release | **v3.0.0 বর্তমান সর্বশেষ release** (GitHub pre-release); v1.4.0 artifact অপরিবর্তিত; v2.0.0 ও v2.0.1 দুটোর GitHub Release entry-ই প্রত্যাহার হয়েছে, source tag শুধু provenance-এর জন্য রাখা | [Release status](RELEASE-STATUS.html) ও [historical release archive](../release/README.html) |
 | Installation | Pinned source installer বর্তমান নির্দেশিত পথ | [Installation guide](../INSTALLATION.html) |
 | APT/package channel | অনুপলভ্য; `pkg install ternux` কাজ করে না | [Channel status](../TERMUX-APT.html) |
 | Desktop setup | Debian, Ubuntu, Kali Linux ও Alpine recipe রাখা আছে; evidence-এর গভীরতা আলাদা | [Feature matrix](../../../docs/audit/FEATURE-MATRIX.md) ও [device verification](../../../docs/audit/DEVICE-VERIFICATION.md) |

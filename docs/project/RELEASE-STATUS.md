@@ -13,8 +13,10 @@ alt_url: "/bn/docs/project/RELEASE-STATUS.html"
   [full changelog](../../CHANGELOG.html) for what it ships.
 - **Prior releases:** v1.4.0 remains a published GitHub Release; keep its
   artifacts and documentation unchanged. v2.0.0's GitHub Release entry was
-  removed after a withdrawal; its source tag remains in Git history for
-  provenance only, not as an available GitHub Release.
+  removed after a withdrawal; v2.0.1 was then published to replace it, and
+  v2.0.1's own GitHub Release entry was *also* later withdrawn (neither
+  appears in `gh release list` today). Both source tags remain in Git
+  history for provenance only, not as available GitHub Releases.
 - **APT/package channel:** unavailable. `pkg install ternux` is not a working
   installation route. See [package-channel status](../TERMUX-APT.md).
 - **Maintained desktop setups:** Debian, Ubuntu, Kali Linux, and Alpine. The
