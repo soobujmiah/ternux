@@ -13,20 +13,64 @@ esac
 work="$(mktemp -d "${TMPDIR:-/tmp}/ternux-firefox-esr.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 archive="$work/firefox-esr.tar.xz"
-url="https://download.mozilla.org/?product=firefox-esr-latest&os=$os&lang=en-US"
+alias_url="https://download.mozilla.org/?product=firefox-esr-latest&os=$os&lang=en-US"
 # curl's native transfer path is substantially faster than Python's urllib in
 # PRoot on Android. Keep the same HTTPS-only redirect policy and hard size cap.
 command -v curl >/dev/null 2>&1 || {
   echo "Firefox ESR setup requires curl; install it in the guest first." >&2
   exit 2
 }
+
+# The "-latest" alias has no digest of its own. Deliberately do NOT pin a
+# fixed Firefox version+hash here (unlike the source-code pins elsewhere in
+# this project) -- freezing a browser version forever would mean guests stay
+# on a known-vulnerable build until someone manually refreshes the pin.
+# Instead: resolve the alias to its actual release path, then independently
+# verify the download against Mozilla's own published SHA256SUMS manifest
+# for that exact release, so every auto-tracked version is still verified.
+resolved_url="$(curl -fsSL --proto '=https' --proto-redir '=https' \
+  --connect-timeout 30 --max-time 30 -o /dev/null -w '%{url_effective}' "$alias_url")"
+case "$resolved_url" in
+  https://*.mozilla.net/pub/firefox/releases/*/linux-*/en-US/firefox-*.tar.xz) ;;
+  *)
+    echo "Firefox ESR download resolved to an unexpected location: $resolved_url" >&2
+    exit 2
+    ;;
+esac
+full_path="${resolved_url#*/pub/firefox/releases/}"
+version="${full_path%%/*}"
+rel_path="${full_path#"$version"/}"
+sums_url="https://ftp.mozilla.org/pub/firefox/releases/$version/SHA256SUMS"
+sums_file="$work/SHA256SUMS"
+curl -fsSL --proto '=https' --proto-redir '=https' \
+  --connect-timeout 30 --max-time 60 --output "$sums_file" "$sums_url"
+expected_sha256="$(awk -v p="$rel_path" '$2 == p {print $1; found=1} END {exit !found}' "$sums_file")" || {
+  echo "Firefox ESR release $version is not listed in Mozilla's SHA256SUMS." >&2
+  exit 2
+}
+
 curl --fail --location --show-error --progress-bar \
   --proto '=https' --proto-redir '=https' \
   --connect-timeout 30 --max-time 1800 --max-filesize 250000000 \
   --retry 3 --retry-delay 2 --retry-all-errors \
-  --output "$archive" "$url"
+  --output "$archive" "$resolved_url"
 test -s "$archive"
+printf '%s  %s\n' "$expected_sha256" "$archive" | sha256sum --check --status || {
+  echo "Downloaded Firefox ESR archive failed its Mozilla-published SHA-256 check." >&2
+  exit 2
+}
 tar -tJf "$archive" | grep -F -x 'firefox/firefox' >/dev/null
+# Reject archive members that could escape the staging directory via an
+# absolute path, a `..` traversal, or a symlink pointing outside the tree --
+# the same class of check lib/extension.sh already applies to its archives.
+if tar -tJf "$archive" | grep -qE '^/|(^|/)\.\.(/|$)'; then
+  echo "Firefox ESR archive contains unsafe member paths." >&2
+  exit 2
+fi
+if tar -tJvf "$archive" | awk '$1 ~ /^l/ {print $NF}' | grep -qE '^/|(^|/)\.\.(/|$)'; then
+  echo "Firefox ESR archive contains an unsafe symlink target." >&2
+  exit 2
+fi
 
 install -d -m 0755 /opt/ternux
 stage="$(mktemp -d /opt/ternux/.firefox-esr-stage.XXXXXX)"
