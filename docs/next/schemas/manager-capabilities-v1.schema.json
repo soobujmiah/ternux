@@ -39,10 +39,10 @@
             "type": "string"
           },
           "access": {
-            "const": "read-only"
+            "enum": ["read-only", "mutating"]
           },
           "argument_count": {
-            "const": 0
+            "type": ["integer", "string"]
           }
         },
         "additionalProperties": true

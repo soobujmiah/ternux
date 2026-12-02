@@ -197,7 +197,12 @@ def _write_job(jobs: Path, value: dict):
 
 
 def _public_job(value: dict) -> dict:
-    return {key: value[key] for key in ("id", "kind", "guest", "state", "phase", "created_at", "updated_at", "cancelable", "error") if key in value}
+    public = {key: value[key] for key in ("id", "kind", "guest", "state", "phase", "created_at", "updated_at", "error") if key in value}
+    # Computed from current state rather than trusted from storage, so it
+    # can never drift out of sync with a state transition that forgot to
+    # update a stored flag.
+    public["cancelable"] = value.get("state") in {"QUEUED", "RUNNING"}
+    return public
 
 
 def _snapshot_guest(snapshot: dict, guest: str) -> tuple[dict, dict]:
@@ -254,7 +259,7 @@ def _prune_expired_jobs(jobs: Path):
         paths = [Path(entry.path) for entry in entries if entry.name.endswith(".json") and entry.is_file(follow_symlinks=False)]
     for path in paths:
         value = _read_job(path)
-        if value.get("state") in {"SUCCEEDED", "FAILED", "INTERRUPTED"} and isinstance(value.get("updated_at"), int) and value["updated_at"] < cutoff:
+        if value.get("state") in {"SUCCEEDED", "FAILED", "INTERRUPTED", "CANCELLED"} and isinstance(value.get("updated_at"), int) and value["updated_at"] < cutoff:
             path.unlink()
 
 
@@ -294,6 +299,26 @@ def _guest_reached_desired_state(operation: str, guest: str, timeout: int) -> bo
         time.sleep(1)
 
 
+def _terminate_process_group(process):
+    """Sends SIGTERM to the process group, escalating to SIGKILL if it does
+    not exit promptly. Shared by the timeout path and job cancellation."""
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
+
+
 def _run_guest_action(server, job_id: str):
     jobs = server.jobs_dir
     fd = _job_lock(jobs)
@@ -321,6 +346,19 @@ def _run_guest_action(server, job_id: str):
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             start_new_session=True,
         )
+        with server.state_lock:
+            server.job_processes[job_id] = process
+        # Closes the narrow race between the RUNNING transition above and this
+        # process actually starting: a DELETE that arrived in that gap only
+        # had the job record to set cancel_requested on, not yet a process to
+        # signal. This unlocked read is a best-effort catch-up, not a safety
+        # requirement -- a missed signal here still surfaces as a normal
+        # timeout/reconcile path, same as any other interrupted action.
+        try:
+            if _read_job(path).get("cancel_requested"):
+                _terminate_process_group(process)
+        except (OSError, RuntimeError):
+            pass
         return_code = process.wait(timeout=timeout)
         if return_code == 0:
             fd = _job_lock(jobs)
@@ -338,21 +376,7 @@ def _run_guest_action(server, job_id: str):
             error = {"code": "LIFECYCLE_COMMAND_FAILED", "message": "Ternux could not complete the requested guest lifecycle action."}
     except subprocess.TimeoutExpired:
         if process is not None:
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                try:
-                    process.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    pass
+            _terminate_process_group(process)
         state = "INTERRUPTED"
         error = {"code": "LIFECYCLE_TIMEOUT", "message": "The action timed out. Check guest status before retrying."}
     except OSError:
@@ -361,9 +385,18 @@ def _run_guest_action(server, job_id: str):
     except (ValueError, RuntimeError, subprocess.SubprocessError):
         state = "INTERRUPTED"
         error = {"code": "ACTION_STATE_UNCERTAIN", "message": "The action result could not be confirmed. Check guest status before retrying."}
+    finally:
+        with server.state_lock:
+            server.job_processes.pop(job_id, None)
     fd = _job_lock(jobs)
     try:
         job = _read_job(jobs / (job_id + ".json"))
+        # A cancellation request always wins the final state, regardless of
+        # how the subprocess actually exited (SIGTERM'd commands can still
+        # return 0, or the timeout path may have already claimed INTERRUPTED).
+        if job.get("cancel_requested") and state != "SUCCEEDED":
+            state = "CANCELLED"
+            error = {"code": "ACTION_CANCELLED", "message": "The action was cancelled. Check guest status before retrying."}
         job.update(state=state, phase="complete" if state == "SUCCEEDED" else "reconcile-required",
                    updated_at=int(time.time()), error=error)
         _write_job(jobs, job)
@@ -396,6 +429,7 @@ class LocalServer(ThreadingHTTPServer):
         self.client_slots = threading.BoundedSemaphore(MAX_HTTP_CLIENTS)
         self.plans = {}
         self.job_threads = set()
+        self.job_processes = {}
         self.state_lock = threading.RLock()
         self.control_lock_fd = _control_server_lock()
         try:
@@ -693,7 +727,7 @@ class Handler(BaseHTTPRequestHandler):
                     "phase": phase,
                     "created_at": now,
                     "updated_at": now,
-                    "cancelable": False,
+                    "cancel_requested": False,
                     "request_digest": request_digest,
                     "client_digest": client_digest,
                     "idempotency_digest": idempotency_digest,
@@ -723,7 +757,53 @@ class Handler(BaseHTTPRequestHandler):
         self._write(405, b"Method not allowed\n", "text/plain; charset=utf-8")
 
     def do_DELETE(self):
-        self.do_PUT()
+        if not self._is_loopback_request():
+            self._write(403, b"Forbidden\n", "text/plain; charset=utf-8")
+            return
+        path = urllib.parse.urlsplit(self.path).path
+        match = re.fullmatch(r"/api/v1/jobs/([0-9a-f-]{36})", path)
+        if not match:
+            self._write(405 if path.startswith("/api/") else 404, b"Method not allowed\n", "text/plain; charset=utf-8")
+            return
+        if not self._mutation_authorized():
+            self._json(403, {"error": "MUTATION_AUTH_REQUIRED"})
+            return
+        self._cancel_job(match.group(1))
+
+    def _cancel_job(self, raw_job_id: str):
+        try:
+            job_id = str(uuid.UUID(raw_job_id))
+            jobs = _control_jobs_dir(create=False)
+            job_path = jobs / (job_id + ".json")
+            fd = _job_lock(jobs)
+            try:
+                job = _read_job(job_path)
+                if job.get("state") not in {"QUEUED", "RUNNING"}:
+                    self._json(409, {"error": "JOB_NOT_CANCELABLE", "job": _public_job(job)})
+                    return
+                now = int(time.time())
+                if job["state"] == "QUEUED":
+                    # Nothing is running yet -- this is a direct terminal
+                    # transition, serialized against _run_guest_action's own
+                    # QUEUED-check-and-claim by the same file lock.
+                    job.update(state="CANCELLED", phase="cancelled", updated_at=now, cancel_requested=True,
+                               error={"code": "ACTION_CANCELLED", "message": "The action was cancelled before it started."})
+                else:
+                    job.update(cancel_requested=True, updated_at=now)
+                _write_job(jobs, job)
+                state_after = job["state"]
+            finally:
+                os.close(fd)
+            if state_after == "RUNNING":
+                with self.server.state_lock:
+                    process = self.server.job_processes.get(job_id)
+                if process is not None:
+                    _terminate_process_group(process)
+            self._json(202, {"status": "cancel-requested", "job": _public_job(job)})
+        except FileNotFoundError:
+            self._json(404, {"error": "JOB_NOT_FOUND"})
+        except (ValueError, OSError, RuntimeError):
+            self._json(503, {"error": "JOB_STORE_UNAVAILABLE"})
 
     def _asset(self, name: str, content_type: str):
         candidate = self.server.asset_dir / name
