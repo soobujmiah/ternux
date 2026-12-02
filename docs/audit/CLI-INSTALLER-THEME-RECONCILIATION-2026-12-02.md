@@ -35,6 +35,12 @@ directories (`lib/ternux-assets/themes/Crimson/...`) are complete install-time
 sources (they already exist per `lib/phases.sh:658-659` and the preflight
 check at `lib/phases.sh:482`).
 
+**Resolved 2026-12-02, no longer remaining work:** owner decided Green
+stays the default after reviewing this finding — the original directive's
+Crimson-default requirement is rescinded. See `THEME-001` in
+[REQUIREMENTS-TRACKER.md](../project/REQUIREMENTS-TRACKER.md). None of the
+sites above need to change.
+
 ---
 
 ## 2. "Desktop Settings wallpaper gallery does not expose Crimson colorways" — ALREADY_FIXED

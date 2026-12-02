@@ -67,7 +67,7 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| THEME-001 | Make Crimson the default theme (Green becomes the alternative) | `lib/theme.sh:76-77`, `lib/phases.sh:495-496,2020,2088,2090` | Fresh install defaults to Crimson across GTK + xfwm4 + terminal profile | NOT_STARTED | Confirmed still Green-default in reconciliation audit — real code change needed, explicitly out of Phase 0/1 scope |
+| THEME-001 | ~~Make Crimson the default theme~~ | `lib/theme.sh:76-77`, `lib/phases.sh:495-496,2020,2088,2090` | n/a | DEFERRED | **Owner decision, 2026-12-02: Green stays default.** This rescinds the master assignment's original 4.6 requirement ("Crimson should be the default"); per section 2's own precedence rule, the latest explicit owner instruction wins. Both themes remain fully implemented and switchable (`ternux theme set`); no code change needed or wanted. |
 
 ## Phase 6 — Distribution and Compatibility
 
