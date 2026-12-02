@@ -76,7 +76,7 @@ because source exists.
 | DEVICE-001 | Fresh installs of all 4 profiles on the actual v3.0.0 release | device | All 4 guests pass `ternux doctor` on v3.0.0 | COMPLETED | 2026-12-02 session: 54 OK/0 fail across debian/ubuntu/kali/alpine, see `~/ternux-audit/docs/V3-PROGRESS.md` |
 | DEVICE-002 | Sustained-use device testing (desktop lifecycle, audio, storage, new features under multi-hour use) | device | Real multi-hour session, not just fresh install | NOT_STARTED | `docs/project/NEXT-ACTIONS.md` priority 6 |
 | DEVICE-003 | Real-device update-transaction verification (2.0.1→3.0.0) | device | Actual upgrade path exercised, not just the local fixture | NOT_STARTED | Same |
-| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | NOT_STARTED | Stable channel currently withdrawn |
+| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | NOT_STARTED | Codex review on PR #364: correctly caught that marking this `DEFERRED`/`n/a` implied the underlying decision was settled, when it isn't — current docs are compliant *because* they say "unavailable, no decision made yet", not because a decision not to republish was made. Reverted to the original wording. Not currently blocking anything else, so not being re-raised as an active question right now — but still a real open decision whenever the owner wants to address it. |
 
 ## Phase 7 — Website and Documentation Publication
 
@@ -86,7 +86,7 @@ because source exists.
 | WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | NOT_STARTED | Same |
 | WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | NOT_STARTED | Same |
 | WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
-| DOC-005 | Full bn/en documentation A-Z pass, including `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | BLOCKED | Long-deferred open question, carried from the earlier V3 track too |
+| DOC-005 | `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
 
 ## Phase 8 — Final Qualification
 
@@ -123,7 +123,16 @@ Not started. Depends on Phases 2-7.
    guaranteed `openssl`/`python3` host dependency, and per-round forking
    benchmarked too slow. Revisit only if the owner wants this pursued
    despite the format-migration cost.
-2. See WEBSITE-004 and DOC-005 above.
+2. **WEBSITE-004** (GSC verification) — the master assignment itself
+   explicitly says to ask about this one rather than infer it (section
+   4.11: "if it cannot be located, record the issue and request owner
+   input").
+3. **DOC-005** (bn-mirror scope for `docs/audit/`/`docs/project/`) —
+   not blocking anything else; low priority, but genuinely needs an
+   owner decision, not an inferred one.
+4. **RELEASE-001** (APT-channel republication) — same: not currently
+   blocking, but a real strategic decision, not something to resolve
+   by convention.
 
 ## Session continuity
 
