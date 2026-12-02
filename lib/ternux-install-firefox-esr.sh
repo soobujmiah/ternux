@@ -28,7 +28,7 @@ command -v curl >/dev/null 2>&1 || {
 # Instead: resolve the alias to its actual release path, then independently
 # verify the download against Mozilla's own published SHA256SUMS manifest
 # for that exact release, so every auto-tracked version is still verified.
-resolved_url="$(curl -fsSL --proto '=https' --proto-redir '=https' \
+resolved_url="$(curl -fsSL --head --proto '=https' --proto-redir '=https' \
   --connect-timeout 30 --max-time 30 -o /dev/null -w '%{url_effective}' "$alias_url")"
 case "$resolved_url" in
   https://*.mozilla.net/pub/firefox/releases/*/linux-*/en-US/firefox-*.tar.xz) ;;
