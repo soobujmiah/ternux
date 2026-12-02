@@ -84,9 +84,12 @@ status. Kept here unmodified as the original point-in-time record.
    between v2.0.0 and v2.0.1, and live `gh release list` shows neither exists
    today, contradicting all of them to some degree. Needs a single
    authoritative correction.
-3. **Crimson-as-default**: confirmed not yet implemented. Should this be
+3. ~~**Crimson-as-default**: confirmed not yet implemented. Should this be
    scheduled as a Phase 1/5 task (per the master directive's own phase plan),
-   given Phase 0 explicitly forbids changing the default theme now?
+   given Phase 0 explicitly forbids changing the default theme now?~~
+   **RESOLVED 2026-12-02: owner decided Green stays default.** No scheduling
+   needed — see `THEME-001` in
+   [REQUIREMENTS-TRACKER.md](../project/REQUIREMENTS-TRACKER.md).
 4. **docs/audit/ + docs/project/ Bengali-mirror scope** (carried over from
    the earlier V3 track, still open): translate the historical audit record
    subtree, or keep it intentionally English-only?
@@ -150,9 +153,19 @@ Distribution/Compatibility (4-guest qualification, in progress this session
 as a separate device-restore track), Phase 7 Website/Documentation
 (WEB-01..03, DOC-01..02, contradictions #1/#2), Phase 8 Final Qualification.
 
-## Approval gate
+## Approval gate — HISTORICAL, superseded
 
-Per section 13: **stopping here.** No Phase 1 work has begun. Awaiting
-owner review of the contradictions list and the confirmed bug register
-before any implementation starts, and specifically a decision on items 1-7
-above.
+This section described the state when this summary was first written
+(Phase 0 just finished, nothing yet approved). **It no longer reflects
+current status.** Phase 1 has since been approved, implemented, and
+merged (PR #359); items 1-3 of the contradictions list above have been
+resolved (see the "Update" note on that section); THEME-01 is resolved
+(Green stays default, no fix needed). For the current, authoritative
+state of what's approved/open, see
+[REQUIREMENTS-TRACKER.md](../project/REQUIREMENTS-TRACKER.md) — not this
+section.
+
+Original text, kept for the point-in-time record: "Per section 13:
+stopping here. No Phase 1 work has begun. Awaiting owner review of the
+contradictions list and the confirmed bug register before any
+implementation starts, and specifically a decision on items 1-7 above."
