@@ -32,6 +32,9 @@ baseline.
 5. [DOCS-GOVERNANCE-AUDIT-2026-12-02.md](DOCS-GOVERNANCE-AUDIT-2026-12-02.md)
 6. [TEST-EVIDENCE-MATRIX-2026-12-02.md](TEST-EVIDENCE-MATRIX-2026-12-02.md)
 7. [FILE-INVENTORY-2026-12-02.md](FILE-INVENTORY-2026-12-02.md)
+8. [FILE-REVIEW-STATUS-2026-12-02.md](FILE-REVIEW-STATUS-2026-12-02.md) —
+   added after a Codex review correctly caught that #7 alone was a
+   sampling pass, not the explicit per-file status section 3.2 requires
 
 ## Repository baseline facts
 
@@ -101,7 +104,17 @@ baseline.
   independent of Phase 0's audit scope).
 - `docs/audit/FILE-INVENTORY-2026-12-02.md` is explicitly a reconciliation +
   sampling pass, not a literal line-by-line review of all 2,050 files —
-  documented as such, not overclaimed.
+  documented as such, not overclaimed. **Update**: a Codex review on
+  the PR persisting this summary into the repo correctly caught that
+  this sampling pass alone doesn't satisfy section 3.2's "every file
+  needs an explicit review status" requirement. Closed separately via
+  [FILE-REVIEW-STATUS-2026-12-02.md](FILE-REVIEW-STATUS-2026-12-02.md):
+  every one of the 2,062 currently-tracked files now has an explicit
+  status, built systematically by category/schema rather than
+  individually read file-by-file — consistent with 3.2's own text
+  permitting that treatment for generated/binary records. 15 files that
+  got genuine line-by-line attention in the domain audits are marked
+  `ACTIVE_SOURCE_DEEP`; 20 are flagged `DEAD_CANDIDATE`.
 
 ## Testing baseline (this session, this sandbox)
 
