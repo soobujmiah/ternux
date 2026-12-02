@@ -6,7 +6,7 @@ lang: "en"
 
 ## TERNux V3 — Master Engineering Audit, Canonical Documentation & Multi-Agent Development System
 
-**Status:** Phase 0 (audit + documentation) complete, merged. Phase 1
+**Status:** Phase 0 (audit + documentation) in progress -- AUDIT-001's per-file review requirement is not yet met, see REQUIREMENTS-TRACKER.md. Phase 1
 (Security & Reliability) complete, merged (PR #359). Phases 2-8 not started.
 See [REQUIREMENTS-TRACKER.md](REQUIREMENTS-TRACKER.md) for current,
 authoritative per-item status — this file is the frozen owner directive and

@@ -6,9 +6,11 @@ lang: "en"
 
 ## Ternux V3 master requirements tracker
 
-**Current phase: Phase 1 complete and merged. Phase 2 not started — awaiting
-owner approval and resolution of the open questions below before
-proceeding**, per [MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13.
+**Current phase: Phase 0 still in progress (AUDIT-001's per-file review
+requirement not yet met). Phase 1 complete and merged. Phase 2 not started —
+awaiting owner approval of Phase 0 and resolution of the open questions
+below before proceeding**, per
+[MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13.
 
 Statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTING`,
 `VERIFIED`, `COMPLETED`, `DEFERRED`. A requirement is `COMPLETED` only when
@@ -19,7 +21,7 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| AUDIT-001 | Full repository audit against current `main` | `docs/audit/*-2026-12-02.md` | 7 domain audits complete, consolidated | COMPLETED | `docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md` |
+| AUDIT-001 | Full repository audit against current `main` | `docs/audit/*-2026-12-02.md` | Every tracked file has an explicit per-file semantic review status (master assignment 3.2) | IN_PROGRESS | 7 domain-audit passes done (`docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md`) with deep, cited findings per area, but `docs/audit/FILE-INVENTORY-2026-12-02.md` explicitly documents itself as a reconciliation/sampling pass, not a literal file-by-file review of all 2,050 tracked files. **Do not mark this COMPLETED until that gap is closed** (Codex review on PR #360 caught this same overclaim once already) |
 | AUDIT-002 | File inventory reconciliation vs. old baseline | `docs/audit/FILE-INVENTORY-2026-12-02.md` | Diff categorized, component breakdown, dead-file candidates flagged | COMPLETED | 2,050 files, +263/-4/170-renamed vs. 2026-11-20 baseline |
 | DOC-001 | Multi-agent instruction system, self-contained | `docs/project/AGENT-INSTRUCTIONS.md` | No external KB dependency to understand/continue work | COMPLETED | this file set |
 | DOC-002 | Master requirements tracker with unique IDs | `docs/project/REQUIREMENTS-TRACKER.md` | This file | IMPLEMENTED | — |
