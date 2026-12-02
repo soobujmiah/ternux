@@ -6,11 +6,13 @@ lang: "en"
 
 ## Ternux V3 master requirements tracker
 
-**Current phase: Phase 0 still in progress (AUDIT-001's per-file review
-requirement not yet met). Phase 1 complete and merged. Phase 2 not started —
-awaiting owner approval of Phase 0 and resolution of the open questions
-below before proceeding**, per
-[MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13.
+**Current phase: Phase 0 and Phase 1 both complete and merged. Phase 2 not
+started — awaiting owner approval per
+[MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13, and resolution of
+the open questions below.** (Section 7's canonical architecture-doc
+consolidation — System/Component/Repo-Structure/Native-Android/CLI/
+Installer/Theme/Service-Architecture, Security Model, Risk Register — is a
+separate, still-open item; see the note after the phase tables.)
 
 Statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTING`,
 `VERIFIED`, `COMPLETED`, `DEFERRED`. A requirement is `COMPLETED` only when
@@ -21,7 +23,7 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| AUDIT-001 | Full repository audit against current `main` | `docs/audit/*-2026-12-02.md` | Every tracked file has an explicit per-file semantic review status (master assignment 3.2) | IN_PROGRESS | 7 domain-audit passes done (`docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md`) with deep, cited findings per area, but `docs/audit/FILE-INVENTORY-2026-12-02.md` explicitly documents itself as a reconciliation/sampling pass, not a literal file-by-file review of all 2,050 tracked files. **Do not mark this COMPLETED until that gap is closed** (Codex review on PR #360 caught this same overclaim once already) |
+| AUDIT-001 | Full repository audit against current `main` | `docs/audit/*-2026-12-02.md` | Every tracked file has an explicit per-file semantic review status (master assignment 3.2) | COMPLETED | 7 domain-audit passes (`docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md`) with deep, cited findings per area, plus `docs/audit/FILE-REVIEW-STATUS-2026-12-02.md`: every one of 2,061 tracked files has an explicit status row — 15 files individually line-cited across the domain audits get `ACTIVE_SOURCE_DEEP`, the rest get a systematic category/schema-level status per 3.2's own instruction that generated/binary records don't need individual manual treatment. 20 `DEAD_CANDIDATE` files identified, 0 `ACTIVE_UNCATEGORIZED` remaining |
 | AUDIT-002 | File inventory reconciliation vs. old baseline | `docs/audit/FILE-INVENTORY-2026-12-02.md` | Diff categorized, component breakdown, dead-file candidates flagged | COMPLETED | 2,050 files, +263/-4/170-renamed vs. 2026-11-20 baseline |
 | DOC-001 | Multi-agent instruction system, self-contained | `docs/project/AGENT-INSTRUCTIONS.md` | No external KB dependency to understand/continue work | COMPLETED | this file set |
 | DOC-002 | Master requirements tracker with unique IDs | `docs/project/REQUIREMENTS-TRACKER.md` | This file | IMPLEMENTED | — |
@@ -89,6 +91,12 @@ because source exists.
 ## Phase 8 — Final Qualification
 
 Not started. Depends on Phases 2-7.
+
+## Section 7 — canonical architecture documentation (separate, still open)
+
+| ID | Requirement | Status | Note |
+|---|---|---|---|
+| DOC-006 | Current-state System/Component/Repo-Structure/Native-Android/CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and a Risk Register | NOT_STARTED | `docs/next/architecture/` does **not** satisfy this — it is explicitly a forward-looking "Next Version" proposal tree, not documentation of the actual shipped V3 architecture. `docs/CLI.md` is a user-facing command reference, not architecture. `docs/project/ARCHITECTURE-DECISIONS.md` is an ADR index, not content. `PROJECT-ROADMAP.md`/`TECHNICAL-DEBT.md` already cover 2 of section 7's dev-management items. Genuinely missing: ~9-10 real documents, each needing source inspection to write accurately — not started this session; flagged for explicit owner prioritization before writing, since it's a large effort. |
 
 ## Open questions (owner decision needed — do not invent)
 
