@@ -1,10 +1,26 @@
 # Ternux repository guidance
 
-This file contains Ternux-specific working rules. Load SKB's
-`ASSISTANT_CONTEXT.md` and `profile/assistant-guidance.md`; use
-`AGENT_NAVIGATION.md`, `standards/policy-resolution.md`, and the relevant
-task-specific standards as the shared engineering, evidence, authorization,
-and knowledge-return baseline. This file defines only Ternux-specific rules.
+This file contains Ternux-specific working rules.
+
+**Self-contained entry point (required for every agent):** read
+[`docs/project/AGENT-INSTRUCTIONS.md`](docs/project/AGENT-INSTRUCTIONS.md)
+first — authority/source-of-truth order, current phase, task selection,
+testing rules, evidence requirements, handoff protocol, conflict
+resolution. It links to
+[`docs/project/MASTER-ASSIGNMENT.md`](docs/project/MASTER-ASSIGNMENT.md)
+(the owner's governing directive) and
+[`docs/project/REQUIREMENTS-TRACKER.md`](docs/project/REQUIREMENTS-TRACKER.md)
+(current status by requirement ID). None of this depends on anything
+outside this repository.
+
+**Claude Code sessions specifically** may additionally load SKB's
+`ASSISTANT_CONTEXT.md`, `profile/assistant-guidance.md`,
+`AGENT_NAVIGATION.md`, `standards/policy-resolution.md`, and other
+task-specific SKB standards for broader engineering/evidence/authorization
+conventions — this is optional supplementary context, not a prerequisite
+for understanding or continuing Ternux work. `AGENT_NAVIGATION.md` and the
+`standards/*` paths above are SKB-relative, not paths inside this
+repository.
 
 ## Sources of truth
 
