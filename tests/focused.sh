@@ -2409,15 +2409,30 @@ else
   not_ok "scoped launcher uninstall removes owned links and shell hooks, preserving user files"
 fi
 
-# The published standalone route must fetch and syntax-check the same scoped
-# implementation when neither a CLI nor a local checkout is available. Use a
-# mock downloader and temporary home; the state scope is non-destructive.
+# The published standalone route must fetch, verify, and syntax-check the
+# same scoped implementation when neither a CLI nor a local checkout is
+# available -- one pinned+SHA-256-verified archive, the same pattern
+# install.sh's own bootstrap uses above. Build a fixture archive from the
+# current tree, point a throwaway copy of uninstall.sh at its digest (same
+# "sed a copy's literal pin" technique the install.sh bootstrap tests use),
+# and mock curl to serve it. The state scope is non-destructive.
+uninstall_bootstrap_commit="$(sed -n 's/^_TNX_BOOTSTRAP_COMMIT="\([0-9a-f]*\)"$/\1/p' "$ROOT/uninstall.sh")"
+uninstall_bootstrap_sha="$(sed -n 's/^_TNX_BOOTSTRAP_SHA256="\([0-9a-f]*\)"$/\1/p' "$ROOT/uninstall.sh")"
+uninstall_fixture_commit="0123456789abcdef0123456789abcdef01234567"
+mkdir -p "$TMP/uninstall-remote-source/ternux-$uninstall_fixture_commit/lib"
+cp "$ROOT/lib/core.sh" "$ROOT/lib/uninstall.sh" "$ROOT/lib/desktop.sh" \
+  "$TMP/uninstall-remote-source/ternux-$uninstall_fixture_commit/lib/"
+tar -czf "$TMP/uninstall-remote-source.tar.gz" -C "$TMP/uninstall-remote-source" "ternux-$uninstall_fixture_commit"
+uninstall_fixture_sha="$(sha256sum "$TMP/uninstall-remote-source.tar.gz" | awk '{print $1}')"
 if env HOME="$TMP/home-uninstall-remote" PREFIX="$TMP/empty-prefix" \
        TERNUX_HOST_PREFIX="$TMP/empty-prefix" \
-       MOCK_REPO="$ROOT" MOCK_LOG="$TMP/remote-downloads" bash -c '
+       MOCK_ARCHIVE="$TMP/uninstall-remote-source.tar.gz" MOCK_LOG="$TMP/remote-downloads" \
+       REAL_COMMIT="$uninstall_bootstrap_commit" REAL_SHA="$uninstall_bootstrap_sha" \
+       FIXTURE_COMMIT="$uninstall_fixture_commit" FIXTURE_SHA="$uninstall_fixture_sha" bash -c '
   set -e
   mkdir -p "$HOME" "$2/mockbin" "$PREFIX/bin" "$2/standalone"
   cp "$1/uninstall.sh" "$2/standalone/uninstall.sh"
+  sed -i "s/$REAL_COMMIT/$FIXTURE_COMMIT/; s/$REAL_SHA/$FIXTURE_SHA/" "$2/standalone/uninstall.sh"
   cat > "$2/mockbin/curl" <<"EOF"
 #!/usr/bin/env bash
 set -e
@@ -2429,19 +2444,13 @@ while [ $# -gt 0 ]; do
     *) shift ;;
   esac
 done
-case "$url" in
-  */lib/core.sh) src="$MOCK_REPO/lib/core.sh" ;;
-  */lib/uninstall.sh) src="$MOCK_REPO/lib/uninstall.sh" ;;
-  */lib/desktop.sh) src="$MOCK_REPO/lib/desktop.sh" ;;
-  *) exit 22 ;;
-esac
 printf "%s\n" "$url" >> "$MOCK_LOG"
-cp "$src" "$dest"
+cp "$MOCK_ARCHIVE" "$dest"
 EOF
   chmod +x "$2/mockbin/curl"
   PATH="$2/mockbin:$PATH" bash "$2/standalone/uninstall.sh" state --yes >/dev/null
-  [ "$(wc -l < "$MOCK_LOG")" -eq 3 ] &&
-  grep -q "/lib/core.sh$" "$MOCK_LOG" && grep -q "/lib/uninstall.sh$" "$MOCK_LOG" && grep -q "/lib/desktop.sh$" "$MOCK_LOG" &&
+  [ "$(wc -l < "$MOCK_LOG")" -eq 1 ] &&
+  grep -q "^https://codeload.github.com/soobujmiah/ternux/tar.gz/$FIXTURE_COMMIT\$" "$MOCK_LOG" &&
   grep -q "desktop.sh" "$1/lib/uninstall.sh" && grep -q "tnx_cmd_stop" "$1/lib/uninstall.sh" &&
   ! grep -q "pkill.*pulseaudio" "$1/lib/uninstall.sh"
 ' _ "$ROOT" "$TMP"; then

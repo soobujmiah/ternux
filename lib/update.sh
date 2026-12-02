@@ -199,6 +199,21 @@ EOF_REFS
   printf '%s\n' "$sha"
 }
 
+# Keeps only the N most-recently-created rollback backups under backup_root,
+# removing older ones. Backups otherwise accumulate forever across updates
+# (each one copies the full lib/ tree, so this can grow unbounded over time).
+# Only ever prunes entries already older than the one just committed -- never
+# touches the directory currently in use.
+_tnx_update_prune_backups() {
+  local backup_root="${1:?missing backup_root}" keep="${2:-5}" dir
+  [ -d "$backup_root" ] || return 0
+  find "$backup_root" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2>/dev/null |
+    sort -rn | tail -n "+$((keep + 1))" | cut -d' ' -f2- |
+    while IFS= read -r dir; do
+      [ -n "$dir" ] && rm -rf -- "$dir"
+    done
+}
+
 _tnx_update_cleanup_source() {
   local source_dir="${1:-}"
   case "$source_dir" in
@@ -494,6 +509,7 @@ _tnx_update_run() {
   }
   rm -f "$prefix/lib/.ternux-update-lock/owner" 2>/dev/null || true
   rmdir "$prefix/lib/.ternux-update-lock" 2>/dev/null || true
+  _tnx_update_prune_backups "$backup_root"
 
   if [ -f "$source_dir/bin/ternux-guest" ] && tnx_debian_installed; then
     local guest_user="$(tnx_distro_user debian)" guest_version="" guest_ok=1

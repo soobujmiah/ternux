@@ -2262,12 +2262,24 @@ EOF
 # without the theme rather than failing the phase.
 _tnx_setup_p10k() {
   local dir="$HOME/.local/share/ternux/powerlevel10k"
+  # Pinned to a tagged release and verified against its recorded commit, the
+  # same pattern used for the llama.cpp source build below -- a tag can be
+  # moved by its upstream, so checking the resulting HEAD guards against that.
+  local pin_tag="v1.21.0" pin_commit="50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f"
+  if [ -r "$dir/powerlevel10k.zsh-theme" ] && [ -d "$dir/.git" ] &&
+     [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null)" != "$pin_commit" ]; then
+    tnx_warn "Existing powerlevel10k checkout is not at the pinned revision; leaving it untouched."
+  fi
   if [ ! -r "$dir/powerlevel10k.zsh-theme" ]; then
     tnx_has_cmd git || { tnx_warn "git is missing; zsh installed without a theme."; return 0; }
     mkdir -p "$(dirname "$dir")"
-    tnx_spin_run "Fetch powerlevel10k" git clone --depth=1 --quiet \
-      https://github.com/romkatv/powerlevel10k "$dir" || {
-        tnx_warn "powerlevel10k could not be fetched; zsh installed without a theme."
+    tnx_spin_run "Fetch powerlevel10k" bash -c '
+      set -e
+      git clone --depth=1 --quiet --branch "$1" https://github.com/romkatv/powerlevel10k "$2"
+      [ "$(git -C "$2" rev-parse HEAD)" = "$3" ]
+    ' _ "$pin_tag" "$dir" "$pin_commit" || {
+        rm -rf "$dir"
+        tnx_warn "powerlevel10k could not be fetched or verified; zsh installed without a theme."
         return 0
       }
   fi
