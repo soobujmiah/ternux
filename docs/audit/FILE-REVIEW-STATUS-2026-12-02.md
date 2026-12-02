@@ -6,7 +6,7 @@ lang: "en"
 
 ## Per-file review status
 
-Every file tracked by `git ls-files` (2,061 at this snapshot) gets an explicit status below, built systematically rather than read one by one -- consistent with the master assignment's own 3.2 instruction to validate generated/binary records by category/schema rather than manually treating them as independent source modules. `ACTIVE_SOURCE_DEEP` marks files that were additionally read and cited line-by-line in one of the 7 domain audits; `ACTIVE_SOURCE`/`ACTIVE_DOC`/etc. mark files covered at the component/directory level by the relevant audit, not individually line-read. `DEAD_CANDIDATE` and `GENERATED` carry their own specific handling per the audits already filed.
+Every file tracked by `git ls-files` (2,062 at this snapshot) gets an explicit status below, built systematically rather than read one by one -- consistent with the master assignment's own 3.2 instruction to validate generated/binary records by category/schema rather than manually treating them as independent source modules. `ACTIVE_SOURCE_DEEP` marks files that were additionally read and cited line-by-line in one of the 7 domain audits; `ACTIVE_SOURCE`/`ACTIVE_DOC`/etc. mark files covered at the component/directory level by the relevant audit, not individually line-read. `DEAD_CANDIDATE` and `GENERATED` carry their own specific handling per the audits already filed.
 
 | File | Status | Individually cited in an audit | Note |
 |---|---|---|---|
@@ -1027,6 +1027,7 @@ Every file tracked by `git ls-files` (2,061 at this snapshot) gets an explicit s
 | `docs/audit/FEATURE-MATRIX.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |
 | `docs/audit/FILE-INVENTORY-2026-12-02.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |
 | `docs/audit/FILE-INVENTORY.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |
+| `docs/audit/FILE-REVIEW-STATUS-2026-12-02.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |
 | `docs/audit/IGNORED-ARTIFACT-INVENTORY.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |
 | `docs/audit/IMPLEMENTATION-DOCUMENTATION-MATRIX.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |
 | `docs/audit/NATIVE-MANAGER-AUDIT-2026-12-02.md` | ACTIVE_DOC | yes | Documentation; governance/parity covered in DOCS-GOVERNANCE-AUDIT-2026-12-02.md. |

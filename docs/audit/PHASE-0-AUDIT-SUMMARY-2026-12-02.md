@@ -109,7 +109,7 @@ baseline.
   this sampling pass alone doesn't satisfy section 3.2's "every file
   needs an explicit review status" requirement. Closed separately via
   [FILE-REVIEW-STATUS-2026-12-02.md](FILE-REVIEW-STATUS-2026-12-02.md):
-  every one of the 2,061 currently-tracked files now has an explicit
+  every one of the 2,062 currently-tracked files now has an explicit
   status, built systematically by category/schema rather than
   individually read file-by-file — consistent with 3.2's own text
   permitting that treatment for generated/binary records. 15 files that
