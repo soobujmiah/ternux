@@ -17,7 +17,7 @@ tnx_banner()       { true; }
 tnx_phase_header() { tnx_info "$3"; }
 tnx_celebrate()    { tnx_ok "Installation complete."; }
 tnx_summary_box()  { true; }
-tnx_next_steps()   { local s=("$@"); echo ""; echo "  Next steps:"; for i in "${!s[@]}"; do echo "  $((i+1)). ${s[$i]}"; done; }
+tnx_next_steps()   { local s=("$@"); echo ""; echo "  Next steps:"; for i in "${!s[@]}"; do local step="${s[$i]//$'\001'/}"; step="${step//$'\002'/}"; echo "  $((i+1)). $step"; done; }
 tnx_spin_run()     { local l="$1"; shift; tnx_debug "$l"; "$@" 2>&1; return $?; }
 tnx_frame_open()   { _TNX_FRAME_ACTIVE=0; export _TNX_FRAME_ACTIVE; }
 tnx_frame_phase()  { tnx_phase_header "$@"; }
@@ -4070,9 +4070,10 @@ tnx_install_auto_resume_distro() {
 # Shortcuts are installed in the host shell configuration, not in every shell.
 _tnx_install_next_steps() {
   local distro user_short root_short
+  local begin=$'\001' end=$'\002'
   local -a steps=("Open Termux:X11 once and leave it running")
   for distro in "$@"; do
-    steps+=("Start $distro desktop: ternux start $distro" "Open $distro shell: ternux distro shell $distro")
+    steps+=("Start $distro desktop: ${begin}ternux start $distro${end}" "Open $distro shell: ${begin}ternux distro shell $distro${end}")
     user_short=""; root_short=""
     case "$distro" in
       debian) user_short=db; root_short=dbroot ;;
@@ -4085,15 +4086,16 @@ _tnx_install_next_steps() {
       void) user_short=vsh; root_short=vroot ;;
     esac
     if [ -n "$user_short" ]; then
-      steps+=("$distro shortcuts: $user_short (user), $root_short (root)")
+      steps+=("$distro shortcuts: ${begin}$user_short${end} (user), ${begin}$root_short${end} (root)")
     else
-      steps+=("$distro root shell: ternux distro root $distro")
+      steps+=("$distro root shell: ${begin}ternux distro root $distro${end}")
     fi
   done
   steps+=("Restart the Termux shell to load shortcuts"
-    "Stop desktop: tx stop; restart: tx restart"
-    "Guest status: tx status; host checks: tx doctor"
-    "View logs: tx logs; command help: tx -h; guide: tx guides")
+    "Stop desktop: ${begin}tx stop${end}; restart: ${begin}tx restart${end}"
+    "Guest status: ${begin}tx status${end}; host checks: ${begin}tx doctor${end}"
+    "View logs: ${begin}tx logs${end}"
+    "Command help: ${begin}tx -h${end}; guide: ${begin}tx guides${end}")
   tnx_next_steps "${steps[@]}"
 }
 

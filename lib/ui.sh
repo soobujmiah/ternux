@@ -359,11 +359,11 @@ _tnx_frame_layout() {
   local R="$_TNX_FRAME_ROWS" C="$_TNX_FRAME_COLS"
   _TNX_LY_DEV_ON=0; _TNX_LY_DEV_COMPACT=0
   if (( R >= 32 && C >= 44 )); then
-    _TNX_LY_LOGO_ROWS=7
-    _TNX_LY_TITLE=9; _TNX_LY_TITLE2=10; _TNX_LY_TITLE3=11; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
-    _TNX_LY_IDENT=0; _TNX_LY_VER=11; _TNX_LY_BY=0; _TNX_LY_DIV1=12
-    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=13
-    _TNX_LY_PROG=19; _TNX_LY_BAR=20; _TNX_LY_TASK=21; _TNX_LY_DIV2=22; _TNX_LY_LOGTOP=23
+    _TNX_LY_LOGO_ROWS=5
+    _TNX_LY_TITLE=7; _TNX_LY_TITLE2=8; _TNX_LY_TITLE3=9; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
+    _TNX_LY_IDENT=0; _TNX_LY_VER=9; _TNX_LY_BY=0; _TNX_LY_DIV1=10
+    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=11
+    _TNX_LY_PROG=17; _TNX_LY_BAR=18; _TNX_LY_TASK=19; _TNX_LY_DIV2=20; _TNX_LY_LOGTOP=21
   elif (( R >= 24 && C >= 44 )); then
     _TNX_LY_LOGO_ROWS=0
     _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
@@ -501,10 +501,10 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
-# Five complete FIGlet-style slanted glyph rows plus their own border. The
-# 39-cell badge fits the smallest tall layout without clipping either edge.
+# Five complete FIGlet-style rows slide together within the dashboard frame.
+# The common 37-cell width keeps glyphs aligned and preserves their bottom row.
 _tnx_frame_paint_logo() {
-  (( _TNX_LY_LOGO_ROWS >= 7 )) || return 0
+  (( _TNX_LY_LOGO_ROWS >= 5 )) || return 0
   local -a logo=(
     '  ________________  _   ____  ___  __'
     ' /_  __/ ____/ __ \/ | / / / / / |/ /'
@@ -512,7 +512,8 @@ _tnx_frame_paint_logo() {
     ' / / / /___/ _, _/ /|  / /_/ //   |'
     '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
   )
-  local tick="${1:-0}" color i row
+  local tick="${1:-0}" color i row shift
+  local -a offsets=(0 1 2 1 0 -1 -2 -1)
   [ "$_TNX_ANIM" = 1 ] || tick=0
   # Keep colour disabled when NO_COLOR is active; use the terminal's basic
   # palette when it does not advertise 256 colours.
@@ -523,12 +524,11 @@ _tnx_frame_paint_logo() {
     local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
     color="${palette[$((tick % ${#palette[@]}))]}"
   fi
-  _tnx_frame_center_line 2 '.-------------------------------------.' "$color"
+  shift="${offsets[$((tick % ${#offsets[@]}))]}"
   for ((i=0; i<${#logo[@]}; i++)); do
-    printf -v row '|%-37s|' "${logo[$i]}"
-    _tnx_frame_center_line "$((3 + i))" "$row" "$color"
+    printf -v row '%-37s' "${logo[$i]}"
+    _tnx_frame_center_line "$((2 + i))" "$row" "$color" "$shift"
   done
-  _tnx_frame_center_line 8 "'-------------------------------------'" "$color"
 }
 
 _tnx_frame_paint_header() {
@@ -547,9 +547,10 @@ _tnx_frame_paint_header() {
 }
 
 _tnx_frame_center_line() {
-  local row="$1" text="$2" color="$3" inner=$(( _TNX_FRAME_COLS - 4 )) content tpad trpad tsp trsp
+  local row="$1" text="$2" color="$3" shift="${4:-0}" inner=$(( _TNX_FRAME_COLS - 4 )) content tpad trpad tsp trsp
   _tnx_clipv "$inner" "$text"
-  tpad=$(( (inner - _TNX_CLIPW) / 2 )); (( tpad < 0 )) && tpad=0
+  tpad=$(( (inner - _TNX_CLIPW) / 2 + shift )); (( tpad < 0 )) && tpad=0
+  (( tpad > inner - _TNX_CLIPW )) && tpad=$(( inner - _TNX_CLIPW ))
   trpad=$(( inner - _TNX_CLIPW - tpad )); (( trpad < 0 )) && trpad=0
   _tnx_pad "$tpad"; tsp="$_TNX_SP"
   _tnx_pad "$trpad"; trsp="$_TNX_SP"
@@ -1456,20 +1457,38 @@ tnx_celebrate() {
   printf '  %sbuilt with <3 by %s%s%s\n' "$TNX_CD" "$TNX_C0" "$_TNX_SIG" "$TNX_C0"
 }
 
+# SOH/STX mark command spans supplied by the installer. They are removed
+# after wrapping, so ANSI escapes never count towards the terminal width.
+# The colour state survives wrapped lines, including a split command.
+_tnx_step_print_part() {
+  local text="$1" char i
+  for ((i=0; i<${#text}; i++)); do
+    char="${text:i:1}"
+    case "$char" in
+      $'\001') _TNX_STEP_COMMAND=1; printf '%s' "$TNX_CY" ;;
+      $'\002') _TNX_STEP_COMMAND=0; printf '%s' "$TNX_C0" ;;
+      *) printf '%s' "$char" ;;
+    esac
+  done
+}
+
 tnx_next_steps() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
-  local steps=("$@") i width part first
+  local steps=("$@") i width part first _TNX_STEP_COMMAND=0
   width="$(_tnx_scrollback_width)"
   printf '\n%sNext steps%s\n' "$TNX_CW" "$TNX_C0"
   for i in "${!steps[@]}"; do
-    first=1
+    first=1; _TNX_STEP_COMMAND=0
     while IFS= read -r part || [ -n "$part" ]; do
       if [ "$first" = 1 ]; then
-        printf '  %s%d.%s %s\n' "$TNX_CC" "$((i+1))" "$TNX_C0" "$part"
+        printf '  %s%d.%s ' "$TNX_CC" "$((i+1))" "$TNX_C0"
         first=0
       else
-        printf '      %s\n' "$part"
+        printf '      '
+        [ "$_TNX_STEP_COMMAND" = 1 ] && printf '%s' "$TNX_CY"
       fi
+      _tnx_step_print_part "$part"
+      printf '%s\n' "$TNX_C0"
     done < <(printf '%s\n' "${steps[$i]}" | fold -s -w "$((width - 7))")
   done
   echo ""

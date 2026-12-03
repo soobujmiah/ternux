@@ -498,9 +498,11 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
 ```
 
-On tall terminals the header uses a bordered, slanted FIGlet-style `TERNUX` wordmark with a
-green-to-cyan colour cycle on 256-colour terminals. Smaller terminals use a
-compact text header; `--no-anim` freezes the colours. Layout adapts to terminal
+On tall terminals the slanted FIGlet-style `TERNUX` wordmark slides gently within
+the existing frame, with a green-to-cyan colour cycle on 256-colour terminals.
+Smaller terminals use a compact text header; `--no-anim` freezes motion and
+colours. After installation, commands in the next steps are highlighted on
+colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal
 size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have
 an independent percentage. The optional-software checklist wraps long labels on
