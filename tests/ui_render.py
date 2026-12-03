@@ -484,7 +484,7 @@ def analyse(tap: Tap, screen: Screen, log: str, raw: str, label: str, expect_cle
     tap.check(cols is not None, f"{label}: frame has a top rule", screen.text())
     visible = screen.text()
     branded_frame = any(
-        "TERNUX" in snapshot and "INSTALLING  Debian + Xfce" in snapshot
+        ("TERNUX" in snapshot or "|_   _|" in snapshot) and "INSTALLING  Debian + Xfce" in snapshot
         for _elapsed, snapshot, _html in screen.snapshots
     )
     tap.check(
@@ -605,8 +605,8 @@ def main() -> int:
         print("--- end ---\n")
 
     tap.check(
-        any("____" in snapshot and "TERNUX | Workstation" in snapshot for _t, snapshot, _h in screen.snapshots),
-        "tall phone: block wordmark and readable Ternux identity are visible",
+        any("____" in snapshot and "~ Workstation In Your Pocket ~" in snapshot for _t, snapshot, _h in screen.snapshots),
+        "tall phone: block wordmark and unduplicated tagline are visible",
         screen.text(),
     )
 

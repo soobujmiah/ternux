@@ -481,7 +481,7 @@ current phase; the complete stream is always appended to the log file.
 
 ```text
  +----------------------------------------------------------+
- |           TERNUX | Workstation In Your Pocket            |
+ |           TERNUX  |  WORKSTATION            |
  |                INSTALLING  Debian + Xfce                 |
  |                   v3.0.0 | BASE | AUTO                   |
  +----------------------------------------------------------+
@@ -505,7 +505,7 @@ an independent percentage.
 | Region | What it reports |
 |---|---|
 | Device panel | Model, Android release and SDK, GPU, selected backend, Vulkan, RAM, free storage, architecture |
-| Step bar | Phase number, total phases, the running phase and, when available, package progress |
+| Step bar | Current phase and total; the bar counts completed phases. Package progress is shown when available |
 | Log window | Live tail of the running phase, coloured by severity |
 | Footer | Elapsed time and a spinner that keeps moving while a phase is quiet |
 
