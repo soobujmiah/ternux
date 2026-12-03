@@ -28,7 +28,7 @@ because source exists.
 | DOC-001 | Multi-agent instruction system, self-contained | `docs/project/AGENT-INSTRUCTIONS.md` | No external KB dependency to understand/continue work | COMPLETED | this file set |
 | DOC-002 | Master requirements tracker with unique IDs | `docs/project/REQUIREMENTS-TRACKER.md` | This file | IMPLEMENTED | — |
 | DOC-003 | `AI_ASSISTANT.md` ambiguous SKB-relative reference, broke self-containment for non-Claude-Code agents | `AI_ASSISTANT.md` | Self-contained entry point added, SKB paths marked optional/SKB-relative | COMPLETED | Points to AGENT-INSTRUCTIONS.md first |
-| DOC-004 | `DOCUMENT-SCOPE.md` missing 21 real files | `DOCUMENT-SCOPE.md` | Inventory matches actual tree | NOT_STARTED | Flagged in docs-governance audit |
+| DOC-004 | `DOCUMENT-SCOPE.md` inventory drift | `docs/DOCUMENT-SCOPE.md`, `bn/docs/DOCUMENT-SCOPE.md` | Inventory matches tracked Markdown and website routes | IMPLEMENTED | Both inventories refreshed and checked by `tests/document_scope.py`; translation policy and semantic parity remain open. |
 
 ## Phase 1 — Security and Reliability
 
@@ -166,7 +166,7 @@ for current status.
   the dashboard and the parser handles architecture-qualified package names.
   The generated-script test simulates the fd and multi-arch record; actual
   PRoot fd inheritance and the reported libc stall require device validation.
-- The tall dashboard uses an ASCII block wordmark, with a compact fallback;
+- The tall dashboard used an ASCII block wordmark at that time, with a compact fallback;
   PTY tests cover resizing and borders. This is not proof of physical rendering
   on the owner's terminal, nor a claim of completed graffiti/3D typography.
 - The `NEXT-ACTIONS` claim that only one v3 guest was checked conflicts with
@@ -190,3 +190,15 @@ for current status.
 - The English/Bengali homepage roadmap link and GPU-stage labels now agree.
   This is not a full audit of all CLI output or all documentation; CLI-001,
   DOC-006 and the other scoped items above remain open.
+
+### Installer badge and scope inventory follow-up
+
+- The tall dashboard now uses a four-row ASCII badge with an enclosed `< T / X >`
+  monogram and a restrained colour cycle; compact layouts use a text header.
+  PTY tests exercise the badge at 46 and 58 terminal columns. This does not establish
+  physical Android rendering or completion of every branding requirement.
+- Both documentation scope inventories now include tracked Markdown and Astro
+  routes, and a regression checks for missing or stale paths. Classifications,
+  Bengali semantic parity and the owner’s mirror-policy decision still need review.
+- Device qualification, service supervision, native GUI and the other open
+  v3 requirements above remain outstanding; this is not v3 completion.

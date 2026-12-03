@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/4337d1671453ba490218fe2e00ec8ea2d5141da1/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/4337d1671453ba490218fe2e00ec8ea2d5141da1/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -498,7 +498,10 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
 ```
 
-Layout adapts to terminal size. Package percentages appear when APT sends
+On tall terminals the header uses a bordered ASCII `< T / X >` badge with a
+green-to-cyan colour cycle on 256-colour terminals. Smaller terminals use a
+compact text header; `--no-anim` freezes the colours. Layout adapts to terminal
+size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have
 an independent percentage.
 

@@ -12,6 +12,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Replace the installer wordmark with a bordered ASCII monogram and gentle color cycle; compact terminals retain the text header.
+- Refresh both documentation scope inventories and add a tracked-path regression.
+
+
 - Move the install recap out of the dashboard into scrollback, avoid duplicate
   single/multi-guest next steps, and show guest-specific user/root shortcuts.
 - Animate the ASCII wordmark with a restrained terminal-color wave; no-anim

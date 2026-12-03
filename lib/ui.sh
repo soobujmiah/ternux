@@ -501,25 +501,29 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
-# Compact ASCII block wordmark, cyan -> blue -> magenta top-to-bottom
-# Only painted when
-# _tnx_frame_layout gave this geometry spare rows (_TNX_LY_LOGO_ROWS > 0);
-# every narrower/shorter tier keeps it at 0 and falls back to the plain
-# text title, since there is no room to spare there.
+# A self-contained four-row badge avoids relying on ambiguous Unicode widths
+# or partial multi-line glyphs. The frame layout reserves all four rows.
 _tnx_frame_paint_logo() {
-  (( _TNX_LY_LOGO_ROWS > 0 )) || return 0
+  (( _TNX_LY_LOGO_ROWS >= 4 )) || return 0
   local -a logo=(
-    ' _____ _____ ____  _   _ _   _ __  __'
-    '|_   _| ____|  _ \| \ | | | | |\ \/ /'
-    '  | | |  _| | |_) |  \| | | | | \  /'
-    '  |_| |_____|_| \_|_|\_|\___/  /_/\_\'
+    '.--------------------------------.'
+    '|  < T / X >       TERNUX        |'
+    '|    >_       LINUX WORKSTATION  |'
+    "'--------------------------------'"
   )
-  local -a shade=("$TNX_CC" "$TNX_CG" "$TNX_CB" "$TNX_CM")
-  local i row tick="${1:-0}"
+  local tick="${1:-0}" color i
   [ "$_TNX_ANIM" = 1 ] || tick=0
-  for ((i = 0; i < ${#logo[@]} && i < _TNX_LY_LOGO_ROWS; i++)); do
-    row=$(( 2 + i ))
-    _tnx_frame_center_line "$row" "${logo[$i]}" "${shade[$(((i + tick) % 4))]:-$TNX_CC}"
+  # 256-colour terminals get a gentle green/cyan sweep; basic terminals use
+  # their existing palette. Never add escapes when colour is disabled.
+  if [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
+    local -a palette=(34 35 36 37 43 42 41 40 41 42 43 37 36 35)
+    printf -v color '\033[38;5;%sm' "${palette[$((tick % ${#palette[@]}))]}"
+  else
+    local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
+    color="${palette[$((tick % ${#palette[@]}))]}"
+  fi
+  for ((i=0; i<4; i++)); do
+    _tnx_frame_center_line "$((2 + i))" "${logo[$i]}" "$color"
   done
 }
 
