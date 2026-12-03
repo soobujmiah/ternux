@@ -2083,7 +2083,18 @@ sudo -n rm -f /etc/xdg/autostart/light-locker.desktop 2>/dev/null || true
 exec /usr/local/bin/ternux-session-bus bash -c '
   set -u
   SECONDS=0
-  until xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; do sleep 0.1; done
+  # A socket or cursor alone does not prove the guest can use the display.
+  # Bound both each query and the retry count so a hung X11 client is logged
+  # rather than leaving a black window waiting indefinitely.
+  x11_attempt=0
+  until timeout 3s xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; do
+    x11_attempt=$((x11_attempt + 1))
+    if [ "$x11_attempt" -ge 12 ]; then
+      echo "ERROR: Guest X11 query failed or timed out after 12 attempts on $DISPLAY; XFCE was not started." >&2
+      exit 1
+    fi
+    sleep 2
+  done
   echo "[TIMING] X11 ready after ${SECONDS}s"
   if [ "${GALLIUM_DRIVER:-}" = virpipe ]; then
     # The glxinfo X_GetImage check fails on some Termux:X11 VirGL displays even

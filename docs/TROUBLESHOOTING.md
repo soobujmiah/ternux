@@ -158,25 +158,28 @@ zoom behavior if they support it. App-specific key bindings can differ.
 
 **Symptom:** `tx start` runs, but Termux:X11 shows a black or empty window.
 
-**Cause (in order of likelihood):**
+A visible cursor means the X11 window opened, but it does not prove the guest
+X11 connection or Xfce session is ready. Possible causes include an unresponsive
+X11 query, an Xfce startup failure, a mismatched Termux:X11 companion, or a
+rendering problem. `DPMS` extension and missing system-bus warnings can occur
+without preventing the desktop; neither proves the cause. Do not assume one
+without further evidence.
 
-1. The Termux:X11 **app was never opened once** — Android needs that first
-   launch to allow the display service.
-2. A **stale socket** from a crashed session — `tx start` normally cleans these, but
-   a hard kill can leave them.
-3. Xfce4 crashed after the display started.
-
-**Fix:**
+In the Termux host (replace `debian` if another guest was started), collect:
 
 ```bash
-killx
-# open Termux:X11 once (the app itself), then:
-tx start
+tx status debian
+tx logs desktop show debian
+tx doctor debian
 ```
 
-If it still fails, run `ternux repair` — it checks the Termux-side display
-package and regenerates a missing, broken or backend-mismatched launcher. Then
-use `ternux verify` to inspect the Debian-side desktop prerequisites.
+The desktop log shows the last 100 lines. Review it for private paths before
+sharing. A new launcher reports `Guest X11 query failed or timed out` if the
+guest cannot connect after bounded retries; an earlier launcher may wait longer.
+Also note whether `tx start debian` reports success or an error and whether the
+cursor is visible. Opening the Termux:X11 app and matching its APK with the
+Termux package can help, but do not reset other guests before collecting evidence.
+`killx` stops X11 sessions globally, so avoid it when other desktops are in use.
 
 ---
 
@@ -397,8 +400,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b0002da0351fb055b8af41baeead1798183d5b1e/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b0002da0351fb055b8af41baeead1798183d5b1e/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

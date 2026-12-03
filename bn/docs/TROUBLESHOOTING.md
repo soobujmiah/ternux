@@ -152,24 +152,26 @@ Ctrl+- এবং zoom in করতে Ctrl+Shift+= চাপুন; অনেক
 
 **লক্ষণ:** `tx start` চলে, কিন্তু Termux:X11-এ কালো বা খালি উইন্ডো।
 
-**কারণ (সম্ভাবনার ক্রমে):**
+কার্সর দেখা মানে X11 উইন্ডো খুলেছে, কিন্তু গেস্টের X11 সংযোগ বা Xfce
+প্রস্তুত—এটি নিশ্চিত নয়। X11 পরীক্ষা আটকে যাওয়া, Xfce চালু হতে ব্যর্থ হওয়া,
+Termux:X11 অ্যাপের অসামঞ্জস্য বা গ্রাফিক্স সমস্যা—একাধিক কারণ সম্ভব। লগ ছাড়া
+নির্দিষ্ট কারণ ধরে নেবেন না। `DPMS` extension বা system-bus warning থাকলেও
+ডেস্কটপ চলতে পারে; এগুলো একা কারণ প্রমাণ করে না।
 
-1. Termux:X11 **অ্যাপটি একবারও খোলা হয়নি** — ডিসপ্লে সার্ভিসের অনুমতি
-   পেতে Android-এর সেই প্রথম লঞ্চ দরকার।
-2. ক্র্যাশ হওয়া সেশনের **পুরনো সকেট** — `tx start` সাধারণত পরিষ্কার করে, কিন্তু
-   হার্ড-কিল করলে থেকে যেতে পারে।
-3. ডিসপ্লে চালুর পর Xfce4 ক্র্যাশ করেছে।
-
-**সমাধান:**
+Termux হোস্টে চালান (অন্য গেস্ট হলে `debian` বদলান):
 
 ```bash
-killx
-# Termux:X11 অ্যাপটি একবার খুলুন, তারপর:
-tx start
+tx status debian
+tx logs desktop show debian
+tx doctor debian
 ```
 
-তবু ব্যর্থ হলে `ternux repair` চালান — এটি ডিসপ্লে প্যাকেজ,
-লঞ্চার ও কন্টেইনার কোর আবার পরীক্ষা করে।
+ডেস্কটপ লগের শেষ ১০০ লাইন দেখায়। শেয়ার করার আগে ব্যক্তিগত পথ আছে কি না
+দেখুন। নতুন লঞ্চারে গেস্ট X11 পরীক্ষার সীমিত চেষ্টাও ব্যর্থ হলে
+`Guest X11 query failed or timed out` লেখা আসে; পুরোনো লঞ্চার বেশি সময় অপেক্ষা
+করতে পারে। `tx start debian` সফল নাকি ব্যর্থ এবং কার্সর দেখা যায় কি না তাও
+জানান। Termux:X11 অ্যাপ খুলুন এবং তার APK ও Termux প্যাকেজ মেলে কি না দেখুন।
+প্রমাণ সংগ্রহের আগে অন্য গেস্ট রিসেট করবেন না; `killx` সব X11 সেশন বন্ধ করে।
 
 ---
 
@@ -359,8 +361,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b0002da0351fb055b8af41baeead1798183d5b1e/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b0002da0351fb055b8af41baeead1798183d5b1e/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

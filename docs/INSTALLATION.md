@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b0002da0351fb055b8af41baeead1798183d5b1e/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b0002da0351fb055b8af41baeead1798183d5b1e/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -498,10 +498,10 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
 ```
 
-On tall terminals the slanted FIGlet-style `TERNUX` wordmark slides gently within
-the existing frame, with a green-to-cyan colour cycle on 256-colour terminals.
-Smaller terminals use a compact text header; `--no-anim` freezes motion and
-colours. After installation, commands in the next steps are highlighted on
+On tall terminals the FIGlet-style `TERNUX` wordmark stays fixed while its
+colours change, with smooth transitions on true-colour terminals. Smaller
+terminals use a compact text header; `--no-anim` freezes the colours. The
+completion message centers the full name when space permits. After installation, commands in the next steps are highlighted on
 colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal
 size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have

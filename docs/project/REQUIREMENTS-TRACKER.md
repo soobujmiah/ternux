@@ -221,3 +221,15 @@ for current status.
   remains to be checked on-device.
 - The completion guide highlights command spans in colour terminals, with
   monochrome and narrow-width regression tests.
+
+### Stationary animation and black-screen investigation
+
+- FIGlet glyphs now stay in place while colours update at a bounded faster
+  cadence; true-colour terminals interpolate hues. The completion screen
+  centers a full-name wordmark with a compact fallback. PTY and no-animation
+  tests are automated; actual Termux visual testing remains outstanding.
+- A reported Debian :1 Zink session reached the existing ready checks but
+  showed a black screen with a cursor. The provided log tail included system
+  bus and DPMS warnings; neither establishes the cause. Guest X11 probes now
+  have a bounded wait and useful failure message, but that safeguard does not
+  claim to fix this already-ready black screen. Device evidence is still needed.

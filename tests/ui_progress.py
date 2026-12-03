@@ -38,10 +38,10 @@ def logo(tick, anim):
 assert logo(0, 1) != logo(1, 1), "animation must change the color wave"
 assert logo(0, 0) == logo(1, 0), "no-anim must freeze the color wave"
 
-# The complete wordmark moves sideways while its colour cycles.
+# The complete wordmark stays still while its colour cycles.
 plain = ansi.sub("", logo(0, 1).decode())
 assert "________________" in plain and "/_____" in plain and "-------------------------------------" not in plain
-assert ansi.sub("", logo(0, 1).decode()) != ansi.sub("", logo(1, 1).decode()), "animation must slide the wordmark"
+assert ansi.sub("", logo(0, 1).decode()) == ansi.sub("", logo(1, 1).decode()), "animation must not move the wordmark"
 plain_script = r'''
 . "$1/lib/ui.sh"
 _TNX_FRAME_COLS=44; _TNX_FRAME_X=2; _TNX_LY_LOGO_ROWS=5
@@ -50,4 +50,12 @@ _TNX_ANIM=1; _tnx_frame_paint_logo 3
 plain_output = subprocess.check_output(["bash", "-c", plain_script, "_", str(root)],
                                        env=dict(os.environ, TERM="xterm-256color", NO_COLOR="1"))
 assert b"\x1b[38;5;" not in plain_output, "NO_COLOR must not emit palette escapes"
-print("PASS: completed-phase bar and FIGlet animation respect no-anim")
+# True-colour terminals interpolate between nearby RGB values.
+def truecolor(tick):
+    env = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor")
+    return subprocess.check_output(["bash", "-c", logo_script, "_", str(root), str(tick), "1"], env=env, text=True)
+rgb0 = re.search(r"\x1b\[38;2;(\d+);(\d+);(\d+)m", truecolor(0))
+rgb1 = re.search(r"\x1b\[38;2;(\d+);(\d+);(\d+)m", truecolor(1))
+assert rgb0 and rgb1 and rgb0.groups() != rgb1.groups()
+assert max(abs(int(a)-int(b)) for a,b in zip(rgb0.groups(),rgb1.groups())) <= 12
+print("PASS: stationary FIGlet, smooth colour animation and completed-phase bar")

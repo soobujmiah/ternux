@@ -92,7 +92,7 @@ _TNX_FRAME_STORAGE="?"
 
 # Renderer tuning. Times are milliseconds.
 _TNX_READ_TIMEOUT=0.12      # idle granularity of the stream loop
-_TNX_ANIM_MS=900            # gentle title/footer animation interval
+_TNX_ANIM_MS=180            # bounded colour refresh interval
 _TNX_TRANSIENT_MS=90        # in-place progress refresh interval
 _TNX_RESIZE_MS=1200         # resize poll interval (SIGWINCH bypasses it)
 _TNX_FLOOD_LINES=40         # painted log lines per second before coalescing
@@ -501,7 +501,7 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
-# Five complete FIGlet-style rows slide together within the dashboard frame.
+# Five complete FIGlet-style rows remain fixed while their colours cycle.
 # The common 37-cell width keeps glyphs aligned and preserves their bottom row.
 _tnx_frame_paint_logo() {
   (( _TNX_LY_LOGO_ROWS >= 5 )) || return 0
@@ -512,22 +512,29 @@ _tnx_frame_paint_logo() {
     ' / / / /___/ _, _/ /|  / /_/ //   |'
     '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
   )
-  local tick="${1:-0}" color i row shift
-  local -a offsets=(0 1 2 1 0 -1 -2 -1)
+  local tick="${1:-0}" color i row
   [ "$_TNX_ANIM" = 1 ] || tick=0
   # Keep colour disabled when NO_COLOR is active; use the terminal's basic
   # palette when it does not advertise 256 colours.
-  if [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
-    local -a palette=(34 35 36 37 43 42 41 40 41 42 43 37 36 35)
+  if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
+    # Interpolate between bright neon hues, rather than jumping between them.
+    local -a rr=(40 45 100 225) gg=(230 205 125 75) bb=(130 245 255 220)
+    local phase=$((tick % 64)) from to n
+    from=$((phase / 16)); to=$(((from + 1) % 4)); n=$((phase % 16))
+    local r=$(( (rr[from] * (16-n) + rr[to] * n) / 16 ))
+    local g=$(( (gg[from] * (16-n) + gg[to] * n) / 16 ))
+    local b=$(( (bb[from] * (16-n) + bb[to] * n) / 16 ))
+    printf -v color '\033[38;2;%d;%d;%dm' "$r" "$g" "$b"
+  elif [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
+    local -a palette=(40 41 42 48 49 50 51 45 39 38 37 43 42 41)
     printf -v color '\033[38;5;%sm' "${palette[$((tick % ${#palette[@]}))]}"
   else
     local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
     color="${palette[$((tick % ${#palette[@]}))]}"
   fi
-  shift="${offsets[$((tick % ${#offsets[@]}))]}"
   for ((i=0; i<${#logo[@]}; i++)); do
     printf -v row '%-37s' "${logo[$i]}"
-    _tnx_frame_center_line "$((2 + i))" "$row" "$color" "$shift"
+    _tnx_frame_center_line "$((2 + i))" "$row" "$color"
   done
 }
 
@@ -1134,6 +1141,12 @@ tnx_frame_stream() {
       buf+="$line"
       _tnx_stream_commit "$buf"
       buf=""
+      # Long streams can have no read timeout at all; refresh without waiting
+      # for silence, but only at the configured bounded cadence.
+      if [ "$_TNX_MODE_DASH" = 1 ] && [ "$_TNX_ANIM" = 1 ]; then
+        _tnx_now
+        if (( _TNX_NOW - _TNX_ANIM_T0 >= _TNX_ANIM_MS )); then _tnx_stream_idle; fi
+      fi
     else
       rc=$?
       # A timed-out read keeps whatever it consumed in $line: append it so a
@@ -1432,29 +1445,59 @@ _tnx_scrollback_width() {
   printf '%s' "$cols"
 }
 
+# Center plain ASCII in scrollback without imposing a 32-column minimum.
+_tnx_scrollback_center() {
+  local text="$1" color="$2" width="$3" part pad
+  while IFS= read -r part || [ -n "$part" ]; do
+    pad=$(( (width - ${#part}) / 2 )); (( pad < 0 )) && pad=0
+    printf '%*s%s%s%s\n' "$pad" '' "$color" "$part" "$TNX_C0"
+  done < <(printf '%s\n' "$text" | fold -s -w "$width")
+}
+
 tnx_celebrate() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
-  _tnx_sigv 0
+  local width i color row
+  local -a full=(
+    '_|_|_|_|_|  _|_|_|_|  _|_|_|    _|      _|  _|    _|  _|      _|'
+    '    _|      _|        _|    _|  _|_|    _|  _|    _|    _|  _|'
+    '    _|      _|_|_|    _|_|_|    _|  _|  _|  _|    _|      _|'
+    '    _|      _|        _|    _|  _|    _|_|  _|    _|    _|  _|'
+    '    _|      _|_|_|_|  _|    _|  _|      _|    _|_|    _|      _|'
+  )
+  local -a compact=(
+    '  ________________  _   ____  ___  __'
+    ' /_  __/ ____/ __ \/ | / / / / / |/ /'
+    '  / / / __/ / /_/ /  |/ / / / /|   /'
+    ' / / / /___/ _, _/ /|  / /_/ //   |'
+    '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
+  )
+  local -a colors=("$TNX_CG" "$TNX_CC" "$TNX_CM" "$TNX_CY")
+  width="$(_tnx_scrollback_width)"
+  printf '\n'
   if [ "${1:-success}" = "warning" ]; then
-    printf '\n  %s== %sB A S E   D E S K T O P   R E A D Y%s ==%s\n' "$TNX_CY" "$TNX_CW" "$TNX_CY" "$TNX_C0"
-    printf '%s\n' 'Required install phases passed; optional setup needs attention.' | fold -s -w "$(( $(_tnx_scrollback_width) - 4 ))" | while IFS= read -r line; do printf '  %s%s%s\n' "$TNX_CD" "$line" "$TNX_C0"; done
+    _tnx_scrollback_center 'BASE DESKTOP READY' "$TNX_CY" "$width"
+    _tnx_scrollback_center 'Required install phases passed; optional setup needs attention.' "$TNX_CD" "$width"
   else
-    printf '\n%s' "$TNX_CG"
-    printf '   ,gggggggggggggggg,\n'
-    printf '  dddddddddddddddddddb\n'
-    printf '  `dddd            dddd`\n'
-    printf '        dddddddd\n'
-    printf '        dddddddd\n'
-    printf '        dddddddd\n'
-    printf '        dddddddd\n'
-    printf '        dddddddd\n'
-    printf '         `gggg`\n'
-    printf '          `gg`\n'
-    printf '%s' "$TNX_C0"
-    printf '\n  %s== %sINSTALL COMPLETE%s ==%s\n' "$TNX_CG" "$TNX_CW" "$TNX_CG" "$TNX_C0"
-    printf '%s\n' 'Required install phases and final verification completed.' | fold -s -w "$(( $(_tnx_scrollback_width) - 4 ))" | while IFS= read -r line; do printf '  %s%s%s\n' "$TNX_CD" "$line" "$TNX_C0"; done
+    if (( width >= 67 )); then
+      for i in "${!full[@]}"; do
+        color="${colors[$((RANDOM % ${#colors[@]}))]}"
+        printf -v row '%-65s' "${full[$i]}"
+        _tnx_scrollback_center "$row" "$color" "$width"
+      done
+    elif (( width >= 39 )); then
+      for i in "${!compact[@]}"; do
+        color="${colors[$((RANDOM % ${#colors[@]}))]}"
+        printf -v row '%-37s' "${compact[$i]}"
+        _tnx_scrollback_center "$row" "$color" "$width"
+      done
+    else
+      _tnx_scrollback_center 'T E R N U X' "$TNX_CG" "$width"
+    fi
+    printf '\n'
+    _tnx_scrollback_center '== INSTALL COMPLETE ==' "$TNX_CG" "$width"
+    _tnx_scrollback_center 'Required install phases and final verification completed.' "$TNX_CD" "$width"
   fi
-  printf '  %sbuilt with <3 by %s%s%s\n' "$TNX_CD" "$TNX_C0" "$_TNX_SIG" "$TNX_C0"
+  _tnx_scrollback_center 'built with <3 by Sobuj Miah' "$TNX_CD" "$width"
 }
 
 # SOH/STX mark command spans supplied by the installer. They are removed
