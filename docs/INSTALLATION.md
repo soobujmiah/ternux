@@ -498,7 +498,10 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
 ```
 
-Layout adapts to terminal size. Package percentages appear when APT sends
+On tall terminals the header uses a bordered ASCII `< T / X >` badge with a
+green-to-cyan colour cycle on 256-colour terminals. Smaller terminals use a
+compact text header; `--no-anim` freezes the colours. Layout adapts to terminal
+size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have
 an independent percentage.
 

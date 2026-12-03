@@ -34,7 +34,20 @@ _TNX_ANIM="$3"
 _tnx_frame_paint_logo "$2"
 '''
 def logo(tick, anim):
-    return subprocess.check_output(["bash", "-c", logo_script, "_", str(root), str(tick), str(anim)])
+    return subprocess.check_output(["bash", "-c", logo_script, "_", str(root), str(tick), str(anim)], env=dict(os.environ, TERM="xterm-256color"))
 assert logo(0, 1) != logo(1, 1), "animation must change the color wave"
 assert logo(0, 0) == logo(1, 0), "no-anim must freeze the color wave"
-print("PASS: completed-phase bar is bounded and neon color wave respects no-anim")
+
+# Badge remains identical in shape while its colors move, with aligned edges.
+plain = ansi.sub("", logo(0, 1).decode())
+assert "< T / X >" in plain and "TERNUX" in plain and "LINUX WORKSTATION" in plain
+assert ansi.sub("", logo(0, 1).decode()) == ansi.sub("", logo(3, 1).decode())
+plain_script = r'''
+. "$1/lib/ui.sh"
+_TNX_FRAME_COLS=44; _TNX_FRAME_X=2; _TNX_LY_LOGO_ROWS=4
+_TNX_ANIM=1; _tnx_frame_paint_logo 3
+'''
+plain_output = subprocess.check_output(["bash", "-c", plain_script, "_", str(root)],
+                                       env=dict(os.environ, TERM="xterm-256color", NO_COLOR="1"))
+assert b"\x1b[38;5;" not in plain_output, "NO_COLOR must not emit palette escapes"
+print("PASS: completed-phase bar and bordered badge animation respect no-anim")
