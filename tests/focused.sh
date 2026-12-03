@@ -4848,6 +4848,8 @@ check "prior release artifacts are reused only when successful, unexpired, and s
 check "artifact workflows retain builds and avoid documentation-only rebuilds" \
   python3 "$ROOT/tests/release_artifact_workflow_contract.py"
 
+check "workload picker fits narrow screens and preserves complete labels" python3 "$ROOT/tests/workload_menu_layout.py"
+
 check "interactive workload selector returns the selected jq ID" \
   python3 "$ROOT/tests/workload_menu_pty.py" "$ROOT" jq
 check "interactive workload selector returns Blender and Ternux ADT build tools together" \

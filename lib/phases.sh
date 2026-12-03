@@ -3841,54 +3841,65 @@ tnx_parse_workload_selection() {
   printf '%s\n' "$out"
 }
 
+# ASCII labels are wrapped as words without external processes on every keypress.
+# The catalogue is controlled by this file, not arbitrary terminal input.
+_tnx_workload_wrap_label() {
+  local text="$1" width="$2" word line=""
+  local -a words=()
+  _TNX_WORKLOAD_LINES=()
+  read -r -a words <<< "$text"
+  for word in "${words[@]}"; do
+    if [ -n "$line" ] && (( ${#line} + 1 + ${#word} > width )); then
+      _TNX_WORKLOAD_LINES+=("$line"); line=""
+    fi
+    while (( ${#word} > width )); do
+      _TNX_WORKLOAD_LINES+=("${word:0:width}"); word="${word:width}"
+    done
+    if [ -n "$line" ]; then line+=" $word"; else line="$word"; fi
+  done
+  [ -n "$line" ] && _TNX_WORKLOAD_LINES+=("$line")
+  [ "${#_TNX_WORKLOAD_LINES[@]}" -gt 0 ] || _TNX_WORKLOAD_LINES=("")
+}
+
 _tnx_optional_menu_draw() {
-  local cursor="$1" selected_name i mark mark_color pointer pointer_color color size="${2:-}" rows cols visible first last count
-  local group group_color label label_width hint controls title="TERNUX OPTIONAL SOFTWARE" status word remaining line maxw selected_lines item
-  local -a chosen_labels=() summary_lines=()
+  local cursor="$1" size="${2:-}" rows cols i mark mark_color pointer pointer_color color
+  local group group_color width budget first last used h line j
+  local -a heights=() _TNX_WORKLOAD_LINES=()
   [ -n "$size" ] || size="$(stty size <&3 2>/dev/null || true)"
   read -r rows cols <<< "$size"
   [[ "$rows" =~ ^[0-9]+$ ]] || rows=24; [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
-  (( cols > 200 )) && cols=200; (( cols < 20 )) && cols=20
-  count=${#_TNX_SELECTED_ITEMS[@]}
-  selected_name=" ${_TNX_SELECTED_ITEMS[*]} "
-  for item in "${_TNX_SELECTED_ITEMS[@]}"; do
-    for i in "${!TNX_OPTIONAL_ITEMS[@]}"; do
-      if [ "$item" = "${TNX_OPTIONAL_ITEMS[$i]}" ]; then chosen_labels+=("${TNX_OPTIONAL_LABELS[$i]}"); break; fi
-    done
-  done
-  maxw=$((cols - 2)); (( maxw < 12 )) && maxw=12
-  line='Selected: '
-  if (( ${#chosen_labels[@]} == 0 )); then line='Selected: none yet'
-  else
-    for word in "${chosen_labels[@]}"; do
-      if (( ${#line} + ${#word} + 2 > maxw )) && [ "$line" != 'Selected: ' ]; then
-        summary_lines+=("${line},"); line="$word"
-      else
-        [ "$line" = 'Selected: ' ] || line+=', '
-        line+="$word"
-      fi
-    done
+  (( cols > 200 )) && cols=200
+  printf '\033[?25l\033[r\033[H\033[2J' >&2
+  # A resize can make an already-open picker too small. Keep the key loop
+  # alive, but don't draw an overflowing or misleading partial menu.
+  if (( rows < 15 || cols < 32 )); then
+    printf 'Terminal too small.\nResize to 32 x 15.\nEnter: review; Q: base.\n' >&2
+    return 0
   fi
-  summary_lines+=("$line"); selected_lines=${#summary_lines[@]}
-  visible=$((rows - 9 - selected_lines)); (( visible < 1 )) && visible=1
-  (( visible > 12 )) && visible=12
-  (( visible > ${#TNX_OPTIONAL_ITEMS[@]} )) && visible=${#TNX_OPTIONAL_ITEMS[@]}
-  first=0; (( cursor >= visible )) && first=$((cursor - visible + 1))
-  last=$((first + visible)); (( last > ${#TNX_OPTIONAL_ITEMS[@]} )) && last=${#TNX_OPTIONAL_ITEMS[@]}
-  label_width=$((cols - 17)); (( label_width < 1 )) && label_width=1
-  # Reset any scroll region left by a prior terminal UI before anchoring the
-  # catalog at the top of the viewport.
-  printf '\033[?25l\033[r\033[H\033[2J%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 2))" '' | tr ' ' '=')" "$TNX_C0" >&2
-  printf '%s%s%s\n' "$TNX_CG" "${title:0:cols-2}" "$TNX_C0" >&2
-  status="OPTIONAL SOFTWARE  |  ${count} selected  |  ${#TNX_OPTIONAL_ITEMS[@]} available"
-  printf '%s%s%s\n' "$TNX_CC" "${status:0:cols-2}" "$TNX_C0" >&2
-  hint="Debian packages use latest versions from configured repositories."
-  printf '%s%s%s\n\n' "$TNX_CD" "${hint:0:cols-2}" "$TNX_C0" >&2
+  width=$((cols - 17))
+  budget=$((rows - 12))
+  for i in "${!TNX_OPTIONAL_ITEMS[@]}"; do
+    _tnx_workload_wrap_label "${TNX_OPTIONAL_LABELS[$i]}" "$width"
+    heights[$i]=${#_TNX_WORKLOAD_LINES[@]}
+  done
+  # Anchor on the cursor; then use any spare rows for preceding entries.
+  first=$cursor; used=${heights[$cursor]}
+  while (( first > 0 && used + heights[first-1] <= budget )); do
+    first=$((first-1)); used=$((used + heights[first]))
+  done
+  last=$first; used=0
+  while (( last < ${#TNX_OPTIONAL_ITEMS[@]} && used + heights[last] <= budget )); do
+    used=$((used + heights[last])); last=$((last+1))
+  done
+  printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 4))" '' | tr ' ' '=')" "$TNX_C0" >&2
+  printf '%sTERNUX OPTIONAL SOFTWARE%s\n' "$TNX_CG" "$TNX_C0" >&2
+  printf '%s%d selected / %d available%s\n' "$TNX_CC" "${#_TNX_SELECTED_ITEMS[@]}" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
+  printf '%s* selected; Enter reviews all%s\n\n' "$TNX_CD" "$TNX_C0" >&2
   for ((i=first; i<last; i++)); do
     mark='o'; mark_color="$TNX_CD"
-    if [[ "$selected_name" == *" ${TNX_OPTIONAL_ITEMS[$i]} "* ]]; then mark='*'; mark_color="$TNX_CG"; fi
+    if [[ " ${_TNX_SELECTED_ITEMS[*]} " == *" ${TNX_OPTIONAL_ITEMS[$i]} "* ]]; then mark='*'; mark_color="$TNX_CG"; fi
     pointer=' '; pointer_color="$TNX_CD"; color="$TNX_CW"
-    if (( i == cursor )); then pointer='>'; pointer_color="$TNX_CY"; color="$TNX_CW"; fi
+    if (( i == cursor )); then pointer='>'; pointer_color="$TNX_CY"; fi
     group="${TNX_OPTIONAL_GROUPS[$i]}"
     case "$group" in
       ANDROID|WEB|AGENT) group_color="$TNX_CM" ;;
@@ -3896,19 +3907,19 @@ _tnx_optional_menu_draw() {
       MEDIA|OFFICE) group_color="$TNX_CG" ;;
       *) group_color="$TNX_CC" ;;
     esac
-    label="${TNX_OPTIONAL_LABELS[$i]}"; (( ${#label} > label_width )) && label="${label:0:label_width}"
-    printf '%s%s%s %s%s%s %s%d%s %s%-7s%s %s%s%s\n' \
-      "$pointer_color" "$pointer" "$TNX_C0" "$mark_color" "$mark" "$TNX_C0" "$TNX_CD" "$((i + 1))" "$TNX_C0" \
-      "$group_color" "$group" "$TNX_C0" "$color" "$label" "$TNX_C0" >&2
+    _tnx_workload_wrap_label "${TNX_OPTIONAL_LABELS[$i]}" "$width"
+    for j in "${!_TNX_WORKLOAD_LINES[@]}"; do
+      line="${_TNX_WORKLOAD_LINES[$j]}"
+      if (( j == 0 )); then
+        printf '%s%s%s %s%s%s %02d %s%-7s%s %s%s%s\n' \
+          "$pointer_color" "$pointer" "$TNX_C0" "$mark_color" "$mark" "$TNX_C0" "$((i + 1))" \
+          "$group_color" "$group" "$TNX_C0" "$color" "$line" "$TNX_C0" >&2
+      else printf '               %s%s%s\n' "$color" "$line" "$TNX_C0" >&2; fi
+    done
   done
-  printf '\n' >&2
-  for line in "${summary_lines[@]}"; do printf '%s%s%s\n' "$TNX_CG" "$line" "$TNX_C0" >&2; done
-  if (( first > 0 || last < ${#TNX_OPTIONAL_ITEMS[@]} )); then
-    printf '%sShowing %d-%d of %d%s\n' "$TNX_CD" "$((first + 1))" "$last" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
-  fi
-  controls="UP/DOWN or J/K move | SPACE/number toggle | ENTER review | Q base"
-  printf '%s%s%s\n' "$TNX_CY" "${controls:0:cols-2}" "$TNX_C0" >&2
-  printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 2))" '' | tr ' ' '=')" "$TNX_C0" >&2
+  printf '\n%sShowing %d-%d of %d%s\n' "$TNX_CD" "$((first+1))" "$last" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
+  printf '%sArrows or J/K: move\nSpace/number: toggle\nEnter: review | Q: base%s\n' "$TNX_CY" "$TNX_C0" >&2
+  printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 4))" '' | tr ' ' '=')" "$TNX_C0" >&2
 }
 
 _tnx_checklist_toggle() {
@@ -3943,14 +3954,25 @@ tnx_prompt_workloads() {
     TNX_OPTIONAL_LABELS=("Blender")
   fi
 
-  if [ "$tty_fd" = 3 ] && [ -t 3 ]; then
-  local old_stty menu_size read_status size
+  local old_stty="" menu_size="" read_status size menu_rows=0 menu_cols=0
+  if [ "$tty_fd" = 3 ] && [ -t 3 ] && [ "${TERM:-}" != dumb ]; then
     old_stty="$(stty -g <&3 2>/dev/null || true)"
+    menu_size="$(stty size <&3 2>/dev/null || true)"
+    read -r menu_rows menu_cols <<< "$menu_size" || true
+    [[ "$menu_rows" =~ ^[0-9]+$ && "$menu_cols" =~ ^[0-9]+$ ]] || old_stty=""
+    (( ${menu_rows:-0} >= 15 && ${menu_cols:-0} >= 32 )) || old_stty=""
+  fi
+  if [ -n "$old_stty" ]; then
+    if ! stty -echo -icanon min 1 time 0 <&3 2>/dev/null; then
+      stty "$old_stty" <&3 2>/dev/null || true
+      old_stty=""
+    fi
+  fi
+  if [ -n "$old_stty" ]; then
     tnx_detect_ram_gb >/dev/null 2>&1 || true
     printf '%sDetected route:%s %s  |  %sRAM/storage suggestions are advisory only.%s\n' "$TNX_CC" "$TNX_C0" "$backend" "$TNX_CD" "$TNX_C0" >&2
     menu_size="$(stty size <&3 2>/dev/null || true)"
     _tnx_optional_menu_draw "$cursor" "$menu_size"
-    stty -echo -icanon min 1 time 0 <&3 2>/dev/null || true
     trap 'stty "$old_stty" <&3 2>/dev/null || true; exit 130' INT
     trap 'stty "$old_stty" <&3 2>/dev/null || true; exit 143' TERM
     while true; do

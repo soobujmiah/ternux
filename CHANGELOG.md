@@ -12,6 +12,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Replace the temporary badge with a full slanted FIGlet-style TERNUX wordmark inside a colour-cycling border.
+- Wrap long optional-workload names on narrow screens and use a scrolling prompt on very small terminals.
+
+
 - Replace the installer wordmark with a bordered ASCII monogram and gentle color cycle; compact terminals retain the text header.
 - Refresh both documentation scope inventories and add a tracked-path regression.
 

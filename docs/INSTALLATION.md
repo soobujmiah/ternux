@@ -498,12 +498,13 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
 ```
 
-On tall terminals the header uses a bordered ASCII `< T / X >` badge with a
+On tall terminals the header uses a bordered, slanted FIGlet-style `TERNUX` wordmark with a
 green-to-cyan colour cycle on 256-colour terminals. Smaller terminals use a
 compact text header; `--no-anim` freezes the colours. Layout adapts to terminal
 size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have
-an independent percentage.
+an independent percentage. The optional-software checklist wraps long labels on
+narrow screens and uses a scrolling number-list prompt on very small terminals.
 
 | Region | What it reports |
 |---|---|

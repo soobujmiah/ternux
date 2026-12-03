@@ -28,7 +28,7 @@ assert bar(99, 1).count("#") == 58
 
 logo_script = r'''
 . "$1/lib/ui.sh"
-_TNX_FRAME_COLS=60; _TNX_FRAME_X=2; _TNX_LY_LOGO_ROWS=4
+_TNX_FRAME_COLS=60; _TNX_FRAME_X=2; _TNX_LY_LOGO_ROWS=7
 TNX_CC=A; TNX_CG=B; TNX_CB=C; TNX_CM=D; TNX_C0=Z
 _TNX_ANIM="$3"
 _tnx_frame_paint_logo "$2"
@@ -40,14 +40,14 @@ assert logo(0, 0) == logo(1, 0), "no-anim must freeze the color wave"
 
 # Badge remains identical in shape while its colors move, with aligned edges.
 plain = ansi.sub("", logo(0, 1).decode())
-assert "< T / X >" in plain and "TERNUX" in plain and "LINUX WORKSTATION" in plain
+assert "________________" in plain and "/_____" in plain and "-------------------------------------" in plain
 assert ansi.sub("", logo(0, 1).decode()) == ansi.sub("", logo(3, 1).decode())
 plain_script = r'''
 . "$1/lib/ui.sh"
-_TNX_FRAME_COLS=44; _TNX_FRAME_X=2; _TNX_LY_LOGO_ROWS=4
+_TNX_FRAME_COLS=44; _TNX_FRAME_X=2; _TNX_LY_LOGO_ROWS=7
 _TNX_ANIM=1; _tnx_frame_paint_logo 3
 '''
 plain_output = subprocess.check_output(["bash", "-c", plain_script, "_", str(root)],
                                        env=dict(os.environ, TERM="xterm-256color", NO_COLOR="1"))
 assert b"\x1b[38;5;" not in plain_output, "NO_COLOR must not emit palette escapes"
-print("PASS: completed-phase bar and bordered badge animation respect no-anim")
+print("PASS: completed-phase bar and FIGlet animation respect no-anim")
