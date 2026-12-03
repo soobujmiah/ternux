@@ -4044,6 +4044,37 @@ tnx_install_auto_resume_distro() {
   printf '%s' "$saved"
 }
 
+# Present actionable commands once, after the dashboard has released the TTY.
+# Shortcuts are installed in the host shell configuration, not in every shell.
+_tnx_install_next_steps() {
+  local distro user_short root_short
+  local -a steps=("Open Termux:X11 once and leave it running")
+  for distro in "$@"; do
+    steps+=("Start $distro desktop: ternux start $distro" "Open $distro shell: ternux distro shell $distro")
+    user_short=""; root_short=""
+    case "$distro" in
+      debian) user_short=db; root_short=dbroot ;;
+      ubuntu) user_short=ub; root_short=ubroot ;;
+      alpine) user_short=alp; root_short=alproot ;;
+      kali) user_short=kali; root_short=kaliroot ;;
+      archlinux) user_short=archx; root_short=archroot ;;
+      fedora) user_short=fed; root_short=fedr ;;
+      opensuse) user_short=suse; root_short=suser ;;
+      void) user_short=vsh; root_short=vroot ;;
+    esac
+    if [ -n "$user_short" ]; then
+      steps+=("$distro shortcuts: $user_short (user), $root_short (root)")
+    else
+      steps+=("$distro root shell: ternux distro root $distro")
+    fi
+  done
+  steps+=("Restart the Termux shell to load shortcuts"
+    "Stop desktop: tx stop; restart: tx restart"
+    "Guest status: tx status; host checks: tx doctor"
+    "View logs: tx logs; command help: tx -h; guide: tx guides")
+  tnx_next_steps "${steps[@]}"
+}
+
 tnx_install_single() {
   export -n TERNUX_ROOT_PASSWORD 2>/dev/null || true
   export -n TERNUX_USER_PASSWORD 2>/dev/null || true
@@ -4400,55 +4431,24 @@ tnx_install_single() {
       optional_summary="$(IFS=', '; printf '%s' "${warning_phases[*]}")"
       install_summary+=("Optional setup" "$optional_summary")
     fi
+    # Full recaps must be ordinary scrollback, never nested and clipped in
+    # the dashboard's log region. Batch installs print their recap once at end.
     if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-      {
-        if [ "$install_status" = "warning" ]; then
-          tnx_celebrate warning
-          tnx_warn "Base desktop is ready; optional setup needs attention: $optional_summary."
-        else
-          tnx_celebrate
-        fi
-        install_summary+=("Device" "$(getprop ro.product.model 2>/dev/null || echo '?')" "Android" "$(getprop ro.build.version.release 2>/dev/null || echo '?')" "Host CLI" "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux" "Guest CLI" "/usr/local/bin/ternux")
-        tnx_summary_box "Install Complete" "${install_summary[@]}"
-        if [ "$install_status" = "warning" ]; then
-          tnx_next_steps \
-            "Base desktop is ready; retry optional setup with: ternux install --resume" \
-            "Full installer log: $TERNUX_LOG_FILE" \
-            "Start this desktop with: ternux start $distro_choice"
-        else
-          tnx_next_steps \
-            "Open the Termux:X11 app once and leave it running" \
-            "Start this desktop: ternux start $distro_choice" \
-            "Open this guest shell: ternux distro shell $distro_choice" \
-            "In Xfce Terminal: ternux status" \
-            "Host diagnostics: ternux doctor" \
-            "Install tool help: ternux guides  (also inside Debian)"
-        fi
-      } 2>&1 | tnx_frame_stream
       tnx_frame_close "$install_status" "$current" "Optional setup needs attention"
-    else
+    fi
+    if [ "${TERNUX_JSON:-0}" != 1 ] && { [ "$batch_confirmed" -eq 0 ] || [ "$install_status" = warning ]; }; then
       if [ "$install_status" = "warning" ]; then
         tnx_celebrate warning
         tnx_warn "Base desktop is ready; optional setup needs attention: $optional_summary."
       else
         tnx_celebrate
       fi
-      install_summary+=("Host CLI" "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux" "Guest CLI" "/usr/local/bin/ternux")
+      install_summary+=("Device" "$(getprop ro.product.model 2>/dev/null || echo '?')" "Android" "$(getprop ro.build.version.release 2>/dev/null || echo '?')" "Host CLI" "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux" "Guest CLI" "/usr/local/bin/ternux")
       tnx_summary_box "Install Complete" "${install_summary[@]}"
       if [ "$install_status" = "warning" ]; then
-        tnx_next_steps \
-          "Base desktop is ready; retry optional setup with: ternux install --resume" \
-          "Full installer log: $TERNUX_LOG_FILE" \
-          "Start this desktop with: ternux start $distro_choice"
-      else
-        tnx_next_steps \
-          "Open the Termux:X11 app once and leave it running" \
-          "Start this desktop: ternux start $distro_choice" \
-          "Open this guest shell: ternux distro shell $distro_choice" \
-          "In Xfce Terminal: ternux status" \
-          "Host diagnostics: ternux doctor" \
-          "Install tool help: ternux guides  (also inside Debian)"
+        tnx_warn "Retry optional setup with: ternux install --distro $distro_choice --resume"
       fi
+      _tnx_install_next_steps "$distro_choice"
     fi
   else
     tnx_distro_state_set "$distro_choice" status incomplete || true
@@ -4656,13 +4656,13 @@ tnx_install() {
   done
 
   if [ "${TERNUX_JSON:-0}" != 1 ]; then
-    local -a finish_steps=()
-    for distro in "${normalized[@]}"; do
-      finish_steps+=("Start $distro desktop: ternux start $distro" "Open $distro shell: ternux distro shell $distro")
-    done
-    finish_steps+=("Review all guests: ternux status" "Run host checks: ternux doctor" "Read guides: ternux guides")
-    tnx_header "Multi-guest installation complete"
-    tnx_next_steps "${finish_steps[@]}"
+    if [ "${#normalized[@]}" -eq 1 ]; then
+      tnx_celebrate
+      tnx_summary_box "Install Complete" "Version" "$TERNUX_VERSION" "Guest" "${normalized[0]}" "User" "${batch_users[0]}" "Shell" "$batch_shell"
+    else
+      tnx_header "Multi-guest installation complete"
+    fi
+    _tnx_install_next_steps "${normalized[@]}"
   fi
   unset TERNUX_ROOT_PASSWORD TERNUX_USER_PASSWORD batch_passwords
 }

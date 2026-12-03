@@ -82,8 +82,8 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | NOT_STARTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
-| WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | NOT_STARTED | Same |
+| WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | IMPLEMENTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
+| WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | IMPLEMENTED | Same |
 | WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | NOT_STARTED | Same |
 | WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
 | DOC-005 | `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
@@ -177,3 +177,16 @@ for current status.
   GUI, CLI picker wrapping, canonical architecture documents, complete
   bilingual A–Z review, sustained device testing, and APT publication decision
   remain open as recorded above. This follow-up is not a complete repo audit.
+
+### 2026-12-03 installer presentation follow-up
+
+- The tall dashboard uses a restrained moving terminal-color wave and a single
+  tagline; `--no-anim` freezes it. The bar counts completed phases, not the
+  active one. PTY tests cover geometry and completion handoff; actual Android
+  fonts, performance and visual appearance still require owner testing.
+- Completion summaries are printed after dashboard restore, once for a
+  single- or multi-guest run. The next-step guide includes installed-profile
+  user/root shortcuts and explains that the Termux shell must be restarted.
+- The English/Bengali homepage roadmap link and GPU-stage labels now agree.
+  This is not a full audit of all CLI output or all documentation; CLI-001,
+  DOC-006 and the other scoped items above remain open.

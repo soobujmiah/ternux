@@ -359,8 +359,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -481,7 +481,7 @@ current phase; the complete stream is always appended to the log file.
 
 ```text
  +----------------------------------------------------------+
- |           TERNUX | Workstation In Your Pocket            |
+ |           TERNUX  |  WORKSTATION            |
  |                INSTALLING  Debian + Xfce                 |
  |                   v3.0.0 | BASE | AUTO                   |
  +----------------------------------------------------------+
@@ -505,7 +505,7 @@ an independent percentage.
 | Region | What it reports |
 |---|---|
 | Device panel | Model, Android release and SDK, GPU, selected backend, Vulkan, RAM, free storage, architecture |
-| Step bar | Phase number, total phases, the running phase and, when available, package progress |
+| Step bar | Current phase and total; the bar counts completed phases. Package progress is shown when available |
 | Log window | Live tail of the running phase, coloured by severity |
 | Footer | Elapsed time and a spinner that keeps moving while a phase is quiet |
 

@@ -12,6 +12,15 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Move the install recap out of the dashboard into scrollback, avoid duplicate
+  single/multi-guest next steps, and show guest-specific user/root shortcuts.
+- Animate the ASCII wordmark with a restrained terminal-color wave; no-anim
+  freezes it. The phase bar counts completed phases rather than presenting a
+  running final phase as finished.
+- Make `tx guides` explain host-shell shortcuts and align the bilingual site
+  GPU-stage label and roadmap link.
+
+
 - Refresh the tall installer dashboard wordmark and report locale/font guest
   APT package progress when status-fd events are available, including
   multi-architecture package names. Other operations may not report progress.

@@ -6,8 +6,8 @@ import RenderBench from "../../components/RenderBench.astro";
 
 const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '`;
 ---
@@ -154,7 +154,7 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
           </article>
           <article class="arch-stage" data-index="০৫ / জিপিইউ">
             <span class="arch-pulse"></span>
-            <h3>Zink · Turnip</h3>
+            <h3>VirGL · Zink</h3>
             <p>
               Adreno 825-এ ইনস্টল করা চারটি প্রোফাইল পরীক্ষা; প্রমাণ নির্দিষ্ট
               যন্ত্রে সীমাবদ্ধ
@@ -322,7 +322,10 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               <strong>v3.0.0 প্রকাশিত</strong>
               <span>সম্পূর্ণ পরিবর্তন তালিকা ↗</span>
             </a>
-            <a class="profile-card" href="/ternux/bn/docs/V3-ARCHITECTURE.html">
+            <a
+              class="profile-card"
+              href="/ternux/bn/docs/project/PROJECT-ROADMAP.html"
+            >
               <small>প্রকল্পের কর্মপরিকল্পনা</small>
               <strong>v3-পরবর্তী কাজ</strong>
               <span>বর্তমান অবস্থা ও পরবর্তী ধাপ ↗</span>

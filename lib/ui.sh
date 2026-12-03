@@ -65,6 +65,7 @@ _TNX_FRAME_CUR=0
 _TNX_FRAME_TITLE="Preparing installation"
 _TNX_FRAME_BACKEND="auto"
 _TNX_FRAME_TICK=0
+_TNX_FRAME_FINISHED=0
 _TNX_FRAME_T0=0
 _TNX_TTY=0
 [ -t 1 ] && _TNX_TTY=1
@@ -513,18 +514,19 @@ _tnx_frame_paint_logo() {
     '  | | |  _| | |_) |  \| | | | | \  /'
     '  |_| |_____|_| \_|_|\_|\___/  /_/\_\'
   )
-  local -a shade=("$TNX_CC" "$TNX_CC" "$TNX_CB" "$TNX_CM")
-  local i row
+  local -a shade=("$TNX_CC" "$TNX_CG" "$TNX_CB" "$TNX_CM")
+  local i row tick="${1:-0}"
+  [ "$_TNX_ANIM" = 1 ] || tick=0
   for ((i = 0; i < ${#logo[@]} && i < _TNX_LY_LOGO_ROWS; i++)); do
     row=$(( 2 + i ))
-    _tnx_frame_center_line "$row" "${logo[$i]}" "${shade[$i]:-$TNX_CC}"
+    _tnx_frame_center_line "$row" "${logo[$i]}" "${shade[$(((i + tick) % 4))]:-$TNX_CC}"
   done
 }
 
 _tnx_frame_paint_header() {
-  _tnx_frame_paint_logo
+  _tnx_frame_paint_logo "${1:-0}"
   if (( _TNX_LY_LOGO_ROWS > 0 )); then
-    _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX | Workstation In Your Pocket" "$TNX_CD"
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "~ Workstation In Your Pocket ~" "$TNX_CC"
   else
     _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
   fi
@@ -608,16 +610,21 @@ _tnx_frame_paint_progress() {
   (( total <= 0 )) && total=1
   (( cur < 0 )) && cur=0
   (( cur > total )) && cur=$total
+  # The current phase is in progress, not yet completed. Only the closing
+  # success/warning frame is allowed to paint the final segment as complete.
+  local completed=$cur
+  if [ "${_TNX_FRAME_FINISHED:-0}" != 1 ] && (( completed > 0 )); then completed=$((completed - 1)); fi
   local cnt="${cur}/${total}" filled empty bar tmp barw=18
   if (( _TNX_LY_BAR > 0 && _TNX_LY_TASK > 0 )); then
     local barw=$(( _TNX_FRAME_COLS - 2 )) content
-    filled=$(( cur * barw / total )); (( filled > barw )) && filled=$barw
+    filled=$(( completed * barw / total )); (( filled > barw )) && filled=$barw
     empty=$(( barw - filled ))
     printf -v tmp '%*s' "$filled" ''; bar="${tmp// /#}"
     printf -v tmp '%*s' "$empty" ''; bar+="${tmp// /-}"
     _tnx_frame_center_line "$row" "STEPS ${cnt}" "$sc"
-    printf '\0337\033[%d;%dH|%s%s%s%s|\033[K\0338' \
-      "$_TNX_LY_BAR" "$_TNX_FRAME_X" "$sc" "$bar" "$TNX_C0" "$TNX_C0"
+    # Dim the uncompleted track separately; keep the geometry pure ASCII.
+    printf '\0337\033[%d;%dH|%s%s%s%s%s|\033[K\0338' \
+      "$_TNX_LY_BAR" "$_TNX_FRAME_X" "$sc" "${bar:0:filled}" "$TNX_CD" "${bar:filled}" "$TNX_C0"
     # A live subtask (the package apt is currently touching, with its own
     # percent) is more useful than the static phase title while it lasts;
     # tnx_frame_phase clears it the moment the next phase starts.
@@ -634,7 +641,7 @@ _tnx_frame_paint_progress() {
   (( inner < 52 )) && barw=12
   (( inner < 40 )) && barw=8
   (( inner < 26 )) && barw=4
-  filled=$(( cur * barw / total ))
+  filled=$(( completed * barw / total ))
   (( filled > barw )) && filled=$barw
   empty=$(( barw - filled ))
   bar=""; tmp=""
@@ -832,6 +839,7 @@ tnx_frame_open() {
   : > "$_TNX_STREAM_LOG" 2>/dev/null || _TNX_STREAM_LOG=""
   _TNX_FRAME_TOTAL="$total"
   _TNX_FRAME_CUR=0
+  _TNX_FRAME_FINISHED=0
   _TNX_FRAME_TITLE="Preparing installation"
   _TNX_FRAME_BACKEND="$backend"
   _TNX_FRAME_USER="$user_name"
@@ -1046,6 +1054,9 @@ _tnx_frame_subtask_poll() {
   _TNX_SUBTASK_RAW="$raw"
   local package="" percent=""
   { IFS= read -r package; IFS= read -r percent; } <<< "$raw"
+  # Ignore malformed snapshots rather than painting misleading percentages.
+  [[ "$percent" =~ ^[0-9]{1,3}$ ]] || return 0
+  (( 10#$percent <= 100 )) || return 0
   _TNX_SUBTASK_PACKAGE="$package"; _TNX_SUBTASK_PERCENT="$percent"
   _tnx_frame_paint_progress
 }
@@ -1173,9 +1184,11 @@ tnx_frame_close() {
 
   if [ "${_TNX_FRAME_MODE:-off}" = "dashboard" ]; then
     if [ "$status" = "success" ]; then
+      _TNX_FRAME_FINISHED=1
       _TNX_FRAME_TITLE="Installation complete"
       _TNX_FRAME_CUR="$_TNX_FRAME_TOTAL"
     elif [ "$status" = "warning" ]; then
+      _TNX_FRAME_FINISHED=1
       _TNX_FRAME_TITLE="Ready with optional setup warnings"
       _TNX_FRAME_CUR="$_TNX_FRAME_TOTAL"
     else
@@ -1200,15 +1213,15 @@ tnx_frame_close() {
       printf '\033[%d;1H\n' "$_TNX_FRAME_ROWS"
     fi
     if [ "$status" = "success" ]; then
-      printf '\033[K%s[ OK ]%s  Installation complete - %s/%s phases.\n' \
+      printf '\033[K%s[ OK ]%s  Installation complete - %s/%s phases.\r\n' \
         "$TNX_CG" "$TNX_C0" "$_TNX_FRAME_CUR" "$_TNX_FRAME_TOTAL"
     elif [ "$status" = "warning" ]; then
-      printf '\033[K%s[WARN]%s  Base desktop ready; optional setup needs attention.\n' "$TNX_CY" "$TNX_C0"
+      printf '\033[K%s[WARN]%s  Base desktop ready; optional setup needs attention.\r\n' "$TNX_CY" "$TNX_C0"
     else
-      printf '\033[K%s[FAIL]%s  Stopped at phase %s/%s: %s\n' \
+      printf '\033[K%s[FAIL]%s  Stopped at phase %s/%s: %s\r\n' \
         "$TNX_CR" "$TNX_C0" "$failed_cur" "$_TNX_FRAME_TOTAL" "$failed_title"
     fi
-    printf '\033[K%sFull log:%s %s\n' "$TNX_CD" "$TNX_C0" "$TERNUX_LOG_FILE"
+    printf '\033[K%sFull log:%s %s\r\n' "$TNX_CD" "$TNX_C0" "$TERNUX_LOG_FILE"
   elif [ "${_TNX_FRAME_MODE:-off}" = "plain" ]; then
     local color="$TNX_CR" outcome="failed"
     if [ "$status" = "success" ]; then color="$TNX_CG"; outcome="complete"
@@ -1218,6 +1231,8 @@ tnx_frame_close() {
     printf '%s+%s+%s\n' "$TNX_CM" "$_TNX_RULE" "$TNX_C0"
     printf '%sFull log:%s %s\n' "$TNX_CD" "$TNX_C0" "$TERNUX_LOG_FILE"
   fi
+  # Restore column zero even on terminals with ONLCR disabled.
+  [ "${_TNX_TTY:-0}" = 1 ] && printf '\r'
   trap - WINCH 2>/dev/null || true
   _TNX_FRAME_ACTIVE=0
   _TNX_FRAME_MODE="off"
@@ -1398,12 +1413,22 @@ tnx_brand_banner() {
   printf '\n'
 }
 
+# Width for scrollback output (unlike tnx_terminal_width, allow narrow phones).
+_tnx_scrollback_width() {
+  local cols="${COLUMNS:-}"
+  if [ -t 1 ]; then cols="$(stty size < /dev/tty 2>/dev/null | awk '{print $2}')"; fi
+  [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+  (( cols < 16 )) && cols=16
+  (( cols > 180 )) && cols=180
+  printf '%s' "$cols"
+}
+
 tnx_celebrate() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
   _tnx_sigv 0
   if [ "${1:-success}" = "warning" ]; then
     printf '\n  %s== %sB A S E   D E S K T O P   R E A D Y%s ==%s\n' "$TNX_CY" "$TNX_CW" "$TNX_CY" "$TNX_C0"
-    printf '  %sRequired install phases passed; selected optional setup needs attention.%s\n' "$TNX_CD" "$TNX_C0"
+    printf '%s\n' 'Required install phases passed; optional setup needs attention.' | fold -s -w "$(( $(_tnx_scrollback_width) - 4 ))" | while IFS= read -r line; do printf '  %s%s%s\n' "$TNX_CD" "$line" "$TNX_C0"; done
   else
     printf '\n%s' "$TNX_CG"
     printf '   ,gggggggggggggggg,\n'
@@ -1417,18 +1442,27 @@ tnx_celebrate() {
     printf '         `gggg`\n'
     printf '          `gg`\n'
     printf '%s' "$TNX_C0"
-    printf '\n  %s== %sI N S T A L L   C O M P L E T E%s ==%s\n' "$TNX_CG" "$TNX_CW" "$TNX_CG" "$TNX_C0"
-    printf '  %sRequired install phases and final verification completed.%s\n' "$TNX_CD" "$TNX_C0"
+    printf '\n  %s== %sINSTALL COMPLETE%s ==%s\n' "$TNX_CG" "$TNX_CW" "$TNX_CG" "$TNX_C0"
+    printf '%s\n' 'Required install phases and final verification completed.' | fold -s -w "$(( $(_tnx_scrollback_width) - 4 ))" | while IFS= read -r line; do printf '  %s%s%s\n' "$TNX_CD" "$line" "$TNX_C0"; done
   fi
   printf '  %sbuilt with <3 by %s%s%s\n' "$TNX_CD" "$TNX_C0" "$_TNX_SIG" "$TNX_C0"
 }
 
 tnx_next_steps() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
-  local steps=("$@") i
+  local steps=("$@") i width part first
+  width="$(_tnx_scrollback_width)"
   printf '\n%sNext steps%s\n' "$TNX_CW" "$TNX_C0"
   for i in "${!steps[@]}"; do
-    printf '  %s%d.%s %s\n' "$TNX_CC" "$((i+1))" "$TNX_C0" "${steps[$i]}"
+    first=1
+    while IFS= read -r part || [ -n "$part" ]; do
+      if [ "$first" = 1 ]; then
+        printf '  %s%d.%s %s\n' "$TNX_CC" "$((i+1))" "$TNX_C0" "$part"
+        first=0
+      else
+        printf '      %s\n' "$part"
+      fi
+    done < <(printf '%s\n' "${steps[$i]}" | fold -s -w "$((width - 7))")
   done
   echo ""
 }

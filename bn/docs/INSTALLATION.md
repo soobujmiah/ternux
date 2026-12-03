@@ -61,8 +61,8 @@ ls -l /dev/kgsl-3d0 2>&1              # ডেবিয়ান ও অ্য�
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/22469ba8fa13f75ec719a4e5772cc7b1a8b37ada/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -475,7 +475,7 @@ ternux update           # কমান্ড-ব্যবস্থা হাল�
 
 ```text
  +----------------------------------------------------------+
- |           TERNUX | Workstation In Your Pocket            |
+ |           TERNUX  |  WORKSTATION            |
  |                INSTALLING  Debian + Xfce                 |
  |                   v3.0.0 | BASE | AUTO                   |
  +----------------------------------------------------------+
@@ -498,7 +498,7 @@ ternux update           # কমান্ড-ব্যবস্থা হাল�
 | অংশ | যা দেখায় |
 |---|---|
 | যন্ত্রের সারাংশ | মডেল, অ্যান্ড্রয়েড সংস্করণ ও এসডিকে, জিপিইউ, নির্বাচিত ব্যাকএন্ড, ভলকান, র‍্যাম, খালি জায়গা ও স্থাপত্য |
-| ধাপের রেখা | ধাপ নম্বর, মোট ধাপ, চলতি ধাপের নাম এবং পাওয়া গেলে প্যাকেজের অগ্রগতি |
+| ধাপের রেখা | চলতি ও মোট ধাপ; রেখা সম্পন্ন ধাপ দেখায়। প্যাকেজের অগ্রগতি পাওয়া গেলেও দেখায় |
 | লগ-জানালা | চলতি ধাপের হালনাগাদ, গুরুত্ব অনুযায়ী রঙ করা |
 | নিচের সারি | কেটে যাওয়া সময় ও ঘূর্ণি-চিহ্ন, ধাপে কাজ না চললেও যা ঘোরে |
 
