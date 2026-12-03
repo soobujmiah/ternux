@@ -61,8 +61,8 @@ ls -l /dev/kgsl-3d0 2>&1              # ডেবিয়ান ও অ্য�
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/4337d1671453ba490218fe2e00ec8ea2d5141da1/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/4337d1671453ba490218fe2e00ec8ea2d5141da1/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/ebfade2e55dba96df0213faccb4e384af3bb41a9/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/ebfade2e55dba96df0213faccb4e384af3bb41a9/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -492,10 +492,11 @@ ternux update           # কমান্ড-ব্যবস্থা হাল�
  +----------------------------------------------------------+
 ```
 
-উঁচু টার্মিনালে বর্ডারযুক্ত `ASCII` `< T / X >` ব্যাজ দেখা যায়; ২৫৬-রঙের
+উঁচু টার্মিনালে বর্ডারযুক্ত ঢালু `FIGlet`-ধাঁচের `TERNUX` শব্দচিহ্ন দেখা যায়; ২৫৬-রঙের
 টার্মিনালে সবুজ থেকে সায়ান রঙ বদলায়। ছোট টার্মিনালে সংক্ষিপ্ত শিরোনাম
 দেখায়; `--no-anim` রঙ স্থির রাখে। টার্মিনালের মাপ অনুযায়ী সাজ বদলায়। `APT` অগ্রগতির সংকেত পাঠালে প্যাকেজের শতাংশ দেখা যায়; অন্য প্যাকেজ-ব্যবস্থাপক
-বা সব কাজের জন্য শতাংশ নাও থাকতে পারে।
+বা সব কাজের জন্য শতাংশ নাও থাকতে পারে। ঐচ্ছিক সফটওয়্যারের লম্বা নাম ছোট
+পর্দায় পরের লাইনে যায়; খুব ছোট টার্মিনালে স্ক্রল করা নম্বর-তালিকা দেখায়।
 
 | অংশ | যা দেখায় |
 |---|---|

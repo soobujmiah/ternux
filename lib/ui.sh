@@ -359,11 +359,11 @@ _tnx_frame_layout() {
   local R="$_TNX_FRAME_ROWS" C="$_TNX_FRAME_COLS"
   _TNX_LY_DEV_ON=0; _TNX_LY_DEV_COMPACT=0
   if (( R >= 32 && C >= 44 )); then
-    _TNX_LY_LOGO_ROWS=4
-    _TNX_LY_TITLE=6; _TNX_LY_TITLE2=7; _TNX_LY_TITLE3=8; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
-    _TNX_LY_IDENT=0; _TNX_LY_VER=9; _TNX_LY_BY=0; _TNX_LY_DIV1=10
-    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=11
-    _TNX_LY_PROG=17; _TNX_LY_BAR=18; _TNX_LY_TASK=19; _TNX_LY_DIV2=20; _TNX_LY_LOGTOP=21
+    _TNX_LY_LOGO_ROWS=7
+    _TNX_LY_TITLE=9; _TNX_LY_TITLE2=10; _TNX_LY_TITLE3=11; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
+    _TNX_LY_IDENT=0; _TNX_LY_VER=11; _TNX_LY_BY=0; _TNX_LY_DIV1=12
+    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=13
+    _TNX_LY_PROG=19; _TNX_LY_BAR=20; _TNX_LY_TASK=21; _TNX_LY_DIV2=22; _TNX_LY_LOGTOP=23
   elif (( R >= 24 && C >= 44 )); then
     _TNX_LY_LOGO_ROWS=0
     _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
@@ -501,20 +501,21 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
-# A self-contained four-row badge avoids relying on ambiguous Unicode widths
-# or partial multi-line glyphs. The frame layout reserves all four rows.
+# Five complete FIGlet-style slanted glyph rows plus their own border. The
+# 39-cell badge fits the smallest tall layout without clipping either edge.
 _tnx_frame_paint_logo() {
-  (( _TNX_LY_LOGO_ROWS >= 4 )) || return 0
+  (( _TNX_LY_LOGO_ROWS >= 7 )) || return 0
   local -a logo=(
-    '.--------------------------------.'
-    '|  < T / X >       TERNUX        |'
-    '|    >_       LINUX WORKSTATION  |'
-    "'--------------------------------'"
+    '  ________________  _   ____  ___  __'
+    ' /_  __/ ____/ __ \/ | / / / / / |/ /'
+    '  / / / __/ / /_/ /  |/ / / / /|   /'
+    ' / / / /___/ _, _/ /|  / /_/ //   |'
+    '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
   )
-  local tick="${1:-0}" color i
+  local tick="${1:-0}" color i row
   [ "$_TNX_ANIM" = 1 ] || tick=0
-  # 256-colour terminals get a gentle green/cyan sweep; basic terminals use
-  # their existing palette. Never add escapes when colour is disabled.
+  # Keep colour disabled when NO_COLOR is active; use the terminal's basic
+  # palette when it does not advertise 256 colours.
   if [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
     local -a palette=(34 35 36 37 43 42 41 40 41 42 43 37 36 35)
     printf -v color '\033[38;5;%sm' "${palette[$((tick % ${#palette[@]}))]}"
@@ -522,9 +523,12 @@ _tnx_frame_paint_logo() {
     local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
     color="${palette[$((tick % ${#palette[@]}))]}"
   fi
-  for ((i=0; i<4; i++)); do
-    _tnx_frame_center_line "$((2 + i))" "${logo[$i]}" "$color"
+  _tnx_frame_center_line 2 '.-------------------------------------.' "$color"
+  for ((i=0; i<${#logo[@]}; i++)); do
+    printf -v row '|%-37s|' "${logo[$i]}"
+    _tnx_frame_center_line "$((3 + i))" "$row" "$color"
   done
+  _tnx_frame_center_line 8 "'-------------------------------------'" "$color"
 }
 
 _tnx_frame_paint_header() {

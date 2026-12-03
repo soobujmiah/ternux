@@ -60,7 +60,7 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` (~3451-3607, ~3816-3987) | Width-aware wrapping via `tnx_print_two_col`/`tnx_print_centered`, no silent truncation | NOT_STARTED | Confirmed in `docs/audit/CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md` |
+| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` | Width-aware wrapping, no silent truncation | IN_PROGRESS | Optional-workload labels wrap within a bounded viewport; guest-profile picker remains to be addressed. |
 | INSTALLER-001 | Reconcile "graffiti/3D-shaded" terminology with the actual banner rendering | `lib/ui.sh` (`tnx_brand_banner`) | Docs/CHANGELOG match what's actually rendered, or banner is upgraded to match | NOT_STARTED | Cosmetic drift flagged in same audit |
 
 ## Phase 5 — Theme and Desktop Experience (not started)
@@ -202,3 +202,13 @@ for current status.
   Bengali semantic parity and the owner’s mirror-policy decision still need review.
 - Device qualification, service supervision, native GUI and the other open
   v3 requirements above remain outstanding; this is not v3 completion.
+
+### FIGlet and workload-picker follow-up
+
+- The installer header now shows a complete slanted `TERNUX` FIGlet-style
+  wordmark inside a colour-cycling border. Narrow or short layouts use a compact
+  text header. PTY coverage is not a substitute for an Android visual check.
+- The optional-workload menu wraps full names and keeps the cursor and controls
+  within tested phone-sized viewports, even with all items selected. Very small
+  terminals use the scrolling selection prompt. Guest-profile picker truncation
+  is still open; CLI-001 is not complete.
