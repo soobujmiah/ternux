@@ -12,6 +12,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Keep the installer wordmark stationary while its colors transition faster; center the full Ternux name in the completion screen.
+- Bound the guest X11 readiness wait and add evidence-first black-screen guidance; the reported already-ready black screen remains under investigation.
+
+
 - Remove the extra logo box; gently slide the FIGlet wordmark within the existing frame and highlight next-step commands.
 
 

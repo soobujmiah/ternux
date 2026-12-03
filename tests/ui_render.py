@@ -619,7 +619,7 @@ def main() -> int:
     positions = {line.index("________________")
                  for _t, snap, _h in screen.snapshots for line in snap.splitlines()
                  if "________________  _   ____  ___  __" in line}
-    tap.check(len(positions) >= 2, "tall phone: FIGlet slides horizontally during the install", str(positions))
+    tap.check(len(positions) == 1, "tall phone: FIGlet remains fixed during colour animation", str(positions))
     badge_min, _log, _raw = run(args.lib, 34, 46)
     tap.check(
         any(all(line in snap for line in logo) for _t, snap, _h in badge_min.snapshots),

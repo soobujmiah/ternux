@@ -30,8 +30,11 @@ check "guest APT and Firefox installs have network and wall-clock limits" bash "
 check "locale/font phase recovers interrupted dpkg configuration automatically" bash "$ROOT/tests/audio_fonts_recovery.sh"
 check "installer completion is shown once with guest shortcuts" bash "$ROOT/tests/installer_finish.sh"
 check "installer next-step command colors wrap safely" python3 "$ROOT/tests/next_steps_color.py"
+check "guest X11 startup queries fail safely instead of waiting indefinitely" python3 "$ROOT/tests/desktop_x11_wait.py"
 check "installer dashboard restores terminal before completion recap" python3 "$ROOT/tests/installer_finish_pty.py"
 check "installer progress is truthful and neon respects no-anim" python3 "$ROOT/tests/ui_progress.py"
+check "installer color animation stays live under continuous logs" python3 "$ROOT/tests/ui_stream_animation.py"
+check "completion wordmark fits and centers at phone widths" python3 "$ROOT/tests/celebrate_layout.py"
 check "bilingual documentation inventories cover tracked paths" python3 "$ROOT/tests/document_scope.py"
 check "six package-manager menus dispatch all operations to native tools" python3 "$ROOT/tests/package_manager_dispatch.py"
 check "APT IPv6 default-route detection reads the destination prefix field" python3 "$ROOT/tests/ipv6_route_detection.py"
@@ -4904,14 +4907,14 @@ else
   not_ok "status-tag prefixes from tnx_ok/tnx_warn and tnx_spin_run align to the same column"
 fi
 
-# The successful-install celebration shows the brand monogram once; the
-# warning (partial-success) path stays lean and must not show it.
+# The successful-install celebration shows the full brand wordmark;
+# the warning (partial-success) path stays lean.
 celebrate_success="$(NO_COLOR=1 bash -c '. "$1/lib/core.sh"; . "$1/lib/ui.sh"; tnx_celebrate' _ "$ROOT" 2>&1)"
 celebrate_warning="$(NO_COLOR=1 bash -c '. "$1/lib/core.sh"; . "$1/lib/ui.sh"; tnx_celebrate warning' _ "$ROOT" 2>&1)"
-check "install-complete celebration shows the brand monogram" \
-  bash -c '[[ "$1" == *"gggggggggg"* ]] && [[ "$1" == *"INSTALL COMPLETE"* || "$1" == *"I N S T A L L"* ]]' _ "$celebrate_success"
-check "partial-success celebration omits the brand monogram" \
-  bash -c '[[ "$1" != *"gggggggggg"* ]]' _ "$celebrate_warning"
+check "install-complete celebration shows the full brand wordmark" \
+  bash -c '[[ "$1" == *"_|_|_|_|_|"* ]] && [[ "$1" == *"INSTALL COMPLETE"* ]]' _ "$celebrate_success"
+check "partial-success celebration omits the success wordmark" \
+  bash -c '[[ "$1" != *"_|_|_|_|_|"* ]]' _ "$celebrate_warning"
 
 printf '1..%d\n' "$((pass + fail))"
 printf '# pass %d\n# fail %d\n' "$pass" "$fail"

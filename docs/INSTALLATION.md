@@ -498,10 +498,10 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
 ```
 
-On tall terminals the slanted FIGlet-style `TERNUX` wordmark slides gently within
-the existing frame, with a green-to-cyan colour cycle on 256-colour terminals.
-Smaller terminals use a compact text header; `--no-anim` freezes motion and
-colours. After installation, commands in the next steps are highlighted on
+On tall terminals the FIGlet-style `TERNUX` wordmark stays fixed while its
+colours change, with smooth transitions on true-colour terminals. Smaller
+terminals use a compact text header; `--no-anim` freezes the colours. The
+completion message centers the full name when space permits. After installation, commands in the next steps are highlighted on
 colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal
 size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have
