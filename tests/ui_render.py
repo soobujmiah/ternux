@@ -604,6 +604,12 @@ def main() -> int:
         print(screen.text())
         print("--- end ---\n")
 
+    tap.check(
+        any("____" in snapshot and "TERNUX | Workstation" in snapshot for _t, snapshot, _h in screen.snapshots),
+        "tall phone: block wordmark and readable Ternux identity are visible",
+        screen.text(),
+    )
+
     # 2. Standard phone terminal keeps the compact guest header and device panel.
     screen2, log2, raw2 = run(args.lib, 24, 80)
     analyse(tap, screen2, log2, raw2, "phone 80x24", expect_clears=3)

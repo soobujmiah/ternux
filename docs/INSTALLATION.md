@@ -480,28 +480,32 @@ One screen serves the whole run. The log window holds the live tail of the
 current phase; the complete stream is always appended to the log file.
 
 ```text
-+=========================================================+
-|           ternux v3.0.0 - ONE-CLICK INSTALLER           |
-| by Sobuj Miah  -  base ~4-4.6 GB  -  complete ~10.5-12.5 GB   |
-+=========================================================+
-| Device    Redmi Turbo 4 Pro - Android 15 (SDK 35)       |
-| Graphics  Adreno 825 - backend zink - Vulkan 1.4        |
-| Memory    12 GB RAM - 84 GB free - aarch64              |
-| STEPS 4/11  ######------------  Debian container        |
-+=========================================================+
-| Get:14 http://deb.debian.org trixie/main arm64          |
-| Unpacking xfce4-session ...                             |
-|     ... +201 more lines (full log: ternux.log)          |
-| [ OK ] Base packages installed                          |
-+=========================================================+
-| (c) 2026 Sobuj Miah - github.com/soobujmiah  03:12 /    |
-+=========================================================+
+ +----------------------------------------------------------+
+ |           TERNUX | Workstation In Your Pocket            |
+ |                INSTALLING  Debian + Xfce                 |
+ |                   v3.0.0 | BASE | AUTO                   |
+ +----------------------------------------------------------+
+ | Device    model - aarch64                                |
+ | Graphics  GPU | auto | Vulkan state                      |
+ |                        STEPS 9/14                        |
+ |###################################-----------------------|
+ | Audio, locale, fonts - libc-bin 42%                      |
+ +----------------------------------------------------------+
+ | Installing locale and system fonts...                    |
+ | ...                                                      |
+ +----------------------------------------------------------+
+ | Free:70G    soobujmiah.github.io    03:12 /              |
+ +----------------------------------------------------------+
 ```
+
+Layout adapts to terminal size. Package percentages appear when APT sends
+status events; other package managers and individual operations may not have
+an independent percentage.
 
 | Region | What it reports |
 |---|---|
 | Device panel | Model, Android release and SDK, GPU, selected backend, Vulkan, RAM, free storage, architecture |
-| Step bar | Phase number, total phases, and the title of the running phase |
+| Step bar | Phase number, total phases, the running phase and, when available, package progress |
 | Log window | Live tail of the running phase, coloured by severity |
 | Footer | Elapsed time and a spinner that keeps moving while a phase is quiet |
 
@@ -509,7 +513,7 @@ current phase; the complete stream is always appended to the log file.
 
 | Mode | Chosen when | Behaviour |
 |---|---|---|
-| `dashboard` | Interactive terminal with colour, at least 39 usable columns and 13 rows | The persistent screen shown above |
+| `dashboard` | Interactive terminal with colour, at least 22 frame columns (24 terminal columns with gutters) and 16 rows | The persistent screen shown above |
 | `plain` | Everything else: pipes, `curl \| bash` without a TTY, `TERM=dumb`, `NO_COLOR`, a very small window | Framed lines appended in order, no cursor control |
 | `off` | `--ui off`, `--quiet`, or `--json` | Raw command output with no framing |
 

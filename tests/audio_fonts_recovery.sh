@@ -55,12 +55,20 @@ MOCK
 cat > "$TMP/bin/apt-get" <<'MOCK'
 #!/usr/bin/env bash
 set -e
-if [[ "${1:-}" == update ]]; then exit 0; fi
+if [[ "${1:-}" == update || "${1:-}" == check ]]; then exit 0; fi
 if [[ "${1:-}" == install ]]; then
+  if [[ "${FIXTURE_STATUS_FD:-0}" == 1 ]]; then
+    [[ " $* " == *" -o APT::Status-Fd=3 "* ]] || exit 93
+    printf '%s\n' 'pmstatus:libc-bin:arm64:42.0:Unpacking libc-bin' >&3
+  fi
   if [[ "${FIXTURE_RETRY_MISSING:-0}" == 1 ]]; then
     if [[ -e "$FIXTURE_FIRST_INSTALL" ]]; then
       [[ ! -e "$FIXTURE_DPKG_PENDING" && -e "$FIXTURE_APT_REPAIR" ]] || exit 1
       : > "$FIXTURE_RETRY_DONE"
+      if [[ "${FIXTURE_RETRY_FAIL:-0}" == 1 ]]; then
+        : > "$FIXTURE_DPKG_PENDING"
+        exit 124
+      fi
       exit 0
     fi
     : > "$FIXTURE_FIRST_INSTALL"
@@ -103,7 +111,7 @@ exit 92
 MOCK
 cat > "$TMP/bin/dpkg-query" <<'MOCK'
 #!/usr/bin/env bash
-if [[ "${FIXTURE_RETRY_MISSING:-0}" == 1 && ! -e "$FIXTURE_RETRY_DONE" ]]; then
+if [[ "${FIXTURE_PACKAGES_MISSING:-0}" == 1 || ( "${FIXTURE_RETRY_MISSING:-0}" == 1 && ! -e "$FIXTURE_RETRY_DONE" ) ]]; then
   printf '%s\n' 'not-installed'
 else
   printf '%s\n' installed
@@ -136,6 +144,16 @@ grep -Fq 'package configuration was recovered and all locale/font packages are i
 }
 echo 'PASS: interrupted locale/font APT setup repairs dpkg and continues when packages are complete'
 
+# Guest APT status records survive the generated script on fd 3.
+rm -f "$FIXTURE_DPKG_PENDING"
+FIXTURE_STATUS_FD=1 FIXTURE_APT_INSTALL_RC=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" 3> "$TMP/apt-status.log" > /dev/null 2>&1
+grep -Fxq 'pmstatus:libc-bin:arm64:42.0:Unpacking libc-bin' "$TMP/apt-status.log"
+echo 'PASS: guest locale/font APT emits status-fd records'
+_tnx_progress_consume_apt_status_fd fixture < "$TMP/apt-status.log"
+[[ "$(sed -n '1p' "$TERNUX_LOG_DIR/progress.subtask")" == 'libc-bin:arm64' ]]
+[[ "$(sed -n '2p' "$TERNUX_LOG_DIR/progress.subtask")" == 42 ]]
+echo 'PASS: multi-arch package progress reaches the dashboard snapshot'
+
 # Scenario 2: dpkg was already interrupted before this phase started (left by
 # an earlier phase). The installer must repair it before APT runs, without a
 # manual `dpkg --configure -a` inside the guest.
@@ -165,6 +183,25 @@ FIXTURE_RETRY_MISSING=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/out
 grep -Fq 'Retrying missing locale/font packages after dpkg recovery' "$TMP/output-retry.log"
 [[ -e "$FIXTURE_RETRY_DONE" && ! -e "$FIXTURE_DPKG_PENDING" ]] || exit 1
 echo 'PASS: missing locale/font packages are retried after recovery'
+
+# Retry itself times out after unpacking: recover again, report its actual
+# status, and only continue if the requested packages and dpkg state are sound.
+rm -f "$FIXTURE_FIRST_INSTALL" "$FIXTURE_RETRY_DONE" "$FIXTURE_DPKG_PENDING" "$FIXTURE_DPKG_CONFIGURED" "$FIXTURE_APT_REPAIR"
+FIXTURE_RETRY_MISSING=1 FIXTURE_RETRY_FAIL=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-retry-failure.log" 2>&1 || {
+  cat "$TMP/output-retry-failure.log" >&2; exit 1
+}
+grep -Fq 'APT retry exited with status 124' "$TMP/output-retry-failure.log"
+grep -Fq 'Retry left packages unpacked; attempting final dpkg recovery' "$TMP/output-retry-failure.log"
+[[ ! -e "$FIXTURE_DPKG_PENDING" ]] || exit 1
+echo 'PASS: failed retry reports status and repairs interrupted dpkg'
+
+# Clean dpkg state is not enough: missing requested packages must still fail.
+rm -f "$FIXTURE_FIRST_INSTALL" "$FIXTURE_RETRY_DONE" "$FIXTURE_DPKG_PENDING" "$FIXTURE_DPKG_CONFIGURED" "$FIXTURE_APT_REPAIR"
+if FIXTURE_RETRY_MISSING=1 FIXTURE_RETRY_FAIL=1 FIXTURE_PACKAGES_MISSING=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-still-missing.log" 2>&1; then
+  echo 'FAIL: missing packages were reported as installed after recovery' >&2; exit 1
+fi
+grep -Fq 'Locale/font package setup failed' "$TMP/output-still-missing.log"
+echo 'PASS: retry recovery does not hide missing packages'
 
 # An actual dpkg configuration failure must stop the phase, not hide errors.
 rm -f "$FIXTURE_DPKG_CONFIGURED" "$FIXTURE_APT_REPAIR"

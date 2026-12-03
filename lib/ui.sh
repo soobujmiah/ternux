@@ -500,18 +500,18 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
-# Bubble-letter "TERNUX" wordmark, cyan -> blue -> magenta top-to-bottom
-# (matching the reference look the user asked for) -- only painted when
+# Compact ASCII block wordmark, cyan -> blue -> magenta top-to-bottom
+# Only painted when
 # _tnx_frame_layout gave this geometry spare rows (_TNX_LY_LOGO_ROWS > 0);
 # every narrower/shorter tier keeps it at 0 and falls back to the plain
 # text title, since there is no room to spare there.
 _tnx_frame_paint_logo() {
   (( _TNX_LY_LOGO_ROWS > 0 )) || return 0
   local -a logo=(
-    '  _   _   _   _   _   _  '
-    ' / \ / \ / \ / \ / \ / \ '
-    '( T | E | R | N | U | X )'
-    ' \_/ \_/ \_/ \_/ \_/ \_/ '
+    ' _____ _____ ____  _   _ _   _ __  __'
+    '|_   _| ____|  _ \| \ | | | | |\ \/ /'
+    '  | | |  _| | |_) |  \| | | | | \  /'
+    '  |_| |_____|_| \_|_|\_|\___/  /_/\_\'
   )
   local -a shade=("$TNX_CC" "$TNX_CC" "$TNX_CB" "$TNX_CM")
   local i row
@@ -524,7 +524,7 @@ _tnx_frame_paint_logo() {
 _tnx_frame_paint_header() {
   _tnx_frame_paint_logo
   if (( _TNX_LY_LOGO_ROWS > 0 )); then
-    _tnx_frame_center_line "$_TNX_LY_TITLE" "Workstation In Your Pocket" "$TNX_CD"
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX | Workstation In Your Pocket" "$TNX_CD"
   else
     _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
   fi
@@ -1362,7 +1362,7 @@ tnx_summary_box() {
 }
 
 
-# One-time graffiti-style wordmark banner, printed before the Install Plan
+# One-time ASCII block wordmark, printed before the Install Plan
 # summary (not inside the fixed-row dashboard frame, which has no spare rows
 # for a multi-line logo). Falls back to a plain one-liner on narrow terminals
 # so it never wraps mid-word.

@@ -762,18 +762,8 @@ logo_credit=''
 logo_presented=0
 logo_id=linux
 if [ "$host_termux" -eq 1 ]; then
-  native_logo_ids=(android workstation atom circuit dna rocket satellite telescope radar flask sobuj)
-  logo_count="${#native_logo_ids[@]}"
-  logo_index="${TERFETCH_LOGO_INDEX:-$((RANDOM % logo_count))}"
-  if [[ ! "$logo_index" =~ ^[0-9]+$ ]] || [ "$logo_index" -ge "$logo_count" ]; then
-    logo_index=$((RANDOM % logo_count))
-  fi
-  logo_id="${native_logo_ids[$logo_index]}"
-  if [ "$logo_id" = sobuj ]; then
-    logo_presented=1
-  else
-    logo_credit='Presented by @soobujmiah'
-  fi
+  logo_id=android
+  logo_credit='Presented by @soobujmiah'
 elif [ -n "$distro" ] && [ "$distro" != linux ] && [ "$distro" != termux ]; then
   case "$distro" in rockylinux) logo_id=rocky ;; *) logo_id="$distro" ;; esac
   logo_credit='Presented by @soobujmiah'

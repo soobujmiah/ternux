@@ -526,8 +526,18 @@ _tnx_progress_consume_apt_status_fd() {
       *) continue ;;
     esac
     rest="${line#*:}"
-    pkg="${rest%%:*}"; rest="${rest#*:}"
-    percent="${rest%%:*}"; message="${rest#*:}"
+    pkg="${rest%%:*}"; [ "$rest" != "$pkg" ] || continue
+    rest="${rest#*:}"
+    # Multi-arch package names can contain a colon, e.g. libc-bin:arm64.
+    percent="${rest%%:*}"
+    if [[ ! "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+      [ "$rest" != "$percent" ] || continue
+      pkg+=":${percent}"
+      rest="${rest#*:}"
+      percent="${rest%%:*}"
+    fi
+    [ "$rest" != "$percent" ] || continue
+    message="${rest#*:}"
     [[ "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
     tnx_progress_emit "$kind" "label=$label" "package=$pkg" "percent=${percent%%.*}" "message=$message"
   done

@@ -1688,8 +1688,11 @@ tnx_phase_audio_fonts() {
         fi
         echo \"Installing locale and system fonts (15 minute limit)...\"
         APT_RC=0
-        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
+        APT_STARTED=\$SECONDS
+        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
+        echo \"Locale/font APT install finished in \$((SECONDS - APT_STARTED)) seconds (status \$APT_RC).\"
         if [ \"\$APT_RC\" -ne 0 ]; then
+          echo \"Locale/font APT install exited with status \$APT_RC (124 indicates timeout).\" >&2
           REPAIRED=0
           dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
           if [ -n \"\$dpkg_audit\" ]; then
@@ -1714,7 +1717,26 @@ tnx_phase_audio_fonts() {
           done
           if [ \"\$REPAIRED\" = 1 ] && [ \"\$PACKAGES_OK\" = 0 ] && [ -z \"\$dpkg_audit\" ]; then
             echo \"Retrying missing locale/font packages after dpkg recovery (15 minute limit)...\"
-            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || true
+            RETRY_RC=0
+            RETRY_STARTED=\$SECONDS
+            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || RETRY_RC=\$?
+            echo \"Locale/font APT retry finished in \$((SECONDS - RETRY_STARTED)) seconds (status \$RETRY_RC).\"
+            if [ \"\$RETRY_RC\" -ne 0 ]; then
+              echo \"Locale/font APT retry exited with status \$RETRY_RC (124 indicates timeout).\" >&2
+              dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+              if [ -n \"\$dpkg_audit\" ]; then
+                echo \"Retry left packages unpacked; attempting final dpkg recovery (10 minute limit)...\" >&2
+                if timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive dpkg --force-confold --force-confdef --configure -a; then
+                  if ! timeout --signal=TERM --kill-after=10 120 env DEBIAN_FRONTEND=noninteractive apt-get check; then
+                    echo \"Final APT dependency check failed; rerun install after correcting the package error.\" >&2
+                    exit \"\$RETRY_RC\"
+                  fi
+                else
+                  echo \"Final dpkg recovery failed; rerun install after correcting the package error.\" >&2
+                  exit \"\$RETRY_RC\"
+                fi
+              fi
+            fi
             dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
             PACKAGES_OK=1
             for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
@@ -1751,7 +1773,7 @@ tnx_phase_audio_fonts() {
         xbps-install -Sy glibc-locales wget noto-fonts-ttf font-awesome
         ;;
     esac
-  "; then
+  " 3> >(_tnx_progress_consume_apt_status_fd "guest locale/fonts"); then
     tnx_fail "Locale/font package setup failed."
     return 1
   fi
