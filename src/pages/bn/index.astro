@@ -6,8 +6,8 @@ import RenderBench from "../../components/RenderBench.astro";
 
 const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/676562325772f5d7e4581847de73bf6a0b503842/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/676562325772f5d7e4581847de73bf6a0b503842/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '`;
 ---
@@ -37,12 +37,12 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
           <p>
             Android ফোনকে রুট ছাড়াই ARM64 Linux workstation ও on-device
             computing lab হিসেবে ব্যবহার করুন। Ternux-এ Debian, Ubuntu, Kali
-            Linux ও Alpine ডেস্কটপ এবং Android app development করা যায়।
-            Adreno GPU-তে Blender rendering ও CPU/Vulkan-ভিত্তিক local AI
-            এবং LLM inference-ও পরীক্ষা করা যায়। Stable Diffusion image
-            generation preview পর্যায়ে; Hexagon HTP ও QNN পরীক্ষামূলক।
-            ফলাফল নির্দিষ্ট যন্ত্রের পরীক্ষার ওপর নির্ভরশীল—সব ফোনে একই
-            কর্মক্ষমতার নিশ্চয়তা নয়।
+            Linux ও Alpine ডেস্কটপ এবং Android app development করা যায়। Adreno
+            GPU-তে Blender rendering ও CPU/Vulkan-ভিত্তিক local AI এবং LLM
+            inference-ও পরীক্ষা করা যায়। Stable Diffusion image generation
+            preview পর্যায়ে; Hexagon HTP ও QNN পরীক্ষামূলক। ফলাফল নির্দিষ্ট
+            যন্ত্রের পরীক্ষার ওপর নির্ভরশীল—সব ফোনে একই কর্মক্ষমতার নিশ্চয়তা
+            নয়।
           </p>
           <div class="hero-actions">
             <a class="button primary" href="#install">
@@ -240,13 +240,13 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               v2.0.0 GitHub রিলিজ ও স্থিতিশীল APT বিতরণ ২০২৬-১১-১৪ তারিখে
               প্রত্যাহার করা হয়েছে; ইতিহাস যাচাইয়ের জন্য উৎস ট্যাগটি রাখা
               হয়েছে। Debian, Ubuntu, Kali Linux ও Alpine—এই চারটি ডেস্কটপ
-              পরিবেশ v2-তে সমর্থিত। আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি
-              নথিভুক্ত, তবে যাচাইকৃত নয়; মোট ১৫টি প্রোফাইল। প্রতিটির
-              যাচাইয়ের মাত্রা আলাদা। বর্তমান মূল উৎসে কেবল-পাঠযোগ্য চারটি
-              ব্যবস্থাপক সিএলআই কমান্ড ও সামনে চলা ইউনিক্স সকেট পরিষেবা আছে।
-              নিশ্চিতকরণসহ ডেস্কটপ চালু-বন্ধ করার `tx control` পূর্বরূপও
-              রয়েছে; এর জন্য ঐচ্ছিক পাইথন ৩ লাগে। v2.0.1 যাচাইকৃত ট্যাগ
-              থেকে সোর্স আর্কাইভ হিসেবে প্রকাশিত। নির্দিষ্ট সংস্করণের{" "}
+              পরিবেশ v2-তে সমর্থিত। আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি নথিভুক্ত,
+              তবে যাচাইকৃত নয়; মোট ১৫টি প্রোফাইল। প্রতিটির যাচাইয়ের মাত্রা
+              আলাদা। বর্তমান মূল উৎসে কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই
+              কমান্ড ও সামনে চলা ইউনিক্স সকেট পরিষেবা আছে। নিশ্চিতকরণসহ ডেস্কটপ
+              চালু-বন্ধ করার `tx control` পূর্বরূপও রয়েছে; এর জন্য ঐচ্ছিক পাইথন
+              ৩ লাগে। v2.0.1 যাচাইকৃত ট্যাগ থেকে সোর্স আর্কাইভ হিসেবে প্রকাশিত।
+              নির্দিষ্ট সংস্করণের{" "}
               <a href="/ternux/bn/docs/release/pages/v2.0.1-INSTALLATION.html">
                 ইনস্টলেশন নির্দেশিকা
               </a>{" "}
@@ -284,25 +284,28 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         <div class="device-panel profile-panel status-panel">
           <div class="device-copy">
             <span class="eyebrow">প্রকল্পের অবস্থা · ৩০ নভেম্বর ২০২৬</span>
-            <h2>v3.0.0 প্রকাশিত: Green ও Crimson থিম, ওয়ালপেপার গ্যালারি, আর একটি উন্নত লগ ভিউয়ার।</h2>
+            <h2>
+              v3.0.0 প্রকাশিত: Green ও Crimson থিম, ওয়ালপেপার গ্যালারি, আর একটি
+              উন্নত লগ ভিউয়ার।
+            </h2>
             <p>
               v2.0.0 GitHub রিলিজ ও স্থিতিশীল APT বিতরণ ২০২৬-১১-১৪ তারিখে
               প্রত্যাহার করা হয়েছে; ইতিহাস যাচাইয়ের জন্য উৎস ট্যাগটি রাখা
               হয়েছে। Debian, Ubuntu, Kali Linux ও Alpine—এই চারটি ডেস্কটপ
-              পরিবেশই যাচাইকৃত প্রোফাইল থেকে যাচ্ছে; আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি
-              নথিভুক্ত, তবে যাচাইকৃত নয়—মোট ১৫টি প্রোফাইল। বর্তমান মূল উৎসে
-              কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড, সামনে চলা ইউনিক্স
-              সকেট পরিষেবা এবং নিশ্চিতকরণসহ ডেস্কটপ চালু-বন্ধ করার `tx control`
-              পূর্বরূপ আছে; এর জন্য ঐচ্ছিক পাইথন ৩ লাগে। v3.0.0-এ
-              যুক্ত হয়েছে লাইভ-সুইচেবল Green ও Crimson ডেস্কটপ থিম, দুই
-              রঙবিন্যাসে ১৫টি ধারণার ওয়ালপেপার গ্যালারি, একটি উন্নত লগ ভিউয়ার
-              (খোঁজ, এক্সপোর্ট, লাইভ ফলো), একটি নেটিভ GTK Welcome Center, একটি
+              পরিবেশই যাচাইকৃত প্রোফাইল থেকে যাচ্ছে; আরও ১১টি নামযুক্ত ডিস্ট্রো
+              রেসিপি নথিভুক্ত, তবে যাচাইকৃত নয়—মোট ১৫টি প্রোফাইল। বর্তমান মূল
+              উৎসে কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড, সামনে চলা
+              ইউনিক্স সকেট পরিষেবা এবং নিশ্চিতকরণসহ ডেস্কটপ চালু-বন্ধ করার `tx
+              control` পূর্বরূপ আছে; এর জন্য ঐচ্ছিক পাইথন ৩ লাগে। v3.0.0-এ যুক্ত
+              হয়েছে লাইভ-সুইচেবল Green ও Crimson ডেস্কটপ থিম, দুই রঙবিন্যাসে
+              ১৫টি ধারণার ওয়ালপেপার গ্যালারি, একটি উন্নত লগ ভিউয়ার (খোঁজ,
+              এক্সপোর্ট, লাইভ ফলো), একটি নেটিভ GTK Welcome Center, একটি
               গ্রাফিতি-ধাঁচের ব্র্যান্ড পরিচয়, সংকীর্ণ টার্মিনালের জন্য
               তিন-লাইনের লেআউটসহ পুনর্নির্মিত নেটিভ Terfetch পরিচয়, এবং এখন
               প্রতি-প্যাকেজ লাইভ ডাউনলোড অগ্রগতি দেখানো একটি ইনস্টলার
-              ড্যাশবোর্ড। `tx control`-এর লুপব্যাক ড্যাশবোর্ড (ডেস্কটপ
-              চালু-বন্ধ করার কাজ, স্থায়ী স্থানীয় জব রেকর্ড, ঐচ্ছিক পাইথন ৩)
-              অপরিবর্তিত আছে। স্থিতিশীল APT এখনো বন্ধ।
+              ড্যাশবোর্ড। `tx control`-এর লুপব্যাক ড্যাশবোর্ড (ডেস্কটপ চালু-বন্ধ
+              করার কাজ, স্থায়ী স্থানীয় জব রেকর্ড, ঐচ্ছিক পাইথন ৩) অপরিবর্তিত
+              আছে। স্থিতিশীল APT এখনো বন্ধ।
             </p>
           </div>
           <div class="profile-grid">
@@ -364,13 +367,13 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               টার্নাক্সে লিনাক্স চলে। এডিটি দিয়ে অ্যান্ড্রয়েড অ্যাপ তৈরি হয়।
             </h2>
             <p>
-              Ternux v2-তে Debian, Ubuntu, Kali Linux ও Alpine ডেস্কটপ
-              পরিবেশ সমর্থিত; Debian প্রস্তাবিত ডিফল্ট। আরও ১১টি নামযুক্ত
-              ডিস্ট্রো রেসিপি নথিভুক্ত আছে, তবে সেগুলো যাচাইকৃত নয়।
-              Ubuntu-র জন্য snap-সহনীয় বিন্যাসও আছে। ADT ওই পরিবেশে
-              Android SDK নির্মাণ-সরঞ্জাম, platform-tools, অ্যাপ-স্বাক্ষর,
-              ADB, Flutter/Dart এবং স্থানীয় নির্মাণ-সরঞ্জাম যোগ করে।
-              ADT ব্যবহারের নির্দেশিকা আলাদা পাতায় রয়েছে।
+              Ternux v2-তে Debian, Ubuntu, Kali Linux ও Alpine ডেস্কটপ পরিবেশ
+              সমর্থিত; Debian প্রস্তাবিত ডিফল্ট। আরও ১১টি নামযুক্ত ডিস্ট্রো
+              রেসিপি নথিভুক্ত আছে, তবে সেগুলো যাচাইকৃত নয়। Ubuntu-র জন্য
+              snap-সহনীয় বিন্যাসও আছে। ADT ওই পরিবেশে Android SDK
+              নির্মাণ-সরঞ্জাম, platform-tools, অ্যাপ-স্বাক্ষর, ADB, Flutter/Dart
+              এবং স্থানীয় নির্মাণ-সরঞ্জাম যোগ করে। ADT ব্যবহারের নির্দেশিকা
+              আলাদা পাতায় রয়েছে।
             </p>
             <div class="ecosystem-tags" aria-label="এডিটি নির্মাণ-সরঞ্জাম">
               <span>Android SDK</span>

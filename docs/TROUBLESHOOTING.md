@@ -397,8 +397,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/676562325772f5d7e4581847de73bf6a0b503842/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/676562325772f5d7e4581847de73bf6a0b503842/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -545,6 +545,19 @@ driver even when the package is reinstalled, and needs no holds at all, see
 
 ---
 
+## Debian locale/font APT failure
+
+If `audio_fonts` stops with `libc-bin` unpacked, do not delete the guest.
+Inspect the complete `ternux logs show` output before retrying with
+`ternux install --resume`. The updated code records each APT attempt's elapsed
+time and exit status; status `124` generally means a timeout. If the retry
+leaves dpkg interrupted, bounded recovery runs before the phase exits. This
+does not establish why a libc upgrade is slow on a particular device. If it
+recurs, save the error and timings; remove personal details before sharing
+logs. Do not run another APT/dpkg operation while one is still running.
+
+---
+
 ## The installer screen flickers or the frame is broken
 
 **Symptom:** during `install.sh` the framed dashboard repaints over and over,
@@ -573,7 +586,7 @@ TERNUX_UI=off bash install.sh   # no framing at all, raw command output
 ```
 
 The renderer selects itself: the dashboard needs an interactive terminal with
-colour, at least 39 usable columns and at least 13 rows. Pipes, `curl | bash`
+colour, at least 22 frame columns (24 terminal columns including gutters) and 16 rows. Pipes, `curl | bash`
 without a TTY, `TERM=dumb`, `--quiet` and `--json` all fall back to plain
 scrolling output automatically. The complete reference is
 [Installation → The installer screen](INSTALLATION.html#the-installer-screen).

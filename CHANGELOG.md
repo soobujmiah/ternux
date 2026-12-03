@@ -10,6 +10,17 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ---
 
+## Unreleased
+
+- Refresh the tall installer dashboard wordmark and report locale/font guest
+  APT package progress when status-fd events are available, including
+  multi-architecture package names. Other operations may not report progress.
+- Native Terfetch now consistently displays the Android logo; guest logos remain unchanged.
+- Locale/font APT attempts now log elapsed time and exit status. If a retry
+  leaves packages unpacked, a bounded final dpkg recovery and dependency check
+  run before reporting success or failure. The cause of device-specific slow
+  libc transactions still requires device investigation.
+
 ## [3.0.0] — 2026-11-30
 
 The next-generation platform release: live desktop theming, a wallpaper gallery, real

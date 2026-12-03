@@ -359,8 +359,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/676562325772f5d7e4581847de73bf6a0b503842/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/676562325772f5d7e4581847de73bf6a0b503842/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28c6065a6eb312e181aaab9daf860ee91492f5b5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -573,3 +573,18 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 ---
 
 *টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০*
+
+
+---
+
+## Debian locale/font ধাপে APT ব্যর্থ হলে
+
+`audio_fonts`-এ `libc-bin` unpacked থাকলে গেস্ট মুছবেন না। পুনরায়
+`ternux install --resume` চালানোর আগে সম্পূর্ণ `ternux logs show` দেখুন।
+নতুন কোডে প্রতিটি APT প্রচেষ্টার সময় ও exit status দেখায়; status `124`
+সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে পুনরুদ্ধার
+চেষ্টা হয়। এটি ধীর libc upgrade-এর মূল কারণ নিশ্চিত করে না। একই সমস্যা
+হলে লগের error ও timing সংরক্ষণ করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন।
+প্রক্রিয়া চলমান থাকলে আরেকটি APT/dpkg একসঙ্গে চালাবেন না।
+
+---

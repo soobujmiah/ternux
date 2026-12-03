@@ -134,6 +134,23 @@ Not started. Depends on Phases 2-7.
    blocking, but a real strategic decision, not something to resolve
    by convention.
 
+## Follow-up: reported Debian locale/font failure (2026-12-03)
+
+The owner reported two slow APT attempts ending with `libc-bin` unpacked during
+`audio_fonts`. Download speed alone does not identify where or why dpkg stalled;
+no target device was available in this session. The source now reports each APT
+attempt's elapsed time and status and attempts a bounded final recovery if the
+retry leaves dpkg interrupted. Mock regressions cover this path, not real PRoot
+libc upgrades. Root-cause analysis, complete timing, and a fresh/resume device
+verification remain **IN_PROGRESS**, not fixed or qualified. The retry and
+recovery remain bounded, but can still take many minutes.
+
+The native Terfetch selection now uses Android only; guest artwork is unchanged.
+The startup password Ctrl+C issue has **not** been changed: owner discussion
+and a choice of behavior are still needed, and a shell hook is not a security
+boundary. Installer design and full EN/BN A–Z review remain open; source/header
+and the device report must be compared against the actual intended design.
+
 ## Session continuity
 
 This tracker and [AGENT-INSTRUCTIONS.md](AGENT-INSTRUCTIONS.md) are the
@@ -142,3 +159,21 @@ session-scoped narrative log at `~/ternux-audit/docs/V3-PROGRESS.md` (not
 part of this repository — a local working-session memory file) has more
 granular play-by-play detail if needed, but this tracker is authoritative
 for current status.
+
+### 2026-12-03 follow-up evidence and boundaries
+
+- `audio_fonts` guest APT install/retry now forwards APT status-fd records to
+  the dashboard and the parser handles architecture-qualified package names.
+  The generated-script test simulates the fd and multi-arch record; actual
+  PRoot fd inheritance and the reported libc stall require device validation.
+- The tall dashboard uses an ASCII block wordmark, with a compact fallback;
+  PTY tests cover resizing and borders. This is not proof of physical rendering
+  on the owner's terminal, nor a claim of completed graffiti/3D typography.
+- The `NEXT-ACTIONS` claim that only one v3 guest was checked conflicts with
+  `DEVICE-001` in this tracker, which cites a four-guest session outside this
+  checkout. That external evidence was not independently available here; do
+  not silently use either claim as verified current-device qualification.
+- The broader manager/service supervision, job cancellation, native Android
+  GUI, CLI picker wrapping, canonical architecture documents, complete
+  bilingual A–Z review, sustained device testing, and APT publication decision
+  remain open as recorded above. This follow-up is not a complete repo audit.
