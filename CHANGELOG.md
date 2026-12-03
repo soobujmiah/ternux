@@ -12,6 +12,9 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Remove the extra logo box; gently slide the FIGlet wordmark within the existing frame and highlight next-step commands.
+
+
 - Replace the temporary badge with a full slanted FIGlet-style TERNUX wordmark inside a colour-cycling border.
 - Wrap long optional-workload names on narrow screens and use a scrolling prompt on very small terminals.
 

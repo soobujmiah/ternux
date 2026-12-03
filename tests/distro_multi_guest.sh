@@ -130,7 +130,7 @@ tnx_summary_box() { printf 'summary\n' >> "$TMP/precollect-order"; }
 tnx_confirm() { printf 'confirm\n' >> "$TMP/precollect-order"; return 0; }
 tnx_install_single() { printf 'install:%s:%s\n' "$TERNUX_USER_PASSWORD" "$*" >> "$TMP/precollect-order"; }
 tnx_header() { :; }
-tnx_next_steps() { printf 'next:%s\n' "$@" >> "$TMP/precollect-order"; }
+tnx_next_steps() { local step; for step in "$@"; do step="${step//$'\001'/}"; step="${step//$'\002'/}"; printf 'next:%s\n' "$step" >> "$TMP/precollect-order"; done; }
 tnx_install --distros debian,ubuntu,alpine >/dev/null
 expected_precollect=(shell:bash user:debian workload:auto user:ubuntu workload:auto user:alpine workload:auto sudo:debian sudo:ubuntu sudo:alpine summary confirm)
 for i in "${!expected_precollect[@]}"; do

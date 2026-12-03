@@ -212,3 +212,12 @@ for current status.
   within tested phone-sized viewports, even with all items selected. Very small
   terminals use the scrolling selection prompt. Guest-profile picker truncation
   is still open; CLI-001 is not complete.
+
+### Installer motion and command emphasis follow-up
+
+- The FIGlet wordmark moves within the existing dashboard frame; its extra
+  inner border was removed. Animation freezes with `--no-anim`. Automated PTY
+  tests cover movement and compact geometry, but physical Termux rendering
+  remains to be checked on-device.
+- The completion guide highlights command spans in colour terminals, with
+  monochrome and narrow-width regression tests.

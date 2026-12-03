@@ -604,23 +604,26 @@ def main() -> int:
         print(screen.text())
         print("--- end ---\n")
 
-    logo = [".-------------------------------------.",
-            r"|  ________________  _   ____  ___  __|",
-            r"| /_  __/ ____/ __ \/ | / / / / / |/ /|",
-            r"|  / / / __/ / /_/ /  |/ / / / /|   / |",
-            r"| / / / /___/ _, _/ /|  / /_/ //   |  |",
-            r"|/_/ /_____/_/ |_/_/ |_/\____//_/|_|  |",
-            "'-------------------------------------'"]
+    logo = [r"  ________________  _   ____  ___  __",
+            r" /_  __/ ____/ __ \/ | / / / / / |/ /",
+            r"  / / / __/ / /_/ /  |/ / / / /|   /",
+            r" / / / /___/ _, _/ /|  / /_/ //   |",
+            r"/_/ /_____/_/ |_/_/ |_/\____//_/|_|"]
     tap.check(
         any(all(line in snap for line in logo) and "~ Workstation In Your Pocket ~" in snap
+            and ".-------------------------------------." not in snap
             for _t, snap, _h in screen.snapshots),
-        "tall phone: complete bordered FIGlet and tagline are visible",
+        "tall phone: complete unboxed FIGlet and tagline are visible",
         screen.text(),
     )
+    positions = {line.index("________________")
+                 for _t, snap, _h in screen.snapshots for line in snap.splitlines()
+                 if "________________  _   ____  ___  __" in line}
+    tap.check(len(positions) >= 2, "tall phone: FIGlet slides horizontally during the install", str(positions))
     badge_min, _log, _raw = run(args.lib, 34, 46)
     tap.check(
         any(all(line in snap for line in logo) for _t, snap, _h in badge_min.snapshots),
-        "46-column tall phone: all FIGlet rows and border fit",
+        "46-column tall phone: all FIGlet rows fit",
         badge_min.text(),
     )
 

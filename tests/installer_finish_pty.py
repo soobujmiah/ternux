@@ -55,6 +55,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert close >= 0, 'dashboard did not restore terminal'
     recap = data[close:]
     assert b'Install Complete' in recap and b'dbroot' in recap and b'tx -h' in recap, recap[-3000:]
+    # Command spans, not the surrounding prose, use the dedicated yellow.
+    for command in (b'db', b'dbroot', b'tx -h', b'tx status'):
+        assert b'\x1b[1;33m' + command + b'\x1b[0m' in recap, (command, recap[-5000:])
+    assert b'\x01' not in recap and b'\x02' not in recap
     assert b'Multi-guest installation complete' not in recap
     assert b'Install Complete  ~' not in recap
 print('PASS: dashboard restores the terminal before a single unclipped completion recap')
