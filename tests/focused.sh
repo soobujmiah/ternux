@@ -625,6 +625,79 @@ else
   not_ok "GPU CLI updater reuses the validated Zink install phase"
 fi
 
+# The native-package GPU fallback (no pinned Turnip asset for this distro)
+# must probe actual Vulkan device enumeration, through the same isolated,
+# KGSL/dri-bound probe used elsewhere, rather than trusting driver file
+# presence alone: a distro whose packaged Zink/Freedreno stack cannot see
+# the device's GPU must fail loudly instead of reporting success.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-fail" HOME="$TMP/home-gpu-native-fail" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_vulkan_probe_guest(){ printf "TNX_LOADER=yes\nTNX_ICD=yes\nTNX_ENUM_RC=1\nERROR: vkEnumeratePhysicalDevices failed\n"; }
+    tnx_vulkan_probe_has_hardware(){ return 1; }
+    out="$(tnx_phase_gpu zink 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] && printf "%s" "$out" | grep -q "cannot enumerate this device"
+  ' _ "$ROOT"; then
+  ok "native GPU fallback fails when the isolated Vulkan probe finds no hardware device"
+else
+  not_ok "native GPU fallback fails when the isolated Vulkan probe finds no hardware device"
+fi
+
+# The same fallback must still succeed when no Vulkan probe tool exists in
+# the guest at all (TNX_ENUM_RC=127), preserving the prior trusting behavior
+# for distros that lack vulkaninfo.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-notool" HOME="$TMP/home-gpu-native-notool" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl-notool" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_vulkan_probe_guest(){ printf "TNX_LOADER=no\nTNX_ICD=no\nTNX_ENUM_RC=127\n"; }
+    tnx_vulkan_probe_has_hardware(){ return 1; }
+    tnx_phase_gpu zink >/dev/null 2>&1
+  ' _ "$ROOT"; then
+  ok "native GPU fallback still succeeds when no Vulkan probe tool is available"
+else
+  not_ok "native GPU fallback still succeeds when no Vulkan probe tool is available"
+fi
+
+# And it must succeed when the probe actually finds a working hardware device.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-hw" HOME="$TMP/home-gpu-native-hw" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl-hw" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_vulkan_probe_guest(){ printf "TNX_LOADER=yes\nTNX_ICD=yes\nTNX_ENUM_RC=0\nGPU0:\n  deviceType = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU\n"; }
+    tnx_vulkan_probe_has_hardware(){ return 0; }
+    tnx_phase_gpu zink >/dev/null 2>&1
+  ' _ "$ROOT"; then
+  ok "native GPU fallback succeeds when the isolated Vulkan probe finds a hardware device"
+else
+  not_ok "native GPU fallback succeeds when the isolated Vulkan probe finds a hardware device"
+fi
+
 # A caller-provided host toolchain path must not override Termux APT libraries.
 if env LD_LIBRARY_PATH="$TMP/foreign-libraries" TERNUX_STATE_DIR="$TMP/state-pkg-env" \
   HOME="$TMP/home-pkg-env" bash -c '

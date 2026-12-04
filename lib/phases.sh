@@ -9,6 +9,8 @@
 
 # shellcheck source=lib/core.sh
 . "$(dirname "${BASH_SOURCE[0]}")/core.sh"
+# shellcheck source=lib/detect.sh
+. "$(dirname "${BASH_SOURCE[0]}")/detect.sh"
 
 # ---------------------------------------------------------------------------
 # UI fallback stubs (overridden by lib/ui.sh when available)
@@ -1176,6 +1178,16 @@ tnx_phase_gpu() {
       find /usr -name "*freedreno*.json" -print -quit 2>/dev/null | grep -q . &&
       find /usr -name "libvulkan_freedreno.so*" -print -quit 2>/dev/null | grep -q .
     ' >/dev/null 2>&1; then
+      # File presence alone does not prove the native driver actually works on
+      # this device's GPU. Reuse the isolated Vulkan probe (correct KGSL/dri
+      # binds, musl-safe loader detection) instead of a bare, unbound login.
+      local gpu_probe enum_rc=127
+      gpu_probe="$(tnx_vulkan_probe_guest 2>/dev/null)"
+      enum_rc="$(printf '%s\n' "$gpu_probe" | sed -n 's/^TNX_ENUM_RC=//p' | head -1)"
+      if [ -n "$gpu_probe" ] && [ "${enum_rc:-127}" != 127 ] && ! tnx_vulkan_probe_has_hardware "$gpu_probe"; then
+        tnx_fail "$distro's native Mesa Zink/Freedreno Vulkan driver cannot enumerate this device's GPU (vulkaninfo exited ${enum_rc:-unknown} without reporting a hardware device). Select VirGL instead: ternux backend set virgl."
+        return 1
+      fi
       tnx_info "Using $distro native Mesa Zink/Freedreno package stack; runtime renderer still needs display verification."
       return 0
     fi
