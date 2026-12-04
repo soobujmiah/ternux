@@ -30,6 +30,12 @@
 #    --plain                         plain scrolling output, no dashboard
 #    --no-anim                       freeze the spinner and colour cycling
 #    --version | --help
+#
+#  Non-interactive installs (--yes) skip the password prompts, so set these
+#  environment variables beforehand or the installer fails fast with a
+#  "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD" error:
+#    TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+#    TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 # =============================================================================
 set -u
 
@@ -39,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="b6323ec27c8f399cc548652036bddc1eefafecfd"
-_TNX_BOOTSTRAP_SHA256="0d7aeef07753c21c774b5e6b11006cca9ad0bc6cb09f79bc67b9a1cf93583eed"
+_TNX_BOOTSTRAP_COMMIT="b31aa580a646696506b0241e9f236d113c2b4813"
+_TNX_BOOTSTRAP_SHA256="6e84cded285025e4fd532af843ae26474cd4c8952f0efbb7f3a7fd93165832ba"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -202,6 +208,12 @@ Options
   --plain                         plain scrolling output, no dashboard
   --no-anim                       disable spinner and colour cycling
   --version | --help
+
+Non-interactive installs (--yes) skip the password prompts; set these first
+or the installer fails with a "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD"
+error:
+  TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+  TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 USAGE
 }
 
