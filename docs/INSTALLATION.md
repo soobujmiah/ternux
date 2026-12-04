@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/4be610977b2df6b7c443e1530e88c0a870a95d9b/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/4be610977b2df6b7c443e1530e88c0a870a95d9b/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/e287d92c98cc5ff2436a6bb1ddfea065309b568a/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/e287d92c98cc5ff2436a6bb1ddfea065309b568a/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -499,7 +499,7 @@ current phase; the complete stream is always appended to the log file.
 ```
 
 On tall terminals the FIGlet-style `TERNUX` wordmark stays fixed while its
-colours change, with smooth transitions on true-colour terminals. Smaller
+colours change, with smooth transitions on true-colour terminals. The portfolio link in the installer footer follows the same colour cycle. Smaller
 terminals use a compact text header; `--no-anim` freezes the colours. The
 completion message centers the full name when space permits. Total progress counts completed phases; the separate step line shows package progress only when the package manager reports it. After installation, commands in the next steps are highlighted on
 colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal

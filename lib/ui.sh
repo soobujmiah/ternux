@@ -501,6 +501,30 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
+# Shared logo/footer colour: identical cadence, palette and no-animation behavior.
+_tnx_brand_color() {
+  local tick="${1:-0}"
+  [ "$_TNX_ANIM" = 1 ] || tick=0
+  # Keep colour disabled when NO_COLOR is active; use the terminal's basic
+  # palette when it does not advertise 256 colours.
+  if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
+    # Interpolate between bright neon hues, rather than jumping between them.
+    local -a rr=(40 45 100 225) gg=(230 205 125 75) bb=(130 245 255 220)
+    local phase=$((tick % 128)) from to n
+    from=$((phase / 32)); to=$(((from + 1) % 4)); n=$((phase % 32))
+    local r=$(( (rr[from] * (32-n) + rr[to] * n) / 32 ))
+    local g=$(( (gg[from] * (32-n) + gg[to] * n) / 32 ))
+    local b=$(( (bb[from] * (32-n) + bb[to] * n) / 32 ))
+    printf -v _TNX_LOGO_COLOR '\033[38;2;%d;%d;%dm' "$r" "$g" "$b"
+  elif [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
+    local -a palette=(40 41 42 48 49 50 51 45 39 38 37 43 42 41)
+    printf -v _TNX_LOGO_COLOR '\033[38;5;%sm' "${palette[$((tick % ${#palette[@]}))]}"
+  else
+    local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
+    _TNX_LOGO_COLOR="${palette[$((tick % ${#palette[@]}))]}"
+  fi
+}
+
 # Five complete FIGlet-style rows remain fixed while their colours cycle.
 # The common 37-cell width keeps glyphs aligned and preserves their bottom row.
 _tnx_frame_paint_logo() {
@@ -513,25 +537,8 @@ _tnx_frame_paint_logo() {
     '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
   )
   local tick="${1:-0}" color i row
-  [ "$_TNX_ANIM" = 1 ] || tick=0
-  # Keep colour disabled when NO_COLOR is active; use the terminal's basic
-  # palette when it does not advertise 256 colours.
-  if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
-    # Interpolate between bright neon hues, rather than jumping between them.
-    local -a rr=(40 45 100 225) gg=(230 205 125 75) bb=(130 245 255 220)
-    local phase=$((tick % 128)) from to n
-    from=$((phase / 32)); to=$(((from + 1) % 4)); n=$((phase % 32))
-    local r=$(( (rr[from] * (32-n) + rr[to] * n) / 32 ))
-    local g=$(( (gg[from] * (32-n) + gg[to] * n) / 32 ))
-    local b=$(( (bb[from] * (32-n) + bb[to] * n) / 32 ))
-    printf -v color '\033[38;2;%d;%d;%dm' "$r" "$g" "$b"
-  elif [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
-    local -a palette=(40 41 42 48 49 50 51 45 39 38 37 43 42 41)
-    printf -v color '\033[38;5;%sm' "${palette[$((tick % ${#palette[@]}))]}"
-  else
-    local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
-    color="${palette[$((tick % ${#palette[@]}))]}"
-  fi
+  _tnx_brand_color "$tick"
+  color="$_TNX_LOGO_COLOR"
   for ((i=0; i<${#logo[@]}; i++)); do
     printf -v row '%-37s' "${logo[$i]}"
     _tnx_frame_center_line "$((2 + i))" "$row" "$color"
@@ -707,8 +714,8 @@ _tnx_frame_paint_footer() {
   pre="https://soobujmiah.github.io/"
   (( inner < 40 )) && pre="soobujmiah.github.io"
   fixed=${#pre}
-  local palette=("$TNX_CG" "$TNX_CC" "$TNX_CG" "$TNX_CC" "$TNX_CG" "$TNX_CG")
-  local copyright_color="${palette[$((tick % ${#palette[@]}))]}"
+  _tnx_brand_color "$tick"
+  local copyright_color="$_TNX_LOGO_COLOR"
   if (( leftw + fixed + rightw + 2 > inner )); then
     pre="soobujmiah.github.io"; fixed=${#pre}
     printf -v right '%d:%02d' "$mins" "$secs"; rightw=${#right}

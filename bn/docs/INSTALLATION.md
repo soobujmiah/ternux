@@ -61,8 +61,8 @@ ls -l /dev/kgsl-3d0 2>&1              # ডেবিয়ান ও অ্য�
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/4be610977b2df6b7c443e1530e88c0a870a95d9b/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/4be610977b2df6b7c443e1530e88c0a870a95d9b/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/e287d92c98cc5ff2436a6bb1ddfea065309b568a/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/e287d92c98cc5ff2436a6bb1ddfea065309b568a/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -493,7 +493,7 @@ ternux update           # কমান্ড-ব্যবস্থা হাল�
 ```
 
 উঁচু টার্মিনালে `FIGlet`-ধাঁচের `TERNUX` একই জায়গায় থেকে রঙ বদলায়;
-পূর্ণ রঙ সমর্থন করলে পরিবর্তন মসৃণ হয়। ছোট টার্মিনালে সংক্ষিপ্ত শিরোনাম;
+পূর্ণ রঙ সমর্থন করলে পরিবর্তন মসৃণ হয়। ইনস্টলারের নিচের পোর্টফোলিও লিংকও একই রঙে বদলায়। ছোট টার্মিনালে সংক্ষিপ্ত শিরোনাম;
 `--no-anim` রঙ স্থির রাখে। ইনস্টল শেষে জায়গা থাকলে পুরো নাম মাঝখানে দেখায়।
 ইনস্টলের পর রঙিন টার্মিনালে পরবর্তী ধাপের কমান্ড আলাদা রঙে দেখায়;
 `NO_COLOR` বা ফাইলে লেখা আউটপুট সাদামাটা থাকে। টার্মিনালের মাপ অনুযায়ী সাজ বদলায়। `APT` অগ্রগতির সংকেত পাঠালে প্যাকেজের শতাংশ দেখা যায়; অন্য প্যাকেজ-ব্যবস্থাপক
