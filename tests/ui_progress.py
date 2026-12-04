@@ -17,14 +17,27 @@ ansi = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|[78])")
 def bar(current, finished):
     env = dict(os.environ, NO_COLOR="1")
     out = subprocess.check_output(["bash", "-c", script, "_", str(root), str(current), str(finished)], env=env, text=True)
-    match = re.search(r"\|([#-]{58})\|", ansi.sub("", out))
+    match = re.search(r"\|([=.]{58})\|", ansi.sub("", out))
     assert match, out
     return match.group(1)
 
-assert bar(1, 0).count("#") == 0
-assert bar(14, 0).count("#") == 13 * 58 // 14
-assert bar(14, 1).count("#") == 58
-assert bar(99, 1).count("#") == 58
+assert bar(1, 0).count("=") == 0
+assert bar(14, 0).count("=") == 13 * 58 // 14
+assert bar(14, 1).count("=") == 58
+assert bar(99, 1).count("=") == 58
+
+
+# Total color must follow completed phases, independently of the logo animation.
+progress_color_script = script.replace('_tnx_frame_paint_progress', 'TNX_C0=X; _tnx_frame_paint_progress')
+def progress_rgb(current, finished):
+    env = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor")
+    out = subprocess.check_output(["bash", "-c", progress_color_script, "_", str(root), str(current), str(finished)], env=env, text=True)
+    match = re.search(r"\x1b\[38;2;(\d+);(\d+);55m", out)
+    assert match, out
+    return tuple(map(int, match.groups()))
+early = progress_rgb(1, 0)
+late = progress_rgb(14, 1)
+assert early[0] > early[1] and late[1] > late[0]
 
 logo_script = r'''
 . "$1/lib/ui.sh"

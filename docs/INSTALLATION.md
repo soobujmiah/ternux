@@ -501,7 +501,7 @@ current phase; the complete stream is always appended to the log file.
 On tall terminals the FIGlet-style `TERNUX` wordmark stays fixed while its
 colours change, with smooth transitions on true-colour terminals. Smaller
 terminals use a compact text header; `--no-anim` freezes the colours. The
-completion message centers the full name when space permits. After installation, commands in the next steps are highlighted on
+completion message centers the full name when space permits. Total progress counts completed phases; the separate step line shows package progress only when the package manager reports it. After installation, commands in the next steps are highlighted on
 colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal
 size. Package percentages appear when APT sends
 status events; other package managers and individual operations may not have
@@ -646,3 +646,7 @@ and a fix.
 ---
 
 *ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+
+The development source identifies itself as `3.1.0`; this is not a published
+release. The latest published GitHub release remains v3.0.0. Termux main
+mirrors are sampled at install time; measured throughput can change.

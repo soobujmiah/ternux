@@ -91,8 +91,8 @@ _TNX_FRAME_DEV_VALUES=()
 _TNX_FRAME_STORAGE="?"
 
 # Renderer tuning. Times are milliseconds.
-_TNX_READ_TIMEOUT=0.12      # idle granularity of the stream loop
-_TNX_ANIM_MS=180            # bounded colour refresh interval
+_TNX_READ_TIMEOUT=0.08      # idle granularity of the stream loop
+_TNX_ANIM_MS=100            # bounded colour refresh interval
 _TNX_TRANSIENT_MS=90        # in-place progress refresh interval
 _TNX_RESIZE_MS=1200         # resize poll interval (SIGWINCH bypasses it)
 _TNX_FLOOD_LINES=40         # painted log lines per second before coalescing
@@ -519,11 +519,11 @@ _tnx_frame_paint_logo() {
   if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
     # Interpolate between bright neon hues, rather than jumping between them.
     local -a rr=(40 45 100 225) gg=(230 205 125 75) bb=(130 245 255 220)
-    local phase=$((tick % 64)) from to n
-    from=$((phase / 16)); to=$(((from + 1) % 4)); n=$((phase % 16))
-    local r=$(( (rr[from] * (16-n) + rr[to] * n) / 16 ))
-    local g=$(( (gg[from] * (16-n) + gg[to] * n) / 16 ))
-    local b=$(( (bb[from] * (16-n) + bb[to] * n) / 16 ))
+    local phase=$((tick % 128)) from to n
+    from=$((phase / 32)); to=$(((from + 1) % 4)); n=$((phase % 32))
+    local r=$(( (rr[from] * (32-n) + rr[to] * n) / 32 ))
+    local g=$(( (gg[from] * (32-n) + gg[to] * n) / 32 ))
+    local b=$(( (bb[from] * (32-n) + bb[to] * n) / 32 ))
     printf -v color '\033[38;2;%d;%d;%dm' "$r" "$g" "$b"
   elif [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
     local -a palette=(40 41 42 48 49 50 51 45 39 38 37 43 42 41)
@@ -541,7 +541,7 @@ _tnx_frame_paint_logo() {
 _tnx_frame_paint_header() {
   _tnx_frame_paint_logo "${1:-0}"
   if (( _TNX_LY_LOGO_ROWS > 0 )); then
-    _tnx_frame_center_line "$_TNX_LY_TITLE" "~ Workstation In Your Pocket ~" "$TNX_CC"
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "~ WORKSTATION IN YOUR POCKET ~" "$TNX_CW"
   else
     _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
   fi
@@ -631,13 +631,19 @@ _tnx_frame_paint_progress() {
   local completed=$cur
   if [ "${_TNX_FRAME_FINISHED:-0}" != 1 ] && (( completed > 0 )); then completed=$((completed - 1)); fi
   local cnt="${cur}/${total}" filled empty bar tmp barw=18
+  local percent=$((completed * 100 / total))
+  if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
+    printf -v sc "\033[38;2;%d;%d;55m" "$((230 - percent * 180 / 100))" "$((60 + percent * 165 / 100))"
+  elif [ -n "$TNX_C0" ]; then
+    if ((percent < 34)); then sc="$TNX_CR"; elif ((percent < 67)); then sc="$TNX_CY"; else sc="$TNX_CG"; fi
+  fi
   if (( _TNX_LY_BAR > 0 && _TNX_LY_TASK > 0 )); then
     local barw=$(( _TNX_FRAME_COLS - 2 )) content
     filled=$(( completed * barw / total )); (( filled > barw )) && filled=$barw
     empty=$(( barw - filled ))
-    printf -v tmp '%*s' "$filled" ''; bar="${tmp// /#}"
-    printf -v tmp '%*s' "$empty" ''; bar+="${tmp// /-}"
-    _tnx_frame_center_line "$row" "STEPS ${cnt}" "$sc"
+    printf -v tmp '%*s' "$filled" ''; bar="${tmp// /=}"
+    printf -v tmp '%*s' "$empty" ''; bar+="${tmp// /.}"
+    _tnx_frame_center_line "$row" "TOTAL ${percent}%  |  STEPS ${cnt}" "$TNX_CW"
     # Dim the uncompleted track separately; keep the geometry pure ASCII.
     printf '\0337\033[%d;%dH|%s%s%s%s%s|\033[K\0338' \
       "$_TNX_LY_BAR" "$_TNX_FRAME_X" "$sc" "${bar:0:filled}" "$TNX_CD" "${bar:filled}" "$TNX_C0"
@@ -645,8 +651,9 @@ _tnx_frame_paint_progress() {
     # percent) is more useful than the static phase title while it lasts;
     # tnx_frame_phase clears it the moment the next phase starts.
     if [ -n "${_TNX_SUBTASK_PACKAGE:-}" ]; then
-      title="${title} - ${_TNX_SUBTASK_PACKAGE} ${_TNX_SUBTASK_PERCENT:-0}%"
+      title="STEP: ${_TNX_SUBTASK_PACKAGE} ${_TNX_SUBTASK_PERCENT:-0}% | ${title}"
     fi
+    [[ "$title" == STEP:* ]] || title="STEP: $title"
     _tnx_clipv $(( inner - 1 )) "$title"
     _tnx_pad $(( inner - _TNX_CLIPW - 1 ))
     printf -v content '%s%s%s%s ' "$TNX_CG" "$_TNX_CLIP" "$TNX_C0" "$_TNX_SP"
@@ -661,8 +668,8 @@ _tnx_frame_paint_progress() {
   (( filled > barw )) && filled=$barw
   empty=$(( barw - filled ))
   bar=""; tmp=""
-  printf -v tmp '%*s' "$filled" ''; bar="${tmp// /#}"
-  printf -v tmp '%*s' "$empty" '';  bar+="${tmp// /-}"
+  printf -v tmp '%*s' "$filled" ''; bar="${tmp// /=}"
+  printf -v tmp '%*s' "$empty" '';  bar+="${tmp// /.}"
   if (( inner < 28 )); then
     local compact="${cnt} [${bar}]" available=$(( inner - ${#cnt} - 3 ))
     (( available < 0 )) && available=0
