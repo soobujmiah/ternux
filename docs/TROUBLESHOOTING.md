@@ -561,7 +561,17 @@ driver even when the package is reinstalled, and needs no holds at all, see
 
 ---
 
-## Debian locale/font APT failure
+## Debian and Ubuntu locale/font APT failure
+
+The locale/font phase can be quiet while APT unpacks or configures libc and
+fonts. A quiet screen or `dpkg-exec` 0% does not prove progress: the installer
+reports a timeout or error when the bounded operation fails. A 900-second
+status 124 means the operation timed out, not that it is still working.
+
+If all required locale/font packages are already installed, `dpkg --audit`
+succeeds without pending packages, and `apt-get check` passes, the phase skips
+the redundant APT refresh and install. This does not speed up a fresh install
+that still needs packages or resolve an underlying libc/PRoot stall.
 
 If `audio_fonts` stops with `libc-bin` unpacked, do not delete the guest.
 Inspect the complete `ternux logs show` output before retrying with

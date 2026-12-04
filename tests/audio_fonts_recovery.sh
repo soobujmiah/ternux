@@ -55,7 +55,11 @@ MOCK
 cat > "$TMP/bin/apt-get" <<'MOCK'
 #!/usr/bin/env bash
 set -e
-if [[ "${1:-}" == update || "${1:-}" == check ]]; then exit 0; fi
+if [[ "${1:-}" == check ]]; then
+  [[ "${FIXTURE_CHECK_FAIL:-0}" != 1 || "${FIXTURE_RETRY_FAIL:-0}" == 1 ]] || exit 1
+  exit 0
+fi
+if [[ "${1:-}" == update ]]; then : > "$FIXTURE_APT_UPDATE"; exit 0; fi
 if [[ "${1:-}" == install ]]; then
   if [[ "${FIXTURE_STATUS_FD:-0}" == 1 ]]; then
     [[ " $* " == *" -o APT::Status-Fd=3 "* ]] || exit 93
@@ -92,6 +96,7 @@ cat > "$TMP/bin/dpkg" <<'MOCK'
 set -e
 for arg in "$@"; do
   if [[ "$arg" == --audit ]]; then
+    [[ "${FIXTURE_AUDIT_FAIL:-0}" != 1 ]] || exit 1
     if [[ -e "$FIXTURE_DPKG_PENDING" ]]; then
       printf '%s\n' 'libc6:arm64: package is unpacked but not configured'
     fi
@@ -130,7 +135,19 @@ exec /usr/bin/grep "$@"
 MOCK
 chmod +x "$TMP/bin/"*
 
-export FIXTURE_DPKG_PENDING="$TMP/dpkg-pending" FIXTURE_DPKG_CONFIGURED="$TMP/dpkg-configured" FIXTURE_APT_REPAIR="$TMP/apt-repair"
+export FIXTURE_DPKG_PENDING="$TMP/dpkg-pending" FIXTURE_DPKG_CONFIGURED="$TMP/dpkg-configured" FIXTURE_APT_REPAIR="$TMP/apt-repair" FIXTURE_APT_UPDATE="$TMP/apt-update" FIXTURE_CHECK_FAIL=1
+# All packages already installed, clean dpkg and healthy dependencies: no
+# repository refresh or install transaction is needed, but locale-gen runs.
+FIXTURE_CHECK_FAIL=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-fast.log" 2>&1
+[ ! -e "$FIXTURE_APT_UPDATE" ] && grep -Fq 'skipping redundant APT refresh and install' "$TMP/output-fast.log"
+grep -Fq 'may look stuck' "$TMP/output-fast.log"
+echo 'PASS: already-installed healthy locale/font packages skip redundant transactions'
+# A failed audit must never be accepted as clean, even if it prints nothing.
+FIXTURE_AUDIT_FAIL=1 FIXTURE_CHECK_FAIL=0 FIXTURE_APT_INSTALL_RC=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-audit-error.log" 2>&1
+[ -e "$FIXTURE_APT_UPDATE" ] && ! grep -Fq 'skipping redundant APT refresh and install' "$TMP/output-audit-error.log"
+rm -f "$FIXTURE_APT_UPDATE"
+echo 'PASS: an audit command failure never enters the fast path'
+
 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output.log" 2>&1 || {
   cat "$TMP/output.log" >&2
   echo 'FAIL: interrupted locale/font package setup did not recover automatically' >&2
@@ -152,6 +169,8 @@ echo 'PASS: guest locale/font APT emits status-fd records'
 _tnx_progress_consume_apt_status_fd fixture < "$TMP/apt-status.log"
 [[ "$(sed -n '1p' "$TERNUX_LOG_DIR/progress.subtask")" == 'libc-bin:arm64' ]]
 [[ "$(sed -n '2p' "$TERNUX_LOG_DIR/progress.subtask")" == 42 ]]
+printf '%s\n' 'pmstatus:dpkg-exec:0:Running dpkg' | _tnx_progress_consume_apt_status_fd fixture
+[[ "$(sed -n '1p' "$TERNUX_LOG_DIR/progress.subtask")" == 'libc-bin:arm64' ]]
 echo 'PASS: multi-arch package progress reaches the dashboard snapshot'
 
 # Scenario 2: dpkg was already interrupted before this phase started (left by

@@ -527,6 +527,9 @@ _tnx_progress_consume_apt_status_fd() {
     esac
     rest="${line#*:}"
     pkg="${rest%%:*}"; [ "$rest" != "$pkg" ] || continue
+    # APT's dpkg-exec record is a transaction event, not package progress.
+    # Treating it as a 0% package makes the UI look falsely stuck.
+    [ "$pkg" != dpkg-exec ] || continue
     rest="${rest#*:}"
     # Multi-arch package names can contain a colon, e.g. libc-bin:arm64.
     percent="${rest%%:*}"

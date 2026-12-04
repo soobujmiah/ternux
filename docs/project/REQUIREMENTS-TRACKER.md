@@ -239,3 +239,16 @@ for current status.
   explicit legacy override. Launcher version 22 refreshes older generated
   scripts. This is a compatibility candidate, not a proven fix: X11 windows
   were mapped on the reported device, but pixel presentation remains unverified.
+
+### Locale/font repeat work and Ubuntu device report
+
+An Ubuntu Resolute log fetched 20 MB in 25 seconds, then the locale/font APT
+transaction reached its 900-second timeout while libc packages were being
+upgraded. This does not identify the stalled process or root cause. On resume,
+the installer now skips a redundant package transaction only when every
+requested package is installed, dpkg audit succeeds cleanly, and `apt-get
+check` succeeds. It does not accelerate missing packages or resolve a libc
+stall. Progress ignores APT's `dpkg-exec` pseudo-package, and the phase warns
+that silence is not proof of progress. The user reports Ubuntu GUI working and
+Debian still black; Kali and Alpine tests are pending. This does not establish
+the Debian graphics cause. Real-device tests of both changes remain required.
