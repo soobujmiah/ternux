@@ -1176,6 +1176,15 @@ tnx_phase_gpu() {
       find /usr -name "*freedreno*.json" -print -quit 2>/dev/null | grep -q . &&
       find /usr -name "libvulkan_freedreno.so*" -print -quit 2>/dev/null | grep -q .
     ' >/dev/null 2>&1; then
+      # File presence alone does not prove the native driver actually works on
+      # this device's GPU. Probe it when vulkaninfo is available; a tool-less
+      # guest keeps the prior (unverified) trusting behavior.
+      local gpu_probe
+      gpu_probe="$(tnx_guest_login -- bash -c 'command -v vulkaninfo >/dev/null 2>&1 && timeout 15 vulkaninfo --summary 2>&1' 2>/dev/null || true)"
+      if printf '%s' "$gpu_probe" | grep -q "Failed to detect any valid GPUs\|ERROR_INITIALIZATION_FAILED\|vkEnumeratePhysicalDevices failed"; then
+        tnx_fail "$distro's native Mesa Zink/Freedreno Vulkan driver cannot enumerate this device's GPU (vkEnumeratePhysicalDevices failed). Select VirGL instead: ternux backend set virgl."
+        return 1
+      fi
       tnx_info "Using $distro native Mesa Zink/Freedreno package stack; runtime renderer still needs display verification."
       return 0
     fi

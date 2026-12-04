@@ -625,6 +625,53 @@ else
   not_ok "GPU CLI updater reuses the validated Zink install phase"
 fi
 
+# The native-package GPU fallback (no pinned Turnip asset for this distro)
+# must probe actual Vulkan device enumeration rather than trusting driver
+# file presence alone: a distro whose packaged Zink/Freedreno stack cannot
+# see the device's GPU must fail loudly instead of reporting success.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-fail" HOME="$TMP/home-gpu-native-fail" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *vulkaninfo*) printf "ERROR: vkEnumeratePhysicalDevices failed with ERROR_INITIALIZATION_FAILED\n" ;;
+        *) return 0 ;;
+      esac
+    }
+    out="$(tnx_phase_gpu zink 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] && printf "%s" "$out" | grep -q "cannot enumerate this device"
+  ' _ "$ROOT"; then
+  ok "native GPU fallback fails when the packaged Vulkan driver cannot see the GPU"
+else
+  not_ok "native GPU fallback fails when the packaged Vulkan driver cannot see the GPU"
+fi
+
+# The same fallback must still succeed when the native stack's Vulkan probe
+# is unavailable or actually enumerates a device, preserving prior behavior.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-ok" HOME="$TMP/home-gpu-native-ok" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl-ok" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *vulkaninfo*) return 1 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_phase_gpu zink >/dev/null 2>&1
+  ' _ "$ROOT"; then
+  ok "native GPU fallback still succeeds when no functional Vulkan probe is available"
+else
+  not_ok "native GPU fallback still succeeds when no functional Vulkan probe is available"
+fi
+
 # A caller-provided host toolchain path must not override Termux APT libraries.
 if env LD_LIBRARY_PATH="$TMP/foreign-libraries" TERNUX_STATE_DIR="$TMP/state-pkg-env" \
   HOME="$TMP/home-pkg-env" bash -c '
