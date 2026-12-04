@@ -181,6 +181,19 @@ cursor is visible. Opening the Termux:X11 app and matching its APK with the
 Termux package can help, but do not reset other guests before collecting evidence.
 `killx` stops X11 sessions globally, so avoid it when other desktops are in use.
 
+The managed launcher now lets Termux:X11 choose its drawing mode instead of
+forcing legacy drawing on every device. This is a compatibility change, not a
+confirmed fix for every black screen. If automatic drawing does not work, the
+previous mode can be tried for a single restart (save work first):
+
+```bash
+tx stop debian
+TERNUX_X11_DRAWING=legacy tx start debian
+```
+
+Omit the environment variable on a later restart to return to automatic mode.
+The launcher logs the selected mode; this setting does not change Zink/VirGL.
+
 ---
 
 ## VirGL fails during XFCE startup
@@ -400,8 +413,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/c82521c9d3bbc52688510216a48defd33887a334/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/c82521c9d3bbc52688510216a48defd33887a334/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

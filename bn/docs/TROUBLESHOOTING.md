@@ -173,6 +173,18 @@ tx doctor debian
 জানান। Termux:X11 অ্যাপ খুলুন এবং তার APK ও Termux প্যাকেজ মেলে কি না দেখুন।
 প্রমাণ সংগ্রহের আগে অন্য গেস্ট রিসেট করবেন না; `killx` সব X11 সেশন বন্ধ করে।
 
+নতুন managed launcher সব ডিভাইসে legacy drawing চাপিয়ে না দিয়ে
+Termux:X11-কে mode বেছে নিতে দেয়। এটি compatibility পরিবর্তন; সব কালো
+পর্দার নিশ্চিত সমাধান নয়। আগের mode একবার চেষ্টা করতে (আগে কাজ সংরক্ষণ করুন):
+
+```bash
+tx stop debian
+TERNUX_X11_DRAWING=legacy tx start debian
+```
+
+পরের restart-এ variable বাদ দিলে স্বয়ংক্রিয় mode ফিরবে। নির্বাচিত mode
+launcher log-এ লেখা হয়; এটি Zink/VirGL নির্বাচন বদলায় না।
+
 ---
 
 <h2 id="virgl-fails-during-xfce-startup">XFCE শুরুর সময় VirGL ব্যর্থ</h2>
@@ -361,8 +373,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/7e5c396135fa93cd064d824330f0a02e7e278a33/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/c82521c9d3bbc52688510216a48defd33887a334/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/c82521c9d3bbc52688510216a48defd33887a334/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

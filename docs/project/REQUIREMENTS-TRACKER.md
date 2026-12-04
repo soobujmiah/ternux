@@ -233,3 +233,9 @@ for current status.
   bus and DPMS warnings; neither establishes the cause. Guest X11 probes now
   have a bounded wait and useful failure message, but that safeguard does not
   claim to fix this already-ready black screen. Device evidence is still needed.
+
+- Follow-up: the shared managed launcher no longer forces Termux:X11 legacy
+  drawing; it delegates to the companion's automatic selection and offers an
+  explicit legacy override. Launcher version 22 refreshes older generated
+  scripts. This is a compatibility candidate, not a proven fix: X11 windows
+  were mapped on the reported device, but pixel presentation remains unverified.

@@ -226,7 +226,7 @@ _tnx_repair_launcher() {
   locale="$(tnx_state_get "locale")"
   launcher="$(tnx_distro_state_dir "$(tnx_distro)")/launcher.sh"
   [ -x "$launcher" ] && bash -n "$launcher" 2>/dev/null &&
-    grep -q '^# TERNUX_DESKTOP_LAUNCHER=21$' "$launcher" &&
+    grep -q '^# TERNUX_DESKTOP_LAUNCHER=22$' "$launcher" &&
     grep -q '^PULSE_PORT=""$' "$launcher" && { tnx_ok "Launcher OK: $launcher"; return 0; }
   backend="${backend:-$(tnx_detect_backend)}"
   [ "$backend" = "zink-turnip" ] && backend="zink"
