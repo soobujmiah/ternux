@@ -252,3 +252,10 @@ stall. Progress ignores APT's `dpkg-exec` pseudo-package, and the phase warns
 that silence is not proof of progress. The user reports Ubuntu GUI working and
 Debian still black; Kali and Alpine tests are pending. This does not establish
 the Debian graphics cause. Real-device tests of both changes remain required.
+
+- The Ubuntu Resolute APT log subsequently showed `dpkg-exec` at 0%, an
+  initial 900-second timeout, then failed dependency repair leaving `libc6`
+  unpacked and `libc-bin` triggered. Locale/font APT now disables APT's nested
+  dpkg PTY and logs repair elapsed time/status. This is a targeted compatibility
+  candidate, not an established root cause or physical-device fix; retain
+  interrupted-package checks and do not claim the guest was repaired.

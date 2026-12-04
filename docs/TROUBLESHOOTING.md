@@ -582,6 +582,13 @@ does not establish why a libc upgrade is slow on a particular device. If it
 recurs, save the error and timings; remove personal details before sharing
 logs. Do not run another APT/dpkg operation while one is still running.
 
+The managed locale/font install and dependency-repair commands use
+`Dpkg::Use-Pty=0` so package output does not depend on APT's nested PTY.
+This is a compatibility measure, not a proven fix for a libc upgrade stall.
+After updating the installer, resume the affected guest explicitly, for example
+`tx install --distro ubuntu --resume`. A failed dependency repair reports its
+own elapsed time and status; do not remove libc or delete the guest to bypass it.
+
 ---
 
 ## The installer screen flickers or the frame is broken
