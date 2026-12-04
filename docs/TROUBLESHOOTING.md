@@ -413,8 +413,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/e287d92c98cc5ff2436a6bb1ddfea065309b568a/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/e287d92c98cc5ff2436a6bb1ddfea065309b568a/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/52e322b77ac9fea1393da954cda26a9d98c58283/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/52e322b77ac9fea1393da954cda26a9d98c58283/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -561,7 +561,17 @@ driver even when the package is reinstalled, and needs no holds at all, see
 
 ---
 
-## Debian locale/font APT failure
+## Debian and Ubuntu locale/font APT failure
+
+The locale/font phase can be quiet while APT unpacks or configures libc and
+fonts. A quiet screen or `dpkg-exec` 0% does not prove progress: the installer
+reports a timeout or error when the bounded operation fails. A 900-second
+status 124 means the operation timed out, not that it is still working.
+
+If all required locale/font packages are already installed, `dpkg --audit`
+succeeds without pending packages, and `apt-get check` passes, the phase skips
+the redundant APT refresh and install. This does not speed up a fresh install
+that still needs packages or resolve an underlying libc/PRoot stall.
 
 If `audio_fonts` stops with `libc-bin` unpacked, do not delete the guest.
 Inspect the complete `ternux logs show` output before retrying with

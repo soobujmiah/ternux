@@ -1675,10 +1675,24 @@ tnx_phase_audio_fonts() {
     set -e
     FAMILY='${family}'
     echo \"Installing locale and system fonts...\"
+    echo \"Locale/font setup may look stuck for several minutes.\"
+    echo \"Please wait; timeout or errors will be reported.\"
     case \"\$FAMILY\" in
       apt)
         DPKG_FORCE=\"-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
         APT_NETWORK=\"-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20\"
+        # Avoid a redundant update/install transaction when every requested
+        # package is already configured and APT reports a healthy dependency graph.
+        ALL_PRESENT=1
+        for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
+          package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
+          [ \"\$package_status\" = installed ] || ALL_PRESENT=0
+        done
+        AUDIT_OK=0
+        dpkg_audit=\"\$(dpkg --audit 2>&1)\" && AUDIT_OK=1
+        if [ \"\$ALL_PRESENT\" = 1 ] && [ \"\$AUDIT_OK\" = 1 ] && [ -z \"\$dpkg_audit\" ] && timeout --signal=TERM --kill-after=10 120 apt-get check >/dev/null 2>&1; then
+          echo \"Locale/font packages already installed and dependencies healthy; skipping redundant APT refresh and install.\"
+        else
         echo \"Refreshing APT indexes (5 minute limit)...\"
         timeout --signal=TERM --kill-after=10 300 apt-get update \$APT_NETWORK || {
           echo \"APT index refresh failed or exceeded 5 minutes; rerun install to resume this phase.\" >&2
@@ -1762,6 +1776,7 @@ tnx_phase_audio_fonts() {
             [ -n \"\$dpkg_audit\" ] && printf '%s\\n' \"\$dpkg_audit\" >&2
             exit \"\$APT_RC\"
           fi
+        fi
         fi
         grep -qxF \"${locale} UTF-8\" /etc/locale.gen 2>/dev/null || echo \"${locale} UTF-8\" >> /etc/locale.gen
         if ! timeout --signal=TERM --kill-after=5 90 locale-gen \"${locale}\"; then
