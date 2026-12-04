@@ -187,15 +187,15 @@ _tnx_select_fastest_mirror() {
       mirror="$(sed -nE 's/^MAIN="([^"]+)"$/\1/p' "$mirror_file" | head -n 1)"
       [[ "$mirror" =~ ^https?://[^[:space:]]+/termux-main$ ]] || continue
       mirrors+=("$mirror")
-    done < <(find "$mirror_root/asia" "$mirror_root/default" -type f -not -name '*~' -print 2>/dev/null)
+    done < <(find "$mirror_root" -type f -not -name '*~' -print 2>/dev/null)
   fi
   [ -z "$current" ] || mirrors+=("$current")
   [ ${#mirrors[@]} -gt 0 ] || return 1
   probe_dir="$(mktemp -d "${TMPDIR:-/tmp}/ternux-mirror-probe.XXXXXX")" || return 1
   for mirror in "${mirrors[@]}"; do
     [ "$mirror" != "$exclude" ] || continue
-    (curl -LsS --connect-timeout 3 --max-time 5 -o /dev/null -w '%{http_code} %{speed_download}' \
-      "$mirror/dists/stable/main/binary-$arch/Packages.gz" 2>/dev/null || true) > "$probe_dir/$idx" &
+    (result="$(curl -LsS --connect-timeout 3 --max-time 8 --range 0-262143 -o /dev/null -w '%{http_code} %{speed_download}' \
+      "$mirror/dists/stable/main/binary-$arch/Packages.gz" 2>/dev/null)" && printf '%s' "$result" || printf '000 0') > "$probe_dir/$idx" &
     probe_pids+=("$!")
     if [ ${#probe_pids[@]} -ge 6 ]; then
       for pid in "${probe_pids[@]}"; do wait "$pid" 2>/dev/null || true; done
@@ -210,14 +210,25 @@ _tnx_select_fastest_mirror() {
     result="$(cat "$probe_dir/$idx" 2>/dev/null || true)"
     idx=$((idx + 1))
     read -r code speed <<< "$result"
-    [[ "$code" == 200 && "$speed" =~ ^[0-9]+$ ]] || continue
+    [[ ( "$code" == 200 || "$code" == 206 ) && "$speed" =~ ^[0-9]+$ ]] || continue
     if (( speed > best_speed )); then best_speed="$speed"; best_url="$mirror"; fi
   done
   rm -rf "$probe_dir"
   [ -n "$best_url" ] || return 1
   [ "$best_url" != "$current" ] || { tnx_info "Fastest Termux mirror remains $current (${best_speed} B/s)."; return 0; }
-  sed -i -E "s#^(deb[[:space:]]+)https?://[^[:space:]]+/(apt/|termux/)termux-main([[:space:]])#\\1${best_url}\\3#" "$sfile" || return 1
-  tnx_info "Selected fastest Termux mirror: $best_url (${best_speed} B/s)."
+  # Only rewrite the active stable/main source, preserving every other source.
+  # Refuse to claim a switch when no exact current entry can be replaced.
+  [ -n "$current" ] || return 1
+  local replacement
+  replacement="$(mktemp "${sfile}.ternux.XXXXXX")" || return 1
+  if ! awk -v old="$current" -v new="$best_url" '
+    $1 == "deb" && $2 == old && $3 == "stable" && $4 == "main" { $2 = new; changed = 1 }
+    { print }
+    END { if (!changed) exit 1 }
+  ' "$sfile" > "$replacement"; then rm -f "$replacement"; return 1; fi
+  cat "$replacement" > "$sfile" || { rm -f "$replacement"; return 1; }
+  rm -f "$replacement"
+  tnx_info "Selected fastest measured Termux mirror: $best_url (${best_speed} B/s)."
 }
 
 # Select a different fastest mirror after the current Termux mirror fails.

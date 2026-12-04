@@ -61,8 +61,8 @@ ls -l /dev/kgsl-3d0 2>&1              # ডেবিয়ান ও অ্য�
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/c82521c9d3bbc52688510216a48defd33887a334/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/c82521c9d3bbc52688510216a48defd33887a334/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/4be610977b2df6b7c443e1530e88c0a870a95d9b/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/4be610977b2df6b7c443e1530e88c0a870a95d9b/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -635,3 +635,7 @@ bash install.sh --uninstall
 ---
 
 *টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০*
+
+উন্নয়নাধীন উৎসের সংস্করণ `3.1.0`; এটি প্রকাশিত সংস্করণ নয়। সর্বশেষ
+প্রকাশিত সংস্করণ `v3.0.0`। ইনস্টলের সময় প্রধান প্যাকেজ উৎসগুলোর গতি
+মাপা হয়; পরে নেটওয়ার্কের গতি বদলাতে পারে।

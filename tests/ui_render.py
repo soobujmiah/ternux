@@ -610,7 +610,7 @@ def main() -> int:
             r" / / / /___/ _, _/ /|  / /_/ //   |",
             r"/_/ /_____/_/ |_/_/ |_/\____//_/|_|"]
     tap.check(
-        any(all(line in snap for line in logo) and "~ Workstation In Your Pocket ~" in snap
+        any(all(line in snap for line in logo) and "~ WORKSTATION IN YOUR POCKET ~" in snap
             and ".-------------------------------------." not in snap
             for _t, snap, _h in screen.snapshots),
         "tall phone: complete unboxed FIGlet and tagline are visible",

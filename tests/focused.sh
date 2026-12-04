@@ -657,6 +657,8 @@ else
   not_ok "package phase avoids repository dialogs, mirror sweeps and automatic storage permission"
 fi
 
+check "Termux mirror probes respect real transfer status and existing sources" bash "$ROOT/tests/mirror_selection.sh"
+
 # Package artifacts must survive the Astro build, which owns dist/.
 check "Termux APT artifacts live outside the website dist directory" bash -c '
   grep -Fq "artifacts/ternux-apt/debs" "$1/packaging/termux/build.sh" &&
