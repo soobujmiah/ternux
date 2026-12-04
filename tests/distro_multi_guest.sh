@@ -70,6 +70,9 @@ for distro in $TERNUX_DISTRO_KNOWN; do
   export TERNUX_DISTRO="$distro"
   tnx_phase_launcher ternux auto en_US.UTF-8 >/dev/null
   launcher="$TERNUX_STATE_DIR/distros/$distro/launcher.sh"
+  grep -q '^# TERNUX_DESKTOP_LAUNCHER=22$' "$launcher"
+  grep -Fq 'auto) TNX_X11_DRAWING_ARGS=()' "$launcher"
+  grep -Fq 'legacy) TNX_X11_DRAWING_ARGS=(-legacy-drawing)' "$launcher"
   case " $zink_profiles " in
     *" $distro "*)
     grep -q -- '--env MESA_LOADER_DRIVER_OVERRIDE=zink' "$launcher"

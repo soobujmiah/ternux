@@ -1833,7 +1833,7 @@ tnx_phase_launcher() {
   # truncating the command and triggering teardown before XFCE starts.
   cat > "$LAUNCHER" <<'LAUNCHEOF'
 #!/data/data/com.termux/files/usr/bin/bash
-# TERNUX_DESKTOP_LAUNCHER=21
+# TERNUX_DESKTOP_LAUNCHER=22
 set -u
 TMPDIR="${TMPDIR:-/data/data/com.termux/files/usr/tmp}"
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
@@ -1988,8 +1988,16 @@ echo "PulseAudio bridge ready on 127.0.0.1:$PULSE_PORT."
 # Display: tagged windows need a matching recent Termux:X11 Android APK.
 # Older installed APKs reject -tag even when the Termux nightly companion is
 # present, so retry on the same display in its shared-window compatibility mode.
+# Let Termux:X11 select its drawing path. Forcing legacy on every device can
+# bypass its renderer capability detection; retain an explicit escape hatch.
+case "${TERNUX_X11_DRAWING:-auto}" in
+  auto) TNX_X11_DRAWING_ARGS=() ;;
+  legacy) TNX_X11_DRAWING_ARGS=(-legacy-drawing) ;;
+  *) echo "ERROR: TERNUX_X11_DRAWING must be auto or legacy."; exit 1 ;;
+esac
+echo "Termux:X11 drawing mode: ${TERNUX_X11_DRAWING:-auto}."
 TNX_TAGGED_DISPLAY=1
-termux-x11 "$TNX_DISPLAY" -tag "$TNX_TAG" -legacy-drawing -ac &
+termux-x11 "$TNX_DISPLAY" -tag "$TNX_TAG" "${TNX_X11_DRAWING_ARGS[@]}" -ac &
 X11_PID=$!
 X11_START_ID="$(proc_start_identity "$X11_PID")"
 TAGGED_WAITED=0
@@ -2001,7 +2009,7 @@ if [ ! -S "$TMPDIR/.X11-unix/X${TNX_DISPLAY#:}" ]; then
   kill_owned_child "$X11_PID" "$X11_START_ID"
   TNX_TAGGED_DISPLAY=0
   echo "WARNING: Termux:X11 APK did not create the tagged display; retrying shared-window mode."
-  termux-x11 "$TNX_DISPLAY" -legacy-drawing -ac &
+  termux-x11 "$TNX_DISPLAY" "${TNX_X11_DRAWING_ARGS[@]}" -ac &
   X11_PID=$!
   X11_START_ID="$(proc_start_identity "$X11_PID")"
 fi
@@ -2274,7 +2282,7 @@ EOF
   if bash -n "$LAUNCHER" 2>/dev/null; then
     if [ -L "$HOME/x.sh" ] && [ "$(readlink -f "$HOME/x.sh" 2>/dev/null || true)" = "$LAUNCHER" ]; then
       rm -f "$HOME/x.sh" || return 1
-    elif [ -f "$HOME/x.sh" ] && grep -qxF '# TERNUX_DESKTOP_LAUNCHER=21' "$HOME/x.sh"; then
+    elif [ -f "$HOME/x.sh" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$HOME/x.sh"; then
       rm -f "$HOME/x.sh" || return 1
     fi
     tnx_ok "Launcher written for $distro: $LAUNCHER"

@@ -33,6 +33,7 @@ check "installer next-step command colors wrap safely" python3 "$ROOT/tests/next
 check "guest X11 startup queries fail safely instead of waiting indefinitely" python3 "$ROOT/tests/desktop_x11_wait.py"
 check "installer dashboard restores terminal before completion recap" python3 "$ROOT/tests/installer_finish_pty.py"
 check "installer progress is truthful and neon respects no-anim" python3 "$ROOT/tests/ui_progress.py"
+check "managed X11 drawing mode selects auto or explicit legacy" python3 "$ROOT/tests/x11_drawing_mode.py"
 check "installer color animation stays live under continuous logs" python3 "$ROOT/tests/ui_stream_animation.py"
 check "completion wordmark fits and centers at phone widths" python3 "$ROOT/tests/celebrate_layout.py"
 check "bilingual documentation inventories cover tracked paths" python3 "$ROOT/tests/document_scope.py"
@@ -1400,13 +1401,13 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   bash -n "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   awk "/cat > .*TERNUX_GUEST_EOF/ {guest=1; next} guest && /^TERNUX_GUEST_EOF$/ {exit} guest {print}" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" > "$HOME/guest-session.sh" &&
   bash -n "$HOME/guest-session.sh" &&
-  grep -q "^# TERNUX_DESKTOP_LAUNCHER=21$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env MESA_LOADER_DRIVER_OVERRIDE=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q -- "--env GALLIUM_DRIVER=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--user alice" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env DISPLAY=:1" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q "pkill -9" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
-  grep -Fq "termux-x11 \"\$TNX_DISPLAY\" -tag \"\$TNX_TAG\" -legacy-drawing -ac" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "termux-x11 \"\$TNX_DISPLAY\" -tag \"\$TNX_TAG\" \"\${TNX_X11_DRAWING_ARGS[@]}\" -ac" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q "stop_legacy_ternuxx_audio" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "IconThemeName --create -t string -s Ternux" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "/Net/ThemeName --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -2390,7 +2391,7 @@ after-zsh
 EOF
   chmod 640 "$HOME/.bashrc"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
-  printf "%s\n" "# TERNUX_DESKTOP_LAUNCHER=21" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
+  printf "%s\n" "# TERNUX_DESKTOP_LAUNCHER=22" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
   ln -s "$TERNUX_STATE_DIR/distros/debian/launcher.sh" "$HOME/x.sh"
   tnx_cmd_uninstall launcher >/dev/null &&
   [ ! -e "$HOME/x.sh" ] && [ "$(stat -c %a "$HOME/.bashrc")" = 640 ] &&
@@ -3023,7 +3024,7 @@ fi
 if env TERNUX_STATE_DIR="$TMP/state-x11-duplicate" HOME="$TMP/home-x11-duplicate" \
   TMPDIR="$TMP/x11-duplicate-tmp" bash -c '
     mkdir -p "$HOME" "$TMPDIR/.X11-unix"
-    printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=21\n" > "$HOME/x.sh"
+    printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=22\n" > "$HOME/x.sh"
     python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.close()" "$TMPDIR/.X11-unix/X1" || exit
     . "$1/lib/desktop.sh"
     pgrep(){ case "$1" in -f) return 0;; *) return 1;; esac; }
@@ -3138,7 +3139,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
       mkdir -p "$launcher_dir"
       {
         head -n 1 "$MOCK_LAUNCHER"
-        printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\"%s\"\n" "$display"
+        printf "# TERNUX_DESKTOP_LAUNCHER=22\nTNX_DISPLAY=\"%s\"\n" "$display"
         tail -n +2 "$MOCK_LAUNCHER"
       } > "$launcher_dir/launcher.sh"
       chmod +x "$launcher_dir/launcher.sh"
@@ -3148,7 +3149,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
     tnx_distro_state_set debian display 1 || exit
     {
       head -n 1 "$MOCK_LAUNCHER"
-      printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\":0\"\n"
+      printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\":1\"\n"
       tail -n +2 "$MOCK_LAUNCHER"
     } > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
     fixture_pid=""; fixture_start=""; fixture_pgid=""
@@ -3175,7 +3176,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || exit
     read -r fixture_pid fixture_start fixture_pgid < "$TERNUX_STATE_DIR/session/desktop.pid.identity" || exit
     grep -q session-started "$TERNUX_STATE_DIR/session/desktop.log" || exit
-    grep -q "^# TERNUX_DESKTOP_LAUNCHER=21$" "$HOME/x.sh" || exit
+    grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$HOME/x.sh" || exit
     grep -Fqx "TNX_DISPLAY=\":1\"" "$HOME/x.sh" || exit
     grep -q "util-linux zsh git curl" "$1/lib/phases.sh" || exit
     tnx_cmd_stop >/dev/null || exit
