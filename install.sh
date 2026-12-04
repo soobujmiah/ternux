@@ -30,6 +30,12 @@
 #    --plain                         plain scrolling output, no dashboard
 #    --no-anim                       freeze the spinner and colour cycling
 #    --version | --help
+#
+#  Non-interactive installs (--yes) skip the password prompts, so set these
+#  environment variables beforehand or the installer fails fast with a
+#  "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD" error:
+#    TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+#    TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 # =============================================================================
 set -u
 
@@ -202,6 +208,12 @@ Options
   --plain                         plain scrolling output, no dashboard
   --no-anim                       disable spinner and colour cycling
   --version | --help
+
+Non-interactive installs (--yes) skip the password prompts; set these first
+or the installer fails with a "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD"
+error:
+  TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+  TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 USAGE
 }
 
