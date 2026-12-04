@@ -38,6 +38,7 @@ fi
 
 # TERNUX STARTUP AUTH BEGIN
 if [[ \$- == *i* ]]; then
+  trap 'exit 1' INT
   [ -r /dev/tty ] || { printf 'Ternux needs a terminal for startup authentication.\\n' >&2; exit 1; }
   _tnx_auth_file=/run/ternux/startup-password
   if [ ! -r "\$_tnx_auth_file" ]; then printf '\\nTernux startup password is not configured.\\n' >&2; exit 1; fi
@@ -49,6 +50,7 @@ if [[ \$- == *i* ]]; then
   unset _tnx_auth_entered
   if [ "\$_tnx_auth_actual" != "\$_tnx_auth_expected" ]; then printf 'Incorrect Ternux startup password.\\n' >&2; exit 1; fi
   unset _tnx_auth_file _tnx_auth_salt _tnx_auth_expected _tnx_auth_actual
+  trap - INT
 fi
 # TERNUX STARTUP AUTH END
 
@@ -91,6 +93,7 @@ fi
 
 # TERNUX STARTUP AUTH BEGIN
 if [[ -o interactive ]]; then
+  trap 'exit 1' INT
   [[ -r /dev/tty ]] || { print -u2 'Ternux needs a terminal for startup authentication.'; exit 1; }
   _tnx_auth_file=/run/ternux/startup-password
   if [[ ! -r \$_tnx_auth_file ]]; then print -u2 'Ternux startup password is not configured.'; exit 1; fi
@@ -102,6 +105,7 @@ if [[ -o interactive ]]; then
   unset _tnx_auth_entered
   if [[ \$_tnx_auth_actual != \$_tnx_auth_expected ]]; then print -u2 'Incorrect Ternux startup password.'; exit 1; fi
   unset _tnx_auth_file _tnx_auth_salt _tnx_auth_expected _tnx_auth_actual
+  trap - INT
 fi
 # TERNUX STARTUP AUTH END
 
@@ -146,6 +150,7 @@ esac
 # TERNUX STARTUP AUTH BEGIN
 case "\$-" in
 *i*)
+  trap 'exit 1' INT
   _tnx_auth_file=/run/ternux/startup-password
   [ -r "\$_tnx_auth_file" ] || { echo 'Ternux startup password is not configured.' >&2; exit 1; }
   read -r _tnx_auth_salt _tnx_auth_expected < "\$_tnx_auth_file"
@@ -156,6 +161,7 @@ case "\$-" in
   unset _tnx_auth_entered
   [ "\$_tnx_auth_actual" = "\$_tnx_auth_expected" ] || { echo 'Incorrect Ternux startup password.' >&2; exit 1; }
   unset _tnx_auth_file _tnx_auth_salt _tnx_auth_expected _tnx_auth_actual
+  trap - INT
   ;;
 esac
 # TERNUX STARTUP AUTH END
