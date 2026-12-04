@@ -499,7 +499,7 @@ current phase; the complete stream is always appended to the log file.
 ```
 
 On tall terminals the FIGlet-style `TERNUX` wordmark stays fixed while its
-colours change, with smooth transitions on true-colour terminals. Smaller
+colours change, with smooth transitions on true-colour terminals. The portfolio link in the installer footer follows the same colour cycle. Smaller
 terminals use a compact text header; `--no-anim` freezes the colours. The
 completion message centers the full name when space permits. Total progress counts completed phases; the separate step line shows package progress only when the package manager reports it. After installation, commands in the next steps are highlighted on
 colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal

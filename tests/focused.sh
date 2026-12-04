@@ -34,6 +34,7 @@ check "guest X11 startup queries fail safely instead of waiting indefinitely" py
 check "installer dashboard restores terminal before completion recap" python3 "$ROOT/tests/installer_finish_pty.py"
 check "installer progress is truthful and neon respects no-anim" python3 "$ROOT/tests/ui_progress.py"
 check "managed X11 drawing mode selects auto or explicit legacy" python3 "$ROOT/tests/x11_drawing_mode.py"
+check "portfolio footer matches logo animation and no-color modes" python3 "$ROOT/tests/ui_footer_color.py"
 check "installer color animation stays live under continuous logs" python3 "$ROOT/tests/ui_stream_animation.py"
 check "completion wordmark fits and centers at phone widths" python3 "$ROOT/tests/celebrate_layout.py"
 check "bilingual documentation inventories cover tracked paths" python3 "$ROOT/tests/document_scope.py"
