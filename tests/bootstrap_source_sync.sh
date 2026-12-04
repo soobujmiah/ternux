@@ -8,9 +8,12 @@ bootstrap_commit="$(sed -n 's/^_TNX_BOOTSTRAP_COMMIT="\([0-9a-f]*\)"$/\1/p' "$RO
 bootstrap_sha="$(sed -n 's/^_TNX_BOOTSTRAP_SHA256="\([0-9a-f]*\)"$/\1/p' "$ROOT/install.sh")"
 cli_commit="$(sed -n 's/^TERNUX_SOURCE_COMMIT="\([0-9a-f]*\)"$/\1/p' "$ROOT/lib/core.sh")"
 cli_sha="$(sed -n 's/^TERNUX_SOURCE_SHA256="\([0-9a-f]*\)"$/\1/p' "$ROOT/lib/core.sh")"
+uninstall_commit="$(sed -n 's/^_TNX_BOOTSTRAP_COMMIT="\([0-9a-f]*\)"$/\1/p' "$ROOT/uninstall.sh")"
+uninstall_sha="$(sed -n 's/^_TNX_BOOTSTRAP_SHA256="\([0-9a-f]*\)"$/\1/p' "$ROOT/uninstall.sh")"
 
-[[ "$bootstrap_commit" == "$cli_commit" && "$bootstrap_sha" == "$cli_sha" ]] || {
-  echo "FAIL: standalone and CLI source pins differ" >&2
+[[ "$bootstrap_commit" == "$cli_commit" && "$bootstrap_sha" == "$cli_sha" \
+   && "$bootstrap_commit" == "$uninstall_commit" && "$bootstrap_sha" == "$uninstall_sha" ]] || {
+  echo "FAIL: standalone, CLI, and uninstaller source pins differ" >&2
   exit 1
 }
 

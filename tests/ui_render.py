@@ -254,6 +254,11 @@ feed_phase_one() {
   echo "pulseaudio is already the newest version (17.0-5)."
   echo "Hit:1 https://packages.termux.dev/apt/termux-main stable InRelease"
   echo "Get:2 https://packages.termux.dev/apt/termux-x11 x11 InRelease [8,000 B]"
+  # Simulate the snapshot lib/core.sh's tnx_progress_emit writes while an
+  # apt install's status-fd reports a package's progress, to exercise the
+  # dashboard's subtask row without needing a real apt-get.
+  printf 'curl\n73\nInstalling curl\n' > "$TERNUX_LOG_DIR/progress.subtask"
+  sleep 0.3
   # Carriage-return download progress: one row, updated in place.
   for p in 4 11 19 28 37 46 55 63 72 81 90 97; do
     printf '\rProgress: [%3d%%] downloading base packages...' "$p"
@@ -294,8 +299,14 @@ tnx_frame_close failed 3 "GPU driver setup"
 """
 
 
-def run(libdir: str, rows: int, cols: int, resize_to=None):
-    """Run the scenario in a PTY; return (Screen, log_text, raw_bytes)."""
+def run(libdir: str, rows: int, cols: int, resize_to=None, resize_schedule=None):
+    """Run the scenario in a PTY; return (Screen, log_text, raw_bytes).
+
+    resize_to: single (rows, cols) applied once at t=1.6s (back-compat).
+    resize_schedule: list of (delay_seconds, rows, cols) applied in order,
+    each relative to process start — use this for more than one resize
+    (rapid-fire drags, keyboard open/close, orientation flips).
+    """
     tmp = tempfile.mkdtemp(prefix="ternux-ui-")
     env = dict(os.environ)
     env.update(
@@ -333,10 +344,15 @@ def run(libdir: str, rows: int, cols: int, resize_to=None):
     )
     os.close(slave)
 
+    schedule = list(resize_schedule) if resize_schedule else []
+    if resize_to and not schedule:
+        schedule = [(1.6, resize_to[0], resize_to[1])]
+    schedule.sort(key=lambda item: item[0])
+    fired = 0
+
     screen = Screen(rows, cols)
     chunks: list[str] = []
     snaps: list[tuple[float, str]] = []
-    resized = False
     started = time.time()
     while True:
         r, _, _ = select.select([master], [], [], 0.2)
@@ -351,12 +367,13 @@ def run(libdir: str, rows: int, cols: int, resize_to=None):
             chunks.append(text)
             screen.feed(text)
             snaps.append((time.time() - started, screen.text(), screen.html("live")))
-        if resize_to and not resized and time.time() - started > 1.6:
-            resized = True
-            nrows, ncols = resize_to
+        elapsed = time.time() - started
+        while fired < len(schedule) and elapsed > schedule[fired][0]:
+            _delay, nrows, ncols = schedule[fired]
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", nrows, ncols, 0, 0))
             screen.resize(nrows, ncols)
             os.killpg(os.getpgid(proc.pid), 28)  # SIGWINCH
+            fired += 1
         if proc.poll() is not None and not r:
             break
         if time.time() - started > 60:
@@ -400,6 +417,52 @@ class Tap:
         return 1 if self.bad else 0
 
 
+def pre_close_snapshot(screen: Screen, after_time: float) -> str | None:
+    """Last rendered snapshot at/after `after_time`, before `tnx_frame_close`
+    runs its own independent re-measure-and-redraw (marked by "Stopped at
+    phase", text only tnx_frame_close prints). Used to assert that a resize
+    was actually honored live, mid-stream — not merely papered over by the
+    close-time redraw, which would fit correctly even if live SIGWINCH
+    handling were broken.
+    """
+    chosen = None
+    for t, text, _html in screen.snapshots:
+        if "Stopped at phase" in text:
+            break
+        if t >= after_time:
+            chosen = text
+    return chosen
+
+
+def assert_live_refit(tap: Tap, screen: Screen, label: str, after_time: float, expect_width: int) -> None:
+    snap = pre_close_snapshot(screen, after_time)
+    tap.check(snap is not None, f"{label}: a pre-close snapshot exists after the resize", "")
+    if snap is None:
+        return
+    lines = snap.split("\n")
+    rule_rows = [i for i, ln in enumerate(lines)
+                 if ln.strip().startswith("+") and ln.strip().endswith("+") and len(ln.strip()) > 8]
+    tap.check(bool(rule_rows), f"{label}: pre-close snapshot has a frame rule", snap)
+    if not rule_rows:
+        return
+    widths = {len(lines[i]) for i in rule_rows}
+    tap.check(
+        widths == {expect_width},
+        f"{label}: the live stream refits to width {expect_width} before close, not just at close",
+        f"widths {sorted(widths)} in:\n{snap}",
+    )
+    left = len(lines[rule_rows[0]]) - len(lines[rule_rows[0]].lstrip())
+    right = left + len(lines[rule_rows[0]].strip()) - 1
+    bad = []
+    for i in range(rule_rows[0], rule_rows[-1] + 1):
+        ln = lines[i]
+        if not ln:
+            continue
+        if right >= len(ln) or ln[left] not in "+|" or ln[right] not in "+|":
+            bad.append(f"row {i}: border broken {ln!r}")
+    tap.check(not bad, f"{label}: pre-close snapshot keeps its borders intact", "\n".join(bad))
+
+
 def frame_columns(screen: Screen):
     """Return (left, right) border columns of the drawn frame, or None.
 
@@ -416,12 +479,12 @@ def frame_columns(screen: Screen):
 
 
 def analyse(tap: Tap, screen: Screen, log: str, raw: str, label: str, expect_clears: int,
-            expect_width: int | None = None) -> None:
+            expect_width: int | None = None, has_task_row: bool = True) -> None:
     cols = frame_columns(screen)
     tap.check(cols is not None, f"{label}: frame has a top rule", screen.text())
     visible = screen.text()
     branded_frame = any(
-        "TERNUX" in snapshot and "INSTALLING  Debian + Xfce" in snapshot
+        ("TERNUX" in snapshot or "________________" in snapshot) and "INSTALLING  Debian + Xfce" in snapshot
         for _elapsed, snapshot, _html in screen.snapshots
     )
     tap.check(
@@ -491,6 +554,27 @@ def analyse(tap: Tap, screen: Screen, log: str, raw: str, label: str, expect_cle
         f"{label}: carriage-return progress never floods the window",
         f"{progress_rows} rows still show the progress line",
     )
+    # Narrow/short terminals fold the phase title into the single progress
+    # row (no dedicated task row, same budget constraint as before this
+    # change) and never show subtask text — expected, not a regression.
+    if has_task_row:
+        subtask_seen = any(
+            "curl" in snapshot and "73%" in snapshot
+            for _elapsed, snapshot, _html in screen.snapshots
+        )
+        tap.check(
+            subtask_seen,
+            f"{label}: a live apt subtask (package + percent) appears in the dashboard",
+            visible,
+        )
+    subtask_lingers = any(
+        "Debian container + Xfce4" in snapshot and "curl" in snapshot
+        for _elapsed, snapshot, _html in screen.snapshots
+    )
+    tap.check(
+        not subtask_lingers,
+        f"{label}: the finished phase's subtask never bleeds into the next phase's row",
+    )
 
 
 def main() -> int:
@@ -520,6 +604,29 @@ def main() -> int:
         print(screen.text())
         print("--- end ---\n")
 
+    logo = [r"  ________________  _   ____  ___  __",
+            r" /_  __/ ____/ __ \/ | / / / / / |/ /",
+            r"  / / / __/ / /_/ /  |/ / / / /|   /",
+            r" / / / /___/ _, _/ /|  / /_/ //   |",
+            r"/_/ /_____/_/ |_/_/ |_/\____//_/|_|"]
+    tap.check(
+        any(all(line in snap for line in logo) and "~ WORKSTATION IN YOUR POCKET ~" in snap
+            and ".-------------------------------------." not in snap
+            for _t, snap, _h in screen.snapshots),
+        "tall phone: complete unboxed FIGlet and tagline are visible",
+        screen.text(),
+    )
+    positions = {line.index("________________")
+                 for _t, snap, _h in screen.snapshots for line in snap.splitlines()
+                 if "________________  _   ____  ___  __" in line}
+    tap.check(len(positions) == 1, "tall phone: FIGlet remains fixed during colour animation", str(positions))
+    badge_min, _log, _raw = run(args.lib, 34, 46)
+    tap.check(
+        any(all(line in snap for line in logo) for _t, snap, _h in badge_min.snapshots),
+        "46-column tall phone: all FIGlet rows fit",
+        badge_min.text(),
+    )
+
     # 2. Standard phone terminal keeps the compact guest header and device panel.
     screen2, log2, raw2 = run(args.lib, 24, 80)
     analyse(tap, screen2, log2, raw2, "phone 80x24", expect_clears=3)
@@ -531,22 +638,55 @@ def main() -> int:
 
     # 3. Compact portrait still shows hardware and backend status.
     screen3, log3, raw3 = run(args.lib, 18, 41)
-    analyse(tap, screen3, log3, raw3, "compact phone 41x18", expect_clears=3)
+    analyse(tap, screen3, log3, raw3, "compact phone 41x18", expect_clears=3, has_task_row=False)
     compact_visible = any("Device" in snapshot and "Graphics" in snapshot for _elapsed, snapshot, _html in screen3.snapshots)
     tap.check(compact_visible, "compact phone 41x18: device and graphics remain visible", screen3.text())
 
     # 4. Small landscape terminal that still fits a dashboard.
     screen4, log4, _ = run(args.lib, 16, 92)
-    analyse(tap, screen4, log4, "", "landscape 92x16", expect_clears=3)
+    analyse(tap, screen4, log4, "", "landscape 92x16", expect_clears=3, has_task_row=False)
 
     # 5. Live resize in the middle of a phase.
     screen5, log5, _ = run(args.lib, 30, 64, resize_to=(22, 46))
     analyse(tap, screen5, log5, "", "resize 64x30 -> 46x22", expect_clears=5, expect_width=45)
+    assert_live_refit(tap, screen5, "resize 64x30 -> 46x22", after_time=1.9, expect_width=45)
 
     if args.dump:
         print("--- final screen after resize (46x22) ---")
         print(screen5.text())
         print("--- end ---")
+
+    # 6. Soft-keyboard open then close: the bottom rows vanish and come back,
+    #    which on a real device fires two SIGWINCHes a couple of seconds apart.
+    screen6, log6, _ = run(
+        args.lib, 34, 58,
+        resize_schedule=[(1.2, 20, 58), (2.4, 34, 58)],
+    )
+    analyse(tap, screen6, log6, "", "keyboard open/close 58x34 -> 58x20 -> 58x34",
+            expect_clears=8, expect_width=57)
+    assert_live_refit(tap, screen6, "keyboard open/close (keyboard open, 20 rows)", after_time=1.6, expect_width=57)
+    assert_live_refit(tap, screen6, "keyboard open/close (keyboard closed again, 34 rows)", after_time=2.4, expect_width=57)
+
+    # 7. Rapid resize: several SIGWINCHes fire well inside one poll interval
+    #    (_TNX_RESIZE_MS=1200ms), as happens while a user drags a split-screen
+    #    divider. Only the final geometry should matter once things settle.
+    screen7, log7, _ = run(
+        args.lib, 34, 58,
+        resize_schedule=[(1.0, 50, 30), (1.1, 58, 34), (1.2, 46, 22), (1.3, 64, 30)],
+    )
+    analyse(tap, screen7, log7, "", "rapid resize (4 SIGWINCH in 300ms)",
+            expect_clears=10, expect_width=29)
+    assert_live_refit(tap, screen7, "rapid resize (4 SIGWINCH in 300ms)", after_time=1.7, expect_width=29)
+
+    # 8. Orientation change: a full portrait<->landscape swap, not just a
+    #    magnitude change — exercises the same code path real rotation does.
+    #    The initial 34-column geometry is narrower than the compact-layout
+    #    threshold (see "compact phone 41x18" above), so no task row is
+    #    expected until after the resize to 58 columns.
+    screen8, log8, _ = run(args.lib, 58, 34, resize_schedule=[(1.4, 34, 58)])
+    analyse(tap, screen8, log8, "", "orientation change 34x58 -> 58x34",
+            expect_clears=8, expect_width=57, has_task_row=False)
+    assert_live_refit(tap, screen8, "orientation change 34x58 -> 58x34", after_time=1.8, expect_width=57)
 
     if args.html:
         mid = min(screen.snapshots, key=lambda s: abs(s[0] - 1.1), default=None)

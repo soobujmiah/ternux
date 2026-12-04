@@ -199,12 +199,19 @@ for path in text_files:
     text = read(path)
     check("\ufffd" not in text, f"{path.relative_to(ROOT)}: contains Unicode replacement character")
 
-# Paired published pages and reciprocal language metadata.
+# Paired published pages and reciprocal language metadata. Discover pairs
+# recursively (not just top-level docs/*.md) so nested bilingual trees such
+# as docs/next/**/*.md are covered too; a top-level docs/README.md has no
+# front matter at all (it's a plain repo-navigation note, not a published
+# page) so filter by "has alt_url", not by filename, to decide what counts
+# as a checkable page.
 pairs: list[tuple[Path, Path]] = []
-for english in sorted((ROOT / "docs").glob("*.md")):
-    if english.name == "README.md":
+for english in sorted((ROOT / "docs").rglob("*.md")):
+    if not front_matter(english).get("alt_url"):
         continue
-    pairs.append((english, ROOT / "bn/docs" / english.name))
+    bengali = ROOT / "bn" / english.relative_to(ROOT)
+    if bengali.exists():
+        pairs.append((english, bengali))
 pairs.extend(((ROOT / "CONTRIBUTING.md", ROOT / "bn/CONTRIBUTING.md"), (ROOT / "CHANGELOG.md", ROOT / "bn/CHANGELOG.md")))
 
 for english, bengali in pairs:
@@ -218,6 +225,31 @@ for english, bengali in pairs:
         check(bool(bn_meta.get(field)), f"{bengali.relative_to(ROOT)}: missing {field} front matter")
     check(en_meta.get("lang") == "en", f"{english.relative_to(ROOT)}: lang must be en")
     check(bn_meta.get("lang") == "bn", f"{bengali.relative_to(ROOT)}: lang must be bn")
+    # alt_url must actually point at the cross-language sibling, not just be
+    # present: an English doc's alt_url must target its /bn/... counterpart,
+    # and a Bengali doc's alt_url must target the English page with no /bn/
+    # prefix. A self-referential or same-language alt_url is a real bug
+    # (found in bn/docs/ANDROID-PHANTOM-PROCESS.md: it pointed at itself).
+    def web_path(path: Path) -> str:
+        # Directory index pages route to a trailing-slash directory URL
+        # (e.g. docs/index.md -> /docs/), not an index.html suffix.
+        rel = str(path.relative_to(ROOT))
+        if path.name == "index.md":
+            return "/" + rel.rsplit("index.md", 1)[0]
+        return "/" + rel.rsplit(".", 1)[0] + ".html"
+
+    expected_en_alt_url = web_path(bengali)
+    expected_bn_alt_url = web_path(english)
+    check(
+        en_meta.get("alt_url") == expected_en_alt_url,
+        f"{english.relative_to(ROOT)}: alt_url {en_meta.get('alt_url')!r} "
+        f"must point to its Bengali sibling ({expected_en_alt_url!r})",
+    )
+    check(
+        bn_meta.get("alt_url") == expected_bn_alt_url,
+        f"{bengali.relative_to(ROOT)}: alt_url {bn_meta.get('alt_url')!r} "
+        f"must point to its English sibling ({expected_bn_alt_url!r}), not back into bn/",
+    )
     en_heading_levels = document_heading_levels(english)
     bn_heading_levels = document_heading_levels(bengali)
     check(
@@ -241,25 +273,31 @@ if len(nav_sections) == 2:
     en_urls = re.findall(r'\[\s*"[^"]+"\s*,\s*"([^"]+)"\s*,?\s*\]', en_part)
     bn_urls = re.findall(r'\[\s*"[^"]+"\s*,\s*"([^"]+)"\s*,?\s*\]', bn_part)
     check(len(en_groups) == len(bn_groups) == 5, "documentation navigation must have five mirrored groups")
-    check(len(en_urls) == len(bn_urls) == 22, "documentation navigation must have 22 destinations per language")
+    check(len(en_urls) == len(bn_urls) == 23, "documentation navigation must have 23 destinations per language")
     expected_bn = ["/bn" + url for url in en_urls]
     check(expected_bn == bn_urls, "English/Bengali navigation destinations are not structural mirrors")
+    check("/docs/ORIGIN.html" in en_urls, "English origin story must be in site navigation")
 
-# Nested v3/project/release pages are public routes. Validate the source and built route
-# instead of silently publishing files that the site's former flat route could
+for prefix in ("", "bn/"):
+    check((ROOT / f"{prefix}docs/ORIGIN.md").exists(), f"{prefix}docs/ORIGIN.md: origin story is missing")
+    check('href="ORIGIN.html"' in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story card is missing")
+    check((ROOT / f"dist/{prefix}docs/ORIGIN.html").exists(), f"dist/{prefix}docs/ORIGIN.html: origin story route was not built")
+
+# Nested Next Version/project/release pages are public routes. Validate the source
+# and built route instead of silently publishing files that a flat route could
 # not serve.
 nested_pages = [
-    *sorted((ROOT / "docs/v3").rglob("*.md")),
+    *sorted((ROOT / "docs/next/architecture").rglob("*.md")),
     *sorted((ROOT / "docs/project").rglob("*.md")),
     *sorted((ROOT / "docs/release").rglob("*.md")),
 ]
-bn_v3_overview = ROOT / "bn/docs/V3-ARCHITECTURE.md"
-check(bn_v3_overview.exists(), "missing Bengali v3 architecture overview")
+bn_next_overview = ROOT / "bn/docs/V3-ARCHITECTURE.md"
+check(bn_next_overview.exists(), "missing Bengali Next Version architecture overview")
 for source in nested_pages:
     route = ROOT / "dist" / source.relative_to(ROOT).with_suffix(".html")
     check(route.is_file(), f"missing built nested documentation route: {route.relative_to(ROOT)}")
 bn_route = ROOT / "dist/bn/docs/V3-ARCHITECTURE.html"
-check(bn_route.is_file(), "missing built Bengali v3 architecture route")
+check(bn_route.is_file(), "missing built Bengali Next Version architecture route")
 
 # Internal links and fragments.
 links_checked = 0
@@ -318,6 +356,7 @@ for path in site_pages:
 LANDING_SECTIONS = [
     "supported-guests", "system-map", "install", "project-status", "android-development",
     "local-inference", "engine-cpu", "engine-gpu", "engine-htp", "benchmarks",
+    "tests-and-evidence",
 ]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
@@ -348,7 +387,7 @@ for source, required in (
     ("docs/index.md", ("Debian, Ubuntu, Kali Linux, Alpine", "11 additional profiles", "`pkg install ternux` is")),
     ("bn/docs/index.md", ("ডেবিয়ান, উবুন্টু, কালি লিনাক্স, আল্পাইন", "আরও ১১টি", "`pkg install ternux`")),
     ("src/pages/index.astro", ("Eleven more named distro recipes", "15 named profiles", "pkg install ternux")),
-    ("src/pages/bn/index.astro", ("আরও ১১টি named distro recipe", "১৫টি named profile", "pkg install ternux")),
+    ("src/pages/bn/index.astro", ("আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি", "১৫টি প্রোফাইল", "pkg install ternux")),
 ):
     page = read(ROOT / source)
     for phrase in required:
@@ -356,9 +395,40 @@ for source, required in (
 check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site-refresh.css")) is not None,
       "site-refresh.css: reduced-motion support missing")
 check("data-copy" in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: command copy control missing")
-install_commands = (
-    'bash -c \'s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"\'',
+for source, required in (
+    ("src/pages/index.astro", ("SYSTEM ROUTE / READY", "ONE-COMMAND INSTALL", "FULL REPOSITORY AUDIT")),
+    ("src/pages/bn/index.astro", ("ব্যবস্থাপথ / প্রস্তুত", "এক কমান্ডে ইনস্টল", "সম্পূর্ণ প্রকল্প নিরীক্ষা")),
+):
+    page = read(ROOT / source)
+    for phrase in required:
+        check(phrase in page, f"{source}: missing localized landing content {phrase}")
+readme_text = read(ROOT / "README.md")
+install_start_marker = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '"
+check(readme_text.count(install_start_marker) == 1, "README.md: expected one canonical pinned installer command")
+install_start = readme_text.find(install_start_marker)
+install_end = readme_text.find("\n```", install_start) if install_start != -1 else -1
+# The one-command installer spans multiple lines (readable multi-line bash,
+# not a single giant line); capture the whole block up to the closing code
+# fence rather than just its first line.
+install_command = readme_text[install_start:install_end].rstrip() if install_end != -1 else ""
+bootstrap_commits = re.findall(
+    r"https://raw\.githubusercontent\.com/soobujmiah/ternux/([0-9a-f]{40})/install\.sh",
+    install_command,
 )
+check(len(bootstrap_commits) == 2 and len(set(bootstrap_commits)) == 1,
+      "README.md: installer and wget fallback must use one immutable 40-character commit")
+install_commands = (install_command,)
+for source in (
+    "bn/README.md",
+    "docs/INSTALLATION.md",
+    "bn/docs/INSTALLATION.md",
+    "docs/QUICK-START.md",
+    "bn/docs/QUICK-START.md",
+    "docs/TROUBLESHOOTING.md",
+    "bn/docs/TROUBLESHOOTING.md",
+):
+    check(install_command in read(ROOT / source),
+          f"{source}: current one-command installer does not match README.md")
 
 for source in ("src/pages/index.astro", "src/pages/bn/index.astro"):
     page = read(ROOT / source)
@@ -382,12 +452,29 @@ for source in ("src/pages/index.astro", "src/pages/bn/index.astro"):
               f"{source}: missing direct installation resource {expected}")
 check("four read-only manager CLI commands" in re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro")),
       "English homepage status must distinguish current source from released package")
-check("read-only manager CLI command" in re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro")),
+check("কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড" in re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro")),
       "Bengali homepage status must distinguish current source from released package")
 for page in ("docs/QUICK-START.md", "bn/docs/QUICK-START.md"):
     text = read(ROOT / page)
     check("Debian + Xfce4" not in text,
           f"{page}: quick start still implies Debian is the only selectable guest")
+check("Kali Linux" in read(ROOT / "docs/QUICK-START.md") and "Eleven additional named recipes" in read(ROOT / "docs/QUICK-START.md"),
+      "English quick start must identify the current four-profile baseline and eleven unqualified recipes")
+check("কালি লিনাক্স" in read(ROOT / "bn/docs/QUICK-START.md") and "আরও ১১টি নামযুক্ত" in read(ROOT / "bn/docs/QUICK-START.md"),
+      "Bengali quick start must identify the current four-profile baseline and eleven unqualified recipes")
+check("[পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md)" in read(ROOT / "bn/README.md"),
+      "Bengali README must direct future-work readers to the Next Version index")
+for source in ("README.md", "bn/README.md", "CHANGELOG.md", "bn/CHANGELOG.md"):
+    text = read(ROOT / source)
+    # Dependency versions such as the Nerd Font's v3.5.1 remain factual; the
+    # removed labels are the project's major-version names in prose and headers.
+    product_labels = re.findall(r"\bv[23](?:\.\d+)*\b", text, re.I)
+    product_labels = [label for label in product_labels if label.lower() != "v3.5.1"]
+    check(not product_labels,
+          f"{source}: project version labels must use release history or Next Version wording")
+check((ROOT / "docs/next/README.md").is_file() and
+      (ROOT / "bn/docs/next/README.md").is_file(),
+      "English and Bengali Next Version indexes must exist")
 for page in ("docs/INSTALLATION.md", "bn/docs/INSTALLATION.md"):
     text = read(ROOT / page)
     check("--distros debian,ubuntu,kali,alpine" in text,
@@ -726,16 +813,30 @@ try:
     namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     entries = sitemap.findall("s:url", namespace)
     source_only = {ROOT / "docs/SEO.md", ROOT / "docs/index.md"}
+    # docs/release/** and docs/next/** are counted separately below via a
+    # dedicated rglob; docs/project/** is intentionally noindex (not in the
+    # sitemap at all). Exclude both from the main sum now that `pairs` also
+    # covers nested trees (for the alt_url-correctness check above), so
+    # expanding `pairs` doesn't change the sitemap URL count.
+    nested_published = {ROOT / "docs/release", ROOT / "docs/next", ROOT / "docs/project"}
+
+    def _is_nested_published(path: Path) -> bool:
+        return any(root in path.parents for root in nested_published)
+
     # Includes the English and Bengali docs index routes emitted from the
     # generated docs.html / bn/docs.html pages.
-    expected_urls = 4 + 2 * sum(english not in source_only for english, _ in pairs)
-    # Public nested release pages are indexable; v3/project pages stay noindex.
+    expected_urls = 4 + 2 * sum(
+        english not in source_only and not _is_nested_published(english) for english, _ in pairs
+    )
+    # Public nested release and next-version planning pages are indexable;
+    # project and legacy architecture trees stay noindex.
     release_pages = [
         page
         for page in (ROOT / "docs/release").rglob("*.md")
         if page.name not in {"README.md", "SEO.md"}
     ]
-    expected_urls += 2 * len(release_pages)
+    next_pages = list((ROOT / "docs/next").rglob("*.md"))
+    expected_urls += 2 * (len(release_pages) + len(next_pages))
     check(len(entries) == expected_urls, f"dist/sitemap.xml: expected {expected_urls} bilingual URLs")
     for entry in entries:
         check(len(entry.findall("x:link", namespace)) == 3, "dist/sitemap.xml: every URL needs en, bn, and x-default alternates")
@@ -743,7 +844,7 @@ except (ET.ParseError, OSError) as exc:
     errors.append(f"dist/sitemap.xml: parse failed: {exc}")
 
 # Markdown fence balance and rendered-ID uniqueness catch common documentation regressions.
-for schema in sorted((ROOT / "docs/v3/schemas").glob("*.schema.json")):
+for schema in sorted((ROOT / "docs/next/architecture/schemas").glob("*.schema.json")):
     public_schema = ROOT / "public/schemas" / schema.name
     built_schema = ROOT / "dist/schemas" / schema.name
     check(public_schema.is_file() and public_schema.read_bytes() == schema.read_bytes(),

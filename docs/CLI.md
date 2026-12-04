@@ -50,11 +50,13 @@ before `lib/core.sh` can load is necessarily plain stderr, not JSON.
 
 ### `tx -h` and `tx mic` / `tx cam`
 
-`tx -h` presents the centered Ternux name, “Workstation In Your Pocket”
-tagline, version, color-coded command tree, grouped aliases, global options and
-examples. `ternux -h` prints the same reference; use `tx COMMAND -h` for
-command-specific details. The built-in `tx guides` gives a formatted quick-start
-path, guest user/root shell shortcuts, and links to the longer guides.
+`tx -h` presents the centered "Ternux — Command Reference" header, version,
+color-coded command tree, grouped aliases, global options and examples --
+deliberately distinct from `tx guides`' friendlier onboarding screen so the
+two are never confused for each other. `ternux -h` prints the same reference;
+use `tx COMMAND -h` for command-specific details. The built-in `tx guides`
+gives a formatted quick-start path with the full "Workstation In Your Pocket"
+tagline, guest user/root shell shortcuts, and links to the longer guides.
 
 `xgo` opens the installed guest desktop picker; `killx` stops selected desktop sessions; `sysmon` summarizes CPU, memory and GPU information. The guest-only `clean-mesa` shortcut clears the current guest’s Mesa shader cache. There is no one-letter `x` command.
 
@@ -78,7 +80,7 @@ The read-only commands report installed PRoot guests, known desktop profiles,
 and current/planned display assignments. `displays` reports socket/lock/server
 occupancy and flags when a v2 display migration is needed. It never edits an
 assignment or moves a live session. The schemas are documented under
-`docs/v3/schemas/manager-*.schema.json`. For a local Unix-socket API, run
+`docs/next/architecture/schemas/manager-*.schema.json`. For a local Unix-socket API, run
 `tx manager serve`; it stays in the foreground until Ctrl-C, uses a private
 socket and exposes no TCP listener. Python 3 is optional for this command.
 
@@ -476,19 +478,20 @@ ternux state [--json]
 each managed guest. Ternux suppresses Termux's stock login banner with the
 supported `~/.hushlogin` switch; interactive Bash and Zsh shells then show
 Terfetch instead. Alpine's Ash login shell uses its profile hook. The native
-Termux host randomly selects from Android, Ternux Workstation, all 15 managed
-distro logos, and Sobuj's monogram on each login. Other variants show a
-centered `Presented by @soobujmiah` credit below the logo and system facts;
-the special Sobuj monogram puts `Presented by` above the mark and has no second
-credit. PRoot guests use a stable official ASCII logo for
-their distro from Terfetch's built-in catalog, including the managed distro
-profiles. Their creator credit is centered below the logo and facts. Daily-use
-host commands or guest and distro package-manager commands appear as a separate
-colorful footer below the credit. The logo and facts stay side by side: the logo
-uses about one-third of the terminal width and facts use the rest. Each fact
-stays on one row. Terfetch hides a fact when its complete label and value do not
-fit, then shows it again after a wider resize and the next prompt refresh. Values
-are never wrapped or shortened. Terfetch does
+Termux host always shows the Android logo, with a centered `Presented by
+@soobujmiah` credit below the logo and system facts. PRoot guests still use a
+stable official ASCII logo for their own distro from Terfetch's built-in
+catalog, including the managed distro profiles. Their creator credit is
+centered below the logo and facts. Daily-use host commands or guest and
+distro package-manager commands appear as a separate colorful footer below
+the credit. The logo and facts stay side by side: the logo uses about
+one-third of the terminal width and facts use the rest. Each fact stays on
+one row. Terfetch hides a fact when its complete label and value do not fit,
+then shows it again after a wider resize and the next prompt refresh. On a
+terminal too narrow even for the logo's compact bracket tag, Terfetch
+switches to a 3-line stacked summary instead: the bracket tag is always
+shown in full (never truncated to one letter), followed by one line of
+packed facts and one command. Values are never wrapped or shortened. Terfetch does
 not require Fastfetch at runtime. It reports environment, architecture, user,
 locale, init, privilege level, package manager and count, kernel, uptime, shell,
 terminal, CPU/GPU model, memory and storage, plus device and display details

@@ -22,6 +22,7 @@ alt_url: "/docs/TROUBLESHOOTING.html"
 | `Error: unrecognized option: '-c'` | নতুন প্রুট-ডিস্ট্রোর সঙ্গে পুরনো লঞ্চার | [প্রুট-ডিস্ট্রো `-c` চেনে না](#proot-distro-says-option--c-is-unrecognized) |
 | `proot-distro: Argument list too long` | ডেস্কটপ asset payload Linux-এর প্রতি-argument সীমা ছাড়িয়েছে | [প্রুট-ডিস্ট্রো argument list বেশি বড়](#proot-distro-argument-list-is-too-long) |
 | কিছু প্যাকেজে `apt` ব্যর্থ | ডেবিয়ানের নন-ফ্রি উপাদান চালু নেই | [এপিটি ব্যর্থতা](#apt-failures) |
+| Debian + Xfce ধাপে `awk: cannot open "Manager"` | Synaptic-এর ফাঁকাসহ নাম desktop-entry script-এ quote ছাড়া গেছে | [ডেস্কটপ package entry ব্যর্থ](#desktop-package-manager-entry-fails) |
 | `ternux install --resume` মুছে ফেলা গেস্ট এড়িয়ে যায় | পুরনো ইনস্টলের বাসি গেস্ট-ধাপের তথ্য | [গেস্ট মুছে ফেলার পর পুনরায় শুরু](#resume-after-removing-a-guest) |
 | `pkg upgrade`-এ `openssl.cnf` এরর, তারপর **প্রতিটি** ইনস্টল ব্যর্থ | বন্ধ stdin-এ dpkg conffile প্রম্পট | [openssl.cnf conffile ক্যাসকেড](#opensslcnf-conffile-cascade) |
 | ইনস্টল কমান্ড পেস্ট করলে `No command $ found` | কপি করা টেক্সটে ডিসপ্লে-শুধু `$` প্রম্পট ঢুকে গেছে | [পেস্ট করা কমান্ড $ দিয়ে শুরু](#pasted-command-starts-with) |
@@ -151,24 +152,38 @@ Ctrl+- এবং zoom in করতে Ctrl+Shift+= চাপুন; অনেক
 
 **লক্ষণ:** `tx start` চলে, কিন্তু Termux:X11-এ কালো বা খালি উইন্ডো।
 
-**কারণ (সম্ভাবনার ক্রমে):**
+কার্সর দেখা মানে X11 উইন্ডো খুলেছে, কিন্তু গেস্টের X11 সংযোগ বা Xfce
+প্রস্তুত—এটি নিশ্চিত নয়। X11 পরীক্ষা আটকে যাওয়া, Xfce চালু হতে ব্যর্থ হওয়া,
+Termux:X11 অ্যাপের অসামঞ্জস্য বা গ্রাফিক্স সমস্যা—একাধিক কারণ সম্ভব। লগ ছাড়া
+নির্দিষ্ট কারণ ধরে নেবেন না। `DPMS` extension বা system-bus warning থাকলেও
+ডেস্কটপ চলতে পারে; এগুলো একা কারণ প্রমাণ করে না।
 
-1. Termux:X11 **অ্যাপটি একবারও খোলা হয়নি** — ডিসপ্লে সার্ভিসের অনুমতি
-   পেতে Android-এর সেই প্রথম লঞ্চ দরকার।
-2. ক্র্যাশ হওয়া সেশনের **পুরনো সকেট** — `tx start` সাধারণত পরিষ্কার করে, কিন্তু
-   হার্ড-কিল করলে থেকে যেতে পারে।
-3. ডিসপ্লে চালুর পর Xfce4 ক্র্যাশ করেছে।
-
-**সমাধান:**
+Termux হোস্টে চালান (অন্য গেস্ট হলে `debian` বদলান):
 
 ```bash
-killx
-# Termux:X11 অ্যাপটি একবার খুলুন, তারপর:
-tx start
+tx status debian
+tx logs desktop show debian
+tx doctor debian
 ```
 
-তবু ব্যর্থ হলে `ternux repair` চালান — এটি ডিসপ্লে প্যাকেজ,
-লঞ্চার ও কন্টেইনার কোর আবার পরীক্ষা করে।
+ডেস্কটপ লগের শেষ ১০০ লাইন দেখায়। শেয়ার করার আগে ব্যক্তিগত পথ আছে কি না
+দেখুন। নতুন লঞ্চারে গেস্ট X11 পরীক্ষার সীমিত চেষ্টাও ব্যর্থ হলে
+`Guest X11 query failed or timed out` লেখা আসে; পুরোনো লঞ্চার বেশি সময় অপেক্ষা
+করতে পারে। `tx start debian` সফল নাকি ব্যর্থ এবং কার্সর দেখা যায় কি না তাও
+জানান। Termux:X11 অ্যাপ খুলুন এবং তার APK ও Termux প্যাকেজ মেলে কি না দেখুন।
+প্রমাণ সংগ্রহের আগে অন্য গেস্ট রিসেট করবেন না; `killx` সব X11 সেশন বন্ধ করে।
+
+নতুন managed launcher সব ডিভাইসে legacy drawing চাপিয়ে না দিয়ে
+Termux:X11-কে mode বেছে নিতে দেয়। এটি compatibility পরিবর্তন; সব কালো
+পর্দার নিশ্চিত সমাধান নয়। আগের mode একবার চেষ্টা করতে (আগে কাজ সংরক্ষণ করুন):
+
+```bash
+tx stop debian
+TERNUX_X11_DRAWING=legacy tx start debian
+```
+
+পরের restart-এ variable বাদ দিলে স্বয়ংক্রিয় mode ফিরবে। নির্বাচিত mode
+launcher log-এ লেখা হয়; এটি Zink/VirGL নির্বাচন বদলায় না।
 
 ---
 
@@ -356,7 +371,12 @@ replacement mechanism নয়।
 apt update && apt full-upgrade -y
 
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
-pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c 's=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"'
+pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d4e25e20b7b8805d4ddae110a7467412f320915f/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d4e25e20b7b8805d4ddae110a7467412f320915f/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'
 ```
 
 `pkg update` শুধু package index রিফ্রেশ করে; আটকে থাকা package upgrade শেষ করে
@@ -433,6 +453,41 @@ sudo apt install -y unrar-free 7zip polkitd
 কোনো app বিশেষভাবে non-free software চাইলে exact Debian release-এর repository
 guidance দেখে `/etc/apt/sources.list*` review করুন। obsolete package name resolve
 করতে পুরো source blind replace করবেন না।
+
+---
+
+<h2 id="desktop-package-manager-entry-fails">Debian + Xfce ধাপে desktop package entry ব্যর্থ</h2>
+
+**লক্ষণ:** Synaptic ও তার নির্ভরশীল package বসে যায়, তারপর আবশ্যিক Debian + Xfce
+ধাপটি এই বার্তায় ব্যর্থ হয়:
+
+```text
+awk: cannot open "Manager" (No such file or directory)
+[FAIL] Desktop package installation failed.
+```
+
+**কারণ:** তৈরি করা guest setup script-এ Synaptic desktop entry বদলানোর সময়
+`Synaptic Package Manager` নামটি quote ছাড়া `awk`-তে গেছে। Shell নামটিকে
+আলাদা argument-এ ভাগ করে, ফলে desktop user তৈরি ও setup শেষ হওয়ার আগেই ধাপটি থামে।
+
+**সমাধান:** README-র বর্তমান নির্দিষ্ট commit-এ pinned one-command installer
+আবার চালান। অসম্পূর্ণ Debian ধাপটি আবার চলবে এবং আগে বসানো package পুনর্ব্যবহার
+করবে; guest মুছবেন না বা নতুন করে শুরু করবেন না। বর্তমান host CLI ইতিমধ্যে বসানো
+থাকলে এটিও ধাপটি পুনরায় চালায়:
+
+```bash
+ternux install --resume
+```
+
+ধাপ শেষ হলে guest যাচাই করে চালু করুন:
+
+```bash
+ternux verify db
+tx start db
+```
+
+আবার একই error এলে `ternux logs show`-এর প্রাসঙ্গিক অংশ এবং ঠিক কোন installer
+phase-এ থেমেছে তা দিন। Password বা private token পাঠাবেন না।
 
 ---
 
@@ -532,3 +587,33 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 ---
 
 *টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০*
+
+
+---
+
+## Debian ও Ubuntu locale/font ধাপে APT ব্যর্থ হলে
+
+এই ধাপে প্যাকেজ খোলা ও কনফিগার করার সময় অনেকক্ষণ নীরব থাকতে পারে।
+নীরবতা বা `dpkg-exec` 0% দেখানো কাজ এগোচ্ছে তার প্রমাণ নয়; সীমিত সময়ে
+ব্যর্থ হলে ত্রুটি দেখাবে। ৯০০ সেকেন্ড পরে status `124` মানে সময়সীমা শেষ,
+কাজ এখনো চলছে এমন নয়।
+
+সব প্রয়োজনীয় প্যাকেজ আগে থেকেই ইনস্টল ও প্যাকেজ পরীক্ষা সফল হলে পুনরায়
+প্যাকেজ সূচি বা ইনস্টল চালানো হয় না। নতুন ইনস্টলে প্যাকেজ প্রয়োজন হলে বা
+মূল আটকে থাকার কারণ থাকলে এই পরিবর্তন সময় কমাবে, এমন নিশ্চয়তা নেই।
+
+নতুন locale/font ধাপে `Dpkg::Use-Pty=0` ব্যবহার করে অতিরিক্ত টার্মিনাল
+স্তর এড়ানো হয়। এটি সামঞ্জস্যের পরিবর্তন; আটকে যাওয়ার নিশ্চিত সমাধান নয়।
+ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
+`tx install --distro ubuntu --resume` চালানো যায়। dependency মেরামত ব্যর্থ
+হলে তার সময় ও status আলাদা দেখায়। libc সরিয়ে বা গেস্ট মুছে সমস্যা এড়াবেন না।
+
+`audio_fonts`-এ `libc-bin` unpacked থাকলে গেস্ট মুছবেন না। পুনরায়
+`ternux install --resume` চালানোর আগে সম্পূর্ণ `ternux logs show` দেখুন।
+নতুন কোডে প্রতিটি APT প্রচেষ্টার সময় ও exit status দেখায়; status `124`
+সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে পুনরুদ্ধার
+চেষ্টা হয়। এটি ধীর libc upgrade-এর মূল কারণ নিশ্চিত করে না। একই সমস্যা
+হলে লগের error ও timing সংরক্ষণ করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন।
+প্রক্রিয়া চলমান থাকলে আরেকটি APT/dpkg একসঙ্গে চালাবেন না।
+
+---

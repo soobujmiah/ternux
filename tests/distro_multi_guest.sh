@@ -70,6 +70,9 @@ for distro in $TERNUX_DISTRO_KNOWN; do
   export TERNUX_DISTRO="$distro"
   tnx_phase_launcher ternux auto en_US.UTF-8 >/dev/null
   launcher="$TERNUX_STATE_DIR/distros/$distro/launcher.sh"
+  grep -q '^# TERNUX_DESKTOP_LAUNCHER=22$' "$launcher"
+  grep -Fq 'auto) TNX_X11_DRAWING_ARGS=()' "$launcher"
+  grep -Fq 'legacy) TNX_X11_DRAWING_ARGS=(-legacy-drawing)' "$launcher"
   case " $zink_profiles " in
     *" $distro "*)
     grep -q -- '--env MESA_LOADER_DRIVER_OVERRIDE=zink' "$launcher"
@@ -130,7 +133,7 @@ tnx_summary_box() { printf 'summary\n' >> "$TMP/precollect-order"; }
 tnx_confirm() { printf 'confirm\n' >> "$TMP/precollect-order"; return 0; }
 tnx_install_single() { printf 'install:%s:%s\n' "$TERNUX_USER_PASSWORD" "$*" >> "$TMP/precollect-order"; }
 tnx_header() { :; }
-tnx_next_steps() { printf 'next:%s\n' "$@" >> "$TMP/precollect-order"; }
+tnx_next_steps() { local step; for step in "$@"; do step="${step//$'\001'/}"; step="${step//$'\002'/}"; printf 'next:%s\n' "$step" >> "$TMP/precollect-order"; done; }
 tnx_install --distros debian,ubuntu,alpine >/dev/null
 expected_precollect=(shell:bash user:debian workload:auto user:ubuntu workload:auto user:alpine workload:auto sudo:debian sudo:ubuntu sudo:alpine summary confirm)
 for i in "${!expected_precollect[@]}"; do

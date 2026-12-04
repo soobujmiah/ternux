@@ -1,0 +1,261 @@
+---
+title: "Ternux V3 master requirements tracker"
+description: "Living status of every tracked requirement from the master engineering assignment, by unique ID."
+lang: "en"
+---
+
+## Ternux V3 master requirements tracker
+
+**Current phase: Phase 0 and Phase 1 both complete and merged. Phase 2 not
+started — awaiting owner approval per
+[MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13, and resolution of
+the open questions below.** (Section 7's canonical architecture-doc
+consolidation — System/Component/Repo-Structure/Native-Android/CLI/
+Installer/Theme/Service-Architecture, Security Model, Risk Register — is a
+separate, still-open item; see the note after the phase tables.)
+
+Statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTING`,
+`VERIFIED`, `COMPLETED`, `DEFERRED`. A requirement is `COMPLETED` only when
+its acceptance criteria and required tests actually passed — not merely
+because source exists.
+
+## Phase 0 — Audit and Documentation
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| AUDIT-001 | Full repository audit against current `main` | `docs/audit/*-2026-12-02.md` | Every tracked file has an explicit per-file semantic review status (master assignment 3.2) | COMPLETED | 7 domain-audit passes (`docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md`) with deep, cited findings per area, plus `docs/audit/FILE-REVIEW-STATUS-2026-12-02.md`: every one of 2,062 tracked files has an explicit status row — 15 files individually line-cited across the domain audits get `ACTIVE_SOURCE_DEEP`, the rest get a systematic category/schema-level status per 3.2's own instruction that generated/binary records don't need individual manual treatment. 20 `DEAD_CANDIDATE` files identified, 0 `ACTIVE_UNCATEGORIZED` remaining |
+| AUDIT-002 | File inventory reconciliation vs. old baseline | `docs/audit/FILE-INVENTORY-2026-12-02.md` | Diff categorized, component breakdown, dead-file candidates flagged | COMPLETED | 2,050 files, +263/-4/170-renamed vs. 2026-11-20 baseline |
+| DOC-001 | Multi-agent instruction system, self-contained | `docs/project/AGENT-INSTRUCTIONS.md` | No external KB dependency to understand/continue work | COMPLETED | this file set |
+| DOC-002 | Master requirements tracker with unique IDs | `docs/project/REQUIREMENTS-TRACKER.md` | This file | IMPLEMENTED | — |
+| DOC-003 | `AI_ASSISTANT.md` ambiguous SKB-relative reference, broke self-containment for non-Claude-Code agents | `AI_ASSISTANT.md` | Self-contained entry point added, SKB paths marked optional/SKB-relative | COMPLETED | Points to AGENT-INSTRUCTIONS.md first |
+| DOC-004 | `DOCUMENT-SCOPE.md` inventory drift | `docs/DOCUMENT-SCOPE.md`, `bn/docs/DOCUMENT-SCOPE.md` | Inventory matches tracked Markdown and website routes | IMPLEMENTED | Both inventories refreshed and checked by `tests/document_scope.py`; translation policy and semantic parity remain open. |
+
+## Phase 1 — Security and Reliability
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| SECURITY-001 | Pin uninstaller's remote-fetch path (was mutable `main`, no digest) | `uninstall.sh` | Pinned+SHA-256-verified codeload archive, matching install.sh's pattern | COMPLETED | PR #359, merged `aab38ab` |
+| SECURITY-002 | Constant-time startup-password comparison | `lib/auth.sh` | No early-exit timing on mismatch | COMPLETED | PR #359. Full KDF upgrade explicitly DEFERRED — see open question below |
+| SECURITY-003 | Verify Firefox ESR download against an authoritative source | `lib/ternux-install-firefox-esr.sh` | Resolved alias verified against Mozilla's own SHA256SUMS; archive extraction sanitized | COMPLETED | PR #359, includes a Codex-review fix (HEAD vs. GET for alias resolution) |
+| SECURITY-004 | Pin Powerlevel10k clone to a verified commit | `lib/phases.sh` | Tagged release + HEAD-commit verification, matching llama.cpp pattern | COMPLETED | PR #359 |
+| SECURITY-005 | Bound update-backup retention | `lib/update.sh` | Quota/pruning logic added | COMPLETED | PR #359, keeps 5 most recent |
+| TEST-001 | Fix `update_transaction.sh` fixture using a hardcoded stale version | `tests/update_transaction.sh` | Test passes against the dynamic baseline | COMPLETED | PR #359 |
+
+## Phase 2 — Native Manager and Service Architecture (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| MANAGER-001 | Implement cancellation for in-flight manager jobs | `lib/managerd.py`, `lib/control_center.py` | `"cancelable"` actually true where applicable; a job can be cancelled mid-flight | NOT_STARTED | Gap confirmed in `docs/audit/NATIVE-MANAGER-AUDIT-2026-12-02.md` |
+| MANAGER-002 | Expose `tx manager migrate` in the capabilities introspection catalog | `lib/manager.sh` | ADR-0004 conformance | NOT_STARTED | Same audit |
+| MANAGER-003 | Service supervision / auto-restart for the manager daemon | `lib/managerd.py` | Daemon recovers from a crash without manual restart | NOT_STARTED | Confirmed absent in same audit |
+| MANAGER-004 | Termux:Boot integration | new | Optional manager startup after boot, enable/disable from the management interface, safe startup checks | NOT_STARTED | Confirmed zero code integration today |
+
+## Phase 3 — Native GUI and Control Center (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| GUI-001 | Native Android GUI (not just the browser-based Control Center) | new | Actual native-side graphical management experience | NOT_STARTED | Browser-only Control Center confirmed as current state |
+
+## Phase 4 — CLI and Installer (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` | Width-aware wrapping, no silent truncation | IN_PROGRESS | Optional-workload labels wrap within a bounded viewport; guest-profile picker remains to be addressed. |
+| INSTALLER-001 | Reconcile "graffiti/3D-shaded" terminology with the actual banner rendering | `lib/ui.sh` (`tnx_brand_banner`) | Docs/CHANGELOG match what's actually rendered, or banner is upgraded to match | NOT_STARTED | Cosmetic drift flagged in same audit |
+
+## Phase 5 — Theme and Desktop Experience (not started)
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| THEME-001 | ~~Make Crimson the default theme~~ | `lib/theme.sh:76-77`, `lib/phases.sh:495-496,2020,2088,2090` | n/a | DEFERRED | **Owner decision, 2026-12-02: Green stays default.** This rescinds the master assignment's original 4.6 requirement ("Crimson should be the default"); per section 2's own precedence rule, the latest explicit owner instruction wins. Both themes remain fully implemented and switchable (`ternux theme set`); no code change needed or wanted. |
+
+## Phase 6 — Distribution and Compatibility
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| DEVICE-001 | Fresh installs of all 4 profiles on the actual v3.0.0 release | device | All 4 guests pass `ternux doctor` on v3.0.0 | COMPLETED | 2026-12-02 session: 54 OK/0 fail across debian/ubuntu/kali/alpine, see `~/ternux-audit/docs/V3-PROGRESS.md` |
+| DEVICE-002 | Sustained-use device testing (desktop lifecycle, audio, storage, new features under multi-hour use) | device | Real multi-hour session, not just fresh install | NOT_STARTED | `docs/project/NEXT-ACTIONS.md` priority 6 |
+| DEVICE-003 | Real-device update-transaction verification (2.0.1→3.0.0) | device | Actual upgrade path exercised, not just the local fixture | NOT_STARTED | Same |
+| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | NOT_STARTED | Codex review on PR #364: correctly caught that marking this `DEFERRED`/`n/a` implied the underlying decision was settled, when it isn't — current docs are compliant *because* they say "unavailable, no decision made yet", not because a decision not to republish was made. Reverted to the original wording. Not currently blocking anything else, so not being re-raised as an active question right now — but still a real open decision whenever the owner wants to address it. |
+
+## Phase 7 — Website and Documentation Publication
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | IMPLEMENTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
+| WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | IMPLEMENTED | Same |
+| WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | NOT_STARTED | Same |
+| WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
+| DOC-005 | `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
+
+## Phase 8 — Final Qualification
+
+Not started. Depends on Phases 2-7.
+
+## Section 7 — canonical architecture documentation (separate, still open)
+
+| ID | Requirement | Status | Note |
+|---|---|---|---|
+| DOC-006 | Current-state System/Component/Repo-Structure/Native-Android/CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and a Risk Register | NOT_STARTED | `docs/next/architecture/` does **not** satisfy this — it is explicitly a forward-looking "Next Version" proposal tree, not documentation of the actual shipped V3 architecture. `docs/CLI.md` is a user-facing command reference, not architecture. `docs/project/ARCHITECTURE-DECISIONS.md` is an ADR index, not content. `PROJECT-ROADMAP.md`/`TECHNICAL-DEBT.md` already cover 2 of section 7's dev-management items. Genuinely missing: ~9-10 real documents, each needing source inspection to write accurately — not started this session; flagged for explicit owner prioritization before writing, since it's a large effort. |
+
+## Resolved questions
+
+1. ~~**Numbered-version policy vs. reality**~~ — **RESOLVED 2026-12-02, owner
+   decision: superseded.** `v3.0.0`'s shipped/tagged/published status
+   stands; the old "never label future work as a numbered version" rule
+   now applies only to work *beyond* v3.0.0. Fixed in
+   `engineering/MASTER-GOAL.md`, `engineering/OWNER-AMENDMENTS.md`,
+   `docs/project/PROJECT-ROADMAP.md`, `docs/project/IMPLEMENTATION-STATUS.md`.
+2. ~~**Which release's GitHub entry was actually removed**~~ — **RESOLVED
+   by evidence, no owner input needed.** `docs/release/V2-RELEASE-RECONCILIATION.md`
+   (dated 2026-11-19) documents that v2.0.0's release was withdrawn and
+   v2.0.1 published to replace it; live `gh release list` today shows
+   neither exists, meaning v2.0.1's own entry was *also* later withdrawn.
+   Both facts are true, just different points in the same timeline — not
+   a real contradiction, just `docs/project/RELEASE-STATUS.md` being
+   incomplete (only mentioned the v2.0.0 half). Fixed in `RELEASE-STATUS.md`
+   and `docs/release/README.md`.
+
+## Open questions (owner decision needed — do not invent)
+
+1. **SECURITY-002's full scope**: constant-time comparison is done; a real
+   KDF upgrade (PBKDF2/Argon2/multi-round) was deliberately deferred — no
+   guaranteed `openssl`/`python3` host dependency, and per-round forking
+   benchmarked too slow. Revisit only if the owner wants this pursued
+   despite the format-migration cost.
+2. **WEBSITE-004** (GSC verification) — the master assignment itself
+   explicitly says to ask about this one rather than infer it (section
+   4.11: "if it cannot be located, record the issue and request owner
+   input").
+3. **DOC-005** (bn-mirror scope for `docs/audit/`/`docs/project/`) —
+   not blocking anything else; low priority, but genuinely needs an
+   owner decision, not an inferred one.
+4. **RELEASE-001** (APT-channel republication) — same: not currently
+   blocking, but a real strategic decision, not something to resolve
+   by convention.
+
+## Follow-up: reported Debian locale/font failure (2026-12-03)
+
+The owner reported two slow APT attempts ending with `libc-bin` unpacked during
+`audio_fonts`. Download speed alone does not identify where or why dpkg stalled;
+no target device was available in this session. The source now reports each APT
+attempt's elapsed time and status and attempts a bounded final recovery if the
+retry leaves dpkg interrupted. Mock regressions cover this path, not real PRoot
+libc upgrades. Root-cause analysis, complete timing, and a fresh/resume device
+verification remain **IN_PROGRESS**, not fixed or qualified. The retry and
+recovery remain bounded, but can still take many minutes.
+
+The native Terfetch selection now uses Android only; guest artwork is unchanged.
+The startup password Ctrl+C issue has **not** been changed: owner discussion
+and a choice of behavior are still needed, and a shell hook is not a security
+boundary. Installer design and full EN/BN A–Z review remain open; source/header
+and the device report must be compared against the actual intended design.
+
+## Session continuity
+
+This tracker and [AGENT-INSTRUCTIONS.md](AGENT-INSTRUCTIONS.md) are the
+canonical handoff for any future session or agent. The older,
+session-scoped narrative log at `~/ternux-audit/docs/V3-PROGRESS.md` (not
+part of this repository — a local working-session memory file) has more
+granular play-by-play detail if needed, but this tracker is authoritative
+for current status.
+
+### 2026-12-03 follow-up evidence and boundaries
+
+- `audio_fonts` guest APT install/retry now forwards APT status-fd records to
+  the dashboard and the parser handles architecture-qualified package names.
+  The generated-script test simulates the fd and multi-arch record; actual
+  PRoot fd inheritance and the reported libc stall require device validation.
+- The tall dashboard used an ASCII block wordmark at that time, with a compact fallback;
+  PTY tests cover resizing and borders. This is not proof of physical rendering
+  on the owner's terminal, nor a claim of completed graffiti/3D typography.
+- The `NEXT-ACTIONS` claim that only one v3 guest was checked conflicts with
+  `DEVICE-001` in this tracker, which cites a four-guest session outside this
+  checkout. That external evidence was not independently available here; do
+  not silently use either claim as verified current-device qualification.
+- The broader manager/service supervision, job cancellation, native Android
+  GUI, CLI picker wrapping, canonical architecture documents, complete
+  bilingual A–Z review, sustained device testing, and APT publication decision
+  remain open as recorded above. This follow-up is not a complete repo audit.
+
+### 2026-12-03 installer presentation follow-up
+
+- The tall dashboard uses a restrained moving terminal-color wave and a single
+  tagline; `--no-anim` freezes it. The bar counts completed phases, not the
+  active one. PTY tests cover geometry and completion handoff; actual Android
+  fonts, performance and visual appearance still require owner testing.
+- Completion summaries are printed after dashboard restore, once for a
+  single- or multi-guest run. The next-step guide includes installed-profile
+  user/root shortcuts and explains that the Termux shell must be restarted.
+- The English/Bengali homepage roadmap link and GPU-stage labels now agree.
+  This is not a full audit of all CLI output or all documentation; CLI-001,
+  DOC-006 and the other scoped items above remain open.
+
+### Installer badge and scope inventory follow-up
+
+- The tall dashboard now uses a four-row ASCII badge with an enclosed `< T / X >`
+  monogram and a restrained colour cycle; compact layouts use a text header.
+  PTY tests exercise the badge at 46 and 58 terminal columns. This does not establish
+  physical Android rendering or completion of every branding requirement.
+- Both documentation scope inventories now include tracked Markdown and Astro
+  routes, and a regression checks for missing or stale paths. Classifications,
+  Bengali semantic parity and the owner’s mirror-policy decision still need review.
+- Device qualification, service supervision, native GUI and the other open
+  v3 requirements above remain outstanding; this is not v3 completion.
+
+### FIGlet and workload-picker follow-up
+
+- The installer header now shows a complete slanted `TERNUX` FIGlet-style
+  wordmark inside a colour-cycling border. Narrow or short layouts use a compact
+  text header. PTY coverage is not a substitute for an Android visual check.
+- The optional-workload menu wraps full names and keeps the cursor and controls
+  within tested phone-sized viewports, even with all items selected. Very small
+  terminals use the scrolling selection prompt. Guest-profile picker truncation
+  is still open; CLI-001 is not complete.
+
+### Installer motion and command emphasis follow-up
+
+- The FIGlet wordmark moves within the existing dashboard frame; its extra
+  inner border was removed. Animation freezes with `--no-anim`. Automated PTY
+  tests cover movement and compact geometry, but physical Termux rendering
+  remains to be checked on-device.
+- The completion guide highlights command spans in colour terminals, with
+  monochrome and narrow-width regression tests.
+
+### Stationary animation and black-screen investigation
+
+- FIGlet glyphs now stay in place while colours update at a bounded faster
+  cadence; true-colour terminals interpolate hues. The completion screen
+  centers a full-name wordmark with a compact fallback. PTY and no-animation
+  tests are automated; actual Termux visual testing remains outstanding.
+- A reported Debian :1 Zink session reached the existing ready checks but
+  showed a black screen with a cursor. The provided log tail included system
+  bus and DPMS warnings; neither establishes the cause. Guest X11 probes now
+  have a bounded wait and useful failure message, but that safeguard does not
+  claim to fix this already-ready black screen. Device evidence is still needed.
+
+- Follow-up: the shared managed launcher no longer forces Termux:X11 legacy
+  drawing; it delegates to the companion's automatic selection and offers an
+  explicit legacy override. Launcher version 22 refreshes older generated
+  scripts. This is a compatibility candidate, not a proven fix: X11 windows
+  were mapped on the reported device, but pixel presentation remains unverified.
+
+### Locale/font repeat work and Ubuntu device report
+
+An Ubuntu Resolute log fetched 20 MB in 25 seconds, then the locale/font APT
+transaction reached its 900-second timeout while libc packages were being
+upgraded. This does not identify the stalled process or root cause. On resume,
+the installer now skips a redundant package transaction only when every
+requested package is installed, dpkg audit succeeds cleanly, and `apt-get
+check` succeeds. It does not accelerate missing packages or resolve a libc
+stall. Progress ignores APT's `dpkg-exec` pseudo-package, and the phase warns
+that silence is not proof of progress. The user reports Ubuntu GUI working and
+Debian still black; Kali and Alpine tests are pending. This does not establish
+the Debian graphics cause. Real-device tests of both changes remain required.
+
+- The Ubuntu Resolute APT log subsequently showed `dpkg-exec` at 0%, an
+  initial 900-second timeout, then failed dependency repair leaving `libc6`
+  unpacked and `libc-bin` triggered. Locale/font APT now disables APT's nested
+  dpkg PTY and logs repair elapsed time/status. This is a targeted compatibility
+  candidate, not an established root cause or physical-device fix; retain
+  interrupted-package checks and do not claim the guest was repaired.

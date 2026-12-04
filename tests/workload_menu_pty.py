@@ -55,7 +55,7 @@ index_result = subprocess.run(
 )
 indexes = [int(value) for value in index_result.stdout.splitlines()]
 
-menu_program = 'stty rows 30 cols 100; source "$1/lib/phases.sh"; export TERNUX_DISTRO="$2"; tnx_distro_profile "$2"; tnx_prompt_workloads virgl'
+menu_program = 'export TERM=xterm-256color; stty rows 30 cols 100; source "$1/lib/phases.sh"; export TERNUX_DISTRO="$2"; tnx_distro_profile "$2"; tnx_prompt_workloads virgl'
 command = f"bash -c {shlex.quote(menu_program)} workload-menu-test {shlex.quote(str(root))} {shlex.quote(distro)}"
 expected = ",".join(targets).encode()
 if len(targets) == 1:

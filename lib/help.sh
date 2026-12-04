@@ -27,10 +27,9 @@ tnx_help() {
     return 0
   fi
 
-  tnx_print_centered 'Ternux' "$TNX_CG"
-  tnx_print_centered 'Workstation In Your Pocket' "$TNX_CG"
-  tnx_print_centered 'Linux desktop for Android with Zink and VirGL graphics routes' "$TNX_CG"
-  tnx_print_centered "v${TERNUX_VERSION} · ${TERNUX_REPO}" "$TNX_CG"
+  tnx_print_centered 'Ternux — Command Reference' "$TNX_CG"
+  tnx_print_centered "v${TERNUX_VERSION} · ${TERNUX_REPO}" "$TNX_CD"
+  tnx_print_centered "New here? Run 'tx guides' for a friendlier quick start." "$TNX_CD"
   printf '\n%sUsage:%s\n' "$TNX_CW" "$TNX_C0"
   tnx_print_two_col 'tx' '<command> [options] [subcommand]' "$TNX_CC"
 
@@ -47,7 +46,7 @@ tnx_help() {
   tnx_print_two_col stop '[DISTRO ...|--all]'
   tnx_print_two_col restart '[DISTRO]'
   tnx_print_two_col status '[DISTRO]'
-  tnx_help_tree_row logs '[show|tail|clear|list|desktop [show|tail]|session [show|tail]]'
+  tnx_help_tree_row logs '[show|tail|view [FILE]|clear|list|desktop [show|tail]|session [show|tail]]'
   tnx_help_tree_row doctor '[CATEGORY|DISTRO ...|--quick|--strict]'
   tnx_print_two_col repair 'Apply safe repairs for detected host or guest problems'
   tnx_print_two_col verify '[DISTRO]'
@@ -57,6 +56,8 @@ tnx_help() {
   tnx_print_two_col state '[--json]'
   tnx_help_tree_row backend '[show|set|detect|update]'
   tnx_help_tree_row gpu '[show|update]'
+  tnx_help_tree_row wallpaper '[list|current|set NAME|refresh] [DISTRO]'
+  tnx_help_tree_row theme '[show|list|set Green|Crimson] [DISTRO]'
   tnx_print_two_col mic 'Request Android microphone permission'
   tnx_print_two_col cam 'Request Android camera permission'
   tnx_print_two_col update '[run|check]'
@@ -330,6 +331,39 @@ Supports --json for machine-readable output.
 HELP
 }
 
+tnx_help_wallpaper() {
+  cat << HELP
+Usage: tx wallpaper <subcommand> [DISTRO]
+
+Subcommands:
+  list [DISTRO]     Show the wallpaper gallery (id, concept, description, colorways)
+  current [DISTRO]  Show the currently selected wallpaper and active theme/colorway
+  set <id> [DISTRO] Apply a wallpaper, picking the colorway that matches the active theme
+  refresh [DISTRO]  Re-apply the current selection's colorway for the active theme
+
+Selection is manual only — nothing is applied automatically, and your own
+custom wallpaper (if any) is never overwritten unless you run 'set'.
+Supports --json for machine-readable output.
+HELP
+}
+
+tnx_help_theme() {
+  cat << HELP
+Usage: tx theme <subcommand> [DISTRO]
+
+Subcommands:
+  show [DISTRO]            Show the active theme
+  list [DISTRO]            List available themes, marking the active one
+  set <Green|Crimson> [DISTRO]  Switch themes live and follow the active wallpaper's colorway
+
+System theme and window decorations switch live. Already-open GTK apps
+keep their previous accent styling until reopened (a GTK limitation,
+not something a restart-free switch can avoid); the icon theme is
+intentionally unaffected by this command.
+Supports --json for machine-readable output.
+HELP
+}
+
 tnx_help_info()      { echo "Usage: tx info [--json]"; echo "Show Android/Termux versions, device, CPU, memory/storage, GPU/Vulkan/backend, active renderer, and phantom-process setting readability."; }
 tnx_help_state()     { echo "Usage: tx state [--json]"; echo "Show completed installer phases, saved configuration, installed managed profiles and displays, plus recent repair/benchmark history."; }
 
@@ -340,10 +374,22 @@ Usage: tx logs <subcommand>
 Subcommands:
   show [n]     Show last n log lines (default: 50)
   tail         Follow log output in real time
+  view [FILE]  Advanced live log viewer (default: the CLI/install log)
   clear        Clear the CLI/install log file
   list         List available log files
   desktop [show|tail] [DISTRO]  Read/follow one guest's desktop log
   session [show|tail] [DISTRO]  Alias for desktop logs
+
+view opens an interactive, live-following pager (falls back to a plain
+'show' dump when there is no interactive terminal to drive it from):
+  j/k, up/down   scroll one line
+  space, b       page down / page up
+  g, G           jump to the top / bottom
+  /              search; n/N jump to the next/previous match
+  e              export (the current search's matches, or the whole
+                 loaded buffer if no search is active) to a file
+  f              resume live-follow (any scroll/search pauses it)
+  q              quit
 HELP
 }
 

@@ -21,6 +21,7 @@ more than one cause, so collect the named evidence before applying a repair.
 | `Error: unrecognized option: '-c'` when starting | Old launcher against newer proot-distro | [proot-distro says option -c is unrecognized](#proot-distro-says-option--c-is-unrecognized) |
 | `proot-distro: Argument list too long` during Debian setup | The desktop asset payload exceeded Linux's per-argument limit | [proot-distro argument list is too long](#proot-distro-argument-list-is-too-long) |
 | `apt` install fails on some packages | package/repository mismatch for the Debian release | [apt failures](#apt-failures) |
+| `awk: cannot open "Manager"` during the Debian + Xfce phase | package-manager desktop-entry command lost quoting around the spaced Synaptic name | [Desktop package entry fails](#desktop-package-manager-entry-fails) |
 | `ternux install --resume` skips a guest that was removed | stale per-guest phase metadata from an older install | [Resume after removing a guest](#resume-after-removing-a-guest) |
 | `pkg upgrade` errors on `openssl.cnf`, then **every** install fails | dpkg conffile prompt with closed stdin | [openssl.cnf conffile cascade](#opensslcnf-conffile-cascade) |
 | `No command $ found` after pasting the install command | copied text included the display-only `$` prompt | [Pasted command starts with $](#pasted-command-starts-with) |
@@ -157,25 +158,41 @@ zoom behavior if they support it. App-specific key bindings can differ.
 
 **Symptom:** `tx start` runs, but Termux:X11 shows a black or empty window.
 
-**Cause (in order of likelihood):**
+A visible cursor means the X11 window opened, but it does not prove the guest
+X11 connection or Xfce session is ready. Possible causes include an unresponsive
+X11 query, an Xfce startup failure, a mismatched Termux:X11 companion, or a
+rendering problem. `DPMS` extension and missing system-bus warnings can occur
+without preventing the desktop; neither proves the cause. Do not assume one
+without further evidence.
 
-1. The Termux:X11 **app was never opened once** — Android needs that first
-   launch to allow the display service.
-2. A **stale socket** from a crashed session — `tx start` normally cleans these, but
-   a hard kill can leave them.
-3. Xfce4 crashed after the display started.
-
-**Fix:**
+In the Termux host (replace `debian` if another guest was started), collect:
 
 ```bash
-killx
-# open Termux:X11 once (the app itself), then:
-tx start
+tx status debian
+tx logs desktop show debian
+tx doctor debian
 ```
 
-If it still fails, run `ternux repair` — it checks the Termux-side display
-package and regenerates a missing, broken or backend-mismatched launcher. Then
-use `ternux verify` to inspect the Debian-side desktop prerequisites.
+The desktop log shows the last 100 lines. Review it for private paths before
+sharing. A new launcher reports `Guest X11 query failed or timed out` if the
+guest cannot connect after bounded retries; an earlier launcher may wait longer.
+Also note whether `tx start debian` reports success or an error and whether the
+cursor is visible. Opening the Termux:X11 app and matching its APK with the
+Termux package can help, but do not reset other guests before collecting evidence.
+`killx` stops X11 sessions globally, so avoid it when other desktops are in use.
+
+The managed launcher now lets Termux:X11 choose its drawing mode instead of
+forcing legacy drawing on every device. This is a compatibility change, not a
+confirmed fix for every black screen. If automatic drawing does not work, the
+previous mode can be tried for a single restart (save work first):
+
+```bash
+tx stop debian
+TERNUX_X11_DRAWING=legacy tx start debian
+```
+
+Omit the environment variable on a later restart to return to automatic mode.
+The launcher logs the selected mode; this setting does not change Zink/VirGL.
 
 ---
 
@@ -394,7 +411,12 @@ does not export.
 apt update && apt full-upgrade -y
 
 # Option B: download and run the latest installer with curl/wget fallback:
-pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c 's=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"'
+pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d4e25e20b7b8805d4ddae110a7467412f320915f/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d4e25e20b7b8805d4ddae110a7467412f320915f/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'
 ```
 
 `pkg update` refreshes package indexes; it does not finish an interrupted
@@ -481,6 +503,42 @@ to make an obsolete package name resolve.
 
 ---
 
+<h2 id="desktop-package-manager-entry-fails">Desktop package entry fails during the Debian + Xfce phase</h2>
+
+**Symptom:** Synaptic and its dependencies install successfully, then the
+required Debian + Xfce phase fails with:
+
+```text
+awk: cannot open "Manager" (No such file or directory)
+[FAIL] Desktop package installation failed.
+```
+
+**Cause:** the generated guest setup script rewrote the Synaptic desktop entry
+with an unquoted `Synaptic Package Manager` value. The shell split the name into
+separate `awk` arguments, so the phase stopped before registering the desktop
+user and completing setup.
+
+**Fix:** run the current pinned one-command installer in the README again. It
+will rerun the incomplete Debian phase and reuse packages already installed;
+do not remove the guest or start from a clean install. If the updated installer
+has already installed the current host CLI, this also resumes the phase:
+
+```bash
+ternux install --resume
+```
+
+When the phase completes, check the guest and start it:
+
+```bash
+ternux verify db
+tx start db
+```
+
+If the same error remains, capture `ternux logs show` and the exact installer
+phase. Do not paste passwords or private tokens.
+
+---
+
 ## After an upgrade the GPU path is gone
 
 **Symptom:** renderer was `zink … Turnip`, then after `apt upgrade` it reads
@@ -500,6 +558,36 @@ reporting it — measured on 2026-10-13, where the other four Mesa holds survive
 because they were never named on the command line. For a layout that keeps the
 driver even when the package is reinstalled, and needs no holds at all, see
 [Graphics persistence](GRAPHICS-PERSISTENCE.html).
+
+---
+
+## Debian and Ubuntu locale/font APT failure
+
+The locale/font phase can be quiet while APT unpacks or configures libc and
+fonts. A quiet screen or `dpkg-exec` 0% does not prove progress: the installer
+reports a timeout or error when the bounded operation fails. A 900-second
+status 124 means the operation timed out, not that it is still working.
+
+If all required locale/font packages are already installed, `dpkg --audit`
+succeeds without pending packages, and `apt-get check` passes, the phase skips
+the redundant APT refresh and install. This does not speed up a fresh install
+that still needs packages or resolve an underlying libc/PRoot stall.
+
+If `audio_fonts` stops with `libc-bin` unpacked, do not delete the guest.
+Inspect the complete `ternux logs show` output before retrying with
+`ternux install --resume`. The updated code records each APT attempt's elapsed
+time and exit status; status `124` generally means a timeout. If the retry
+leaves dpkg interrupted, bounded recovery runs before the phase exits. This
+does not establish why a libc upgrade is slow on a particular device. If it
+recurs, save the error and timings; remove personal details before sharing
+logs. Do not run another APT/dpkg operation while one is still running.
+
+The managed locale/font install and dependency-repair commands use
+`Dpkg::Use-Pty=0` so package output does not depend on APT's nested PTY.
+This is a compatibility measure, not a proven fix for a libc upgrade stall.
+After updating the installer, resume the affected guest explicitly, for example
+`tx install --distro ubuntu --resume`. A failed dependency repair reports its
+own elapsed time and status; do not remove libc or delete the guest to bypass it.
 
 ---
 
@@ -531,7 +619,7 @@ TERNUX_UI=off bash install.sh   # no framing at all, raw command output
 ```
 
 The renderer selects itself: the dashboard needs an interactive terminal with
-colour, at least 39 usable columns and at least 13 rows. Pipes, `curl | bash`
+colour, at least 22 frame columns (24 terminal columns including gutters) and 16 rows. Pipes, `curl | bash`
 without a TTY, `TERM=dumb`, `--quiet` and `--json` all fall back to plain
 scrolling output automatically. The complete reference is
 [Installation → The installer screen](INSTALLATION.html#the-installer-screen).

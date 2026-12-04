@@ -36,40 +36,62 @@ if [ -f "$_root/lib/core.sh" ] && [ -f "$_root/lib/uninstall.sh" ]; then
 fi
 
 # Direct-pipe fallback: fetch the same scoped implementation used by the CLI.
-# Download every dependency first and syntax-check all files before sourcing
-# either one. This keeps the published curl route functional without silently
-# substituting a destructive catch-all script.
+# Download one pinned, SHA-256-verified source archive (same commit/digest
+# pair install.sh and lib/core.sh carry) rather than three individual files
+# from the mutable `main` branch, so this published curl route cannot be
+# pointed at arbitrary future (or attacker-controlled) history. Keep this
+# pin aligned with install.sh/lib/core.sh; refresh all three together after
+# reviewing the archive and verifying its digest.
+_TNX_BOOTSTRAP_COMMIT="4473f34dc6e4ecadbaa899d2c3d76aeba3d94d1f"
+_TNX_BOOTSTRAP_SHA256="964392b76e8aceca09410afb3e4a6ad0fbc09c1da2b24cb029507f2f767beaf3"
 _TNX_REMOTE_LOADED=0
 _tnx_load_remote_uninstaller() {
-  local base="https://raw.githubusercontent.com/soobujmiah/ternux/main"
-  local tmpdir="" file=""
+  local url="https://codeload.github.com/soobujmiah/ternux/tar.gz/${_TNX_BOOTSTRAP_COMMIT}"
+  local tmpdir="" archive="" listing="" root_name="" root="" file=""
+
+  command -v tar >/dev/null 2>&1 || return 1
+  command -v sha256sum >/dev/null 2>&1 || return 1
   tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/ternux-uninstall.XXXXXX")" || return 1
+  archive="$tmpdir/ternux.tar.gz"
+  listing="$tmpdir/archive.list"
+
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --max-time 60 "$url" -o "$archive" 2>/dev/null || { rm -rf "$tmpdir"; return 1; }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --timeout=60 "$url" -O "$archive" 2>/dev/null || { rm -rf "$tmpdir"; return 1; }
+  else
+    rm -rf "$tmpdir"
+    return 1
+  fi
+
+  printf "%s  %s\n" "$_TNX_BOOTSTRAP_SHA256" "$archive" | sha256sum --check --status || {
+    rm -rf "$tmpdir"; return 1;
+  }
+
+  if ! tar -tzf "$archive" > "$listing" 2>/dev/null ||
+     grep -qE '^/|(^|/)\.\.(/|$)' "$listing"; then
+    rm -rf "$tmpdir"; return 1;
+  fi
+  root_name="$(sed -n '1{s#/.*##;p;}' "$listing")"
+  case "$root_name" in ternux-*) ;; *) root_name="" ;; esac
+  if [ -z "$root_name" ] || grep -qv "^${root_name}/" "$listing" ||
+     ! tar -xzf "$archive" -C "$tmpdir"; then
+    rm -rf "$tmpdir"; return 1;
+  fi
+  root="$tmpdir/$root_name"
 
   for file in core.sh desktop.sh uninstall.sh; do
-    if command -v curl >/dev/null 2>&1; then
-      curl -fsSL --max-time 15 "$base/lib/$file" -o "$tmpdir/$file" 2>/dev/null || {
-        rm -rf "$tmpdir"; return 1;
-      }
-    elif command -v wget >/dev/null 2>&1; then
-      wget -q --timeout=15 "$base/lib/$file" -O "$tmpdir/$file" 2>/dev/null || {
-        rm -rf "$tmpdir"; return 1;
-      }
-    else
-      rm -rf "$tmpdir"
-      return 1
-    fi
-  done
-
-  for file in "$tmpdir/core.sh" "$tmpdir/desktop.sh" "$tmpdir/uninstall.sh"; do
-    bash -n "$file" 2>/dev/null || { rm -rf "$tmpdir"; return 1; }
+    [ -f "$root/lib/$file" ] && bash -n "$root/lib/$file" 2>/dev/null || {
+      rm -rf "$tmpdir"; return 1;
+    }
   done
 
   # shellcheck disable=SC1090
-  . "$tmpdir/core.sh" || { rm -rf "$tmpdir"; return 1; }
+  . "$root/lib/core.sh" || { rm -rf "$tmpdir"; return 1; }
   # lib/uninstall.sh locates these downloaded modules beside itself.
-  . "$tmpdir/desktop.sh" || { rm -rf "$tmpdir"; return 1; }
+  . "$root/lib/desktop.sh" || { rm -rf "$tmpdir"; return 1; }
   # shellcheck disable=SC1090
-  . "$tmpdir/uninstall.sh" || { rm -rf "$tmpdir"; return 1; }
+  . "$root/lib/uninstall.sh" || { rm -rf "$tmpdir"; return 1; }
   rm -rf "$tmpdir"
   _TNX_REMOTE_LOADED=1
   tnx_cmd_uninstall "$@"

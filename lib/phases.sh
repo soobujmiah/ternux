@@ -17,7 +17,7 @@ tnx_banner()       { true; }
 tnx_phase_header() { tnx_info "$3"; }
 tnx_celebrate()    { tnx_ok "Installation complete."; }
 tnx_summary_box()  { true; }
-tnx_next_steps()   { local s=("$@"); echo ""; echo "  Next steps:"; for i in "${!s[@]}"; do echo "  $((i+1)). ${s[$i]}"; done; }
+tnx_next_steps()   { local s=("$@"); echo ""; echo "  Next steps:"; for i in "${!s[@]}"; do local step="${s[$i]//$'\001'/}"; step="${step//$'\002'/}"; echo "  $((i+1)). $step"; done; }
 tnx_spin_run()     { local l="$1"; shift; tnx_debug "$l"; "$@" 2>&1; return $?; }
 tnx_frame_open()   { _TNX_FRAME_ACTIVE=0; export _TNX_FRAME_ACTIVE; }
 tnx_frame_phase()  { tnx_phase_header "$@"; }
@@ -187,15 +187,15 @@ _tnx_select_fastest_mirror() {
       mirror="$(sed -nE 's/^MAIN="([^"]+)"$/\1/p' "$mirror_file" | head -n 1)"
       [[ "$mirror" =~ ^https?://[^[:space:]]+/termux-main$ ]] || continue
       mirrors+=("$mirror")
-    done < <(find "$mirror_root/asia" "$mirror_root/default" -type f -not -name '*~' -print 2>/dev/null)
+    done < <(find "$mirror_root" -type f -not -name '*~' -print 2>/dev/null)
   fi
   [ -z "$current" ] || mirrors+=("$current")
   [ ${#mirrors[@]} -gt 0 ] || return 1
   probe_dir="$(mktemp -d "${TMPDIR:-/tmp}/ternux-mirror-probe.XXXXXX")" || return 1
   for mirror in "${mirrors[@]}"; do
     [ "$mirror" != "$exclude" ] || continue
-    (curl -LsS --connect-timeout 3 --max-time 5 -o /dev/null -w '%{http_code} %{speed_download}' \
-      "$mirror/dists/stable/main/binary-$arch/Packages.gz" 2>/dev/null || true) > "$probe_dir/$idx" &
+    (result="$(curl -LsS --connect-timeout 3 --max-time 8 --range 0-262143 -o /dev/null -w '%{http_code} %{speed_download}' \
+      "$mirror/dists/stable/main/binary-$arch/Packages.gz" 2>/dev/null)" && printf '%s' "$result" || printf '000 0') > "$probe_dir/$idx" &
     probe_pids+=("$!")
     if [ ${#probe_pids[@]} -ge 6 ]; then
       for pid in "${probe_pids[@]}"; do wait "$pid" 2>/dev/null || true; done
@@ -210,14 +210,25 @@ _tnx_select_fastest_mirror() {
     result="$(cat "$probe_dir/$idx" 2>/dev/null || true)"
     idx=$((idx + 1))
     read -r code speed <<< "$result"
-    [[ "$code" == 200 && "$speed" =~ ^[0-9]+$ ]] || continue
+    [[ ( "$code" == 200 || "$code" == 206 ) && "$speed" =~ ^[0-9]+$ ]] || continue
     if (( speed > best_speed )); then best_speed="$speed"; best_url="$mirror"; fi
   done
   rm -rf "$probe_dir"
   [ -n "$best_url" ] || return 1
   [ "$best_url" != "$current" ] || { tnx_info "Fastest Termux mirror remains $current (${best_speed} B/s)."; return 0; }
-  sed -i -E "s#^(deb[[:space:]]+)https?://[^[:space:]]+/(apt/|termux/)termux-main([[:space:]])#\\1${best_url}\\3#" "$sfile" || return 1
-  tnx_info "Selected fastest Termux mirror: $best_url (${best_speed} B/s)."
+  # Only rewrite the active stable/main source, preserving every other source.
+  # Refuse to claim a switch when no exact current entry can be replaced.
+  [ -n "$current" ] || return 1
+  local replacement
+  replacement="$(mktemp "${sfile}.ternux.XXXXXX")" || return 1
+  if ! awk -v old="$current" -v new="$best_url" '
+    $1 == "deb" && $2 == old && $3 == "stable" && $4 == "main" { $2 = new; changed = 1 }
+    { print }
+    END { if (!changed) exit 1 }
+  ' "$sfile" > "$replacement"; then rm -f "$replacement"; return 1; fi
+  cat "$replacement" > "$sfile" || { rm -f "$replacement"; return 1; }
+  rm -f "$replacement"
+  tnx_info "Selected fastest measured Termux mirror: $best_url (${best_speed} B/s)."
 }
 
 # Select a different fastest mirror after the current Termux mirror fails.
@@ -479,7 +490,7 @@ tnx_phase_debian() {
       return 1
     fi
   done
-  if [ ! -d "$resource_dir/ternux-assets/icons/Ternux" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers" ] || [ ! -d "$resource_dir/ternux-assets/themes/Ternux" ] || [ ! -d "$resource_dir/ternux-assets/input-methods" ] || [ ! -x "$resource_dir/ternux-assets/bin/ternux-install-avro-m17n" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat-arm64.so" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat.c" ]; then
+  if [ ! -d "$resource_dir/ternux-assets/icons/Ternux" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers-v3" ] || [ ! -d "$resource_dir/ternux-assets/themes/Green" ] || [ ! -d "$resource_dir/ternux-assets/themes/Crimson" ] || [ ! -d "$resource_dir/ternux-assets/input-methods" ] || [ ! -x "$resource_dir/ternux-assets/bin/ternux-install-avro-m17n" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat-arm64.so" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat.c" ]; then
     tnx_fail "Required Ternux desktop branding assets are missing under $resource_dir/ternux-assets"
     return 1
   fi
@@ -490,10 +501,10 @@ tnx_phase_debian() {
   recorder_gui_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-recorder.py" | tr -d '\n')" || return 1
   flashlight_gui_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-flashlight.py" | tr -d '\n')" || return 1
   panel_shortcuts_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-panel-shortcuts.sh" | tr -d '\n')" || return 1
-  ternux_assets_b64="$(set -o pipefail; tar -czf - -C "$resource_dir/ternux-assets" icons wallpapers themes applications bin input-methods | base64 | tr -d '\n')" || return 1
+  ternux_assets_b64="$(set -o pipefail; tar -czf - -C "$resource_dir/ternux-assets" icons wallpapers wallpapers-v3 themes applications bin input-methods | base64 | tr -d '\n')" || return 1
   proot_bwrap_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-assets/bin/ternux-proot-bwrap" | tr -d '\n')" || return 1
-  gtk3_user_css_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-assets/themes/Ternux/gtk-3.0/gtk-user.css" | tr -d '\n')" || return 1
-  gtk4_user_css_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-assets/themes/Ternux/gtk-4.0/gtk-user.css" | tr -d '\n')" || return 1
+  gtk3_user_css_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-assets/themes/Green/gtk-3.0/gtk-user.css" | tr -d '\n')" || return 1
+  gtk4_user_css_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-assets/themes/Green/gtk-4.0/gtk-user.css" | tr -d '\n')" || return 1
   firefox_installer_b64="$(set -o pipefail; base64 < "$resource_dir/ternux-install-firefox-esr.sh" | tr -d '\n')" || return 1
   terfetch_b64="$(set -o pipefail; base64 < "$terfetch_path" | tr -d '\n')" || return 1
 
@@ -526,7 +537,7 @@ tnx_phase_debian() {
       END { exit !found }
     ' /proc/net/ipv6_route 2>/dev/null; then
       APT_ADDRESS_OPTION=\"-o Acquire::ForceIPv4=true\"
-      echo \"[INFO] No IPv6 default route in this guest; using IPv4 for APT.\"
+      echo \"[INFO]  No IPv6 default route in this guest; using IPv4 for APT.\"
     fi
     install_proot_bwrap_shim() {
       install -d -m 0755 /usr/local/bin
@@ -549,7 +560,7 @@ tnx_phase_debian() {
       attempt=1
       while ! "\$@"; do
         if [ "\$attempt" -ge 3 ]; then return 1; fi
-        echo \"[WARN] Package command failed; refreshing configured repository metadata and retrying (\$((attempt + 1))/3): \$*\" >&2
+        echo \"[WARN]  Package command failed; refreshing configured repository metadata and retrying (\$((attempt + 1))/3): \$*\" >&2
         refresh_repo_metadata || true
         sleep "\$attempt"
         attempt=\$((attempt + 1))
@@ -631,7 +642,7 @@ tnx_phase_debian() {
     printf '%s' '$ternux_assets_b64' | base64 -d | tar -xz -C "\$asset_stage"
     find "\$asset_stage" -type d -exec chmod 0755 {} +
     find "\$asset_stage" -type f -exec chmod 0644 {} +
-    install -d -m 0755 /usr/share/icons /usr/share/themes/Ternux /usr/share/backgrounds/ternux
+    install -d -m 0755 /usr/share/icons /usr/share/themes/Green /usr/share/themes/Crimson /usr/share/backgrounds/ternux /usr/share/backgrounds/ternux-v3
     # Replace the managed theme as one staged tree. Overlay copies leave old
     # icon aliases behind when an asset moves between contexts or is retired.
     icon_stage=\$(mktemp -d /usr/share/icons/.Ternux-stage.XXXXXX)
@@ -655,7 +666,8 @@ tnx_phase_debian() {
       [ ! -e "\$icon_backup" ] || mv -T "\$icon_backup" /usr/share/icons/Ternux
       exit 1
     fi
-    cp -a "\$asset_stage/themes/Ternux/." /usr/share/themes/Ternux/
+    cp -a "\$asset_stage/themes/Green/." /usr/share/themes/Green/
+    cp -a "\$asset_stage/themes/Crimson/." /usr/share/themes/Crimson/
     install -m 0755 "\$asset_stage/bin/ternux-open-url" /usr/local/bin/ternux-open-url
     install -m 0755 "\$asset_stage/bin/ternux-package-manager" /usr/local/bin/ternux-package-manager
     rm -f /usr/local/bin/ternux-app-center
@@ -675,13 +687,13 @@ tnx_phase_debian() {
       zypper) package_manager_name='Zypper'; package_manager_desktop=zypper.desktop; package_manager_icon=system-software-install ;;
       xbps) package_manager_name='XBPS'; package_manager_desktop=xbps.desktop; package_manager_icon=system-software-install ;;
     esac
-    awk -v name="\$package_manager_name" -v icon="\$package_manager_icon" '
-      /^Name=/ { print "Name=" name; next }
-      substr(\$0, 1, 8) == "Name[bn]" { print "Name[bn]=" name; next }
-      /^Icon=/ { print "Icon=" icon; next }
+    awk -v name=\"\$package_manager_name\" -v icon=\"\$package_manager_icon\" '
+      /^Name=/ { print \"Name=\" name; next }
+      substr(\$0, 1, 8) == \"Name[bn]\" { print \"Name[bn]=\" name; next }
+      /^Icon=/ { print \"Icon=\" icon; next }
       { print }
-    ' "\$asset_stage/applications/ternux-package-manager.desktop" > "/usr/local/share/applications/\$package_manager_desktop"
-    chmod 0644 "/usr/local/share/applications/\$package_manager_desktop"
+    ' \"\$asset_stage/applications/ternux-package-manager.desktop\" > \"/usr/local/share/applications/\$package_manager_desktop\"
+    chmod 0644 \"/usr/local/share/applications/\$package_manager_desktop\"
     rm -f /usr/local/share/applications/ternux-package-manager.desktop /usr/local/share/applications/ternux-app-center.desktop
     if [ "\$FAMILY" != apt ]; then rm -f /usr/local/share/applications/synaptic.desktop; fi
     if [ "\$FAMILY" = apt ] && [ -f /usr/share/applications/synaptic.desktop ]; then
@@ -695,6 +707,7 @@ tnx_phase_debian() {
     done
     rm -f /usr/share/backgrounds/ternux/aurora.svg
     cp -a "\$asset_stage/wallpapers/." /usr/share/backgrounds/ternux/
+    cp -a "\$asset_stage/wallpapers-v3/." /usr/share/backgrounds/ternux-v3/
     if [ "\$FAMILY" = apk ] && [ "$(tnx_distro)" = alpine ]; then sh "\$asset_stage/bin/ternux-install-avro-m17n" "\$asset_stage/input-methods"; fi
     if [ "$(tnx_distro)" = alpine ]; then
       install -d -m 0755 /usr/local/share/applications
@@ -1656,36 +1669,121 @@ tnx_phase_audio_fonts() {
   # managed PRoot root login for privileged setup; keep user dotfiles/fonts in
   # a separate user login below so ownership stays correct and sudo remains
   # password-protected for normal use.
-  if ! tnx_guest_login --_tnx-timeout-seconds 1200 --shared-tmp --user root -- bash -c "
+  # libc/locale package configuration can be slow on an ARM64 PRoot guest.
+  # Leave enough room for bounded APT work plus automatic dpkg recovery below.
+  if ! tnx_guest_login --_tnx-timeout-seconds 4800 --shared-tmp --user root -- bash -c "
     set -e
     FAMILY='${family}'
     echo \"Installing locale and system fonts...\"
+    echo \"Locale/font setup may look stuck for several minutes.\"
+    echo \"Please wait; timeout or errors will be reported.\"
     case \"\$FAMILY\" in
       apt)
-        DPKG_FORCE=\"-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
+        # The installer already captures the output; avoid APT's nested dpkg
+        # pseudo-terminal in the guest. This is a compatibility measure, not
+        # proof of the cause of a particular libc stall.
+        DPKG_FORCE=\"-o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
         APT_NETWORK=\"-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20\"
+        # Avoid a redundant update/install transaction when every requested
+        # package is already configured and APT reports a healthy dependency graph.
+        ALL_PRESENT=1
+        for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
+          package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
+          [ \"\$package_status\" = installed ] || ALL_PRESENT=0
+        done
+        AUDIT_OK=0
+        dpkg_audit=\"\$(dpkg --audit 2>&1)\" && AUDIT_OK=1
+        if [ \"\$ALL_PRESENT\" = 1 ] && [ \"\$AUDIT_OK\" = 1 ] && [ -z \"\$dpkg_audit\" ] && timeout --signal=TERM --kill-after=10 120 apt-get check >/dev/null 2>&1; then
+          echo \"Locale/font packages already installed and dependencies healthy; skipping redundant APT refresh and install.\"
+        else
         echo \"Refreshing APT indexes (5 minute limit)...\"
         timeout --signal=TERM --kill-after=10 300 apt-get update \$APT_NETWORK || {
           echo \"APT index refresh failed or exceeded 5 minutes; rerun install to resume this phase.\" >&2
           exit 1
         }
-        echo \"Installing locale and system fonts (3 minute limit)...\"
+        # An earlier phase can leave dpkg interrupted (for example, a timed-out
+        # APT transaction). apt-get then refuses to run until dpkg is
+        # configured, which previously forced a manual dpkg --configure -a
+        # inside the guest. Repair any such state here automatically instead.
+        dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+        if [ -n \"\$dpkg_audit\" ]; then
+          echo \"Interrupted dpkg configuration found; automatically completing it before installing locale/font packages...\" >&2
+          if ! timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive dpkg --force-confold --force-confdef --configure -a; then
+            echo \"dpkg could not configure the interrupted packages; rerun install to resume after correcting the package error.\" >&2
+            dpkg --audit >&2 || true
+            exit 1
+          fi
+        fi
+        echo \"Installing locale and system fonts (15 minute limit)...\"
         APT_RC=0
-        timeout --signal=TERM --kill-after=10 180 env DEBIAN_FRONTEND=noninteractive apt-get install -y \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
+        APT_STARTED=\$SECONDS
+        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
+        echo \"Locale/font APT install finished in \$((SECONDS - APT_STARTED)) seconds (status \$APT_RC).\"
         if [ \"\$APT_RC\" -ne 0 ]; then
+          echo \"Locale/font APT install exited with status \$APT_RC (124 indicates timeout).\" >&2
+          REPAIRED=0
+          dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+          if [ -n \"\$dpkg_audit\" ]; then
+            echo \"APT left packages unpacked; automatically completing dpkg configuration before checking this phase.\" >&2
+            if ! timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive dpkg --force-confold --force-confdef --configure -a; then
+              echo \"dpkg could not configure the interrupted packages; rerun install to resume after correcting the package error.\" >&2
+              dpkg --audit >&2 || true
+              exit \"\$APT_RC\"
+            fi
+            REPAIR_STARTED=\$SECONDS
+            REPAIR_RC=0
+            timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install -y \$DPKG_FORCE \$APT_NETWORK || REPAIR_RC=\$?
+            echo \"APT dependency repair finished in \$((SECONDS - REPAIR_STARTED)) seconds (status \$REPAIR_RC).\"
+            if [ \"\$REPAIR_RC\" -ne 0 ]; then
+              echo \"APT could not repair the interrupted package transaction; rerun install to resume after correcting the package error.\" >&2
+              dpkg --audit >&2 || true
+              exit \"\$APT_RC\"
+            fi
+            dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+            REPAIRED=1
+          fi
           PACKAGES_OK=1
           for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
             package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
             [ \"\$package_status\" = installed ] || PACKAGES_OK=0
           done
-          dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+          if [ \"\$REPAIRED\" = 1 ] && [ \"\$PACKAGES_OK\" = 0 ] && [ -z \"\$dpkg_audit\" ]; then
+            echo \"Retrying missing locale/font packages after dpkg recovery (15 minute limit)...\"
+            RETRY_RC=0
+            RETRY_STARTED=\$SECONDS
+            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || RETRY_RC=\$?
+            echo \"Locale/font APT retry finished in \$((SECONDS - RETRY_STARTED)) seconds (status \$RETRY_RC).\"
+            if [ \"\$RETRY_RC\" -ne 0 ]; then
+              echo \"Locale/font APT retry exited with status \$RETRY_RC (124 indicates timeout).\" >&2
+              dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+              if [ -n \"\$dpkg_audit\" ]; then
+                echo \"Retry left packages unpacked; attempting final dpkg recovery (10 minute limit)...\" >&2
+                if timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive dpkg --force-confold --force-confdef --configure -a; then
+                  if ! timeout --signal=TERM --kill-after=10 120 env DEBIAN_FRONTEND=noninteractive apt-get check; then
+                    echo \"Final APT dependency check failed; rerun install after correcting the package error.\" >&2
+                    exit \"\$RETRY_RC\"
+                  fi
+                else
+                  echo \"Final dpkg recovery failed; rerun install after correcting the package error.\" >&2
+                  exit \"\$RETRY_RC\"
+                fi
+              fi
+            fi
+            dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
+            PACKAGES_OK=1
+            for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
+              package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
+              [ \"\$package_status\" = installed ] || PACKAGES_OK=0
+            done
+          fi
           if [ \"\$PACKAGES_OK\" = 1 ] && [ -z \"\$dpkg_audit\" ]; then
-            echo \"APT did not return before its limit, but locale/font packages are installed and dpkg is clean; continuing.\"
+            echo \"APT returned an error or timed out, but package configuration was recovered and all locale/font packages are installed; continuing.\"
           else
-            echo \"Locale/font package installation failed or exceeded 3 minutes and package state is incomplete; rerun install to resume this phase.\" >&2
+            echo \"Locale/font package setup failed; rerun install to resume this phase.\" >&2
             [ -n \"\$dpkg_audit\" ] && printf '%s\\n' \"\$dpkg_audit\" >&2
             exit \"\$APT_RC\"
           fi
+        fi
         fi
         grep -qxF \"${locale} UTF-8\" /etc/locale.gen 2>/dev/null || echo \"${locale} UTF-8\" >> /etc/locale.gen
         if ! timeout --signal=TERM --kill-after=5 90 locale-gen \"${locale}\"; then
@@ -1708,7 +1806,7 @@ tnx_phase_audio_fonts() {
         xbps-install -Sy glibc-locales wget noto-fonts-ttf font-awesome
         ;;
     esac
-  "; then
+  " 3> >(_tnx_progress_consume_apt_status_fd "guest locale/fonts"); then
     tnx_fail "Locale/font package setup failed."
     return 1
   fi
@@ -1768,7 +1866,7 @@ tnx_phase_launcher() {
   # truncating the command and triggering teardown before XFCE starts.
   cat > "$LAUNCHER" <<'LAUNCHEOF'
 #!/data/data/com.termux/files/usr/bin/bash
-# TERNUX_DESKTOP_LAUNCHER=21
+# TERNUX_DESKTOP_LAUNCHER=22
 set -u
 TMPDIR="${TMPDIR:-/data/data/com.termux/files/usr/tmp}"
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
@@ -1923,8 +2021,16 @@ echo "PulseAudio bridge ready on 127.0.0.1:$PULSE_PORT."
 # Display: tagged windows need a matching recent Termux:X11 Android APK.
 # Older installed APKs reject -tag even when the Termux nightly companion is
 # present, so retry on the same display in its shared-window compatibility mode.
+# Let Termux:X11 select its drawing path. Forcing legacy on every device can
+# bypass its renderer capability detection; retain an explicit escape hatch.
+case "${TERNUX_X11_DRAWING:-auto}" in
+  auto) TNX_X11_DRAWING_ARGS=() ;;
+  legacy) TNX_X11_DRAWING_ARGS=(-legacy-drawing) ;;
+  *) echo "ERROR: TERNUX_X11_DRAWING must be auto or legacy."; exit 1 ;;
+esac
+echo "Termux:X11 drawing mode: ${TERNUX_X11_DRAWING:-auto}."
 TNX_TAGGED_DISPLAY=1
-termux-x11 "$TNX_DISPLAY" -tag "$TNX_TAG" -legacy-drawing -ac &
+termux-x11 "$TNX_DISPLAY" -tag "$TNX_TAG" "${TNX_X11_DRAWING_ARGS[@]}" -ac &
 X11_PID=$!
 X11_START_ID="$(proc_start_identity "$X11_PID")"
 TAGGED_WAITED=0
@@ -1936,7 +2042,7 @@ if [ ! -S "$TMPDIR/.X11-unix/X${TNX_DISPLAY#:}" ]; then
   kill_owned_child "$X11_PID" "$X11_START_ID"
   TNX_TAGGED_DISPLAY=0
   echo "WARNING: Termux:X11 APK did not create the tagged display; retrying shared-window mode."
-  termux-x11 "$TNX_DISPLAY" -legacy-drawing -ac &
+  termux-x11 "$TNX_DISPLAY" "${TNX_X11_DRAWING_ARGS[@]}" -ac &
   X11_PID=$!
   X11_START_ID="$(proc_start_identity "$X11_PID")"
 fi
@@ -1974,7 +2080,7 @@ if [ "${GALLIUM_DRIVER:-}" = virpipe ]; then
   unset MESA_LOADER_DRIVER_OVERRIDE VK_DRIVER_FILES VK_ICD_FILENAMES LIBGL_DRIVERS_PATH
 fi
 export GTK_IM_MODULE=ibus QT_IM_MODULE=ibus QT_QPA_PLATFORMTHEME=gtk3 XMODIFIERS=@im=ibus
-export GTK_THEME=Ternux
+export GTK_THEME=Green
 if [ -r /etc/ternux/mesa-overlay ]; then
   read -r ternux_mesa_overlay < /etc/ternux/mesa-overlay || ternux_mesa_overlay=
   case "$ternux_mesa_overlay" in
@@ -2017,7 +2123,20 @@ sudo -n dbus-uuidgen --ensure >/dev/null 2>&1 || true
 sudo -n rm -f /etc/xdg/autostart/light-locker.desktop 2>/dev/null || true
 exec /usr/local/bin/ternux-session-bus bash -c '
   set -u
-  until xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; do sleep 0.1; done
+  SECONDS=0
+  # A socket or cursor alone does not prove the guest can use the display.
+  # Bound both each query and the retry count so a hung X11 client is logged
+  # rather than leaving a black window waiting indefinitely.
+  x11_attempt=0
+  until timeout 3s xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; do
+    x11_attempt=$((x11_attempt + 1))
+    if [ "$x11_attempt" -ge 12 ]; then
+      echo "ERROR: Guest X11 query failed or timed out after 12 attempts on $DISPLAY; XFCE was not started." >&2
+      exit 1
+    fi
+    sleep 2
+  done
+  echo "[TIMING] X11 ready after ${SECONDS}s"
   if [ "${GALLIUM_DRIVER:-}" = virpipe ]; then
     # The glxinfo X_GetImage check fails on some Termux:X11 VirGL displays even
     # when a real GLX app renders correctly. Query the renderer from a short,
@@ -2033,26 +2152,16 @@ exec /usr/local/bin/ternux-session-bus bash -c '
   # --replace targets the selected account session bus; process-wide pkill would
   # disrupt other PRoot desktops sharing the guest process namespace.
   /usr/local/bin/ternux-ibus-session-init || echo "WARNING: IBus session setup failed; Ctrl+Space may not work." >&2
-  startxfce4 &
-  session_pid=$!
-  tries=0
-  until { xfconf-query -c xsettings -l >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1 && pgrep -x xfwm4 >/dev/null 2>&1; } || [ "$tries" -ge 100 ] || ! kill -0 "$session_pid" 2>/dev/null; do tries=$((tries + 1)); sleep 0.2; done
-  if ! kill -0 "$session_pid" 2>/dev/null || ! pgrep -x xfdesktop >/dev/null 2>&1 || ! pgrep -x xfwm4 >/dev/null 2>&1; then echo "ERROR: XFCE session, window manager, or desktop did not become ready."; exit 1; fi
-  shortcut_path="/commands/custom/<Primary>space"
-  shortcut_ready=0
-  shortcut_attempt=0
-  while [ "$shortcut_attempt" -lt 10 ]; do
-    xfconf-query -c xfce4-keyboard-shortcuts -p "$shortcut_path" --create -t string -s /usr/local/bin/ternux-ibus-next-engine >/dev/null 2>&1 || true
-    if [ "$(xfconf-query -c xfce4-keyboard-shortcuts -p "$shortcut_path" 2>/dev/null || true)" = /usr/local/bin/ternux-ibus-next-engine ]; then shortcut_ready=1; break; fi
-    shortcut_attempt=$((shortcut_attempt + 1))
-    sleep 0.2
-  done
-  [ "$shortcut_ready" -eq 1 ] || echo "WARNING: Could not register the global Ctrl+Space IBus switch shortcut." >&2
   defaults_marker="$HOME/.config/ternux/desktop-defaults-v1"
   if [ ! -e "$defaults_marker" ]; then
-    xfconf-query -c xsettings -p /Net/ThemeName --create -t string -s Ternux
+    # Seed xfconfd with the theme/icon/cursor/wallpaper settings *before*
+    # starting XFCE, not after: xfconf-query only needs the D-Bus session
+    # this script already has, not a running xfwm4/xfdesktop. Applying these
+    # once the desktop was already visible is what caused the first-boot
+    # flicker from the stock XFCE look to the Ternux one.
+    xfconf-query -c xsettings -p /Net/ThemeName --create -t string -s Green
     xfconf-query -c xsettings -p /Net/IconThemeName --create -t string -s Ternux
-    xfconf-query -c xfwm4 -p /general/theme --create -t string -s Ternux
+    xfconf-query -c xfwm4 -p /general/theme --create -t string -s Green
     xfconf-query -c xsettings -p /Gtk/CursorThemeName --create -t string -s Adwaita
     xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/image-path --create -t string -s /usr/share/backgrounds/ternux/05-quantum-grid.svg
     xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/last-image --create -t string -s /usr/share/backgrounds/ternux/05-quantum-grid.svg
@@ -2069,12 +2178,43 @@ exec /usr/local/bin/ternux-session-bus bash -c '
     xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorbuiltin/workspace0/last-image --create -t string -s /usr/share/backgrounds/ternux/05-quantum-grid.svg
     xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorbuiltin/workspace0/image-style --create -t int -s 5
     xfconf-query -c xfwm4 -p /general/button_layout --create -t string -s "|HMC"
-    for panel_id in $(xfconf-query -c xfce4-panel -l 2>/dev/null | sed -n "s#^/panels/\(panel-[0-9][0-9]*\)/.*#\1#p" | sort -u); do xfconf-query -c xfce4-panel -p "/panels/$panel_id/background-style" --create -t int -s 0 >/dev/null 2>&1 || true; done
     xfconf-query -c xfwm4 -p /general/use_compositing -s false >/dev/null 2>&1 || true
-    xfdesktop --reload >/dev/null 2>&1 || true
+  fi
+  startxfce4 &
+  session_pid=$!
+  tries=0
+  xfwm4_timed=0
+  panel_timed=0
+  xfdesktop_timed=0
+  until { xfconf-query -c xsettings -l >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1 && pgrep -x xfwm4 >/dev/null 2>&1; } || [ "$tries" -ge 100 ] || ! kill -0 "$session_pid" 2>/dev/null; do
+    if [ "$xfwm4_timed" -eq 0 ] && pgrep -x xfwm4 >/dev/null 2>&1; then echo "[TIMING] xfwm4 ready after ${SECONDS}s"; xfwm4_timed=1; fi
+    if [ "$panel_timed" -eq 0 ] && pgrep -x xfce4-panel >/dev/null 2>&1; then echo "[TIMING] panel ready after ${SECONDS}s"; panel_timed=1; fi
+    if [ "$xfdesktop_timed" -eq 0 ] && pgrep -x xfdesktop >/dev/null 2>&1; then echo "[TIMING] desktop ready after ${SECONDS}s"; xfdesktop_timed=1; fi
+    tries=$((tries + 1))
+    sleep 0.2
+  done
+  [ "$xfwm4_timed" -eq 1 ] || { ! pgrep -x xfwm4 >/dev/null 2>&1 || echo "[TIMING] xfwm4 ready after ${SECONDS}s"; }
+  [ "$panel_timed" -eq 1 ] || { ! pgrep -x xfce4-panel >/dev/null 2>&1 || echo "[TIMING] panel ready after ${SECONDS}s"; }
+  [ "$xfdesktop_timed" -eq 1 ] || { ! pgrep -x xfdesktop >/dev/null 2>&1 || echo "[TIMING] desktop ready after ${SECONDS}s"; }
+  if ! kill -0 "$session_pid" 2>/dev/null || ! pgrep -x xfdesktop >/dev/null 2>&1 || ! pgrep -x xfwm4 >/dev/null 2>&1; then echo "ERROR: XFCE session, window manager, or desktop did not become ready."; exit 1; fi
+  shortcut_path="/commands/custom/<Primary>space"
+  shortcut_ready=0
+  shortcut_attempt=0
+  while [ "$shortcut_attempt" -lt 10 ]; do
+    xfconf-query -c xfce4-keyboard-shortcuts -p "$shortcut_path" --create -t string -s /usr/local/bin/ternux-ibus-next-engine >/dev/null 2>&1 || true
+    if [ "$(xfconf-query -c xfce4-keyboard-shortcuts -p "$shortcut_path" 2>/dev/null || true)" = /usr/local/bin/ternux-ibus-next-engine ]; then shortcut_ready=1; break; fi
+    shortcut_attempt=$((shortcut_attempt + 1))
+    sleep 0.2
+  done
+  [ "$shortcut_ready" -eq 1 ] || echo "WARNING: Could not register the global Ctrl+Space IBus switch shortcut." >&2
+  if [ ! -e "$defaults_marker" ]; then
+    # The panel channel only exists once xfce4-panel has created its own
+    # panel objects, so this one piece cannot be pre-seeded like the rest.
+    for panel_id in $(xfconf-query -c xfce4-panel -l 2>/dev/null | sed -n "s#^/panels/\(panel-[0-9][0-9]*\)/.*#\1#p" | sort -u); do xfconf-query -c xfce4-panel -p "/panels/$panel_id/background-style" --create -t int -s 0 >/dev/null 2>&1 || true; done
     install -d -m 0755 "$HOME/.config/ternux"
     : > "$defaults_marker"
   fi
+  echo "[TIMING] desktop session fully ready after ${SECONDS}s"
   wallpaper_migration_marker="$HOME/.config/ternux/monitorbuiltin-wallpaper-v1"
   if [ ! -e "$wallpaper_migration_marker" ]; then
     current_wallpaper=$(xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorbuiltin/workspace0/last-image 2>/dev/null || true)
@@ -2175,7 +2315,7 @@ EOF
   if bash -n "$LAUNCHER" 2>/dev/null; then
     if [ -L "$HOME/x.sh" ] && [ "$(readlink -f "$HOME/x.sh" 2>/dev/null || true)" = "$LAUNCHER" ]; then
       rm -f "$HOME/x.sh" || return 1
-    elif [ -f "$HOME/x.sh" ] && grep -qxF '# TERNUX_DESKTOP_LAUNCHER=21' "$HOME/x.sh"; then
+    elif [ -f "$HOME/x.sh" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$HOME/x.sh"; then
       rm -f "$HOME/x.sh" || return 1
     fi
     tnx_ok "Launcher written for $distro: $LAUNCHER"
@@ -2196,12 +2336,24 @@ EOF
 # without the theme rather than failing the phase.
 _tnx_setup_p10k() {
   local dir="$HOME/.local/share/ternux/powerlevel10k"
+  # Pinned to a tagged release and verified against its recorded commit, the
+  # same pattern used for the llama.cpp source build below -- a tag can be
+  # moved by its upstream, so checking the resulting HEAD guards against that.
+  local pin_tag="v1.21.0" pin_commit="50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f"
+  if [ -r "$dir/powerlevel10k.zsh-theme" ] && [ -d "$dir/.git" ] &&
+     [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null)" != "$pin_commit" ]; then
+    tnx_warn "Existing powerlevel10k checkout is not at the pinned revision; leaving it untouched."
+  fi
   if [ ! -r "$dir/powerlevel10k.zsh-theme" ]; then
     tnx_has_cmd git || { tnx_warn "git is missing; zsh installed without a theme."; return 0; }
     mkdir -p "$(dirname "$dir")"
-    tnx_spin_run "Fetch powerlevel10k" git clone --depth=1 --quiet \
-      https://github.com/romkatv/powerlevel10k "$dir" || {
-        tnx_warn "powerlevel10k could not be fetched; zsh installed without a theme."
+    tnx_spin_run "Fetch powerlevel10k" bash -c '
+      set -e
+      git clone --depth=1 --quiet --branch "$1" https://github.com/romkatv/powerlevel10k "$2"
+      [ "$(git -C "$2" rev-parse HEAD)" = "$3" ]
+    ' _ "$pin_tag" "$dir" "$pin_commit" || {
+        rm -rf "$dir"
+        tnx_warn "powerlevel10k could not be fetched or verified; zsh installed without a theme."
         return 0
       }
   fi
@@ -3045,6 +3197,39 @@ tnx_phase_cli() {
     esac
   fi
 
+  # No standalone bootstrap snapshot is available (e.g. this phase is
+  # re-entered via the already-installed host CLI, such as `ternux install
+  # --resume` after an earlier phase in this same run failed). In that case
+  # TERNUX_SOURCE_COMMIT/TERNUX_SOURCE_SHA256 come from whichever core.sh is
+  # currently on disk, and by design each refreshed core.sh pins to the
+  # commit *before* itself for bootstrap purposes. Blindly re-downloading and
+  # overwriting lib/*.sh from that value here would walk the installed CLI
+  # backward through history on every repair, one commit at a time, with no
+  # fixed point and no relationship to the commit the operator actually
+  # installed. If a CLI is already present and version-verified, trust it
+  # and skip the network re-fetch entirely; only fall through to the pinned
+  # download below when there is truly no CLI installed yet. Verify both
+  # `ternux` and `tx` (not just `ternux`) before short-circuiting: an earlier
+  # interrupted attempt can install `ternux` successfully and then fail on
+  # `tx`, a shortcut, or terfetch (see the copy sequence below); checking
+  # `ternux --version` alone would mark this phase complete while leaving
+  # those artifacts missing. This mirrors the same two-command check this
+  # function already performs at the end of a normal install.
+  if [ -z "${_TNX_SRC:-}" ] && [ -x "$bin_dir/ternux" ] && [ -x "$bin_dir/tx" ]; then
+    local existing_version="" existing_tx_version=""
+    if existing_version="$("$bin_dir/ternux" --version 2>&1)" &&
+       existing_tx_version="$("$bin_dir/tx" --version 2>&1)" &&
+       [ "$existing_tx_version" = "$existing_version" ]; then
+      case "$existing_version" in
+        "ternux v${TERNUX_VERSION}"|"ternux v${TERNUX_VERSION}"$'\n'*)
+          tnx_ok "Ternux CLI is already installed and version-verified: ${TERNUX_VERSION}"
+          tnx_state_set "cli_installed" "yes"
+          return 0
+          ;;
+      esac
+    fi
+  fi
+
   if [ -n "${_TNX_SRC:-}" ] && [ -f "$_TNX_SRC/bin/ternux" ]; then
     cli_src="$_TNX_SRC/bin/ternux"
   else
@@ -3505,7 +3690,7 @@ tnx_prompt_distro() {
         seen+="$item "; picked+=("$item")
       done
       if [ "$bad" -eq 0 ] && [ "${#picked[@]}" -gt 0 ]; then _TNX_SELECTED_DISTROS=("${picked[@]}"); break; fi
-      printf '%s[WARN]%s Select listed numbers or names; duplicate entries are not allowed.\n' "$TNX_CY" "$TNX_C0" >&2
+      printf '%s[WARN]%s  Select listed numbers or names; duplicate entries are not allowed.\n' "$TNX_CY" "$TNX_C0" >&2
     done
     [ "$tty_fd" = 3 ] && exec 3>&-
   fi
@@ -3535,7 +3720,7 @@ tnx_prompt_shell() {
 
   printf "${TNX_CC}?${TNX_C0} Termux shell — bash or zsh? [default: %s] (${timeout}s): " "$default_shell" >&2
   if ! IFS= read -r -t "$timeout" -u "$tty_fd" input; then
-    printf "\n${TNX_CY}[INFO]${TNX_C0} Shell prompt timed out; using '%s'.\n" "$default_shell" >&2
+    printf "\n${TNX_CY}[INFO]${TNX_C0}  Shell prompt timed out; using '%s'.\n" "$default_shell" >&2
     printf '%s\n' "$default_shell"
     return 0
   fi
@@ -3544,7 +3729,7 @@ tnx_prompt_shell() {
   case "$input" in
     bash|zsh) printf '%s\n' "$input" ;;
     "")       printf '%s\n' "$default_shell" ;;
-    *)        printf "${TNX_CY}[INFO]${TNX_C0} '%s' is not bash or zsh; using '%s'.\n" "$input" "$default_shell" >&2
+    *)        printf "${TNX_CY}[INFO]${TNX_C0}  '%s' is not bash or zsh; using '%s'.\n" "$input" "$default_shell" >&2
               printf '%s\n' "$default_shell" ;;
   esac
 }
@@ -3578,7 +3763,7 @@ tnx_prompt_username() {
     elapsed=$(( now - start_time ))
     remaining=$(( timeout - elapsed ))
     if [ "$remaining" -le 0 ]; then
-      printf "\n${TNX_CY}[INFO]${TNX_C0} Username prompt timed out (${timeout}s); using default '%s'.\n" "$default_user" >&2
+      printf "\n${TNX_CY}[INFO]${TNX_C0}  Username prompt timed out (${timeout}s); using default '%s'.\n" "$default_user" >&2
       chosen="$default_user"
       break
     fi
@@ -3591,7 +3776,7 @@ tnx_prompt_username() {
 
     local input=""
     if ! IFS= read -r -t "$remaining" -u "$tty_fd" input; then
-      printf "\n${TNX_CY}[INFO]${TNX_C0} Username prompt timed out (${timeout}s); using default '%s'.\n" "$default_user" >&2
+      printf "\n${TNX_CY}[INFO]${TNX_C0}  Username prompt timed out (${timeout}s); using default '%s'.\n" "$default_user" >&2
       chosen="$default_user"
       break
     fi
@@ -3607,7 +3792,7 @@ tnx_prompt_username() {
       break
     fi
 
-    printf "${TNX_CR}[WARN]${TNX_C0} Invalid username '%s'. Username must start with a-z or _, contain only a-z, 0-9, _, - and be at most 32 characters.\n" "$input" >&2
+    printf "${TNX_CR}[WARN]${TNX_C0}  Invalid username '%s'. Username must start with a-z or _, contain only a-z, 0-9, _, - and be at most 32 characters.\n" "$input" >&2
   done
 
   [ "$tty_fd" = "3" ] && exec 3>&-
@@ -3627,7 +3812,7 @@ tnx_prompt_startup_password() {
     printf 'Ternux startup password (shared by native and managed guest shells): ' >&2
     IFS= read -r -s -t "$remaining" -u "$tty_fd" first || { printf '\n%s\n' '[ERROR] Startup password prompt timed out.' >&2; break; }
     printf '\n' >&2
-    [ -n "$first" ] || { printf '%s\n' '[WARN] A password is required.' >&2; continue; }
+    [ -n "$first" ] || { printf '%s[WARN]%s  A password is required.\n' "$TNX_CY" "$TNX_C0" >&2; continue; }
     remaining=$((timeout - (SECONDS - start_time)))
     [ "$remaining" -gt 0 ] || { first=""; break; }
     printf 'Confirm startup password: ' >&2
@@ -3638,7 +3823,7 @@ tnx_prompt_startup_password() {
       TERNUX_STARTUP_PASSWORD="$first"
       break
     fi
-    printf '%s\n' '[WARN] Passwords did not match; try again.' >&2
+    printf '%s[WARN]%s  Passwords did not match; try again.\n' "$TNX_CY" "$TNX_C0" >&2
     first=""; second=""
   done
   unset first second
@@ -3662,7 +3847,7 @@ tnx_prompt_user_password() {
     fi
     IFS= read -r -s -t "$remaining" -u "$tty_fd" first || { printf '\n%s\n' '[ERROR] Sudo password prompt timed out.' >&2; break; }
     printf '\n' >&2
-    [ -n "$first" ] || { printf '%s\n' '[WARN] A password is required.' >&2; continue; }
+    [ -n "$first" ] || { printf '%s[WARN]%s  A password is required.\n' "$TNX_CY" "$TNX_C0" >&2; continue; }
     remaining=$((timeout - (SECONDS - start_time)))
     [ "$remaining" -gt 0 ] || { first=""; break; }
     if [ -n "$guest" ]; then
@@ -3677,7 +3862,7 @@ tnx_prompt_user_password() {
       TERNUX_USER_PASSWORD="$first"
       break
     fi
-    printf '%s\n' '[WARN] Passwords did not match; try again.' >&2
+    printf '%s[WARN]%s  Passwords did not match; try again.\n' "$TNX_CY" "$TNX_C0" >&2
     first=""; second=""
   done
   unset first second
@@ -3708,54 +3893,65 @@ tnx_parse_workload_selection() {
   printf '%s\n' "$out"
 }
 
+# ASCII labels are wrapped as words without external processes on every keypress.
+# The catalogue is controlled by this file, not arbitrary terminal input.
+_tnx_workload_wrap_label() {
+  local text="$1" width="$2" word line=""
+  local -a words=()
+  _TNX_WORKLOAD_LINES=()
+  read -r -a words <<< "$text"
+  for word in "${words[@]}"; do
+    if [ -n "$line" ] && (( ${#line} + 1 + ${#word} > width )); then
+      _TNX_WORKLOAD_LINES+=("$line"); line=""
+    fi
+    while (( ${#word} > width )); do
+      _TNX_WORKLOAD_LINES+=("${word:0:width}"); word="${word:width}"
+    done
+    if [ -n "$line" ]; then line+=" $word"; else line="$word"; fi
+  done
+  [ -n "$line" ] && _TNX_WORKLOAD_LINES+=("$line")
+  [ "${#_TNX_WORKLOAD_LINES[@]}" -gt 0 ] || _TNX_WORKLOAD_LINES=("")
+}
+
 _tnx_optional_menu_draw() {
-  local cursor="$1" selected_name i mark mark_color pointer pointer_color color size="${2:-}" rows cols visible first last count
-  local group group_color label label_width hint controls title="TERNUX OPTIONAL SOFTWARE" status word remaining line maxw selected_lines item
-  local -a chosen_labels=() summary_lines=()
+  local cursor="$1" size="${2:-}" rows cols i mark mark_color pointer pointer_color color
+  local group group_color width budget first last used h line j
+  local -a heights=() _TNX_WORKLOAD_LINES=()
   [ -n "$size" ] || size="$(stty size <&3 2>/dev/null || true)"
   read -r rows cols <<< "$size"
   [[ "$rows" =~ ^[0-9]+$ ]] || rows=24; [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
-  (( cols > 200 )) && cols=200; (( cols < 20 )) && cols=20
-  count=${#_TNX_SELECTED_ITEMS[@]}
-  selected_name=" ${_TNX_SELECTED_ITEMS[*]} "
-  for item in "${_TNX_SELECTED_ITEMS[@]}"; do
-    for i in "${!TNX_OPTIONAL_ITEMS[@]}"; do
-      if [ "$item" = "${TNX_OPTIONAL_ITEMS[$i]}" ]; then chosen_labels+=("${TNX_OPTIONAL_LABELS[$i]}"); break; fi
-    done
-  done
-  maxw=$((cols - 2)); (( maxw < 12 )) && maxw=12
-  line='Selected: '
-  if (( ${#chosen_labels[@]} == 0 )); then line='Selected: none yet'
-  else
-    for word in "${chosen_labels[@]}"; do
-      if (( ${#line} + ${#word} + 2 > maxw )) && [ "$line" != 'Selected: ' ]; then
-        summary_lines+=("${line},"); line="$word"
-      else
-        [ "$line" = 'Selected: ' ] || line+=', '
-        line+="$word"
-      fi
-    done
+  (( cols > 200 )) && cols=200
+  printf '\033[?25l\033[r\033[H\033[2J' >&2
+  # A resize can make an already-open picker too small. Keep the key loop
+  # alive, but don't draw an overflowing or misleading partial menu.
+  if (( rows < 15 || cols < 32 )); then
+    printf 'Terminal too small.\nResize to 32 x 15.\nEnter: review; Q: base.\n' >&2
+    return 0
   fi
-  summary_lines+=("$line"); selected_lines=${#summary_lines[@]}
-  visible=$((rows - 9 - selected_lines)); (( visible < 1 )) && visible=1
-  (( visible > 12 )) && visible=12
-  (( visible > ${#TNX_OPTIONAL_ITEMS[@]} )) && visible=${#TNX_OPTIONAL_ITEMS[@]}
-  first=0; (( cursor >= visible )) && first=$((cursor - visible + 1))
-  last=$((first + visible)); (( last > ${#TNX_OPTIONAL_ITEMS[@]} )) && last=${#TNX_OPTIONAL_ITEMS[@]}
-  label_width=$((cols - 17)); (( label_width < 1 )) && label_width=1
-  # Reset any scroll region left by a prior terminal UI before anchoring the
-  # catalog at the top of the viewport.
-  printf '\033[?25l\033[r\033[H\033[2J%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 2))" '' | tr ' ' '=')" "$TNX_C0" >&2
-  printf '%s%s%s\n' "$TNX_CG" "${title:0:cols-2}" "$TNX_C0" >&2
-  status="OPTIONAL SOFTWARE  |  ${count} selected  |  ${#TNX_OPTIONAL_ITEMS[@]} available"
-  printf '%s%s%s\n' "$TNX_CC" "${status:0:cols-2}" "$TNX_C0" >&2
-  hint="Debian packages use latest versions from configured repositories."
-  printf '%s%s%s\n\n' "$TNX_CD" "${hint:0:cols-2}" "$TNX_C0" >&2
+  width=$((cols - 17))
+  budget=$((rows - 12))
+  for i in "${!TNX_OPTIONAL_ITEMS[@]}"; do
+    _tnx_workload_wrap_label "${TNX_OPTIONAL_LABELS[$i]}" "$width"
+    heights[$i]=${#_TNX_WORKLOAD_LINES[@]}
+  done
+  # Anchor on the cursor; then use any spare rows for preceding entries.
+  first=$cursor; used=${heights[$cursor]}
+  while (( first > 0 && used + heights[first-1] <= budget )); do
+    first=$((first-1)); used=$((used + heights[first]))
+  done
+  last=$first; used=0
+  while (( last < ${#TNX_OPTIONAL_ITEMS[@]} && used + heights[last] <= budget )); do
+    used=$((used + heights[last])); last=$((last+1))
+  done
+  printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 4))" '' | tr ' ' '=')" "$TNX_C0" >&2
+  printf '%sTERNUX OPTIONAL SOFTWARE%s\n' "$TNX_CG" "$TNX_C0" >&2
+  printf '%s%d selected / %d available%s\n' "$TNX_CC" "${#_TNX_SELECTED_ITEMS[@]}" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
+  printf '%s* selected; Enter reviews all%s\n\n' "$TNX_CD" "$TNX_C0" >&2
   for ((i=first; i<last; i++)); do
     mark='o'; mark_color="$TNX_CD"
-    if [[ "$selected_name" == *" ${TNX_OPTIONAL_ITEMS[$i]} "* ]]; then mark='*'; mark_color="$TNX_CG"; fi
+    if [[ " ${_TNX_SELECTED_ITEMS[*]} " == *" ${TNX_OPTIONAL_ITEMS[$i]} "* ]]; then mark='*'; mark_color="$TNX_CG"; fi
     pointer=' '; pointer_color="$TNX_CD"; color="$TNX_CW"
-    if (( i == cursor )); then pointer='>'; pointer_color="$TNX_CY"; color="$TNX_CW"; fi
+    if (( i == cursor )); then pointer='>'; pointer_color="$TNX_CY"; fi
     group="${TNX_OPTIONAL_GROUPS[$i]}"
     case "$group" in
       ANDROID|WEB|AGENT) group_color="$TNX_CM" ;;
@@ -3763,19 +3959,19 @@ _tnx_optional_menu_draw() {
       MEDIA|OFFICE) group_color="$TNX_CG" ;;
       *) group_color="$TNX_CC" ;;
     esac
-    label="${TNX_OPTIONAL_LABELS[$i]}"; (( ${#label} > label_width )) && label="${label:0:label_width}"
-    printf '%s%s%s %s%s%s %s%d%s %s%-7s%s %s%s%s\n' \
-      "$pointer_color" "$pointer" "$TNX_C0" "$mark_color" "$mark" "$TNX_C0" "$TNX_CD" "$((i + 1))" "$TNX_C0" \
-      "$group_color" "$group" "$TNX_C0" "$color" "$label" "$TNX_C0" >&2
+    _tnx_workload_wrap_label "${TNX_OPTIONAL_LABELS[$i]}" "$width"
+    for j in "${!_TNX_WORKLOAD_LINES[@]}"; do
+      line="${_TNX_WORKLOAD_LINES[$j]}"
+      if (( j == 0 )); then
+        printf '%s%s%s %s%s%s %02d %s%-7s%s %s%s%s\n' \
+          "$pointer_color" "$pointer" "$TNX_C0" "$mark_color" "$mark" "$TNX_C0" "$((i + 1))" \
+          "$group_color" "$group" "$TNX_C0" "$color" "$line" "$TNX_C0" >&2
+      else printf '               %s%s%s\n' "$color" "$line" "$TNX_C0" >&2; fi
+    done
   done
-  printf '\n' >&2
-  for line in "${summary_lines[@]}"; do printf '%s%s%s\n' "$TNX_CG" "$line" "$TNX_C0" >&2; done
-  if (( first > 0 || last < ${#TNX_OPTIONAL_ITEMS[@]} )); then
-    printf '%sShowing %d-%d of %d%s\n' "$TNX_CD" "$((first + 1))" "$last" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
-  fi
-  controls="UP/DOWN or J/K move | SPACE/number toggle | ENTER review | Q base"
-  printf '%s%s%s\n' "$TNX_CY" "${controls:0:cols-2}" "$TNX_C0" >&2
-  printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 2))" '' | tr ' ' '=')" "$TNX_C0" >&2
+  printf '\n%sShowing %d-%d of %d%s\n' "$TNX_CD" "$((first+1))" "$last" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
+  printf '%sArrows or J/K: move\nSpace/number: toggle\nEnter: review | Q: base%s\n' "$TNX_CY" "$TNX_C0" >&2
+  printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 4))" '' | tr ' ' '=')" "$TNX_C0" >&2
 }
 
 _tnx_checklist_toggle() {
@@ -3810,14 +4006,25 @@ tnx_prompt_workloads() {
     TNX_OPTIONAL_LABELS=("Blender")
   fi
 
-  if [ "$tty_fd" = 3 ] && [ -t 3 ]; then
-  local old_stty menu_size read_status size
+  local old_stty="" menu_size="" read_status size menu_rows=0 menu_cols=0
+  if [ "$tty_fd" = 3 ] && [ -t 3 ] && [ "${TERM:-}" != dumb ]; then
     old_stty="$(stty -g <&3 2>/dev/null || true)"
+    menu_size="$(stty size <&3 2>/dev/null || true)"
+    read -r menu_rows menu_cols <<< "$menu_size" || true
+    [[ "$menu_rows" =~ ^[0-9]+$ && "$menu_cols" =~ ^[0-9]+$ ]] || old_stty=""
+    (( ${menu_rows:-0} >= 15 && ${menu_cols:-0} >= 32 )) || old_stty=""
+  fi
+  if [ -n "$old_stty" ]; then
+    if ! stty -echo -icanon min 1 time 0 <&3 2>/dev/null; then
+      stty "$old_stty" <&3 2>/dev/null || true
+      old_stty=""
+    fi
+  fi
+  if [ -n "$old_stty" ]; then
     tnx_detect_ram_gb >/dev/null 2>&1 || true
     printf '%sDetected route:%s %s  |  %sRAM/storage suggestions are advisory only.%s\n' "$TNX_CC" "$TNX_C0" "$backend" "$TNX_CD" "$TNX_C0" >&2
     menu_size="$(stty size <&3 2>/dev/null || true)"
     _tnx_optional_menu_draw "$cursor" "$menu_size"
-    stty -echo -icanon min 1 time 0 <&3 2>/dev/null || true
     trap 'stty "$old_stty" <&3 2>/dev/null || true; exit 130' INT
     trap 'stty "$old_stty" <&3 2>/dev/null || true; exit 143' TERM
     while true; do
@@ -3885,7 +4092,7 @@ tnx_prompt_workloads() {
         [[ -z "$input" ]] && _TNX_SELECTED_ITEMS=()
         break
       fi
-      printf '%s[WARN]%s Enter valid item numbers, e.g. 1 3 14.\n' "$TNX_CY" "$TNX_C0" >&2
+      printf '%s[WARN]%s  Enter valid item numbers, e.g. 1 3 14.\n' "$TNX_CY" "$TNX_C0" >&2
     done
   fi
   [ "$tty_fd" = 3 ] && exec 3>&-
@@ -3909,6 +4116,39 @@ tnx_install_auto_resume_distro() {
   case "$status" in incomplete|installing) ;; *) return 1 ;; esac
   if [ "$explicit" -eq 1 ] && [ "$requested" != "$saved" ]; then return 1; fi
   printf '%s' "$saved"
+}
+
+# Present actionable commands once, after the dashboard has released the TTY.
+# Shortcuts are installed in the host shell configuration, not in every shell.
+_tnx_install_next_steps() {
+  local distro user_short root_short
+  local begin=$'\001' end=$'\002'
+  local -a steps=("Open Termux:X11 once and leave it running")
+  for distro in "$@"; do
+    steps+=("Start $distro desktop: ${begin}ternux start $distro${end}" "Open $distro shell: ${begin}ternux distro shell $distro${end}")
+    user_short=""; root_short=""
+    case "$distro" in
+      debian) user_short=db; root_short=dbroot ;;
+      ubuntu) user_short=ub; root_short=ubroot ;;
+      alpine) user_short=alp; root_short=alproot ;;
+      kali) user_short=kali; root_short=kaliroot ;;
+      archlinux) user_short=archx; root_short=archroot ;;
+      fedora) user_short=fed; root_short=fedr ;;
+      opensuse) user_short=suse; root_short=suser ;;
+      void) user_short=vsh; root_short=vroot ;;
+    esac
+    if [ -n "$user_short" ]; then
+      steps+=("$distro shortcuts: ${begin}$user_short${end} (user), ${begin}$root_short${end} (root)")
+    else
+      steps+=("$distro root shell: ${begin}ternux distro root $distro${end}")
+    fi
+  done
+  steps+=("Restart the Termux shell to load shortcuts"
+    "Stop desktop: ${begin}tx stop${end}; restart: ${begin}tx restart${end}"
+    "Guest status: ${begin}tx status${end}; host checks: ${begin}tx doctor${end}"
+    "View logs: ${begin}tx logs${end}"
+    "Command help: ${begin}tx -h${end}; guide: ${begin}tx guides${end}")
+  tnx_next_steps "${steps[@]}"
 }
 
 tnx_install_single() {
@@ -4154,6 +4394,7 @@ tnx_install_single() {
   plan_summary+=("Storage estimate" "$storage_estimate")
   TERNUX_SELECTED_EXTRAS="$(IFS=,; printf '%s' "${extras[*]}")"
   export TERNUX_SELECTED_EXTRAS
+  tnx_brand_banner
   tnx_summary_box "Install Plan" "${plan_summary[@]}"
 
   if [ "$batch_confirmed" -eq 0 ] && ! tnx_confirm "Plan ready. Press Enter to install, or type n to cancel (backend '$backend', user '$user_name')?" yes; then
@@ -4211,7 +4452,7 @@ tnx_install_single() {
 
     if [ "$resume" -eq 1 ] && tnx_install_phase_done "$phase" "$distro_choice"; then
       if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-        printf '[SKIP] %s already completed\n' "$title" | tnx_frame_stream
+        printf '[SKIP]  %s already completed\n' "$title" | tnx_frame_stream
       else
         tnx_info "Skipping $phase (done)"
       fi
@@ -4238,7 +4479,7 @@ tnx_install_single() {
       rc="$phase_rc"
       warning_phases+=("$phase")
       if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-        printf '[WARN] Optional/advisory phase %s had issues; continuing to verification.\n' "$phase" | tnx_frame_stream
+        printf '[WARN]  Optional/advisory phase %s had issues; continuing to verification.\n' "$phase" | tnx_frame_stream
       else
         tnx_warn "Optional/advisory phase '$phase' had issues; continuing to verification."
       fi
@@ -4250,7 +4491,7 @@ tnx_install_single() {
     failed_phase="$phase"
     failed_current="$current"
     if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-      printf '[FAIL] Required phase %s failed; stopping before dependent phases.\n' "$phase" | tnx_frame_stream
+      printf '[FAIL]  Required phase %s failed; stopping before dependent phases.\n' "$phase" | tnx_frame_stream
     else
       tnx_fail "Required phase '$phase' failed; stopping before dependent phases."
     fi
@@ -4266,55 +4507,24 @@ tnx_install_single() {
       optional_summary="$(IFS=', '; printf '%s' "${warning_phases[*]}")"
       install_summary+=("Optional setup" "$optional_summary")
     fi
+    # Full recaps must be ordinary scrollback, never nested and clipped in
+    # the dashboard's log region. Batch installs print their recap once at end.
     if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-      {
-        if [ "$install_status" = "warning" ]; then
-          tnx_celebrate warning
-          tnx_warn "Base desktop is ready; optional setup needs attention: $optional_summary."
-        else
-          tnx_celebrate
-        fi
-        install_summary+=("Device" "$(getprop ro.product.model 2>/dev/null || echo '?')" "Android" "$(getprop ro.build.version.release 2>/dev/null || echo '?')" "Host CLI" "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux" "Guest CLI" "/usr/local/bin/ternux")
-        tnx_summary_box "Install Complete" "${install_summary[@]}"
-        if [ "$install_status" = "warning" ]; then
-          tnx_next_steps \
-            "Base desktop is ready; retry optional setup with: ternux install --resume" \
-            "Full installer log: $TERNUX_LOG_FILE" \
-            "Start this desktop with: ternux start $distro_choice"
-        else
-          tnx_next_steps \
-            "Open the Termux:X11 app once and leave it running" \
-            "Start this desktop: ternux start $distro_choice" \
-            "Open this guest shell: ternux distro shell $distro_choice" \
-            "In Xfce Terminal: ternux status" \
-            "Host diagnostics: ternux doctor" \
-            "Install tool help: ternux guides  (also inside Debian)"
-        fi
-      } 2>&1 | tnx_frame_stream
       tnx_frame_close "$install_status" "$current" "Optional setup needs attention"
-    else
+    fi
+    if [ "${TERNUX_JSON:-0}" != 1 ] && { [ "$batch_confirmed" -eq 0 ] || [ "$install_status" = warning ]; }; then
       if [ "$install_status" = "warning" ]; then
         tnx_celebrate warning
         tnx_warn "Base desktop is ready; optional setup needs attention: $optional_summary."
       else
         tnx_celebrate
       fi
-      install_summary+=("Host CLI" "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux" "Guest CLI" "/usr/local/bin/ternux")
+      install_summary+=("Device" "$(getprop ro.product.model 2>/dev/null || echo '?')" "Android" "$(getprop ro.build.version.release 2>/dev/null || echo '?')" "Host CLI" "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux" "Guest CLI" "/usr/local/bin/ternux")
       tnx_summary_box "Install Complete" "${install_summary[@]}"
       if [ "$install_status" = "warning" ]; then
-        tnx_next_steps \
-          "Base desktop is ready; retry optional setup with: ternux install --resume" \
-          "Full installer log: $TERNUX_LOG_FILE" \
-          "Start this desktop with: ternux start $distro_choice"
-      else
-        tnx_next_steps \
-          "Open the Termux:X11 app once and leave it running" \
-          "Start this desktop: ternux start $distro_choice" \
-          "Open this guest shell: ternux distro shell $distro_choice" \
-          "In Xfce Terminal: ternux status" \
-          "Host diagnostics: ternux doctor" \
-          "Install tool help: ternux guides  (also inside Debian)"
+        tnx_warn "Retry optional setup with: ternux install --distro $distro_choice --resume"
       fi
+      _tnx_install_next_steps "$distro_choice"
     fi
   else
     tnx_distro_state_set "$distro_choice" status incomplete || true
@@ -4522,13 +4732,13 @@ tnx_install() {
   done
 
   if [ "${TERNUX_JSON:-0}" != 1 ]; then
-    local -a finish_steps=()
-    for distro in "${normalized[@]}"; do
-      finish_steps+=("Start $distro desktop: ternux start $distro" "Open $distro shell: ternux distro shell $distro")
-    done
-    finish_steps+=("Review all guests: ternux status" "Run host checks: ternux doctor" "Read guides: ternux guides")
-    tnx_header "Multi-guest installation complete"
-    tnx_next_steps "${finish_steps[@]}"
+    if [ "${#normalized[@]}" -eq 1 ]; then
+      tnx_celebrate
+      tnx_summary_box "Install Complete" "Version" "$TERNUX_VERSION" "Guest" "${normalized[0]}" "User" "${batch_users[0]}" "Shell" "$batch_shell"
+    else
+      tnx_header "Multi-guest installation complete"
+    fi
+    _tnx_install_next_steps "${normalized[@]}"
   fi
   unset TERNUX_ROOT_PASSWORD TERNUX_USER_PASSWORD batch_passwords
 }

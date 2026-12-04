@@ -30,6 +30,12 @@
 #    --plain                         plain scrolling output, no dashboard
 #    --no-anim                       freeze the spinner and colour cycling
 #    --version | --help
+#
+#  Non-interactive installs (--yes) skip the password prompts, so set these
+#  environment variables beforehand or the installer fails fast with a
+#  "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD" error:
+#    TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+#    TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 # =============================================================================
 set -u
 
@@ -39,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="844ae8f33df8bceffd1e5a65d542c56ad005fbad"
-_TNX_BOOTSTRAP_SHA256="83a461afc3d3678896a84e627d4776e0525eac8a14ac292653c2a6204f1084ee"
+_TNX_BOOTSTRAP_COMMIT="4473f34dc6e4ecadbaa899d2c3d76aeba3d94d1f"
+_TNX_BOOTSTRAP_SHA256="964392b76e8aceca09410afb3e4a6ad0fbc09c1da2b24cb029507f2f767beaf3"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -64,11 +70,11 @@ _tnx_download_archive() {
   for tool in curl wget; do
     command -v "$tool" >/dev/null 2>&1 || continue
     if ! "$tool" --version >/dev/null 2>&1; then
-      echo "[WARN] $tool is installed but cannot start; trying another downloader." >&2
+      echo "[WARN]  $tool is installed but cannot start; trying another downloader." >&2
       continue
     fi
 
-    echo "[INFO] Downloading the pinned source bundle with $tool..."
+    echo "[INFO]  Downloading the pinned source bundle with $tool..."
     case "$tool" in
       curl)
         curl -fL --retry 2 --retry-delay 2 --connect-timeout 15 --max-time 180 \
@@ -79,7 +85,7 @@ _tnx_download_archive() {
         ;;
     esac
     rm -f "$archive"
-    echo "[WARN] $tool could not download the source bundle; trying another downloader." >&2
+    echo "[WARN]  $tool could not download the source bundle; trying another downloader." >&2
   done
   return 1
 }
@@ -158,7 +164,7 @@ _tnx_load_remote() {
 }
 
 if ! _tnx_load_local; then
-  echo "[INFO] Loading ternux libraries from GitHub..."
+  echo "[INFO]  Loading ternux libraries from GitHub..."
   _tnx_load_remote || exit 1
 fi
 # _TNX_SRC kept for action dispatch below
@@ -202,6 +208,12 @@ Options
   --plain                         plain scrolling output, no dashboard
   --no-anim                       disable spinner and colour cycling
   --version | --help
+
+Non-interactive installs (--yes) skip the password prompts; set these first
+or the installer fails with a "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD"
+error:
+  TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+  TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 USAGE
 }
 
@@ -229,7 +241,7 @@ while [ $# -gt 0 ]; do
     --user|--locale)
       opt="$1"
       if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
-        echo "[FAIL] $opt needs a value" >&2
+        echo "[FAIL]  $opt needs a value" >&2
         exit 2
       fi
       if [ "$opt" = "--user" ]; then
@@ -241,12 +253,12 @@ while [ $# -gt 0 ]; do
       ;;
     --backend)
       if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
-        echo "[FAIL] --backend needs a value" >&2
+        echo "[FAIL]  --backend needs a value" >&2
         exit 2
       fi
       case "$2" in
         auto|zink|virgl) BACKEND="$2"; BACKEND_SET=1; shift ;;
-        *) echo "[FAIL] --backend must be auto, zink or virgl" >&2; exit 2 ;;
+        *) echo "[FAIL]  --backend must be auto, zink or virgl" >&2; exit 2 ;;
       esac
       ;;
     --zsh) SHELL_CHOICE="zsh"; SHELL_SET=1 ;;
@@ -254,13 +266,13 @@ while [ $# -gt 0 ]; do
     --no-theme) export TERNUX_THEME=none; NO_THEME=1 ;;
     --distro)
       if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
-        echo "[FAIL] --distro needs a profile name" >&2
+        echo "[FAIL]  --distro needs a profile name" >&2
         exit 2
       fi
       DISTRO_CHOICE="$2"; DISTRO_SET=1; shift ;;
     --distros)
       if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
-        echo "[FAIL] --distros needs a comma-separated profile list" >&2
+        echo "[FAIL]  --distros needs a comma-separated profile list" >&2
         exit 2
       fi
       DISTROS_CHOICE="$2"; DISTROS_SET=1; shift ;;
@@ -274,12 +286,12 @@ while [ $# -gt 0 ]; do
     --fix) FIX="yes" ;;
     --ui)
       if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
-        echo "[FAIL] --ui needs a value" >&2
+        echo "[FAIL]  --ui needs a value" >&2
         exit 2
       fi
       case "$2" in
         auto|dashboard|plain|off) export TERNUX_UI="$2"; shift ;;
-        *) echo "[FAIL] --ui must be auto, dashboard, plain or off" >&2; exit 2 ;;
+        *) echo "[FAIL]  --ui must be auto, dashboard, plain or off" >&2; exit 2 ;;
       esac
       ;;
     --plain) export TERNUX_UI=plain ;;
@@ -287,19 +299,19 @@ while [ $# -gt 0 ]; do
     --resume) ACTION="resume" ;;
     --status) ACTION="status" ;;
     --uninstall) ACTION="uninstall" ;;
-    --version) echo "ternux installer v${TERNUX_VERSION:-2.0.1} — https://github.com/soobujmiah/ternux"; exit 0 ;;
+    --version) echo "ternux installer v${TERNUX_VERSION:-3.1.0} — https://github.com/soobujmiah/ternux"; exit 0 ;;
     -h|--help) tnx_installer_usage; exit 0 ;;
-    *) echo "[FAIL] Unknown option: $1" >&2; exit 2 ;;
+    *) echo "[FAIL]  Unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
 if [[ ! "$USER_NAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
-  echo "[FAIL] --user must start with a-z or _, use only a-z, 0-9, _ or -, and be at most 32 characters."
+  echo "[FAIL]  --user must start with a-z or _, use only a-z, 0-9, _ or -, and be at most 32 characters."
   exit 1
 fi
 if [[ ! "$LOCALE" =~ ^[A-Za-z0-9_.@-]+$ ]]; then
-  echo "[FAIL] --locale contains unsupported characters."
+  echo "[FAIL]  --locale contains unsupported characters."
   exit 1
 fi
 
@@ -397,7 +409,7 @@ case "${ACTION}" in
     [ "$SHELL_CHOICE" = "zsh" ] && INSTALL_ARGS+=(--zsh)
     [ "$NO_THEME" = "1" ] && INSTALL_ARGS+=(--no-theme)
     if [ "$DISTRO_SET" = "1" ] && [ "$DISTROS_SET" = "1" ]; then
-      echo "[FAIL] Use either --distro or --distros, not both." >&2
+      echo "[FAIL]  Use either --distro or --distros, not both." >&2
       exit 2
     fi
     [ "$DISTRO_SET" = "1" ] && INSTALL_ARGS+=(--distro "$DISTRO_CHOICE")

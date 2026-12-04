@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="2.0.1"
+TERNUX_VERSION="3.1.0"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="844ae8f33df8bceffd1e5a65d542c56ad005fbad"
-TERNUX_SOURCE_SHA256="83a461afc3d3678896a84e627d4776e0525eac8a14ac292653c2a6204f1084ee"
-TERNUX_GUEST_CLI_SHA256="11f3e202eaae2046cfe11b61edc13d754566ca428faeb2b25a088352792aaaf5"
+TERNUX_SOURCE_COMMIT="4473f34dc6e4ecadbaa899d2c3d76aeba3d94d1f"
+TERNUX_SOURCE_SHA256="964392b76e8aceca09410afb3e4a6ad0fbc09c1da2b24cb029507f2f767beaf3"
+TERNUX_GUEST_CLI_SHA256="f5a64d647593d9a8ef118835aebe6db5ad0473290ef21988af7cd1c84c475dbc"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -206,9 +206,9 @@ tnx_workspace_registry_validate() {
   awk -F '\t' '
     NR == 1 { if ($0 != "ternux-workspace-registry-v1") exit 1; next }
     NF != 6 || $1 !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ || $1 != $2 ||
-      $3 !~ /^[0-9]{1,2}$/ || $4 !~ /^[1-9][0-9]?$/ ||
+      $3 !~ /^[0-9][0-9]?$/ || $4 !~ /^[1-9][0-9]?$/ ||
       $5 !~ /^(STOPPED|STARTING|READY|STOPPING|FAILED|RECOVERING)$/ ||
-      $6 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/ ||
+      $6 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ ||
       seen[$1]++ { exit 1 }
     END { if (NR == 0) exit 1 }
   ' "$file"
@@ -398,7 +398,9 @@ tnx_guest_login() {
         shift
         ;;
       --_tnx-timeout-seconds)
-        [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,3}$ ]] && [ "$2" -le 3600 ] || {
+        # The locale/font phase budgets up to 4800 seconds for installation,
+        # dpkg recovery, and a bounded retry on slow PRoot devices.
+        [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,3}$ ]] && [ "$2" -le 4800 ] || {
           echo "Invalid internal PRoot timeout." >&2
           return 2
         }
@@ -467,6 +469,83 @@ _tnx_record_termux_package_ownership() {
   chmod 600 "$tmp" && mv -f -- "$tmp" "$ledger" || { rm -f -- "$tmp"; return 1; }
 }
 
+# ---------------------------------------------------------------------------
+# Progress event bus (V3-PLAN.md Group 1/3)
+#
+# A thin, deliberately boring abstraction between install plumbing (this
+# file's apt wrapper, later lib/phases.sh call sites) and whichever renderer
+# is listening. Every event is logged; events carrying package/percent
+# fields also update a small snapshot file (lib/ui.sh's single-writer
+# stream loop polls it on its own idle tick and repaints — this function
+# itself must never touch the terminal, since it can run from a
+# background subshell, e.g. the apt status-fd reader below, and the
+# dashboard's single-writer invariant would break if two processes wrote
+# escape sequences at once).
+# ---------------------------------------------------------------------------
+tnx_progress_emit() {
+  local event="$1"; shift
+  tnx_log_info "progress $event $*" 2>/dev/null || true
+  _tnx_progress_write_subtask_snapshot "$@"
+}
+
+_tnx_progress_write_subtask_snapshot() {
+  [ -n "${TERNUX_LOG_DIR:-}" ] || return 0
+  local kv package="" percent="" message=""
+  for kv in "$@"; do
+    case "$kv" in
+      package=*) package="${kv#package=}" ;;
+      percent=*) percent="${kv#percent=}" ;;
+      message=*) message="${kv#message=}" ;;
+    esac
+  done
+  [ -n "$package" ] || return 0
+  mkdir -p "$TERNUX_LOG_DIR" 2>/dev/null || return 0
+  local tmp
+  tmp="$(mktemp "$TERNUX_LOG_DIR/.progress-subtask.XXXXXX" 2>/dev/null)" || return 0
+  if printf '%s\n%s\n%s\n' "$package" "$percent" "$message" > "$tmp" 2>/dev/null; then
+    mv -f "$tmp" "$TERNUX_LOG_DIR/progress.subtask" 2>/dev/null || rm -f "$tmp"
+  else
+    rm -f "$tmp"
+  fi
+}
+
+# Overridable in tests to simulate a non-apt host without PATH tricks.
+_tnx_apt_available() { command -v apt-get >/dev/null 2>&1; }
+
+# Reads APT's machine-readable `-o APT::Status-Fd=N` protocol from stdin —
+# lines shaped `pmstatus:<pkg>:<percent>:<message>` or `dlstatus:...`
+# (verified against a real `apt-get install -o APT::Status-Fd=N` run) — and
+# re-emits each as a progress event. Best-effort: a line that doesn't match
+# is skipped rather than failing the install it's reporting on.
+_tnx_progress_consume_apt_status_fd() {
+  local label="$1" line kind rest pkg percent message
+  while IFS= read -r line; do
+    kind="${line%%:*}"
+    case "$kind" in
+      pmstatus|dlstatus) ;;
+      *) continue ;;
+    esac
+    rest="${line#*:}"
+    pkg="${rest%%:*}"; [ "$rest" != "$pkg" ] || continue
+    # APT's dpkg-exec record is a transaction event, not package progress.
+    # Treating it as a 0% package makes the UI look falsely stuck.
+    [ "$pkg" != dpkg-exec ] || continue
+    rest="${rest#*:}"
+    # Multi-arch package names can contain a colon, e.g. libc-bin:arm64.
+    percent="${rest%%:*}"
+    if [[ ! "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+      [ "$rest" != "$percent" ] || continue
+      pkg+=":${percent}"
+      rest="${rest#*:}"
+      percent="${rest%%:*}"
+    fi
+    [ "$rest" != "$percent" ] || continue
+    message="${rest#*:}"
+    [[ "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
+    tnx_progress_emit "$kind" "label=$label" "package=$pkg" "percent=${percent%%.*}" "message=$message"
+  done
+}
+
 # Avoid a host toolchain override shadowing Termux libraries in APT.
 _tnx_termux_install_tracked() {
   local manager="$1" arg skip=0 rc
@@ -483,7 +562,16 @@ _tnx_termux_install_tracked() {
   for arg in "${requested[@]}"; do
     [ "$(dpkg-query -W -f='${db:Status-Status}' "$arg" 2>/dev/null || true)" = installed ] || absent+=("$arg")
   done
-  LD_LIBRARY_PATH= "$manager" install "$@"; rc=$?
+  # APT::Status-Fd is an apt/apt-get option; Termux's `pkg` wrapper forwards
+  # unrecognized args straight through to `apt install`, so this applies to
+  # both managers — but only when the host is actually apt-based (the
+  # option would be meaningless, possibly rejected, on a non-apt backend).
+  if _tnx_apt_available; then
+    LD_LIBRARY_PATH= "$manager" install -o APT::Status-Fd=3 "$@" \
+      3> >(_tnx_progress_consume_apt_status_fd "$manager install"); rc=$?
+  else
+    LD_LIBRARY_PATH= "$manager" install "$@"; rc=$?
+  fi
   if [ "${#absent[@]}" -gt 0 ]; then
     _tnx_record_termux_package_ownership "${absent[@]}" || {
       tnx_warn "Could not save Termux package ownership for uninstall tracking."

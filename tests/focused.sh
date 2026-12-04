@@ -17,6 +17,7 @@ check() {
 
 printf 'TAP version 13\n'
 
+check "generated Debian setup writes package-manager desktop entries with spaced names" bash "$ROOT/tests/package_manager_desktop_entry.sh"
 check "native read-only manager JSON schemas and empty-host behavior" bash "$ROOT/tests/manager_api.sh"
 check "tx mic/cam Android permission request and no-companion fallbacks" bash "$ROOT/tests/permissions_cli.sh"
 check "organized info/state output and per-guest desktop logs" bash "$ROOT/tests/info_cli.sh"
@@ -26,11 +27,23 @@ check "v3 guest display identities and saved v2 mapping preservation" bash "$ROO
 check "Termux host package repair recovers broken download-tool linkage" bash "$ROOT/tests/termux_pkg_recovery.sh"
 check "standalone bootstrap falls back from broken or unreachable curl to wget" bash "$ROOT/tests/bootstrap_downloader.sh"
 check "guest APT and Firefox installs have network and wall-clock limits" bash "$ROOT/tests/apt_timeouts.sh"
+check "locale/font phase recovers interrupted dpkg configuration automatically" bash "$ROOT/tests/audio_fonts_recovery.sh"
+check "installer completion is shown once with guest shortcuts" bash "$ROOT/tests/installer_finish.sh"
+check "installer next-step command colors wrap safely" python3 "$ROOT/tests/next_steps_color.py"
+check "guest X11 startup queries fail safely instead of waiting indefinitely" python3 "$ROOT/tests/desktop_x11_wait.py"
+check "installer dashboard restores terminal before completion recap" python3 "$ROOT/tests/installer_finish_pty.py"
+check "installer progress is truthful and neon respects no-anim" python3 "$ROOT/tests/ui_progress.py"
+check "managed X11 drawing mode selects auto or explicit legacy" python3 "$ROOT/tests/x11_drawing_mode.py"
+check "portfolio footer matches logo animation and no-color modes" python3 "$ROOT/tests/ui_footer_color.py"
+check "installer color animation stays live under continuous logs" python3 "$ROOT/tests/ui_stream_animation.py"
+check "completion wordmark fits and centers at phone widths" python3 "$ROOT/tests/celebrate_layout.py"
+check "bilingual documentation inventories cover tracked paths" python3 "$ROOT/tests/document_scope.py"
 check "six package-manager menus dispatch all operations to native tools" python3 "$ROOT/tests/package_manager_dispatch.py"
 check "APT IPv6 default-route detection reads the destination prefix field" python3 "$ROOT/tests/ipv6_route_detection.py"
 check "managed guest shells default Codex installer to non-interactive mode" bash "$ROOT/tests/codex_installer_env.sh"
 check "interactive prompts stay visible while installer output is streamed" python3 "$ROOT/tests/confirm_prompt.py"
 check "X11 windows are centered, scaled, and kept inside the usable display area" python3 "$ROOT/tests/window_fit_geometry.py"
+check "devilspie2 window-fit fallback centers and clamps windows the same way" lua5.4 "$ROOT/tests/window_fit_lua_geometry.lua"
 
 # User-facing CLI help must track the dispatcher and supported guest profiles.
 if cli_help="$(bash "$ROOT/bin/ternux" --help 2>&1)" \
@@ -39,7 +52,7 @@ if cli_help="$(bash "$ROOT/bin/ternux" --help 2>&1)" \
   && printf '%s\n' "$cli_help" | grep -Fq -- '--version, -V' \
   && printf '%s\n' "$tx_help" | grep -Fq '<command> [options] [subcommand]' \
   && printf '%s\n' "$tx_help" | grep -Fq 'Complete command tree:' \
-  && printf '%s\n' "$tx_help" | grep -Fq 'Workstation In Your Pocket' \
+  && printf '%s\n' "$tx_help" | grep -Fq 'Command Reference' \
   && printf '%s\n' "$tx_help" | grep -Fq 'kali/kalir/kaliroot' \
   && printf '%s\n' "$tx_help" | grep -Fq 'uninstall' \
   && printf '%s\n' "$tx_help" | grep -Fq 'The compatibility command' \
@@ -511,7 +524,7 @@ if env TERNUX_STATE_DIR="$TMP/state-welcome" HOME="$TMP/home-welcome" \
       grep -q "qt-video-autoresize=0" "$1/lib/phases.sh" &&
       grep -q "qt-system-tray=0" "$1/lib/phases.sh" &&
       grep -q "rm -f /usr/local/bin/ternux-volume-control /usr/local/bin/pavucontrol" "$1/lib/phases.sh" &&
-      grep -q "export GTK_THEME=Ternux" "$1/lib/phases.sh" && ! grep -q "GDK_BACKEND=\\|GTK_MODULES" "$1/lib/phases.sh" &&
+      grep -q "export GTK_THEME=Green" "$1/lib/phases.sh" && ! grep -q "GDK_BACKEND=\\|GTK_MODULES" "$1/lib/phases.sh" &&
       grep -q "/usr/local/bin/ternux-session-bus bash -c" "$1/lib/phases.sh" &&
       grep -q "ternux-ibus-session-init" "$1/lib/phases.sh" &&
       grep -Fq "org.freedesktop.ibus.general.hotkey triggers" "$1/lib/phases.sh" &&
@@ -522,7 +535,7 @@ if env TERNUX_STATE_DIR="$TMP/state-welcome" HOME="$TMP/home-welcome" \
       grep -Fq "/commands/custom/<Primary>space" "$1/lib/phases.sh" &&
       grep -Fq "ternux-ibus-next-engine" "$1/lib/phases.sh" &&
       grep -Fq "x11-xkb-utils" "$1/lib/phases.sh" && grep -Fq "setxkbmap" "$1/lib/phases.sh" && grep -Fq "xorg-setxkbmap" "$1/lib/phases.sh" &&
-      grep -Fq "headerbar button.titlebutton" "$1/lib/ternux-assets/themes/Ternux/gtk-3.0/gtk.css" && grep -Fq "headerbar button.titlebutton" "$1/lib/ternux-assets/themes/Ternux/gtk-4.0/gtk.css" &&
+      grep -Fq "headerbar button.titlebutton" "$1/lib/ternux-assets/themes/Green/gtk-3.0/gtk.css" && grep -Fq "headerbar button.titlebutton" "$1/lib/ternux-assets/themes/Green/gtk-4.0/gtk.css" &&
       grep -q "pm-is-supported" "$1/lib/phases.sh" &&
       grep -q "pavucontrol" "$1/lib/phases.sh" &&
       grep -q "devilspie2" "$1/lib/phases.sh" &&
@@ -616,7 +629,7 @@ fi
 if env LD_LIBRARY_PATH="$TMP/foreign-libraries" TERNUX_STATE_DIR="$TMP/state-pkg-env" \
   HOME="$TMP/home-pkg-env" bash -c '
     . "$1/lib/core.sh"
-    pkg(){ [ "${LD_LIBRARY_PATH-unset}" = "" ] && [ "$*" = "install ternux" ]; }
+    pkg(){ [ "${LD_LIBRARY_PATH-unset}" = "" ] && case "$*" in "install ternux"|"install -o APT::Status-Fd=3 ternux") true;; *) false;; esac; }
     apt-cache(){ [ "${LD_LIBRARY_PATH-unset}" = "" ] && [ "$*" = "policy ternux" ]; }
     tnx_termux_pkg install ternux && tnx_termux_apt_cache policy ternux
   ' _ "$ROOT"; then
@@ -644,6 +657,8 @@ if env TERNUX_STATE_DIR="$TMP/state-repos" HOME="$TMP/home-repos" \
 else
   not_ok "package phase avoids repository dialogs, mirror sweeps and automatic storage permission"
 fi
+
+check "Termux mirror probes respect real transfer status and existing sources" bash "$ROOT/tests/mirror_selection.sh"
 
 # Package artifacts must survive the Astro build, which owns dist/.
 check "Termux APT artifacts live outside the website dist directory" bash -c '
@@ -868,7 +883,7 @@ import pathlib, sys
 source = pathlib.Path(sys.argv[1]).read_text()
 assert "rm -f /usr/local/bin/ternux-volume-control /usr/local/bin/pavucontrol" in source
 assert "Exec=/usr/local/bin/ternux-volume-control" not in source
-assert "export GTK_THEME=Ternux" in source and "GDK_BACKEND=" not in source
+assert "export GTK_THEME=Green" in source and "GDK_BACKEND=" not in source
 assert "gtk_theme_install_override 3.0" in source and "gtk_theme_install_override 4.0" in source
 assert "TERNUX MANAGED GTK OVERRIDE BEGIN" in source
 assert "gtk-user.css" in source
@@ -889,7 +904,6 @@ required = {
     "lib/ternux/ternux-welcome.sh": "lib/ternux-welcome.sh",
     "lib/ternux/ternux-welcome-gui.py": "lib/ternux-welcome-gui.py",
     "lib/ternux/ternux-window-fit.lua": "lib/ternux-window-fit.lua",
-    "lib/ternux/ternux-wallpaper.svg": "lib/ternux-wallpaper.svg",
     "lib/ternux/ternux-camera.py": "lib/ternux-camera.py",
     "lib/ternux/ternux-recorder.py": "lib/ternux-recorder.py",
     "lib/ternux/ternux-flashlight.py": "lib/ternux-flashlight.py",
@@ -1039,7 +1053,7 @@ for icon_dir in ("apps", "actions", "categories", "places", "devices", "status",
         assert not any(frame in svg for frame in shared_frames), icon_file
         if icon_dir in ("apps", "categories"):
             assert "<ellipse" not in svg, icon_file
-xfwm_config = (root / "lib/ternux-assets/themes/Ternux/xfwm4/themerc").read_text()
+xfwm_config = (root / "lib/ternux-assets/themes/Green/xfwm4/themerc").read_text()
 assert "button_offset=2" in xfwm_config and "button_spacing=1" in xfwm_config
 assert "frame_border_top=4" in xfwm_config
 window_fit = (root / "lib/ternux-assets/bin/ternux-window-fit-x11").read_text()
@@ -1057,17 +1071,20 @@ assert 'ternux-camera-permission.XXXXXX' in camera_permission and 'rm -f -- "$pr
 assert '"$camera" -c 0 "$probe"' in camera_permission and 'tnx_confirm' in camera_permission
 audio_phase = (root / "lib/phases.sh").read_text().split("tnx_phase_audio_fonts() {", 1)[1].split("\n# ---------------------------------------------------------------------------\n# Phase 8", 1)[0]
 audio_phase_code = "\n".join(line for line in audio_phase.splitlines() if not line.lstrip().startswith("#"))
-assert 'tnx_guest_login --_tnx-timeout-seconds 1200 --shared-tmp --user root' in audio_phase
+assert 'tnx_guest_login --_tnx-timeout-seconds 4800 --shared-tmp --user root' in audio_phase
 assert "timeout --signal=TERM --kill-after=10 300 apt-get update" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 180 env DEBIAN_FRONTEND=noninteractive apt-get install" in audio_phase
+assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install" in audio_phase
 assert "dpkg-query -W -f='\\${db:Status-Status}'" in audio_phase
 assert "dpkg --audit" in audio_phase
+assert "dpkg --force-confold --force-confdef --configure -a" in audio_phase
+assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install" in audio_phase
+assert "package configuration was recovered and all locale/font packages are installed; continuing." in audio_phase
 assert "timeout --signal=TERM --kill-after=5 90 locale-gen" in audio_phase
 assert not re.search(r"(^|\s)sudo(\s|$)", audio_phase_code)
 assert "Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20" in audio_phase
 xfwm_generator = (root / "tools/generate_ternux_xfwm.py").read_text()
 assert 'xpm_name = Path(name).with_suffix(".xpm")' in xfwm_generator
-assert 'state_button("maximize", state, inactive=inactive, toggled=True)' in xfwm_generator
+assert 'state_button(out, palette, "maximize", state, inactive=inactive, toggled=True)' in xfwm_generator
 assert "image-style --create -t int -s 4" in (root / "lib/phases.sh").read_text()
 phases = (root / "lib/phases.sh").read_text()
 desktop_lifecycle = (root / "lib/desktop.sh").read_text()
@@ -1089,24 +1106,24 @@ assert phases.count("taskmanager-performance-v1") == 1
 assert phases.count("/interface/show-all-processes --create -t bool -s false") == 1
 assert phases.count("/interface/process-tree --create -t bool -s false") == 1
 assert phases.count("/interface/refresh-rate --create -t int -s 1000") == 1
-assert (root / "lib/ternux-assets/themes/Ternux/gtk-4.0/gtk.css").is_file()
-gtk4_theme = (root / "lib/ternux-assets/themes/Ternux/gtk-4.0/gtk.css").read_text()
+assert (root / "lib/ternux-assets/themes/Green/gtk-4.0/gtk.css").is_file()
+gtk4_theme = (root / "lib/ternux-assets/themes/Green/gtk-4.0/gtk.css").read_text()
 assert 'resource:///org/gtk/libgtk/theme/Default/gtk-dark.css' in gtk4_theme
 assert 'resource:///org/gtk/libgtk/theme/Adwaita/gtk.css' not in gtk4_theme
 assert (root / "lib/ternux-assets/icons/Ternux/scalable/apps/org.xfce.ristretto.svg").is_file()
-gtk3_theme = (root / "lib/ternux-assets/themes/Ternux/gtk-3.0/gtk.css").read_text()
+gtk3_theme = (root / "lib/ternux-assets/themes/Green/gtk-3.0/gtk.css").read_text()
 assert "button:checked" in gtk3_theme and "button:active" in gtk3_theme
 assert ".rubberband" in gtk3_theme and "rgba(57, 230, 140, 0.24)" in gtk3_theme
 assert "XfdesktopIconView.view.rubberband" in gtk3_theme
-assert "XfdesktopIconView.view.rubberband" in (root / "lib/ternux-assets/themes/Ternux/gtk-3.0/gtk-user.css").read_text()
+assert "XfdesktopIconView.view.rubberband" in (root / "lib/ternux-assets/themes/Green/gtk-3.0/gtk-user.css").read_text()
 for version in ("3.0", "4.0"):
-    user_css = (root / f"lib/ternux-assets/themes/Ternux/gtk-{version}/gtk-user.css").read_text()
+    user_css = (root / f"lib/ternux-assets/themes/Green/gtk-{version}/gtk-user.css").read_text()
     assert ".rubberband" in user_css and "rgba(57, 230, 140, 0.24)" in user_css
 assert "border-radius: 3px" in gtk3_theme and "box-shadow: none" in gtk3_theme
 for icon in ("ternux-recorder", "ternux-avro", "ternux-python", "ternux-keyboard",
              "ternux-launcher", "org.xfce.webbrowser"):
     assert (root / f"lib/ternux-assets/icons/Ternux/scalable/apps/{icon}.svg").is_file()
-xfwm = root / "lib/ternux-assets/themes/Ternux/xfwm4"
+xfwm = root / "lib/ternux-assets/themes/Green/xfwm4"
 assert (xfwm / "themerc").is_file()
 png_assets = list(xfwm.glob("*.png"))
 assert all(not asset.is_symlink() for asset in png_assets)
@@ -1164,7 +1181,7 @@ assert "--no-install-recommends synaptic" in (root / "lib/phases.sh").read_text(
 package_manager = (root / "lib/ternux-assets/bin/ternux-package-manager").read_text()
 assert "exec xfce4-terminal --disable-server --execute /bin/sh -lc" in package_manager
 assert 'command -v synaptic' in package_manager and 'PATH="/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"' in package_manager
-assert 'GTK_THEME=Ternux "$(command -v synaptic)"' in package_manager
+assert 'GTK_THEME=Green "$(command -v synaptic)"' in package_manager
 for family, command in (("apk", "apk add"), ("pacman", "pacman -S"), ("dnf", "dnf install"), ("zypper", "zypper install"), ("xbps", "xbps-install")):
     assert family in package_manager and command in package_manager
 package_manager_desktop = (root / "lib/ternux-assets/applications/ternux-package-manager.desktop").read_text()
@@ -1387,16 +1404,17 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   bash -n "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   awk "/cat > .*TERNUX_GUEST_EOF/ {guest=1; next} guest && /^TERNUX_GUEST_EOF$/ {exit} guest {print}" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" > "$HOME/guest-session.sh" &&
   bash -n "$HOME/guest-session.sh" &&
-  grep -q "^# TERNUX_DESKTOP_LAUNCHER=21$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env MESA_LOADER_DRIVER_OVERRIDE=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q -- "--env GALLIUM_DRIVER=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--user alice" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env DISPLAY=:1" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q "pkill -9" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
-  grep -Fq "termux-x11 \"\$TNX_DISPLAY\" -tag \"\$TNX_TAG\" -legacy-drawing -ac" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "termux-x11 \"\$TNX_DISPLAY\" -tag \"\$TNX_TAG\" \"\${TNX_X11_DRAWING_ARGS[@]}\" -ac" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q "stop_legacy_ternuxx_audio" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "IconThemeName --create -t string -s Ternux" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
-  grep -q "ThemeName --create -t string -s Ternux" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "/Net/ThemeName --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "xfwm4 -p /general/theme --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "defaults_marker=\"\$HOME/.config/ternux/desktop-defaults-v1\"" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "monitorbuiltin/workspace0/last-image" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "monitorbuiltin-wallpaper-v1" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -1424,6 +1442,13 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -Fq "monitor1/workspace0/last-image" "$1/lib/phases.sh" &&
   grep -q "pgrep -x xfdesktop" "$1/lib/phases.sh" &&
   grep -q "xfdesktop --reload" "$1/lib/phases.sh" &&
+  test "$(grep -n -m1 "/Net/ThemeName --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" -lt "$(grep -n -m1 "^  startxfce4 &\$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" &&
+  test "$(grep -n -m1 "monitorbuiltin/workspace0/last-image --create -t string -s /usr/share/backgrounds/ternux/05-quantum-grid.svg" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" -lt "$(grep -n -m1 "^  startxfce4 &\$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" &&
+  grep -Fq "[TIMING] X11 ready after" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "[TIMING] xfwm4 ready after" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "[TIMING] panel ready after" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "[TIMING] desktop ready after" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "[TIMING] desktop session fully ready after" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env LC_ALL=en_US.UTF-8" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "^trap cleanup EXIT$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "pactl unload-module \"\$PULSE_MODULE_ID\"" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -1835,7 +1860,7 @@ if env TERNUX_STATE_DIR="$TMP/state-backend" HOME="$TMP/home-backend" bash -c '
       *) return 1 ;;
     esac
   }
-  pkg(){ [ "$*" = "install -y virglrenderer-android" ] && : > "$scratch/virgl-installed"; }
+  pkg(){ case "$*" in "install -y virglrenderer-android"|"install -o APT::Status-Fd=3 -y virglrenderer-android") : > "$scratch/virgl-installed";; esac; }
   tnx_phase_launcher(){ printf "%s|%s|%s\n" "$1" "$2" "$3" > "$scratch/launcher-args"; }
   _TNX_REPAIR_CHANGED=0
   _tnx_repair_backend >/dev/null &&
@@ -2202,7 +2227,7 @@ fi
 
 # Full uninstall removes only recognizable interrupted Ternux asset stages.
 if env HOME="$TMP/home-uninstall-assets" PREFIX="$TMP/prefix-uninstall-assets" TMPDIR="$TMP/tmp-uninstall-assets" bash -c '
-  mkdir -p "$HOME" "$TMPDIR/ternux-assets.fixture/icons/Ternux" "$TMPDIR/ternux-assets.fixture/themes/Ternux" "$TMPDIR/ternux-assets.fixture/wallpapers" "$TMPDIR/ternux-assets-user"
+  mkdir -p "$HOME" "$TMPDIR/ternux-assets.fixture/icons/Ternux" "$TMPDIR/ternux-assets.fixture/themes/Green" "$TMPDIR/ternux-assets.fixture/wallpapers" "$TMPDIR/ternux-assets-user"
   . "$1/lib/uninstall.sh"
   _tnx_uninstall_stale_asset_stages >/dev/null &&
   [ ! -e "$TMPDIR/ternux-assets.fixture" ] && [ -d "$TMPDIR/ternux-assets-user" ]
@@ -2253,6 +2278,62 @@ if env TERNUX_STATE_DIR="$TMP/state-owned-packages" PREFIX="$TMP/prefix-owned-pa
   ok "Termux uninstall removes only newly installed packages recorded by Ternux"
 else
   not_ok "Termux uninstall removes only newly installed packages recorded by Ternux"
+fi
+
+# Progress-event bus (V3-PLAN.md Group 1, data layer): the apt install
+# wrapper opens APT::Status-Fd and re-emits each pmstatus/dlstatus line as a
+# progress event without touching the command's own stdout or exit code.
+# apt-get itself is stubbed, so this runs the same on a non-apt CI runner.
+if env TERNUX_LOG_DIR="$TMP/log-progress-bus" HOME="$TMP/home-progress-bus" bash -c '
+  mkdir -p "$HOME" "$TERNUX_LOG_DIR"
+  apt-get() {
+    case "$1" in
+      install)
+        printf "Setting up testpkg ...\n"
+        if { : >&3; } 2>/dev/null; then
+          printf "pmstatus:testpkg:0:Preparing testpkg\n" >&3
+          printf "pmstatus:testpkg:50:Installing testpkg\n" >&3
+          printf "pmstatus:testpkg:100:Installed testpkg\n" >&3
+          printf "this-is-not-a-status-line\n" >&3
+        fi
+        return 0
+        ;;
+      *) return 2 ;;
+    esac
+  }
+  . "$1/lib/core.sh"
+  out="$(tnx_termux_apt_get install -y testpkg)" || exit
+  log="$TERNUX_LOG_DIR/ternux.log"
+  [ "$out" = "Setting up testpkg ..." ] || { echo "stdout mismatch: $out" >&2; exit 1; }
+  [ "$(grep -c "progress pmstatus" "$log")" = 3 ] || { echo "expected 3 progress lines" >&2; exit 1; }
+  grep -qF "package=testpkg percent=0 message=Preparing testpkg" "$log" || exit 1
+  grep -qF "package=testpkg percent=50 message=Installing testpkg" "$log" || exit 1
+  grep -qF "package=testpkg percent=100 message=Installed testpkg" "$log" || exit 1
+  ! grep -qF "this-is-not-a-status-line" "$log" || exit 1
+' _ "$ROOT"; then
+  ok "apt install wrapper emits structured progress events without altering stdout or exit status"
+else
+  not_ok "apt install wrapper emits structured progress events without altering stdout or exit status"
+fi
+
+# A non-apt host must behave exactly as before this change: no -o
+# APT::Status-Fd is added, nothing new is required of the package manager.
+if env TERNUX_LOG_DIR="$TMP/log-progress-noapt" HOME="$TMP/home-progress-noapt" bash -c '
+  mkdir -p "$HOME" "$TERNUX_LOG_DIR"
+  pkg() {
+    case "$1" in
+      install) printf "installed via pkg (no apt on this host)\n"; return 0 ;;
+      *) return 2 ;;
+    esac
+  }
+  . "$1/lib/core.sh"
+  _tnx_apt_available() { return 1; }
+  out="$(tnx_termux_pkg install -y testpkg)" || exit
+  [ "$out" = "installed via pkg (no apt on this host)" ]
+' _ "$ROOT"; then
+  ok "install wrapper falls back to unmodified behavior when no apt-get is present"
+else
+  not_ok "install wrapper falls back to unmodified behavior when no apt-get is present"
 fi
 
 if env PREFIX="$TMP/prefix-owned-proot" HOME="$TMP/home-owned-proot" MOCK_PACKAGES="$TMP/mock-proot-packages" bash -c '
@@ -2313,7 +2394,7 @@ after-zsh
 EOF
   chmod 640 "$HOME/.bashrc"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
-  printf "%s\n" "# TERNUX_DESKTOP_LAUNCHER=21" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
+  printf "%s\n" "# TERNUX_DESKTOP_LAUNCHER=22" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
   ln -s "$TERNUX_STATE_DIR/distros/debian/launcher.sh" "$HOME/x.sh"
   tnx_cmd_uninstall launcher >/dev/null &&
   [ ! -e "$HOME/x.sh" ] && [ "$(stat -c %a "$HOME/.bashrc")" = 640 ] &&
@@ -2340,15 +2421,30 @@ else
   not_ok "scoped launcher uninstall removes owned links and shell hooks, preserving user files"
 fi
 
-# The published standalone route must fetch and syntax-check the same scoped
-# implementation when neither a CLI nor a local checkout is available. Use a
-# mock downloader and temporary home; the state scope is non-destructive.
+# The published standalone route must fetch, verify, and syntax-check the
+# same scoped implementation when neither a CLI nor a local checkout is
+# available -- one pinned+SHA-256-verified archive, the same pattern
+# install.sh's own bootstrap uses above. Build a fixture archive from the
+# current tree, point a throwaway copy of uninstall.sh at its digest (same
+# "sed a copy's literal pin" technique the install.sh bootstrap tests use),
+# and mock curl to serve it. The state scope is non-destructive.
+uninstall_bootstrap_commit="$(sed -n 's/^_TNX_BOOTSTRAP_COMMIT="\([0-9a-f]*\)"$/\1/p' "$ROOT/uninstall.sh")"
+uninstall_bootstrap_sha="$(sed -n 's/^_TNX_BOOTSTRAP_SHA256="\([0-9a-f]*\)"$/\1/p' "$ROOT/uninstall.sh")"
+uninstall_fixture_commit="0123456789abcdef0123456789abcdef01234567"
+mkdir -p "$TMP/uninstall-remote-source/ternux-$uninstall_fixture_commit/lib"
+cp "$ROOT/lib/core.sh" "$ROOT/lib/uninstall.sh" "$ROOT/lib/desktop.sh" \
+  "$TMP/uninstall-remote-source/ternux-$uninstall_fixture_commit/lib/"
+tar -czf "$TMP/uninstall-remote-source.tar.gz" -C "$TMP/uninstall-remote-source" "ternux-$uninstall_fixture_commit"
+uninstall_fixture_sha="$(sha256sum "$TMP/uninstall-remote-source.tar.gz" | awk '{print $1}')"
 if env HOME="$TMP/home-uninstall-remote" PREFIX="$TMP/empty-prefix" \
        TERNUX_HOST_PREFIX="$TMP/empty-prefix" \
-       MOCK_REPO="$ROOT" MOCK_LOG="$TMP/remote-downloads" bash -c '
+       MOCK_ARCHIVE="$TMP/uninstall-remote-source.tar.gz" MOCK_LOG="$TMP/remote-downloads" \
+       REAL_COMMIT="$uninstall_bootstrap_commit" REAL_SHA="$uninstall_bootstrap_sha" \
+       FIXTURE_COMMIT="$uninstall_fixture_commit" FIXTURE_SHA="$uninstall_fixture_sha" bash -c '
   set -e
   mkdir -p "$HOME" "$2/mockbin" "$PREFIX/bin" "$2/standalone"
   cp "$1/uninstall.sh" "$2/standalone/uninstall.sh"
+  sed -i "s/$REAL_COMMIT/$FIXTURE_COMMIT/; s/$REAL_SHA/$FIXTURE_SHA/" "$2/standalone/uninstall.sh"
   cat > "$2/mockbin/curl" <<"EOF"
 #!/usr/bin/env bash
 set -e
@@ -2360,19 +2456,13 @@ while [ $# -gt 0 ]; do
     *) shift ;;
   esac
 done
-case "$url" in
-  */lib/core.sh) src="$MOCK_REPO/lib/core.sh" ;;
-  */lib/uninstall.sh) src="$MOCK_REPO/lib/uninstall.sh" ;;
-  */lib/desktop.sh) src="$MOCK_REPO/lib/desktop.sh" ;;
-  *) exit 22 ;;
-esac
 printf "%s\n" "$url" >> "$MOCK_LOG"
-cp "$src" "$dest"
+cp "$MOCK_ARCHIVE" "$dest"
 EOF
   chmod +x "$2/mockbin/curl"
   PATH="$2/mockbin:$PATH" bash "$2/standalone/uninstall.sh" state --yes >/dev/null
-  [ "$(wc -l < "$MOCK_LOG")" -eq 3 ] &&
-  grep -q "/lib/core.sh$" "$MOCK_LOG" && grep -q "/lib/uninstall.sh$" "$MOCK_LOG" && grep -q "/lib/desktop.sh$" "$MOCK_LOG" &&
+  [ "$(wc -l < "$MOCK_LOG")" -eq 1 ] &&
+  grep -q "^https://codeload.github.com/soobujmiah/ternux/tar.gz/$FIXTURE_COMMIT\$" "$MOCK_LOG" &&
   grep -q "desktop.sh" "$1/lib/uninstall.sh" && grep -q "tnx_cmd_stop" "$1/lib/uninstall.sh" &&
   ! grep -q "pkill.*pulseaudio" "$1/lib/uninstall.sh"
 ' _ "$ROOT" "$TMP"; then
@@ -2937,7 +3027,7 @@ fi
 if env TERNUX_STATE_DIR="$TMP/state-x11-duplicate" HOME="$TMP/home-x11-duplicate" \
   TMPDIR="$TMP/x11-duplicate-tmp" bash -c '
     mkdir -p "$HOME" "$TMPDIR/.X11-unix"
-    printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=21\n" > "$HOME/x.sh"
+    printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=22\n" > "$HOME/x.sh"
     python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.close()" "$TMPDIR/.X11-unix/X1" || exit
     . "$1/lib/desktop.sh"
     pgrep(){ case "$1" in -f) return 0;; *) return 1;; esac; }
@@ -3052,7 +3142,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
       mkdir -p "$launcher_dir"
       {
         head -n 1 "$MOCK_LAUNCHER"
-        printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\"%s\"\n" "$display"
+        printf "# TERNUX_DESKTOP_LAUNCHER=22\nTNX_DISPLAY=\"%s\"\n" "$display"
         tail -n +2 "$MOCK_LAUNCHER"
       } > "$launcher_dir/launcher.sh"
       chmod +x "$launcher_dir/launcher.sh"
@@ -3062,7 +3152,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
     tnx_distro_state_set debian display 1 || exit
     {
       head -n 1 "$MOCK_LAUNCHER"
-      printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\":0\"\n"
+      printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\":1\"\n"
       tail -n +2 "$MOCK_LAUNCHER"
     } > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
     fixture_pid=""; fixture_start=""; fixture_pgid=""
@@ -3089,7 +3179,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || exit
     read -r fixture_pid fixture_start fixture_pgid < "$TERNUX_STATE_DIR/session/desktop.pid.identity" || exit
     grep -q session-started "$TERNUX_STATE_DIR/session/desktop.log" || exit
-    grep -q "^# TERNUX_DESKTOP_LAUNCHER=21$" "$HOME/x.sh" || exit
+    grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$HOME/x.sh" || exit
     grep -Fqx "TNX_DISPLAY=\":1\"" "$HOME/x.sh" || exit
     grep -q "util-linux zsh git curl" "$1/lib/phases.sh" || exit
     tnx_cmd_stop >/dev/null || exit
@@ -3431,7 +3521,7 @@ if [ "$cli_pin_commit" = "$boot_pin_commit" ] &&
    [ -x "$TMP/prefix-cli-fallback/bin/alp" ] &&
    [ -x "$TMP/prefix-cli-fallback/bin/alproot" ] &&
    [ -s "$TMP/prefix-cli-fallback/lib/ternux/licenses/mesa-27.0.0-devel-20261025/SHA256SUMS" ] &&
-   [ -d "$TMP/prefix-cli-fallback/lib/ternux/ternux-assets/themes/Ternux" ]; then
+   [ -d "$TMP/prefix-cli-fallback/lib/ternux/ternux-assets/themes/Green" ]; then
   ok "CLI source fallback verifies one pinned archive and installs its guest resources"
 else
   not_ok "CLI source fallback verifies one pinned archive and installs its guest resources"
@@ -4766,6 +4856,8 @@ check "prior release artifacts are reused only when successful, unexpired, and s
 check "artifact workflows retain builds and avoid documentation-only rebuilds" \
   python3 "$ROOT/tests/release_artifact_workflow_contract.py"
 
+check "workload picker fits narrow screens and preserves complete labels" python3 "$ROOT/tests/workload_menu_layout.py"
+
 check "interactive workload selector returns the selected jq ID" \
   python3 "$ROOT/tests/workload_menu_pty.py" "$ROOT" jq
 check "interactive workload selector returns Blender and Ternux ADT build tools together" \
@@ -4782,6 +4874,51 @@ check "interactive workload selector returns the selected Evolution Mail ID" \
   python3 "$ROOT/tests/workload_menu_pty.py" "$ROOT" evolution
 check "interactive workload selector returns the selected Celestia ID" \
   python3 "$ROOT/tests/workload_menu_pty.py" "$ROOT" celestia
+
+check "Advanced Log Viewer supports live/paused state, scroll, search, and export" \
+  python3 "$ROOT/tests/logs_view_pty.py" "$ROOT"
+
+# Piped/non-interactive output must fall back to a plain dump of the
+# requested FILE, not silently show the default CLI log instead.
+if env TERNUX_LOG_DIR="$TMP/log-view-fallback" bash -c '
+    . "$1/lib/core.sh"
+    . "$1/lib/logs.sh"
+    mkdir -p "$TERNUX_LOG_DIR"
+    other="$TERNUX_LOG_DIR/other.log"
+    printf "custom-file-content\n" > "$other"
+    out="$(tnx_cmd_logs view "$other" < /dev/null)"
+    [[ "$out" == *"$other"* ]] && [[ "$out" == *custom-file-content* ]]
+  ' _ "$ROOT" < /dev/null; then
+  ok "logs view falls back to a plain dump of the requested file, not the default log"
+else
+  not_ok "logs view falls back to a plain dump of the requested file, not the default log"
+fi
+
+# Status-tag prefixes (OK/WARN/FAIL/INFO/TASK/DONE/SKIP) must line up in one
+# column regardless of which helper emits them, so mixed output (e.g. a
+# package-repair run combining tnx_warn and tnx_spin_run) never misaligns.
+if out="$(bash -c '
+    . "$1/lib/core.sh"
+    . "$1/lib/ui.sh" 2>/dev/null
+    NO_COLOR=1 tnx_ok "a"
+    NO_COLOR=1 tnx_warn "b"
+    NO_COLOR=1 tnx_spin_run "c" true
+  ' _ "$ROOT" 2>&1)"; then
+  message_columns="$(printf '%s\n' "$out" | awk '{ for (i = 1; i <= length($0); i++) { if (substr($0, i, 1) ~ /[a-z]/) { print i; break } } }' | sort -u | wc -l)"
+  check "status-tag prefixes from tnx_ok/tnx_warn and tnx_spin_run align to the same column" \
+    [ "$message_columns" -eq 1 ]
+else
+  not_ok "status-tag prefixes from tnx_ok/tnx_warn and tnx_spin_run align to the same column"
+fi
+
+# The successful-install celebration shows the full brand wordmark;
+# the warning (partial-success) path stays lean.
+celebrate_success="$(NO_COLOR=1 bash -c '. "$1/lib/core.sh"; . "$1/lib/ui.sh"; tnx_celebrate' _ "$ROOT" 2>&1)"
+celebrate_warning="$(NO_COLOR=1 bash -c '. "$1/lib/core.sh"; . "$1/lib/ui.sh"; tnx_celebrate warning' _ "$ROOT" 2>&1)"
+check "install-complete celebration shows the full brand wordmark" \
+  bash -c '[[ "$1" == *"_|_|_|_|_|"* ]] && [[ "$1" == *"INSTALL COMPLETE"* ]]' _ "$celebrate_success"
+check "partial-success celebration omits the success wordmark" \
+  bash -c '[[ "$1" != *"_|_|_|_|_|"* ]]' _ "$celebrate_warning"
 
 printf '1..%d\n' "$((pass + fail))"
 printf '# pass %d\n# fail %d\n' "$pass" "$fail"

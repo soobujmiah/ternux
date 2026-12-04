@@ -65,12 +65,21 @@ _TNX_FRAME_CUR=0
 _TNX_FRAME_TITLE="Preparing installation"
 _TNX_FRAME_BACKEND="auto"
 _TNX_FRAME_TICK=0
+_TNX_FRAME_FINISHED=0
 _TNX_FRAME_T0=0
 _TNX_TTY=0
 [ -t 1 ] && _TNX_TTY=1
 _TNX_ANIM=1
 [ "${TERNUX_NO_ANIM:-0}" = "1" ] && _TNX_ANIM=0
 _TNX_NEED_NL=0
+
+# Subtask progress (package name + percent), fed by lib/core.sh's
+# tnx_progress_emit via a small snapshot file rather than direct terminal
+# writes — see that function's comment for why. Cleared at every phase
+# boundary so a stale package from the previous phase never lingers.
+_TNX_SUBTASK_PACKAGE=""
+_TNX_SUBTASK_PERCENT=""
+_TNX_SUBTASK_RAW=""
 
 # Layout row indices (computed from the current terminal size).
 _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0; _TNX_LY_IDENT=0; _TNX_LY_VER=5; _TNX_LY_BY=0; _TNX_LY_DIV1=6; _TNX_LY_DEV0=7; _TNX_LY_DEV_ON=1; _TNX_LY_DEV_COMPACT=0
@@ -82,8 +91,8 @@ _TNX_FRAME_DEV_VALUES=()
 _TNX_FRAME_STORAGE="?"
 
 # Renderer tuning. Times are milliseconds.
-_TNX_READ_TIMEOUT=0.12      # idle granularity of the stream loop
-_TNX_ANIM_MS=900            # gentle title/footer animation interval
+_TNX_READ_TIMEOUT=0.08      # idle granularity of the stream loop
+_TNX_ANIM_MS=100            # bounded colour refresh interval
 _TNX_TRANSIENT_MS=90        # in-place progress refresh interval
 _TNX_RESIZE_MS=1200         # resize poll interval (SIGWINCH bypasses it)
 _TNX_FLOOD_LINES=40         # painted log lines per second before coalescing
@@ -350,11 +359,11 @@ _tnx_frame_layout() {
   local R="$_TNX_FRAME_ROWS" C="$_TNX_FRAME_COLS"
   _TNX_LY_DEV_ON=0; _TNX_LY_DEV_COMPACT=0
   if (( R >= 32 && C >= 44 )); then
-    _TNX_LY_LOGO_ROWS=0
-    _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
-    _TNX_LY_IDENT=0; _TNX_LY_VER=5; _TNX_LY_BY=0; _TNX_LY_DIV1=6
-    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=7
-    _TNX_LY_PROG=13; _TNX_LY_BAR=14; _TNX_LY_TASK=15; _TNX_LY_DIV2=16; _TNX_LY_LOGTOP=17
+    _TNX_LY_LOGO_ROWS=5
+    _TNX_LY_TITLE=7; _TNX_LY_TITLE2=8; _TNX_LY_TITLE3=9; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
+    _TNX_LY_IDENT=0; _TNX_LY_VER=9; _TNX_LY_BY=0; _TNX_LY_DIV1=10
+    _TNX_LY_DEV_ON=1; _TNX_LY_DEV0=11
+    _TNX_LY_PROG=17; _TNX_LY_BAR=18; _TNX_LY_TASK=19; _TNX_LY_DIV2=20; _TNX_LY_LOGTOP=21
   elif (( R >= 24 && C >= 44 )); then
     _TNX_LY_LOGO_ROWS=0
     _TNX_LY_TITLE=2; _TNX_LY_TITLE2=3; _TNX_LY_TITLE3=4; _TNX_LY_TITLE4=0; _TNX_LY_TITLE5=0
@@ -492,8 +501,57 @@ _tnx_frame_box_row() {
   printf '\0337\033[%d;%dH\033[K%s|%s %s %s|%s\0338' "$row" "$_TNX_FRAME_X" "$TNX_CC" "$TNX_C0" "$content" "$TNX_CC" "$TNX_C0"
 }
 
+# Shared logo/footer colour: identical cadence, palette and no-animation behavior.
+_tnx_brand_color() {
+  local tick="${1:-0}"
+  [ "$_TNX_ANIM" = 1 ] || tick=0
+  # Keep colour disabled when NO_COLOR is active; use the terminal's basic
+  # palette when it does not advertise 256 colours.
+  if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
+    # Interpolate between bright neon hues, rather than jumping between them.
+    local -a rr=(40 45 100 225) gg=(230 205 125 75) bb=(130 245 255 220)
+    local phase=$((tick % 128)) from to n
+    from=$((phase / 32)); to=$(((from + 1) % 4)); n=$((phase % 32))
+    local r=$(( (rr[from] * (32-n) + rr[to] * n) / 32 ))
+    local g=$(( (gg[from] * (32-n) + gg[to] * n) / 32 ))
+    local b=$(( (bb[from] * (32-n) + bb[to] * n) / 32 ))
+    printf -v _TNX_LOGO_COLOR '\033[38;2;%d;%d;%dm' "$r" "$g" "$b"
+  elif [ -n "$TNX_C0" ] && [[ "${TERM:-}" = *256color* ]]; then
+    local -a palette=(40 41 42 48 49 50 51 45 39 38 37 43 42 41)
+    printf -v _TNX_LOGO_COLOR '\033[38;5;%sm' "${palette[$((tick % ${#palette[@]}))]}"
+  else
+    local -a palette=("$TNX_CG" "$TNX_CG" "$TNX_CC" "$TNX_CC")
+    _TNX_LOGO_COLOR="${palette[$((tick % ${#palette[@]}))]}"
+  fi
+}
+
+# Five complete FIGlet-style rows remain fixed while their colours cycle.
+# The common 37-cell width keeps glyphs aligned and preserves their bottom row.
+_tnx_frame_paint_logo() {
+  (( _TNX_LY_LOGO_ROWS >= 5 )) || return 0
+  local -a logo=(
+    '  ________________  _   ____  ___  __'
+    ' /_  __/ ____/ __ \/ | / / / / / |/ /'
+    '  / / / __/ / /_/ /  |/ / / / /|   /'
+    ' / / / /___/ _, _/ /|  / /_/ //   |'
+    '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
+  )
+  local tick="${1:-0}" color i row
+  _tnx_brand_color "$tick"
+  color="$_TNX_LOGO_COLOR"
+  for ((i=0; i<${#logo[@]}; i++)); do
+    printf -v row '%-37s' "${logo[$i]}"
+    _tnx_frame_center_line "$((2 + i))" "$row" "$color"
+  done
+}
+
 _tnx_frame_paint_header() {
-  _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
+  _tnx_frame_paint_logo "${1:-0}"
+  if (( _TNX_LY_LOGO_ROWS > 0 )); then
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "~ WORKSTATION IN YOUR POCKET ~" "$TNX_CW"
+  else
+    _tnx_frame_center_line "$_TNX_LY_TITLE" "TERNUX  |  WORKSTATION" "$TNX_CG"
+  fi
   if (( _TNX_LY_TITLE2 > 0 )); then
     _tnx_frame_center_line "$_TNX_LY_TITLE2" "INSTALLING  ${_TNX_FRAME_GUEST:-Linux desktop}" "$TNX_CC"
     _tnx_frame_center_line "$_TNX_LY_TITLE3" "v${TERNUX_VERSION}  |  ${_TNX_FRAME_PROFILE^^}  |  ${_TNX_FRAME_BACKEND^^}" "$TNX_CY"
@@ -503,9 +561,10 @@ _tnx_frame_paint_header() {
 }
 
 _tnx_frame_center_line() {
-  local row="$1" text="$2" color="$3" inner=$(( _TNX_FRAME_COLS - 4 )) content tpad trpad tsp trsp
+  local row="$1" text="$2" color="$3" shift="${4:-0}" inner=$(( _TNX_FRAME_COLS - 4 )) content tpad trpad tsp trsp
   _tnx_clipv "$inner" "$text"
-  tpad=$(( (inner - _TNX_CLIPW) / 2 )); (( tpad < 0 )) && tpad=0
+  tpad=$(( (inner - _TNX_CLIPW) / 2 + shift )); (( tpad < 0 )) && tpad=0
+  (( tpad > inner - _TNX_CLIPW )) && tpad=$(( inner - _TNX_CLIPW ))
   trpad=$(( inner - _TNX_CLIPW - tpad )); (( trpad < 0 )) && trpad=0
   _tnx_pad "$tpad"; tsp="$_TNX_SP"
   _tnx_pad "$trpad"; trsp="$_TNX_SP"
@@ -574,16 +633,34 @@ _tnx_frame_paint_progress() {
   (( total <= 0 )) && total=1
   (( cur < 0 )) && cur=0
   (( cur > total )) && cur=$total
+  # The current phase is in progress, not yet completed. Only the closing
+  # success/warning frame is allowed to paint the final segment as complete.
+  local completed=$cur
+  if [ "${_TNX_FRAME_FINISHED:-0}" != 1 ] && (( completed > 0 )); then completed=$((completed - 1)); fi
   local cnt="${cur}/${total}" filled empty bar tmp barw=18
+  local percent=$((completed * 100 / total))
+  if [ -n "$TNX_C0" ] && [[ "${COLORTERM:-}" = truecolor || "${COLORTERM:-}" = 24bit ]]; then
+    printf -v sc "\033[38;2;%d;%d;55m" "$((230 - percent * 180 / 100))" "$((60 + percent * 165 / 100))"
+  elif [ -n "$TNX_C0" ]; then
+    if ((percent < 34)); then sc="$TNX_CR"; elif ((percent < 67)); then sc="$TNX_CY"; else sc="$TNX_CG"; fi
+  fi
   if (( _TNX_LY_BAR > 0 && _TNX_LY_TASK > 0 )); then
     local barw=$(( _TNX_FRAME_COLS - 2 )) content
-    filled=$(( cur * barw / total )); (( filled > barw )) && filled=$barw
+    filled=$(( completed * barw / total )); (( filled > barw )) && filled=$barw
     empty=$(( barw - filled ))
-    printf -v tmp '%*s' "$filled" ''; bar="${tmp// /#}"
-    printf -v tmp '%*s' "$empty" ''; bar+="${tmp// /-}"
-    _tnx_frame_center_line "$row" "STEPS ${cnt}" "$sc"
-    printf '\0337\033[%d;%dH|%s%s%s%s|\033[K\0338' \
-      "$_TNX_LY_BAR" "$_TNX_FRAME_X" "$sc" "$bar" "$TNX_C0" "$TNX_C0"
+    printf -v tmp '%*s' "$filled" ''; bar="${tmp// /=}"
+    printf -v tmp '%*s' "$empty" ''; bar+="${tmp// /.}"
+    _tnx_frame_center_line "$row" "TOTAL ${percent}%  |  STEPS ${cnt}" "$TNX_CW"
+    # Dim the uncompleted track separately; keep the geometry pure ASCII.
+    printf '\0337\033[%d;%dH|%s%s%s%s%s|\033[K\0338' \
+      "$_TNX_LY_BAR" "$_TNX_FRAME_X" "$sc" "${bar:0:filled}" "$TNX_CD" "${bar:filled}" "$TNX_C0"
+    # A live subtask (the package apt is currently touching, with its own
+    # percent) is more useful than the static phase title while it lasts;
+    # tnx_frame_phase clears it the moment the next phase starts.
+    if [ -n "${_TNX_SUBTASK_PACKAGE:-}" ]; then
+      title="STEP: ${_TNX_SUBTASK_PACKAGE} ${_TNX_SUBTASK_PERCENT:-0}% | ${title}"
+    fi
+    [[ "$title" == STEP:* ]] || title="STEP: $title"
     _tnx_clipv $(( inner - 1 )) "$title"
     _tnx_pad $(( inner - _TNX_CLIPW - 1 ))
     printf -v content '%s%s%s%s ' "$TNX_CG" "$_TNX_CLIP" "$TNX_C0" "$_TNX_SP"
@@ -594,12 +671,12 @@ _tnx_frame_paint_progress() {
   (( inner < 52 )) && barw=12
   (( inner < 40 )) && barw=8
   (( inner < 26 )) && barw=4
-  filled=$(( cur * barw / total ))
+  filled=$(( completed * barw / total ))
   (( filled > barw )) && filled=$barw
   empty=$(( barw - filled ))
   bar=""; tmp=""
-  printf -v tmp '%*s' "$filled" ''; bar="${tmp// /#}"
-  printf -v tmp '%*s' "$empty" '';  bar+="${tmp// /-}"
+  printf -v tmp '%*s' "$filled" ''; bar="${tmp// /=}"
+  printf -v tmp '%*s' "$empty" '';  bar+="${tmp// /.}"
   if (( inner < 28 )); then
     local compact="${cnt} [${bar}]" available=$(( inner - ${#cnt} - 3 ))
     (( available < 0 )) && available=0
@@ -637,8 +714,8 @@ _tnx_frame_paint_footer() {
   pre="https://soobujmiah.github.io/"
   (( inner < 40 )) && pre="soobujmiah.github.io"
   fixed=${#pre}
-  local palette=("$TNX_CG" "$TNX_CC" "$TNX_CG" "$TNX_CC" "$TNX_CG" "$TNX_CG")
-  local copyright_color="${palette[$((tick % ${#palette[@]}))]}"
+  _tnx_brand_color "$tick"
+  local copyright_color="$_TNX_LOGO_COLOR"
   if (( leftw + fixed + rightw + 2 > inner )); then
     pre="soobujmiah.github.io"; fixed=${#pre}
     printf -v right '%d:%02d' "$mins" "$secs"; rightw=${#right}
@@ -792,6 +869,7 @@ tnx_frame_open() {
   : > "$_TNX_STREAM_LOG" 2>/dev/null || _TNX_STREAM_LOG=""
   _TNX_FRAME_TOTAL="$total"
   _TNX_FRAME_CUR=0
+  _TNX_FRAME_FINISHED=0
   _TNX_FRAME_TITLE="Preparing installation"
   _TNX_FRAME_BACKEND="$backend"
   _TNX_FRAME_USER="$user_name"
@@ -846,6 +924,11 @@ tnx_frame_phase() {
   _TNX_FRAME_CUR="$cur"; _TNX_FRAME_TOTAL="$total"; _TNX_FRAME_TITLE="$title"
   export _TNX_FRAME_CUR _TNX_FRAME_TOTAL _TNX_FRAME_TITLE
   tnx_log_info "Phase $cur/$total: $title"
+
+  # A new phase starts with no subtask of its own yet; never show a
+  # package name left over from the phase that just finished.
+  _TNX_SUBTASK_PACKAGE=""; _TNX_SUBTASK_PERCENT=""; _TNX_SUBTASK_RAW=""
+  [ -n "${TERNUX_LOG_DIR:-}" ] && rm -f "${TERNUX_LOG_DIR}/progress.subtask" 2>/dev/null
 
   # A dashboard can return after zooming back out or closing the keyboard.
   # Plain mode is append-only, so retry at phase boundaries before printing.
@@ -982,6 +1065,32 @@ _tnx_stream_transient() {
   _TNX_TRANSIENT=1
 }
 
+# Subtask progress (the current package name + percent inside a phase)
+# comes from lib/core.sh's tnx_progress_emit, which can run from a
+# background subshell (the apt status-fd reader) and therefore must never
+# paint the terminal itself — it only leaves a snapshot file. Reading that
+# file here, from the idle tick of this process's own single-writer
+# stream loop, is what keeps painting single-threaded.
+_tnx_frame_subtask_poll() {
+  [ "$_TNX_MODE_DASH" = "1" ] || return 0
+  [ -n "${TERNUX_LOG_DIR:-}" ] || return 0
+  local file="$TERNUX_LOG_DIR/progress.subtask" raw
+  [ -f "$file" ] || return 0
+  # mtime has only one-second resolution, so multiple apt status-fd
+  # updates landing in the same wall-clock second would otherwise look
+  # identical; compare the (tiny) content itself instead.
+  raw="$(cat "$file" 2>/dev/null)" || return 0
+  [ "$raw" != "$_TNX_SUBTASK_RAW" ] || return 0
+  _TNX_SUBTASK_RAW="$raw"
+  local package="" percent=""
+  { IFS= read -r package; IFS= read -r percent; } <<< "$raw"
+  # Ignore malformed snapshots rather than painting misleading percentages.
+  [[ "$percent" =~ ^[0-9]{1,3}$ ]] || return 0
+  (( 10#$percent <= 100 )) || return 0
+  _TNX_SUBTASK_PACKAGE="$package"; _TNX_SUBTASK_PERCENT="$percent"
+  _tnx_frame_paint_progress
+}
+
 _tnx_stream_idle() {
   # Animate at most every _TNX_ANIM_MS, poll for a resize at most every
   # _TNX_RESIZE_MS (a SIGWINCH short-circuits the poll).
@@ -1010,6 +1119,7 @@ _tnx_stream_idle() {
       _tnx_frame_paint_device
     fi
   fi
+  _tnx_frame_subtask_poll
   if (( _TNX_NOW - _TNX_WIN_T0 >= 1000 )); then
     _tnx_flush_skipped
     _TNX_WIN_T0=$_TNX_NOW
@@ -1045,6 +1155,12 @@ tnx_frame_stream() {
       buf+="$line"
       _tnx_stream_commit "$buf"
       buf=""
+      # Long streams can have no read timeout at all; refresh without waiting
+      # for silence, but only at the configured bounded cadence.
+      if [ "$_TNX_MODE_DASH" = 1 ] && [ "$_TNX_ANIM" = 1 ]; then
+        _tnx_now
+        if (( _TNX_NOW - _TNX_ANIM_T0 >= _TNX_ANIM_MS )); then _tnx_stream_idle; fi
+      fi
     else
       rc=$?
       # A timed-out read keeps whatever it consumed in $line: append it so a
@@ -1104,9 +1220,11 @@ tnx_frame_close() {
 
   if [ "${_TNX_FRAME_MODE:-off}" = "dashboard" ]; then
     if [ "$status" = "success" ]; then
+      _TNX_FRAME_FINISHED=1
       _TNX_FRAME_TITLE="Installation complete"
       _TNX_FRAME_CUR="$_TNX_FRAME_TOTAL"
     elif [ "$status" = "warning" ]; then
+      _TNX_FRAME_FINISHED=1
       _TNX_FRAME_TITLE="Ready with optional setup warnings"
       _TNX_FRAME_CUR="$_TNX_FRAME_TOTAL"
     else
@@ -1131,15 +1249,15 @@ tnx_frame_close() {
       printf '\033[%d;1H\n' "$_TNX_FRAME_ROWS"
     fi
     if [ "$status" = "success" ]; then
-      printf '\033[K%s[ OK ]%s  Installation complete - %s/%s phases.\n' \
+      printf '\033[K%s[ OK ]%s  Installation complete - %s/%s phases.\r\n' \
         "$TNX_CG" "$TNX_C0" "$_TNX_FRAME_CUR" "$_TNX_FRAME_TOTAL"
     elif [ "$status" = "warning" ]; then
-      printf '\033[K%s[WARN]%s  Base desktop ready; optional setup needs attention.\n' "$TNX_CY" "$TNX_C0"
+      printf '\033[K%s[WARN]%s  Base desktop ready; optional setup needs attention.\r\n' "$TNX_CY" "$TNX_C0"
     else
-      printf '\033[K%s[FAIL]%s  Stopped at phase %s/%s: %s\n' \
+      printf '\033[K%s[FAIL]%s  Stopped at phase %s/%s: %s\r\n' \
         "$TNX_CR" "$TNX_C0" "$failed_cur" "$_TNX_FRAME_TOTAL" "$failed_title"
     fi
-    printf '\033[K%sFull log:%s %s\n' "$TNX_CD" "$TNX_C0" "$TERNUX_LOG_FILE"
+    printf '\033[K%sFull log:%s %s\r\n' "$TNX_CD" "$TNX_C0" "$TERNUX_LOG_FILE"
   elif [ "${_TNX_FRAME_MODE:-off}" = "plain" ]; then
     local color="$TNX_CR" outcome="failed"
     if [ "$status" = "success" ]; then color="$TNX_CG"; outcome="complete"
@@ -1149,6 +1267,8 @@ tnx_frame_close() {
     printf '%s+%s+%s\n' "$TNX_CM" "$_TNX_RULE" "$TNX_C0"
     printf '%sFull log:%s %s\n' "$TNX_CD" "$TNX_C0" "$TERNUX_LOG_FILE"
   fi
+  # Restore column zero even on terminals with ONLCR disabled.
+  [ "${_TNX_TTY:-0}" = 1 ] && printf '\r'
   trap - WINCH 2>/dev/null || true
   _TNX_FRAME_ACTIVE=0
   _TNX_FRAME_MODE="off"
@@ -1175,12 +1295,12 @@ tnx_phase_header() {
 tnx_spin_run() {
   local label="$1"; shift
   local rc=0
-  printf '%s[TASK]%s %s%s%s\n' "$TNX_CM" "$TNX_C0" "$TNX_CC" "$label" "$TNX_C0"
+  printf '%s[TASK]%s  %s%s%s\n' "$TNX_CM" "$TNX_C0" "$TNX_CC" "$label" "$TNX_C0"
   "$@" 2>&1; rc=$?
   if [ "$rc" -eq 0 ]; then
-    printf '%s[DONE]%s %s\n' "$TNX_CG" "$TNX_C0" "$label"
+    printf '%s[DONE]%s  %s\n' "$TNX_CG" "$TNX_C0" "$label"
   else
-    printf '%s[FAIL]%s %s (status %s)\n' "$TNX_CR" "$TNX_C0" "$label" "$rc"
+    printf '%s[FAIL]%s  %s (status %s)\n' "$TNX_CR" "$TNX_C0" "$label" "$rc"
   fi
   return "$rc"
 }
@@ -1293,25 +1413,140 @@ tnx_summary_box() {
 }
 
 
+# One-time ASCII block wordmark, printed before the Install Plan
+# summary (not inside the fixed-row dashboard frame, which has no spare rows
+# for a multi-line logo). Falls back to a plain one-liner on narrow terminals
+# so it never wraps mid-word.
+tnx_brand_banner() {
+  [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
+  local width logo_width=65 pad=0 line
+  local -a logo=(
+    '_|_|_|_|_|  _|_|_|_|  _|_|_|    _|      _|  _|    _|  _|      _|'
+    '    _|      _|        _|    _|  _|_|    _|  _|    _|    _|  _|'
+    '    _|      _|_|_|    _|_|_|    _|  _|  _|  _|    _|      _|'
+    '    _|      _|        _|    _|  _|    _|_|  _|    _|    _|  _|'
+    '    _|      _|_|_|_|  _|    _|  _|      _|    _|_|    _|      _|'
+  )
+  width="$(tnx_terminal_width)"
+  if (( width >= logo_width + 4 )); then
+    pad=$(( (width - logo_width) / 2 ))
+    # A cyan -> blue -> magenta top-to-bottom gradient gives the block
+    # glyphs depth without leaving pure ASCII or the project's named color
+    # palette.
+    local -a shade=("$TNX_CC" "$TNX_CC" "$TNX_CB" "$TNX_CM" "$TNX_CM")
+    local i=0
+    printf '\n'
+    for line in "${logo[@]}"; do
+      printf '%*s%s%s%s\n' "$pad" '' "${shade[$i]:-$TNX_CC}" "$line" "$TNX_C0"
+      i=$((i + 1))
+    done
+    printf '\n'
+    tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
+  else
+    tnx_print_centered "T E R N U X" "$TNX_CC"
+    tnx_print_centered "Workstation In Your Pocket" "$TNX_CD"
+  fi
+  printf '\n'
+}
+
+# Width for scrollback output (unlike tnx_terminal_width, allow narrow phones).
+_tnx_scrollback_width() {
+  local cols="${COLUMNS:-}"
+  if [ -t 1 ]; then cols="$(stty size < /dev/tty 2>/dev/null | awk '{print $2}')"; fi
+  [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+  (( cols < 16 )) && cols=16
+  (( cols > 180 )) && cols=180
+  printf '%s' "$cols"
+}
+
+# Center plain ASCII in scrollback without imposing a 32-column minimum.
+_tnx_scrollback_center() {
+  local text="$1" color="$2" width="$3" part pad
+  while IFS= read -r part || [ -n "$part" ]; do
+    pad=$(( (width - ${#part}) / 2 )); (( pad < 0 )) && pad=0
+    printf '%*s%s%s%s\n' "$pad" '' "$color" "$part" "$TNX_C0"
+  done < <(printf '%s\n' "$text" | fold -s -w "$width")
+}
+
 tnx_celebrate() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
-  _tnx_sigv 0
+  local width i color row
+  local -a full=(
+    '_|_|_|_|_|  _|_|_|_|  _|_|_|    _|      _|  _|    _|  _|      _|'
+    '    _|      _|        _|    _|  _|_|    _|  _|    _|    _|  _|'
+    '    _|      _|_|_|    _|_|_|    _|  _|  _|  _|    _|      _|'
+    '    _|      _|        _|    _|  _|    _|_|  _|    _|    _|  _|'
+    '    _|      _|_|_|_|  _|    _|  _|      _|    _|_|    _|      _|'
+  )
+  local -a compact=(
+    '  ________________  _   ____  ___  __'
+    ' /_  __/ ____/ __ \/ | / / / / / |/ /'
+    '  / / / __/ / /_/ /  |/ / / / /|   /'
+    ' / / / /___/ _, _/ /|  / /_/ //   |'
+    '/_/ /_____/_/ |_/_/ |_/\____//_/|_|'
+  )
+  local -a colors=("$TNX_CG" "$TNX_CC" "$TNX_CM" "$TNX_CY")
+  width="$(_tnx_scrollback_width)"
+  printf '\n'
   if [ "${1:-success}" = "warning" ]; then
-    printf '\n  %s== %sB A S E   D E S K T O P   R E A D Y%s ==%s\n' "$TNX_CY" "$TNX_CW" "$TNX_CY" "$TNX_C0"
-    printf '  %sRequired install phases passed; selected optional setup needs attention.%s\n' "$TNX_CD" "$TNX_C0"
+    _tnx_scrollback_center 'BASE DESKTOP READY' "$TNX_CY" "$width"
+    _tnx_scrollback_center 'Required install phases passed; optional setup needs attention.' "$TNX_CD" "$width"
   else
-    printf '\n  %s== %sI N S T A L L   C O M P L E T E%s ==%s\n' "$TNX_CG" "$TNX_CW" "$TNX_CG" "$TNX_C0"
-    printf '  %sRequired install phases and final verification completed.%s\n' "$TNX_CD" "$TNX_C0"
+    if (( width >= 67 )); then
+      for i in "${!full[@]}"; do
+        color="${colors[$((RANDOM % ${#colors[@]}))]}"
+        printf -v row '%-65s' "${full[$i]}"
+        _tnx_scrollback_center "$row" "$color" "$width"
+      done
+    elif (( width >= 39 )); then
+      for i in "${!compact[@]}"; do
+        color="${colors[$((RANDOM % ${#colors[@]}))]}"
+        printf -v row '%-37s' "${compact[$i]}"
+        _tnx_scrollback_center "$row" "$color" "$width"
+      done
+    else
+      _tnx_scrollback_center 'T E R N U X' "$TNX_CG" "$width"
+    fi
+    printf '\n'
+    _tnx_scrollback_center '== INSTALL COMPLETE ==' "$TNX_CG" "$width"
+    _tnx_scrollback_center 'Required install phases and final verification completed.' "$TNX_CD" "$width"
   fi
-  printf '  %sbuilt with <3 by %s%s%s\n' "$TNX_CD" "$TNX_C0" "$_TNX_SIG" "$TNX_C0"
+  _tnx_scrollback_center 'built with <3 by Sobuj Miah' "$TNX_CD" "$width"
+}
+
+# SOH/STX mark command spans supplied by the installer. They are removed
+# after wrapping, so ANSI escapes never count towards the terminal width.
+# The colour state survives wrapped lines, including a split command.
+_tnx_step_print_part() {
+  local text="$1" char i
+  for ((i=0; i<${#text}; i++)); do
+    char="${text:i:1}"
+    case "$char" in
+      $'\001') _TNX_STEP_COMMAND=1; printf '%s' "$TNX_CY" ;;
+      $'\002') _TNX_STEP_COMMAND=0; printf '%s' "$TNX_C0" ;;
+      *) printf '%s' "$char" ;;
+    esac
+  done
 }
 
 tnx_next_steps() {
   [ "${TERNUX_QUIET:-0}" = "1" ] && return 0
-  local steps=("$@") i
+  local steps=("$@") i width part first _TNX_STEP_COMMAND=0
+  width="$(_tnx_scrollback_width)"
   printf '\n%sNext steps%s\n' "$TNX_CW" "$TNX_C0"
   for i in "${!steps[@]}"; do
-    printf '  %s%d.%s %s\n' "$TNX_CC" "$((i+1))" "$TNX_C0" "${steps[$i]}"
+    first=1; _TNX_STEP_COMMAND=0
+    while IFS= read -r part || [ -n "$part" ]; do
+      if [ "$first" = 1 ]; then
+        printf '  %s%d.%s ' "$TNX_CC" "$((i+1))" "$TNX_C0"
+        first=0
+      else
+        printf '      '
+        [ "$_TNX_STEP_COMMAND" = 1 ] && printf '%s' "$TNX_CY"
+      fi
+      _tnx_step_print_part "$part"
+      printf '%s\n' "$TNX_C0"
+    done < <(printf '%s\n' "${steps[$i]}" | fold -s -w "$((width - 7))")
   done
   echo ""
 }

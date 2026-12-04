@@ -54,8 +54,8 @@ _tnx_uninstall_launcher() {
   if [ -L "$HOME/x.sh" ]; then
     target="$(readlink -f "$HOME/x.sh" 2>/dev/null || true)"
     [ -n "$target" ] && [ "$target" = "$(readlink -f "$launcher" 2>/dev/null || true)" ] &&
-      [ -f "$target" ] && grep -qxF '# TERNUX_DESKTOP_LAUNCHER=21' "$target" && managed=1
-  elif [ -f "$HOME/x.sh" ] && grep -qxF '# TERNUX_DESKTOP_LAUNCHER=21' "$HOME/x.sh"; then
+      [ -f "$target" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$target" && managed=1
+  elif [ -f "$HOME/x.sh" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$HOME/x.sh"; then
     # Legacy installers copied the managed launcher instead of linking it.
     managed=1
   fi
@@ -142,7 +142,7 @@ _tnx_uninstall_stale_asset_stages() {
   [ -d "$temp_root" ] && [ ! -L "$temp_root" ] || return 0
   for stage in "$temp_root"/ternux-assets.*; do
     [ -d "$stage" ] && [ ! -L "$stage" ] || continue
-    [ -d "$stage/icons/Ternux" ] && [ -d "$stage/themes/Ternux" ] && [ -d "$stage/wallpapers" ] || continue
+    [ -d "$stage/icons/Ternux" ] && [ -d "$stage/themes/Green" ] && [ -d "$stage/wallpapers" ] || continue
     rm -rf -- "$stage" || return 1
     removed=$((removed + 1))
   done

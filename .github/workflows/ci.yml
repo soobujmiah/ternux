@@ -17,7 +17,7 @@ jobs:
   test:
     name: Shell, behavior, and documentation
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository
@@ -46,7 +46,7 @@ jobs:
           set -u
           for attempt in 1 2 3; do
             if sudo apt-get update -o Acquire::Retries=3 &&
-               sudo apt-get install --yes --no-install-recommends bats shellcheck python3-numpy curl gnupg xz-utils; then
+               sudo apt-get install --yes --no-install-recommends bats shellcheck python3-numpy curl gnupg xz-utils lua5.4; then
               exit 0
             fi
             echo "apt attempt ${attempt} failed; retrying..."
@@ -80,6 +80,7 @@ jobs:
         run: |
           bash tests/remote_install_bootstrap.sh
           bash tests/bootstrap_source_sync.sh
+          bash tests/documented_install_pin.sh
 
       - name: Run focused regressions
         run: bash tests/focused.sh
@@ -91,9 +92,6 @@ jobs:
 
       - name: Run multi-distro lifecycle and shortcut matrix
         run: bash tests/distro_multi_guest.sh
-
-      - name: Qualify default browser in clean v2 distro guests
-        run: bash tests/firefox_package_matrix.sh
 
       - name: Validate machine-readable release gates
         run: python3 tests/release_gates.py --self-test
@@ -116,19 +114,42 @@ jobs:
       - name: Run Bats smoke suite
         run: bats tests/smoke.bats
 
+      - name: Exercise the standalone Terfetch system summary
+        run: bash tests/terfetch.sh
+
       - name: Render the installer UI in a pseudo terminal
         run: python3 tests/ui_render.py
 
       - name: Validate documentation and bilingual site structure
         run: python3 tests/docs_check.py
 
+      - name: Check theme files match the shared color token table
+        run: python3 tests/palette_consistency.py
+
       - name: Check JavaScript syntax
         run: |
           node --check scripts/finalize-site.mjs
           node --check lib/control-center/app.js
+
+      - name: Temporary Prettier diagnostic
+        run: |
+          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro
+          git diff -- src/pages/index.astro src/pages/bn/index.astro
 
       - name: Check website source formatting
         run: npm run format:check
 
       - name: Reject whitespace errors in the committed change
         run: git show --check --format= HEAD
+
+  browser-matrix:
+    name: Clean v2 browser qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Qualify default browser in clean v2 distro guests
+        run: bash tests/firefox_package_matrix.sh

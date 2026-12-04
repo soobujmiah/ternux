@@ -10,13 +10,120 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ---
 
-## [Unreleased] — Version 3 foundation
+## Unreleased
 
-- Mark v3 development active after verified v2.0.1 publication. Add APT feasibility recommendation, eight-distro qualification matrix, security roadmap, and layered test strategy; no unfinished v3 capability is presented as shipped.
-- Reconcile English/Bengali project status and the document-scope inventory with the completed v2 release gate and current v3 boundary.
-- Fix stale update-lock recovery status propagation and add regression coverage for stale locks with and without recovery journals. Add a ShellCheck error-level CI baseline for production shell sources.
+- Keep the installer wordmark stationary while its colors transition faster; center the full Ternux name in the completion screen.
+- Bound the guest X11 readiness wait and add evidence-first black-screen guidance; the reported already-ready black screen remains under investigation.
 
-## [2.0.1] — 2026-11-19
+
+- Remove the extra logo box; gently slide the FIGlet wordmark within the existing frame and highlight next-step commands.
+
+
+- Replace the temporary badge with a full slanted FIGlet-style TERNUX wordmark inside a colour-cycling border.
+- Wrap long optional-workload names on narrow screens and use a scrolling prompt on very small terminals.
+
+
+- Replace the installer wordmark with a bordered ASCII monogram and gentle color cycle; compact terminals retain the text header.
+- Refresh both documentation scope inventories and add a tracked-path regression.
+
+
+- Move the install recap out of the dashboard into scrollback, avoid duplicate
+  single/multi-guest next steps, and show guest-specific user/root shortcuts.
+- Animate the ASCII wordmark with a restrained terminal-color wave; no-anim
+  freezes it. The phase bar counts completed phases rather than presenting a
+  running final phase as finished.
+- Make `tx guides` explain host-shell shortcuts and align the bilingual site
+  GPU-stage label and roadmap link.
+
+
+- Refresh the tall installer dashboard wordmark and report locale/font guest
+  APT package progress when status-fd events are available, including
+  multi-architecture package names. Other operations may not report progress.
+- Native Terfetch now consistently displays the Android logo; guest logos remain unchanged.
+- Locale/font APT attempts now log elapsed time and exit status. If a retry
+  leaves packages unpacked, a bounded final dpkg recovery and dependency check
+  run before reporting success or failure. The cause of device-specific slow
+  libc transactions still requires device investigation.
+
+## [3.0.0] — 2026-11-30
+
+The next-generation platform release: live desktop theming, a wallpaper gallery, real
+installer download progress, an advanced log viewer, a native Welcome
+Center, a refreshed brand identity, and a CLI design-token foundation.
+Debian, Ubuntu, Kali Linux, and Alpine remain the four verified desktop
+profiles; no new distro support shipped in this release.
+
+- Add live-switchable Green and Crimson desktop themes (`ternux theme
+  show|list|set <Green|Crimson> [DISTRO]`), each with matching GTK2/3/4
+  and xfwm4 asset sets, per-guest selection, and managed-section markers
+  so switching never clobbers a user's own GTK CSS edits.
+- Add a Wallpaper Generator, Apply Manager, and Gallery
+  (`ternux wallpaper list|current|set|refresh [DISTRO]`): 15 named
+  concepts in both Green and Crimson colorways (30 wallpapers total),
+  reusing the existing versioned-migration pattern so re-runs never
+  overwrite a user's chosen wallpaper.
+- Add a progress-event bus and wire real APT download/install progress
+  (byte/percent/package via `-o APT::Status-Fd`) into the installer
+  dashboard's phase task row, replacing the previous plain
+  task-started/done/failed state with a live `<phase> - <package> <percent>%`
+  readout.
+- Add the Advanced Log Viewer (`ternux logs view [FILE]`): live-follow,
+  `/` search with `n`/`N` next/previous, scrollback paging, and export
+  (search matches or the whole buffer), built on the existing
+  geometry/SIGWINCH primitives.
+- Add a native GTK Welcome Center that opens on first successful GUI
+  launch, reads the live Green/Crimson theme to style itself, and lists
+  the current command set including the new wallpaper/theme/log-viewer
+  commands; fixed the GTK app being wrongly ordered behind a
+  website/zenity fallback that could never actually trigger.
+- Fix the first-boot XFCE theme/wallpaper flicker by moving theme asset
+  preparation earlier in guest setup, and add timing instrumentation
+  around the X11-ready/XFWM4-ready/panel-ready/desktop-ready boundaries.
+- Redesign the native Terfetch Workstation mark and replace its
+  managed-distro-logo rotation with eight new tech/science marks (atom,
+  circuit, DNA, rocket, satellite, telescope, radar, flask) plus a
+  redesigned, dense-filled-art version of Sobuj's personal monogram;
+  PRoot guests are unaffected and keep showing their own distro logo.
+  Add a 3-line stacked layout with a protected monogram region for
+  terminals too narrow even for the compact bracket tag.
+- Add a graffiti-style brand identity: a bubble-letter "T" monogram and
+  full "TERNUX" wordmark with spray-stencil texture. Wire the monogram
+  into the website's favicon set (SVG, ICO, PNG at standard sizes)
+  replacing the generic placeholder icon, the wordmark into the
+  README/bn README header, and an ASCII rendering of the monogram into
+  the successful-install celebration banner.
+- Extract a single canonical Green/Crimson color-token table
+  (`tools/ternux_palette.py`) shared by the theme and wallpaper
+  generators and the hand-maintained CSS/themerc/terminalrc files, with
+  a drift-detection test so future color changes can't silently fall
+  out of sync across the three.
+- Fix a CLI status-tag spacing inconsistency across command output, and
+  refresh `ternux guides` to document the new `ternux wallpaper`,
+  `ternux theme`, and `ternux logs view` commands.
+- Harden-test the existing adaptive terminal UI (SIGWINCH/resize
+  handling, kernel-measured geometry) and desktop/window management
+  (Window Fit) against real-device scenarios; both already worked
+  correctly, so no rewrite was needed.
+- Reconcile English/Bengali project status and the document-scope
+  inventory with the completed release gate and current next-version
+  boundary.
+- Fix stale update-lock recovery status propagation and add regression
+  coverage for stale locks with and without recovery journals. Add a
+  ShellCheck error-level CI baseline for production shell sources.
+- Add a branded wordmark banner to the standalone installer: a
+  cyan-to-magenta gradient bubble-letter "TERNUX" mark with a tagline,
+  printed once before the Install Plan summary, with a plain-text
+  fallback on terminals too narrow for the full mark.
+- Make the fixed-row installer dashboard's own header show the same
+  gradient wordmark for the whole install on terminals wide enough to
+  spare the rows, instead of a one-time flash beforehand; replace the
+  dashboard's duplicate plain title with the tagline when the wordmark
+  is shown.
+- Give `tx -h`/`tx --help` a distinct "Command Reference" header
+  instead of opening with the same wordmark/tagline/description lines
+  as `tx guides`, so the two screens are no longer easy to confuse.
+
+## [Historical source tag] — 2026-11-19
 
 ### Android diagnostics
 
@@ -24,7 +131,7 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ### Desktop reliability
 
-- The v2.0.1 release preserves a user's window position after resizing; the window is moved only when needed to keep it inside the X11 work area. Added geometry regression coverage and verified the behavior in a live Debian/XFCE session.
+- The published source release preserves a user's window position after resizing; the window is moved only when needed to keep it inside the X11 work area. Added geometry regression coverage and verified the behavior in a live Debian/XFCE session.
 - Ctrl zoom shortcuts now reach the focused X11 application immediately; Ternux replays the key before XFCE Terminal preference I/O. A synchronous passive keyboard grab allows the event to be replayed safely; Ctrl+Shift+= and Ctrl+- were verified in a live Debian session, including a visual zoom-in/zoom-out comparison.
 
 ### Installer
@@ -45,13 +152,13 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ### Control Center
 
-- Added loopback-only, confirmation-bound start/stop actions for installed Ternux desktop guests, with idempotent durable job records, restart reconciliation, a 30-day terminal-job retention window, and display-migration safety guards. The partial implementation is source-only and is not in the withdrawn v2.0.0 package; device-browser rendering remains unverified.
+- Added loopback-only, confirmation-bound start/stop actions for installed Ternux desktop guests, with idempotent durable job records, restart reconciliation, a 30-day terminal-job retention window, and display-migration safety guards. The partial implementation is source-only and is not in the withdrawn earlier package; device-browser rendering remains unverified.
 
-## [2.0.0] - 2026-11-13
+## [Withdrawn source-tag release] - 2026-11-13
 
 ### Guest profiles and installer
 
-- Expanded named guest profiles across APT, APK, pacman, DNF, Zypper and XBPS families, with independent per-guest launchers/settings, sequential multi-guest installation and guarded `start/stop/restart DISTRO` commands. The installer profile picker now shares the optional-workload keyboard checklist (arrows or `j`/`k`, Space/number toggle, Enter confirm) and identifies supported profiles and their evidence. The standalone bootstrap now accepts `--distros LIST` for repeatable multi-guest installs, and its help documents the option. Debian, Ubuntu, and Alpine are the only v2-qualified desktop profiles on the documented device. Ubuntu uses its snapd-safe Mozilla ESR recipe and distro-matched graphics stack; other recipes are not v2-qualified. The English and Bengali homepage copy buttons both copy the exact one-line installer command.
+- Expanded named guest profiles across APT, APK, pacman, DNF, Zypper and XBPS families, with independent per-guest launchers/settings, sequential multi-guest installation and guarded `start/stop/restart DISTRO` commands. The installer profile picker now shares the optional-workload keyboard checklist (arrows or `j`/`k`, Space/number toggle, Enter confirm) and identifies supported profiles and their evidence. The standalone bootstrap now accepts `--distros LIST` for repeatable multi-guest installs, and its help documents the option. Debian, Ubuntu, and Alpine are the only desktop profiles qualified at that time on the documented device. Ubuntu uses its snapd-safe Mozilla ESR recipe and distro-matched graphics stack; other recipes were not qualified at that time. The English and Bengali homepage copy buttons both copy the exact one-line installer command.
 
 ### Release operations
 
@@ -81,19 +188,19 @@ Notable changes to ternux. Dates are ISO 8601.
 ### Desktop reliability
 
 - `ternux start` now brings the Termux:X11 activity to the foreground and reuses a live XFCE session when launcher state is stale, preventing accidental duplicate launches and a missing desktop view.
-- Fixed the GTK 4 theme's invalid built-in stylesheet resource path. On Debian Trixie GTK 4, the old Adwaita resource did not exist and caused a theme parser error; the theme now imports GTK's bundled dark stylesheet. The live pavucontrol launch no longer emitted that parser error, and its OpenSL ES Output controls rendered visibly. The release audit recorded a successful menu-entry launch with readable Playback and OpenSL input controls; repeated launch behavior is not part of the v2 qualification claim.
+- Fixed the GTK 4 theme's invalid built-in stylesheet resource path. On Debian Trixie GTK 4, the old Adwaita resource did not exist and caused a theme parser error; the theme now imports GTK's bundled dark stylesheet. The live pavucontrol launch no longer emitted that parser error, and its OpenSL ES Output controls rendered visibly. The release audit recorded a successful menu-entry launch with readable Playback and OpenSL input controls; repeated launch behavior is not part of the qualification claim at that time.
 - Verified menu-entry-launched PulseAudio Volume Control on the connected Xfce desktop: Playback controls and the OpenSL input are readable in the shared dark theme. The microphone source returns to idle when the app closes.
 - Fixed intermittent black PulseAudio Volume Control windows by keeping `GALLIUM_DRIVER=zink` scoped to GPU workloads instead of exporting it to every desktop app; the desktop still selects accelerated Zink through `MESA_LOADER_DRIVER_OVERRIDE=zink`.
 
 
 ### Performance
 
-- Added the exact Mesa source-tag license overview and license texts to the Termux package; `ternux gpu update` now checksum-verifies and installs them beside the pinned Turnip driver. The live Debian update passed notice verification. The release includes the source-tag license overview and notices; exhaustive binary-to-source mapping and transitive-license review remain follow-up work, not a v2 release gate.
+- Added the exact Mesa source-tag license overview and license texts to the Termux package; `ternux gpu update` now checksum-verifies and installs them beside the pinned Turnip driver. The live Debian update passed notice verification. The release includes the source-tag license overview and notices; exhaustive binary-to-source mapping and transitive-license review remain follow-up work, not a release gate at that time.
 
 - Updated the pinned Turnip source to Mesa 27.0.0 after its checksum-verified archive passed staged Vulkan enumeration and Zink GLX checks on Adreno 825; a short interleaved small-model sample measured a 27.2 tok/s median versus 26.6 on the previous driver.
 - Pinned the bundled JetBrainsMono Nerd Font to v3.5.1, verify its SHA-256 before extraction, and use the 7.3 MB xz archive instead of the unpinned 100+ MB ZIP.
 
-- Removed Turnip's forced `sysmem` debug mode from the Zink desktop launcher so the driver can choose system-memory or tile-memory rendering per workload. A separate cool-device performance comparison was not part of the v2 release evidence.
+- Removed Turnip's forced `sysmem` debug mode from the Zink desktop launcher so the driver can choose system-memory or tile-memory rendering per workload. A separate cool-device performance comparison was not part of that release evidence.
 
 ### Desktop welcome and media
 
@@ -113,7 +220,7 @@ Notable changes to ternux. Dates are ISO 8601.
 - Replaced the installer’s oversized duplicate wordmark and patterned frame with a compact mobile header and clean separators; expanded portrait log space, kept routine APT chatter in the full log instead of the dashboard, and added renderer assertions.
 - Fixed black Termux:X11 screens with the documented legacy drawing mode; the managed XFCE launcher applies the shared Ternux GTK and icon theme after the session bus is ready.
 - Fixed PulseAudio bridge port collisions: the desktop launcher now tries loopback ports 4713–4722 and passes the selected endpoint into Debian, instead of silently launching with an unrelated listener.
-- Added a Termux `ternux` package manifest and reproducible local APT repository builder. It checks package identity and SHA-256, pins signing to the configured primary-key fingerprint, exports only the public key, refuses symlinked artifact roots, rejects stale packages, and removes stale signatures on unsigned rebuilds. CI builds unsigned review artifacts; a manual release workflow is guarded to publish v2 only after the source version is 2.0.0. `pkg install ternux` installs the host CLI; desktop provisioning remains an explicit `ternux install` step.
+- Added a Termux `ternux` package manifest and reproducible local APT repository builder. It checks package identity and SHA-256, pins signing to the configured primary-key fingerprint, exports only the public key, refuses symlinked artifact roots, rejects stale packages, and removes stale signatures on unsigned rebuilds. CI builds unsigned review artifacts; a manual release workflow publishes only when package metadata and source version agree. `pkg install ternux` installs the host CLI; desktop provisioning remains an explicit `ternux install` step.
 - Routed package-manager calls through a wrapper that clears inherited `LD_LIBRARY_PATH`, so external CLI-bundled C++ libraries cannot break Termux APT tools.
 - Fixed lazy-loaded `doctor` associative-array scope under Bash 5.3.
 - Updated the locked transitive `undici` dependency to 8.12.4; `npm audit` reports no known vulnerabilities.
@@ -188,7 +295,7 @@ Notable changes to ternux. Dates are ISO 8601.
   b11582 artifact is published as a prerelease; the command installs into the
   selected Debian guest and leaves model files untouched. Its installed build
   passed a CPU and Adreno Vulkan known-answer check on SM8735.
-- Debian, Ubuntu, and Alpine are the device-qualified v2 desktop profiles. The
+- Debian, Ubuntu, and Alpine were the device-qualified desktop profiles in that release. The
   qualification is limited to the documented reference device and recorded tests.
 - Turnip source downloads are pinned to upstream release
   `mesa-26.3.0-devel-20260824` and rejected unless the archive SHA-256 matches
@@ -288,7 +395,7 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ### Named guest profiles have family-matched setup
 
-- `--distro NAME` selects a named PRoot profile. Debian, Ubuntu, and Alpine are the v2-qualified desktop guests; other recipes remain available but are not covered by the v2 support promise.
+- `--distro NAME` selects a named PRoot profile. Debian, Ubuntu, and Alpine are the desktop guests qualified at that time; other recipes remain available but are not covered by that release support promise.
 - Package-manager and graphics setup follow each guest family. Ubuntu keeps its snapd-safe browser route and its own distro-matched Mesa/Freedreno stack.
 - Debian, Ubuntu, and Alpine use independent displays `:0`, `:1`, and `:2`, with matching user/root shell shortcuts and guest-specific `start`, `stop`, `restart`, and `verify` commands.
 - Generic OCI images remain shell guests unless a Ternux desktop recipe is available.
@@ -317,7 +424,7 @@ Notable changes to ternux. Dates are ISO 8601.
   pass over every call site. Resolution order is `TERNUX_DISTRO`, then recorded
   state, then `debian`.
 - `TERNUX_DISTRO_VERIFIED` records Debian, Ubuntu, and Alpine as the three
-  device-qualified v2 profiles. Alpine's inconsistent synthetic Ctrl+Space event
+  device-qualified profiles qualified at that time. Alpine's inconsistent synthetic Ctrl+Space event
   result is disclosed in the release report; it is not generalized as a pass.
 - The launcher and the shell aliases are standalone files that never source
   ternux's libraries, so they keep a literal `proot-distro login <distro>`
