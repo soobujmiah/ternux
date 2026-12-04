@@ -413,8 +413,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/52e322b77ac9fea1393da954cda26a9d98c58283/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/52e322b77ac9fea1393da954cda26a9d98c58283/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8acb4f9a57148c3ac207f8b8824cd1589a626f90/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8acb4f9a57148c3ac207f8b8824cd1589a626f90/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -581,6 +581,13 @@ leaves dpkg interrupted, bounded recovery runs before the phase exits. This
 does not establish why a libc upgrade is slow on a particular device. If it
 recurs, save the error and timings; remove personal details before sharing
 logs. Do not run another APT/dpkg operation while one is still running.
+
+The managed locale/font install and dependency-repair commands use
+`Dpkg::Use-Pty=0` so package output does not depend on APT's nested PTY.
+This is a compatibility measure, not a proven fix for a libc upgrade stall.
+After updating the installer, resume the affected guest explicitly, for example
+`tx install --distro ubuntu --resume`. A failed dependency repair reports its
+own elapsed time and status; do not remove libc or delete the guest to bypass it.
 
 ---
 

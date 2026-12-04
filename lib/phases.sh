@@ -1679,7 +1679,10 @@ tnx_phase_audio_fonts() {
     echo \"Please wait; timeout or errors will be reported.\"
     case \"\$FAMILY\" in
       apt)
-        DPKG_FORCE=\"-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
+        # The installer already captures the output; avoid APT's nested dpkg
+        # pseudo-terminal in the guest. This is a compatibility measure, not
+        # proof of the cause of a particular libc stall.
+        DPKG_FORCE=\"-o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
         APT_NETWORK=\"-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20\"
         # Avoid a redundant update/install transaction when every requested
         # package is already configured and APT reports a healthy dependency graph.
@@ -1727,7 +1730,11 @@ tnx_phase_audio_fonts() {
               dpkg --audit >&2 || true
               exit \"\$APT_RC\"
             fi
-            if ! timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install -y \$DPKG_FORCE \$APT_NETWORK; then
+            REPAIR_STARTED=\$SECONDS
+            REPAIR_RC=0
+            timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install -y \$DPKG_FORCE \$APT_NETWORK || REPAIR_RC=\$?
+            echo \"APT dependency repair finished in \$((SECONDS - REPAIR_STARTED)) seconds (status \$REPAIR_RC).\"
+            if [ \"\$REPAIR_RC\" -ne 0 ]; then
               echo \"APT could not repair the interrupted package transaction; rerun install to resume after correcting the package error.\" >&2
               dpkg --audit >&2 || true
               exit \"\$APT_RC\"

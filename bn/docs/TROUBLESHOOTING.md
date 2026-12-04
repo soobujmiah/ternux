@@ -373,8 +373,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/52e322b77ac9fea1393da954cda26a9d98c58283/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/52e322b77ac9fea1393da954cda26a9d98c58283/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8acb4f9a57148c3ac207f8b8824cd1589a626f90/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8acb4f9a57148c3ac207f8b8824cd1589a626f90/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -601,6 +601,12 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 সব প্রয়োজনীয় প্যাকেজ আগে থেকেই ইনস্টল ও প্যাকেজ পরীক্ষা সফল হলে পুনরায়
 প্যাকেজ সূচি বা ইনস্টল চালানো হয় না। নতুন ইনস্টলে প্যাকেজ প্রয়োজন হলে বা
 মূল আটকে থাকার কারণ থাকলে এই পরিবর্তন সময় কমাবে, এমন নিশ্চয়তা নেই।
+
+নতুন locale/font ধাপে `Dpkg::Use-Pty=0` ব্যবহার করে অতিরিক্ত টার্মিনাল
+স্তর এড়ানো হয়। এটি সামঞ্জস্যের পরিবর্তন; আটকে যাওয়ার নিশ্চিত সমাধান নয়।
+ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
+`tx install --distro ubuntu --resume` চালানো যায়। dependency মেরামত ব্যর্থ
+হলে তার সময় ও status আলাদা দেখায়। libc সরিয়ে বা গেস্ট মুছে সমস্যা এড়াবেন না।
 
 `audio_fonts`-এ `libc-bin` unpacked থাকলে গেস্ট মুছবেন না। পুনরায়
 `ternux install --resume` চালানোর আগে সম্পূর্ণ `ternux logs show` দেখুন।

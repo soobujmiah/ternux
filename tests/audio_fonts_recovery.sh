@@ -61,6 +61,7 @@ if [[ "${1:-}" == check ]]; then
 fi
 if [[ "${1:-}" == update ]]; then : > "$FIXTURE_APT_UPDATE"; exit 0; fi
 if [[ "${1:-}" == install ]]; then
+  [[ " $* " == *" -o Dpkg::Use-Pty=0 "* ]] || exit 94
   if [[ "${FIXTURE_STATUS_FD:-0}" == 1 ]]; then
     [[ " $* " == *" -o APT::Status-Fd=3 "* ]] || exit 93
     printf '%s\n' 'pmstatus:libc-bin:arm64:42.0:Unpacking libc-bin' >&3
@@ -85,7 +86,9 @@ if [[ "${1:-}" == install ]]; then
   exit 124
 fi
 if [[ "${1:-}" == -f && "${2:-}" == install ]]; then
+  [[ " $* " == *" -o Dpkg::Use-Pty=0 "* ]] || exit 94
   : > "$FIXTURE_APT_REPAIR"
+  [[ "${FIXTURE_APT_REPAIR_FAIL:-0}" != 1 ]] || exit 124
   exit 0
 fi
 echo "unexpected apt-get invocation: $*" >&2
@@ -160,6 +163,14 @@ grep -Fq 'package configuration was recovered and all locale/font packages are i
   exit 1
 }
 echo 'PASS: interrupted locale/font APT setup repairs dpkg and continues when packages are complete'
+# An APT dependency repair timeout is surfaced separately from the first timeout.
+rm -f "$FIXTURE_DPKG_PENDING" "$FIXTURE_APT_REPAIR"
+if FIXTURE_APT_REPAIR_FAIL=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-repair-timeout.log" 2>&1; then
+  echo 'FAIL: failed dependency repair was ignored' >&2; exit 1
+fi
+grep -Eq 'APT dependency repair finished in [0-9]+ seconds \(status 124\)' "$TMP/output-repair-timeout.log"
+grep -Fq 'APT could not repair the interrupted package transaction' "$TMP/output-repair-timeout.log"
+echo 'PASS: dependency repair timeout is reported separately'
 
 # Guest APT status records survive the generated script on fd 3.
 rm -f "$FIXTURE_DPKG_PENDING"
