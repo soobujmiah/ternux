@@ -244,6 +244,26 @@ asset unreachable/incompatible হলে সচেতনভাবে
 
 ---
 
+<h2 id="alpine-325-zink-gpu-failure">Alpine 3.25 ইনস্টলে Zink GPU ধাপে থামে</h2>
+
+আগের Ternux সংস্করণে Alpine 3.24-এর জন্য pinned Turnip overlay ছিল, 3.25-এর
+জন্য নয়। তাই Alpine 3.25 guest native APK Mesa package path-এ চলে যেতে পারত;
+সেই stack-এর `vulkaninfo` Android KGSL GPU enumerate করতে না পারলে GPU phase
+থেমে যেত। এখন Alpine 3.25-এর matching upstream Mesa overlay pin করা আছে এবং
+extract করার আগে published SHA-256 যাচাই হয়। Ternux আপডেট করে অসমাপ্ত
+Alpine install Zink-সহ resume করুন:
+
+```bash
+ternux install --distro alpine --resume --backend zink
+```
+
+এটি failed GPU phase আবার চালায়; Alpine rootfs পুনরায় ইনস্টল বা VirGL-এ
+সুইচ করে না। অন্য Alpine version হলে `ternux doctor alpine graphics` চালান,
+তারপর `alproot` shell-এর ভেতরে `vulkaninfo --summary` দেখুন; pinned overlay
+guest version-এর সঙ্গে মিলতে হবে।
+
+---
+
 <h2 id="no-audio">অডিও নেই</h2>
 
 **লক্ষণ:** ডেস্কটপ চলে, কিন্তু শব্দ নেই। (বা: আপডেটের পর শব্দ বন্ধ।)

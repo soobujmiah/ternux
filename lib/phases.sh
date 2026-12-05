@@ -1256,6 +1256,7 @@ tnx_phase_gpu() {
 
   if [ "$asset_kind" != debian ]; then
     local release_notice_dir="mesa-27.0.0-devel-20261025-r2"
+    local asset_release_tag; asset_release_tag="$(tnx_freedreno_release_tag "$asset_name")"
     tnx_guest_login --shared-tmp -- bash -c "
       set -e
       stage=/tmp/ternux-mesa-stage; rm -rf "\$stage"; mkdir -p "\$stage"
@@ -1271,7 +1272,7 @@ tnx_phase_gpu() {
         pacman -U --noconfirm --needed "\$@"
       else
         tar -xzf /tmp/mesa-freedreno.tar.gz -C "\$stage"
-        overlay=/usr/local/lib/ternux/mesa-27.0.0-devel-20261025-r2-$distro-$guest_codename
+        overlay=/usr/local/lib/ternux/${asset_release_tag}-$distro-$guest_codename
         mkdir -p "\$overlay"
         tar -xzf /tmp/mesa-freedreno.tar.gz -C "\$overlay" --strip-components=2 --no-same-owner
         libdir="\$overlay/lib/aarch64-linux-gnu"
@@ -1381,7 +1382,10 @@ tnx_freedreno_asset_name() {
     ubuntu:ubuntu:questing) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_ubuntu_questing_arm64.tar.gz' ;;
     ubuntu:ubuntu:resolute) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_ubuntu_resolute_arm64.tar.gz' ;;
     ubuntu:ubuntu:rolling) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_ubuntu_rolling_arm64.tar.gz' ;;
-    alpine:alpine:*) case "$version" in 3.24*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_alpine_3.24_arm64.tar.gz' ;; esac ;;
+    alpine:alpine:*) case "$version" in
+      3.24*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_alpine_3.24_arm64.tar.gz' ;;
+      3.25*) asset='mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz' ;;
+    esac ;;
     archlinux:arch:*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_archlinux_arm64.tar' ;;
     fedora:fedora:*) case "$version" in 43|44|45) asset="mesa-for-android-container_27.0.0-devel-20261025-r2_fedora_${version}_arm64.tar.gz" ;; esac ;;
     opensuse:opensuse-tumbleweed:*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_opensuse_tumbleweed_arm64.tar.gz' ;;
@@ -1392,20 +1396,27 @@ tnx_freedreno_asset_name() {
   printf '%s\n' "$asset"
 }
 
+tnx_freedreno_release_tag() {
+  case "${1:-}" in
+    mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz)
+      printf '%s\n' mesa-27.0.0-devel-20261129-r1 ;;
+    *) printf '%s\n' mesa-27.0.0-devel-20261025-r2 ;;
+  esac
+}
+
 tnx_resolve_freedreno_asset() {
-  local asset="${1:-}"
+  local asset="${1:-}" release_tag=""
   [ -n "$asset" ] || return 1
   [[ "$asset" =~ ^mesa-for-android-container_[A-Za-z0-9._-]+_arm64[.]tar([.]gz)?$ ]] || return 2
-  case "$asset" in
-    *)
-      printf '%s\n' "https://github.com/lfdevs/mesa-for-android-container/releases/download/mesa-27.0.0-devel-20261025-r2/$asset" ;;
-  esac
+  release_tag="$(tnx_freedreno_release_tag "$asset")"
+  printf '%s\n' "https://github.com/lfdevs/mesa-for-android-container/releases/download/$release_tag/$asset"
 }
 
 tnx_expected_freedreno_sha() {
   case "${1:-}" in
     mesa-for-android-container_27.0.0-devel-20261025-r2_debian_trixie_arm64.tar.gz) printf '%s\n' 79e1aaf5a49e204fae68a5c87c76248701ba723f4349bda87d310f456c5705cf ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_alpine_3.24_arm64.tar.gz) printf '%s\n' 452bc884459dc74e8ba7ac72232628be03b0870a5904bafb8a0a14ee154d2fd4 ;;
+    mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz) printf '%s\n' a2a016267beee76f4bf847d177bcb6e757cadbdb899f52d510c0cea1a2e353b5 ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_archlinux_arm64.tar) printf '%s\n' 62c58f5ba71aa8a010adc750870c3ff555f2d58cf7d39723e340a6f5a8d83da9 ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_debian_testing_arm64.tar.gz) printf '%s\n' 25a05d624bb215b656b8446d1b559e36af24e8f7d9c1529445fe97f6f777dc73 ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_deepin_crimson_arm64.tar.gz) printf '%s\n' 6b51771ed4a9f6baf8d352d3ecf211fa8fffc97c3fd973d1debc05db98f13a4c ;;

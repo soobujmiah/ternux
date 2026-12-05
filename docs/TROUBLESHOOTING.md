@@ -265,6 +265,27 @@ provides on that device.
 
 ---
 
+## Alpine 3.25 Zink install stops at GPU detection
+
+Older Ternux builds had a pinned Turnip overlay only for Alpine 3.24. An Alpine
+3.25 guest could therefore fall through to its native APK Mesa package stack;
+if that stack's `vulkaninfo` could not enumerate the Android KGSL GPU, the GPU
+phase stopped even though Alpine 3.25 now has a matching upstream Mesa overlay.
+Current Ternux pins the Alpine 3.25 archive and verifies its published SHA-256
+before extracting it. After updating Ternux, resume the incomplete Alpine setup
+with Zink explicitly selected:
+
+```bash
+ternux install --distro alpine --resume --backend zink
+```
+
+This retries the failed GPU phase; it does not reinstall the Alpine rootfs or
+switch to VirGL. For other Alpine versions, run `ternux doctor alpine graphics`
+and `vulkaninfo --summary` inside the `alproot` shell; the pinned overlay must
+match the guest version exactly.
+
+---
+
 ## No audio
 
 **Symptom:** desktop runs, but no sound. (Or: sound stopped after an update.)
