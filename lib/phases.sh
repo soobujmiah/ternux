@@ -2164,7 +2164,7 @@ exec /usr/local/bin/ternux-session-bus bash -c '
   # --replace targets the selected account session bus; process-wide pkill would
   # disrupt other PRoot desktops sharing the guest process namespace.
   /usr/local/bin/ternux-ibus-session-init || echo "WARNING: IBus session setup failed; Ctrl+Space may not work." >&2
-  defaults_marker="$HOME/.config/ternux/desktop-defaults-v1"
+  defaults_marker="$HOME/.config/ternux/desktop-defaults-v2"
   if [ ! -e "$defaults_marker" ]; then
     # Seed xfconfd with the theme/icon/cursor/wallpaper settings *before*
     # starting XFCE, not after: xfconf-query only needs the D-Bus session
@@ -2191,6 +2191,12 @@ exec /usr/local/bin/ternux-session-bus bash -c '
     xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorbuiltin/workspace0/image-style --create -t int -s 5
     xfconf-query -c xfwm4 -p /general/button_layout --create -t string -s "|HMC"
     xfconf-query -c xfwm4 -p /general/use_compositing -s false >/dev/null 2>&1 || true
+    # xfwm4 persists its own vblank_mode back to xfconf the first time it runs,
+    # defaulting to "auto". On this device/driver combo that produces a black
+    # screen after the desktop has been restarted a few times (vblank sync
+    # against a renderer that isn't actually present under compositing=false).
+    # Force it off explicitly instead of relying on use_compositing alone.
+    xfconf-query -c xfwm4 -p /general/vblank_mode --create -t string -s off
   fi
   startxfce4 &
   session_pid=$!
