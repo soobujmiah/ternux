@@ -263,7 +263,7 @@ tnx_cmd_start_impl() {
     tnx_step "Starting ternux desktop..."
   fi
 
-  if [ ! -f "$launcher_path" ] || ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=22$' "$launcher_path" ||
+  if [ ! -f "$launcher_path" ] || ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=23$' "$launcher_path" ||
      ! grep -Fqx -- "TNX_DISPLAY=\"$display\"" "$launcher_path"; then
     # CLI package upgrades must refresh the generated launcher too. It carries
     # process matching, audio routing and narrowed guest bind behavior.

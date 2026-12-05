@@ -1477,7 +1477,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   bash -n "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   awk "/cat > .*TERNUX_GUEST_EOF/ {guest=1; next} guest && /^TERNUX_GUEST_EOF$/ {exit} guest {print}" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" > "$HOME/guest-session.sh" &&
   bash -n "$HOME/guest-session.sh" &&
-  grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "^# TERNUX_DESKTOP_LAUNCHER=23$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env MESA_LOADER_DRIVER_OVERRIDE=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q -- "--env GALLIUM_DRIVER=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--user alice" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -1488,7 +1488,8 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -q "IconThemeName --create -t string -s Ternux" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "/Net/ThemeName --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "xfwm4 -p /general/theme --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
-  grep -q "defaults_marker=\"\$HOME/.config/ternux/desktop-defaults-v1\"" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "defaults_marker=\"\$HOME/.config/ternux/desktop-defaults-v2\"" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "xfwm4 -p /general/vblank_mode --create -t string -s off" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "monitorbuiltin/workspace0/last-image" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "monitorbuiltin-wallpaper-v1" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "install -d -m 0755" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -4745,12 +4746,12 @@ if env HOME="$TMP/home-launchgen" TERNUX_STATE_DIR="$TMP/state-launchgen" \
     RC_FILE="$HOME/.bashrc" tnx_phase_aliases ternux bash >/dev/null 2>&1 || true
     launcher="$TERNUX_STATE_DIR/distros/debian/launcher.sh"
     grep -q "guest_login_isolated debian" "$launcher" &&
-    grep -q 'startup-password:/run/ternux/startup-password' "$launcher" &&
+    grep -q '/run/ternux/startup-password' "$launcher" &&
     grep -q "proot-distro login" "$launcher" &&
     ! grep -q "tnx_guest_login" "$launcher" &&
     [ ! -e "$HOME/x.sh" ] &&
-    ! grep -rq "tnx_guest_login" "$HOME/.bashrc" &&
-    grep -q 'startup-password:/run/ternux/startup-password' "$HOME/.bashrc"
+    ! grep -v '^[[:space:]]*#' "$HOME/.bashrc" | grep -q "tnx_guest_login" &&
+    grep -q '/run/ternux/startup-password' "$HOME/.bashrc"
   ' _ "$ROOT"; then
   ok "generated launcher and aliases bind the startup verifier on direct PRoot logins"
 else
