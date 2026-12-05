@@ -33,6 +33,14 @@ proot-distro() {
 }
 tnx_phase_audio_fonts ternux en_US.UTF-8 >/dev/null
 [[ -s "$TMP/guest-1.sh" ]] || { echo 'FAIL: generated guest root script was not captured' >&2; exit 1; }
+tnx_phase_audio_fonts ternux C.UTF-8 >/dev/null
+[[ -s "$TMP/guest-3.sh" ]] || { echo 'FAIL: generated C.UTF-8 guest script was not captured' >&2; exit 1; }
+[[ -s "$TMP/guest-4.sh" ]] && grep -Fq "export LANG='C.UTF-8'" "$TMP/guest-4.sh" || {
+  echo 'FAIL: C.UTF-8 was not persisted in the guest user shell' >&2; exit 1;
+}
+grep -Fq "Using glibc's built-in C.UTF-8 locale; skipping locale package configuration." "$TMP/guest-3.sh" || {
+  echo 'FAIL: C.UTF-8 default did not bypass locale package configuration' >&2; exit 1;
+}
 grep -qx 4800 "$TMP/guest-timeouts" || { echo 'FAIL: guest login rejected the audio recovery timeout' >&2; exit 1; }
 if tnx_guest_login --_tnx-timeout-seconds 4801 -- true >/dev/null 2>&1; then
   echo 'FAIL: guest login accepted a timeout above its maximum' >&2
@@ -147,11 +155,14 @@ MOCK
 chmod +x "$TMP/bin/"*
 
 export FIXTURE_DPKG_PENDING="$TMP/dpkg-pending" FIXTURE_DPKG_CONFIGURED="$TMP/dpkg-configured" FIXTURE_APT_REPAIR="$TMP/apt-repair" FIXTURE_APT_UPDATE="$TMP/apt-update" FIXTURE_CHECK_FAIL=1
+PATH="$TMP/bin:$PATH" bash "$TMP/guest-3.sh" > "$TMP/output-c-utf8.log" 2>&1
+grep -Fq 'Using glibc' "$TMP/output-c-utf8.log"
+[ ! -e "$FIXTURE_APT_UPDATE" ] || { echo 'FAIL: built-in C.UTF-8 unexpectedly refreshed APT' >&2; exit 1; }
 # All packages already installed, clean dpkg and healthy dependencies: no
 # repository refresh or install transaction is needed, but locale-gen runs.
 FIXTURE_CHECK_FAIL=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-fast.log" 2>&1
 [ ! -e "$FIXTURE_APT_UPDATE" ] && grep -Fq 'skipping redundant APT refresh and install' "$TMP/output-fast.log"
-grep -Fq 'Locale setup may take several minutes' "$TMP/output-fast.log"
+grep -Fq 'Region-specific locale setup may take several minutes' "$TMP/output-fast.log"
 echo 'PASS: already-installed healthy locale package skip redundant transactions'
 # A failed audit must never be accepted as clean, even if it prints nothing.
 FIXTURE_AUDIT_FAIL=1 FIXTURE_CHECK_FAIL=0 FIXTURE_APT_INSTALL_RC=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-audit-error.log" 2>&1
