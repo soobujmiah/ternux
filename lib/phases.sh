@@ -2194,7 +2194,7 @@ exec /usr/local/bin/ternux-session-bus bash -c '
     # xfwm4 persists its own vblank_mode back to xfconf the first time it runs,
     # defaulting to "auto". On this device/driver combo that produces a black
     # screen after the desktop has been restarted a few times (vblank sync
-    # against a renderer that isn't actually present under compositing=false).
+    # against a renderer that is not actually present under compositing=false).
     # Force it off explicitly instead of relying on use_compositing alone.
     xfconf-query -c xfwm4 -p /general/vblank_mode --create -t string -s off
   fi
