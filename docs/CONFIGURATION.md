@@ -138,14 +138,16 @@ then `tx start`).
 
 ## Fonts
 
-Installed inside Debian:
+The base desktop installs `fonts-noto-core` for readable application and
+terminal text. Extra emoji, Symbola, Font Awesome, Powerline and Nerd fonts are
+intentionally omitted from the default install to keep the required locale
+setup smaller and simpler. Install optional Debian fonts later if desired:
 
-- `fonts-noto-color-emoji` — emoji
-- `fonts-symbola`, `fonts-font-awesome`, `fonts-powerline` — symbol coverage
-- **JetBrainsMono Nerd Font** — terminal icon glyphs, downloaded once into
-  `~/.local/share/fonts` (sentinel file prevents re-downloads)
+```bash
+sudo apt install fonts-noto-color-emoji fonts-symbola fonts-font-awesome fonts-powerline
+```
 
-Add more fonts any time: drop the files in `~/.local/share/fonts` and run
+For a user-local font, put its files in `~/.local/share/fonts` and run
 `fc-cache -f`.
 
 ---

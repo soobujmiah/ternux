@@ -151,8 +151,8 @@ export FIXTURE_DPKG_PENDING="$TMP/dpkg-pending" FIXTURE_DPKG_CONFIGURED="$TMP/dp
 # repository refresh or install transaction is needed, but locale-gen runs.
 FIXTURE_CHECK_FAIL=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-fast.log" 2>&1
 [ ! -e "$FIXTURE_APT_UPDATE" ] && grep -Fq 'skipping redundant APT refresh and install' "$TMP/output-fast.log"
-grep -Fq 'may look stuck' "$TMP/output-fast.log"
-echo 'PASS: already-installed healthy locale/font packages skip redundant transactions'
+grep -Fq 'Locale setup may take several minutes' "$TMP/output-fast.log"
+echo 'PASS: already-installed healthy locale package skip redundant transactions'
 # A failed audit must never be accepted as clean, even if it prints nothing.
 FIXTURE_AUDIT_FAIL=1 FIXTURE_CHECK_FAIL=0 FIXTURE_APT_INSTALL_RC=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-audit-error.log" 2>&1
 [ -e "$FIXTURE_APT_UPDATE" ] && ! grep -Fq 'skipping redundant APT refresh and install' "$TMP/output-audit-error.log"
@@ -161,16 +161,16 @@ echo 'PASS: an audit command failure never enters the fast path'
 
 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output.log" 2>&1 || {
   cat "$TMP/output.log" >&2
-  echo 'FAIL: interrupted locale/font package setup did not recover automatically' >&2
+  echo 'FAIL: interrupted locale package setup did not recover automatically' >&2
   exit 1
 }
 grep -Fq 'automatically completing dpkg configuration' "$TMP/output.log"
-grep -Fq 'package configuration was recovered and all locale/font packages are installed; continuing.' "$TMP/output.log"
+grep -Fq 'package configuration was recovered and the locale package is installed; continuing.' "$TMP/output.log"
 [[ -e "$FIXTURE_DPKG_CONFIGURED" && -e "$FIXTURE_APT_REPAIR" && ! -e "$FIXTURE_DPKG_PENDING" ]] || {
   echo 'FAIL: dpkg configure and APT dependency repair were not both run' >&2
   exit 1
 }
-echo 'PASS: interrupted locale/font APT setup repairs dpkg and continues when packages are complete'
+echo 'PASS: interrupted locale APT setup repairs dpkg and continues when packages are complete'
 # An APT dependency repair timeout is surfaced separately from the first timeout.
 rm -f "$FIXTURE_DPKG_PENDING" "$FIXTURE_APT_REPAIR"
 if FIXTURE_APT_REPAIR_FAIL=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-repair-timeout.log" 2>&1; then
@@ -184,7 +184,7 @@ echo 'PASS: dependency repair timeout is reported separately'
 rm -f "$FIXTURE_DPKG_PENDING"
 FIXTURE_STATUS_FD=1 FIXTURE_APT_INSTALL_RC=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" 3> "$TMP/apt-status.log" > /dev/null 2>&1
 grep -Fxq 'pmstatus:libc-bin:arm64:42.0:Unpacking libc-bin' "$TMP/apt-status.log"
-echo 'PASS: guest locale/font APT emits status-fd records'
+echo 'PASS: guest locale APT emits status-fd records'
 _tnx_progress_consume_apt_status_fd fixture < "$TMP/apt-status.log"
 [[ "$(sed -n '1p' "$TERNUX_LOG_DIR/progress.subtask")" == 'libc-bin:arm64' ]]
 [[ "$(sed -n '2p' "$TERNUX_LOG_DIR/progress.subtask")" == 42 ]]
@@ -202,7 +202,7 @@ FIXTURE_APT_INSTALL_RC=0 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/ou
   echo 'FAIL: pre-existing interrupted dpkg was not repaired before APT install' >&2
   exit 1
 }
-grep -Fq 'Interrupted dpkg configuration found; automatically completing it before installing locale/font packages' "$TMP/output-prerepair.log"
+grep -Fq 'Interrupted dpkg configuration found; automatically completing it before installing locale package' "$TMP/output-prerepair.log"
 [[ -e "$FIXTURE_DPKG_CONFIGURED" && ! -e "$FIXTURE_DPKG_PENDING" ]] || {
   echo 'FAIL: pre-repair did not run dpkg --configure -a before APT install' >&2
   exit 1
@@ -218,9 +218,9 @@ FIXTURE_RETRY_MISSING=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/out
   echo 'FAIL: missing packages were not retried after dpkg recovery' >&2
   exit 1
 }
-grep -Fq 'Retrying missing locale/font packages after dpkg recovery' "$TMP/output-retry.log"
+grep -Fq 'Retrying missing locale packages after dpkg recovery' "$TMP/output-retry.log"
 [[ -e "$FIXTURE_RETRY_DONE" && ! -e "$FIXTURE_DPKG_PENDING" ]] || exit 1
-echo 'PASS: missing locale/font packages are retried after recovery'
+echo 'PASS: missing locale package are retried after recovery'
 
 # Retry itself times out after unpacking: recover again, report its actual
 # status, and only continue if the requested packages and dpkg state are sound.
@@ -238,7 +238,7 @@ rm -f "$FIXTURE_FIRST_INSTALL" "$FIXTURE_RETRY_DONE" "$FIXTURE_DPKG_PENDING" "$F
 if FIXTURE_RETRY_MISSING=1 FIXTURE_RETRY_FAIL=1 FIXTURE_PACKAGES_MISSING=1 PATH="$TMP/bin:$PATH" bash "$TMP/guest-1.sh" > "$TMP/output-still-missing.log" 2>&1; then
   echo 'FAIL: missing packages were reported as installed after recovery' >&2; exit 1
 fi
-grep -Fq 'Locale/font package setup failed' "$TMP/output-still-missing.log"
+grep -Fq 'Locale package setup failed' "$TMP/output-still-missing.log"
 echo 'PASS: retry recovery does not hide missing packages'
 
 # An actual dpkg configuration failure must stop the phase, not hide errors.

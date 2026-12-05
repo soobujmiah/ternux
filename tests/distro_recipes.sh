@@ -59,7 +59,7 @@ for distro in $profiles; do
   tnx_phase_audio_fonts ternux en_US.UTF-8 >/dev/null
   [ "$script_num" -eq 4 ] || { echo "Expected four guest scripts for $distro, found $script_num" >&2; exit 1; }
   for generated in "$TMP/guest-${distro}-"*.sh; do bash -n "$generated"; done
-  grep -Fq 'Installing locale and system fonts' "$TMP/guest-${distro}-3.sh" || {
+  grep -Fq 'Installing locale support' "$TMP/guest-${distro}-3.sh" || {
     echo "Privileged locale setup missing from $distro recipe" >&2; exit 1;
   }
   ! grep -Eq '(^|[[:space:]])sudo([[:space:]]|$)' "$TMP/guest-${distro}-3.sh" || {

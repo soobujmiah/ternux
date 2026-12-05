@@ -373,8 +373,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/195288453e656412ca34534a908cb7d9edf86522/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/195288453e656412ca34534a908cb7d9edf86522/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/231687ac82dbf8cf9afcc93809d6cd34f6cfbc73/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/231687ac82dbf8cf9afcc93809d6cd34f6cfbc73/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -591,29 +591,31 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 
 ---
 
-## Debian ও Ubuntu locale/font ধাপে APT ব্যর্থ হলে
+## Debian ও Ubuntu locale ধাপে APT ব্যর্থ হলে
 
-এই ধাপে প্যাকেজ খোলা ও কনফিগার করার সময় অনেকক্ষণ নীরব থাকতে পারে।
-নীরবতা বা `dpkg-exec` 0% দেখানো কাজ এগোচ্ছে তার প্রমাণ নয়; সীমিত সময়ে
-ব্যর্থ হলে ত্রুটি দেখাবে। ৯০০ সেকেন্ড পরে status `124` মানে সময়সীমা শেষ,
-কাজ এখনো চলছে এমন নয়।
+এই ধাপে APT locale প্যাকেজ কনফিগার করার সময় নীরব থাকতে পারে। অতিরিক্ত
+ইমোজি, চিহ্ন ও Nerd ফন্ট ডিফল্টে ইনস্টল হয় না; সাধারণ লেখা দেখানোর জন্য
+ডেস্কটপের মূল Noto ফন্ট থাকে। নীরবতা বা `dpkg-exec` 0% দেখানো কাজ এগোচ্ছে
+তার প্রমাণ নয়; সীমিত সময়ে ব্যর্থ হলে ত্রুটি দেখাবে। ৯০০ সেকেন্ড পরে status
+`124` মানে সময়সীমা শেষ, কাজ এখনো চলছে এমন নয়।
 
-সব প্রয়োজনীয় প্যাকেজ আগে থেকেই ইনস্টল ও প্যাকেজ পরীক্ষা সফল হলে পুনরায়
-প্যাকেজ সূচি বা ইনস্টল চালানো হয় না। নতুন ইনস্টলে প্যাকেজ প্রয়োজন হলে বা
-মূল আটকে থাকার কারণ থাকলে এই পরিবর্তন সময় কমাবে, এমন নিশ্চয়তা নেই।
+`locales` আগে থেকেই ইনস্টল, `dpkg --audit` পরিষ্কার এবং `apt-get check`
+সফল হলে পুনরায় APT refresh/install চালানো হয় না। নতুন ইনস্টলে locale
+প্যাকেজ দরকার হলে বা libc/PRoot-এর মূল সমস্যা থাকলে এতে সময় কমবে—এমন
+নিশ্চয়তা নেই।
 
-নতুন locale/font ধাপে `Dpkg::Use-Pty=0` ব্যবহার করে অতিরিক্ত টার্মিনাল
-স্তর এড়ানো হয়। এটি সামঞ্জস্যের পরিবর্তন; আটকে যাওয়ার নিশ্চিত সমাধান নয়।
-ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
-`tx install --distro ubuntu --resume` চালানো যায়। dependency মেরামত ব্যর্থ
-হলে তার সময় ও status আলাদা দেখায়। libc সরিয়ে বা গেস্ট মুছে সমস্যা এড়াবেন না।
+এই APT transaction-এ `Dpkg::Use-Pty=0` ব্যবহার করা হয় এবং ঐচ্ছিক debconf
+pre-install hook বন্ধ থাকে; নির্বাচিত locale পরে `locale-gen` দিয়ে তৈরি হয়।
+এটি locale setup-কে সরল করে, তবে libc/PRoot-এর অন্য সমস্যার নিশ্চয়তাপূর্ণ
+সমাধান নয়। ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
+`tx install --distro ubuntu --resume` চালানো যায়। libc সরিয়ে বা গেস্ট মুছে
+সমস্যা এড়াবেন না।
 
 `audio_fonts`-এ `libc-bin` unpacked থাকলে গেস্ট মুছবেন না। পুনরায়
 `ternux install --resume` চালানোর আগে সম্পূর্ণ `ternux logs show` দেখুন।
-নতুন কোডে প্রতিটি APT প্রচেষ্টার সময় ও exit status দেখায়; status `124`
-সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে পুনরুদ্ধার
-চেষ্টা হয়। এটি ধীর libc upgrade-এর মূল কারণ নিশ্চিত করে না। একই সমস্যা
-হলে লগের error ও timing সংরক্ষণ করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন।
-প্রক্রিয়া চলমান থাকলে আরেকটি APT/dpkg একসঙ্গে চালাবেন না।
+status `124` সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে
+পুনরুদ্ধার চেষ্টা হয়। একই সমস্যা হলে সর্বশেষ লগের error ও timing সংরক্ষণ
+করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন। APT/dpkg চলমান থাকলে আরেকটি
+একসঙ্গে চালাবেন না।
 
 ---

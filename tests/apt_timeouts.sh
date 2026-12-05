@@ -31,10 +31,10 @@ grep -Fq 'dpkg-query -W -f='\''\${db:Status-Status}'\''' <<<"$audio_phase"
 grep -Fq 'dpkg --audit' <<<"$audio_phase"
 grep -Fq 'dpkg --force-confold --force-confdef --configure -a' <<<"$audio_phase"
 grep -Fq 'timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -c' <<<"$audio_phase"
-grep -Fq 'package configuration was recovered and all locale/font packages are installed; continuing.' <<<"$audio_phase"
+grep -Fq 'package configuration was recovered and the locale package is installed; continuing.' <<<"$audio_phase"
 grep -Fq 'timeout --signal=TERM --kill-after=5 90 locale-gen' <<<"$audio_phase"
 ! grep -Eq '(^|[[:space:]])sudo([[:space:]]|$)' <<<"$audio_phase_code"
-grep -Fq 'timeout --signal=TERM --kill-after=5 60 fc-cache -f' "$PHASES"
+! grep -Fq 'fc-cache -f' "$PHASES"
 grep -Fq 'tnx_guest_login --_tnx-timeout-seconds 1200 --shared-tmp --user "$user_name"' "$PHASES"
 
 echo 'base and optional guest setup steps have bounded network and wall-clock limits'
