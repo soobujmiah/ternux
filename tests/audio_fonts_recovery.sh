@@ -55,13 +55,27 @@ MOCK
 cat > "$TMP/bin/apt-get" <<'MOCK'
 #!/usr/bin/env bash
 set -e
+REPAIR=0
+while [[ "${1:-}" == -c ]]; do
+  [[ -n "${2:-}" ]] || exit 95
+  FIXTURE_APT_CONFIG="$2"
+  shift 2
+done
+if [[ "${1:-}" == -f ]]; then REPAIR=1; shift; fi
 if [[ "${1:-}" == check ]]; then
   [[ "${FIXTURE_CHECK_FAIL:-0}" != 1 || "${FIXTURE_RETRY_FAIL:-0}" == 1 ]] || exit 1
   exit 0
 fi
 if [[ "${1:-}" == update ]]; then : > "$FIXTURE_APT_UPDATE"; exit 0; fi
 if [[ "${1:-}" == install ]]; then
+  [[ -n "${FIXTURE_APT_CONFIG:-}" && -f "$FIXTURE_APT_CONFIG" ]] || exit 96
+  grep -Fqx '#clear DPkg::Pre-Install-Pkgs;' "$FIXTURE_APT_CONFIG" || exit 97
   [[ " $* " == *" -o Dpkg::Use-Pty=0 "* ]] || exit 94
+  if [[ "$REPAIR" == 1 ]]; then
+    : > "$FIXTURE_APT_REPAIR"
+    [[ "${FIXTURE_APT_REPAIR_FAIL:-0}" != 1 ]] || exit 124
+    exit 0
+  fi
   if [[ "${FIXTURE_STATUS_FD:-0}" == 1 ]]; then
     [[ " $* " == *" -o APT::Status-Fd=3 "* ]] || exit 93
     printf '%s\n' 'pmstatus:libc-bin:arm64:42.0:Unpacking libc-bin' >&3
@@ -84,12 +98,6 @@ if [[ "${1:-}" == install ]]; then
   fi
   : > "$FIXTURE_DPKG_PENDING"
   exit 124
-fi
-if [[ "${1:-}" == -f && "${2:-}" == install ]]; then
-  [[ " $* " == *" -o Dpkg::Use-Pty=0 "* ]] || exit 94
-  : > "$FIXTURE_APT_REPAIR"
-  [[ "${FIXTURE_APT_REPAIR_FAIL:-0}" != 1 ]] || exit 124
-  exit 0
 fi
 echo "unexpected apt-get invocation: $*" >&2
 exit 91

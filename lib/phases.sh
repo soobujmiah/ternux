@@ -1696,6 +1696,13 @@ tnx_phase_audio_fonts() {
         # proof of the cause of a particular libc stall.
         DPKG_FORCE=\"-o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
         APT_NETWORK=\"-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20\"
+        # APT's Debian debconf pre-install hook can stall indefinitely in a
+        # non-interactive PRoot guest. These package configs are noninteractive;
+        # the selected locale is explicitly generated below with locale-gen.
+        # Clear the optional hook for this transaction only, not system-wide.
+        APT_NO_PRECONFIG=\"\$(mktemp /tmp/ternux-apt-no-preconfig.XXXXXX)\"
+        printf '%s\\n' '#clear DPkg::Pre-Install-Pkgs;' > \"\$APT_NO_PRECONFIG\"
+        trap 'rm -f \"\$APT_NO_PRECONFIG\"' EXIT
         # Avoid a redundant update/install transaction when every requested
         # package is already configured and APT reports a healthy dependency graph.
         ALL_PRESENT=1
@@ -1729,7 +1736,7 @@ tnx_phase_audio_fonts() {
         echo \"Installing locale and system fonts (15 minute limit)...\"
         APT_RC=0
         APT_STARTED=\$SECONDS
-        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
+        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c \"\$APT_NO_PRECONFIG\" install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
         echo \"Locale/font APT install finished in \$((SECONDS - APT_STARTED)) seconds (status \$APT_RC).\"
         if [ \"\$APT_RC\" -ne 0 ]; then
           echo \"Locale/font APT install exited with status \$APT_RC (124 indicates timeout).\" >&2
@@ -1744,7 +1751,7 @@ tnx_phase_audio_fonts() {
             fi
             REPAIR_STARTED=\$SECONDS
             REPAIR_RC=0
-            timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install -y \$DPKG_FORCE \$APT_NETWORK || REPAIR_RC=\$?
+            timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -c \"\$APT_NO_PRECONFIG\" -f install -y \$DPKG_FORCE \$APT_NETWORK || REPAIR_RC=\$?
             echo \"APT dependency repair finished in \$((SECONDS - REPAIR_STARTED)) seconds (status \$REPAIR_RC).\"
             if [ \"\$REPAIR_RC\" -ne 0 ]; then
               echo \"APT could not repair the interrupted package transaction; rerun install to resume after correcting the package error.\" >&2
@@ -1763,7 +1770,7 @@ tnx_phase_audio_fonts() {
             echo \"Retrying missing locale/font packages after dpkg recovery (15 minute limit)...\"
             RETRY_RC=0
             RETRY_STARTED=\$SECONDS
-            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || RETRY_RC=\$?
+            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c \"\$APT_NO_PRECONFIG\" install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || RETRY_RC=\$?
             echo \"Locale/font APT retry finished in \$((SECONDS - RETRY_STARTED)) seconds (status \$RETRY_RC).\"
             if [ \"\$RETRY_RC\" -ne 0 ]; then
               echo \"Locale/font APT retry exited with status \$RETRY_RC (124 indicates timeout).\" >&2
