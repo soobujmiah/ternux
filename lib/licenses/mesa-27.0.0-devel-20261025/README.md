@@ -10,6 +10,14 @@ Mesa container release:
 - Binary SHA-256: `b711d1d9ab5537ee9085da8896dfe2115e791b33aa317fe37538f276c967d687`
 - Release: <https://github.com/lfdevs/mesa-for-android-container/releases/tag/mesa-27.0.0-devel-20261025>
 
+## Alpine 3.25 companion asset
+
+Ternux also uses this license-text bundle with the Alpine 3.25 asset
+`mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz`
+(SHA-256 `a2a016267beee76f4bf847d177bcb6e757cadbdb899f52d510c0cea1a2e353b5`)
+from the [20261129-r1 release](https://github.com/lfdevs/mesa-for-android-container/releases/tag/mesa-27.0.0-devel-20261129-r1).
+That release tag points to source commit `02f1b6a44612f40ef40329476edf5e35b344e5ee`; its r1 packaging commit changes only the build workflow. The `docs/license.rst` and `licenses/` files in that source tree were compared byte-for-byte with this bundle and are identical, so the same license texts apply. The asset is still extracted only after its published SHA-256 matches.
+
 `docs/license.rst` is Mesa's license and copyright overview. The `licenses/`
 directory contains every license text present in that exact source tree, including
 the Linux syscall note exception. The source tree identifies file-specific

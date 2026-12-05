@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8bce4fd8e6be3dbcf8958869e27606f2afad91b4/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8bce4fd8e6be3dbcf8958869e27606f2afad91b4/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -456,7 +456,7 @@ unverified until it is measured on your own device.
 
 | Guest profile / host | Backend | Expectation |
 |---|---|---|
-| Adreno with KGSL and a pinned guest asset | `auto` → **zink** | Debian, Ubuntu, Kali, Alpine, Arch Linux, Fedora, openSUSE, Void and Deepin have pinned Mesa/Turnip assets. Vulkan and Zink GLX were observed on the four currently installed guests; full profile qualification remains narrower |
+| Adreno with KGSL and a pinned guest asset | `auto` → **zink** | Debian, Ubuntu, Kali, Alpine 3.24/3.25, Arch Linux, Fedora, openSUSE, Void and Deepin have pinned Mesa/Turnip assets. Vulkan and Zink GLX were observed on the four currently installed guests; full profile qualification remains narrower |
 | No detected KGSL device, or a profile without a pinned Zink asset | `auto` → **virgl** | Shared host VirGL + guest Mesa `virpipe` compatibility route; if the live VirGL GLX preflight fails, Ternux selects llvmpipe as the software fallback |
 | Any profile where Zink is unavailable | `--backend virgl` | Cross-distro compatibility route; renderer and performance depend on the host graphics stack |
 

@@ -65,6 +65,11 @@ done
 [ "$(tnx_gpu_backend_auto kali)" = zink ]
 [ "$(tnx_freedreno_asset_name kali kali 2026.3 kali-rolling)" = mesa-for-android-container_27.0.0-devel-20261025-r2_debian_testing_arm64.tar.gz ]
 [ "$(tnx_expected_freedreno_sha "$(tnx_freedreno_asset_name kali kali 2026.3 kali-rolling)")" = 25a05d624bb215b656b8446d1b559e36af24e8f7d9c1529445fe97f6f777dc73 ]
+alpine_325_asset="$(tnx_freedreno_asset_name alpine alpine 3.25.0 3.25.0)"
+[ "$alpine_325_asset" = mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz ]
+[ "$(tnx_freedreno_release_tag "$alpine_325_asset")" = mesa-27.0.0-devel-20261129-r1 ]
+[ "$(tnx_resolve_freedreno_asset "$alpine_325_asset")" = "https://github.com/lfdevs/mesa-for-android-container/releases/download/mesa-27.0.0-devel-20261129-r1/$alpine_325_asset" ]
+[ "$(tnx_expected_freedreno_sha "$alpine_325_asset")" = a2a016267beee76f4bf847d177bcb6e757cadbdb899f52d510c0cea1a2e353b5 ]
 for distro in $TERNUX_DISTRO_KNOWN; do
   unset _TNX_DISTRO
   export TERNUX_DISTRO="$distro"

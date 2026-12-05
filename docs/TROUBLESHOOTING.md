@@ -265,6 +265,27 @@ provides on that device.
 
 ---
 
+## Alpine 3.25 Zink install stops at GPU detection
+
+Older Ternux builds had a pinned Turnip overlay only for Alpine 3.24. An Alpine
+3.25 guest could therefore fall through to its native APK Mesa package stack;
+if that stack's `vulkaninfo` could not enumerate the Android KGSL GPU, the GPU
+phase stopped even though Alpine 3.25 now has a matching upstream Mesa overlay.
+Current Ternux pins the Alpine 3.25 archive and verifies its published SHA-256
+before extracting it. After updating Ternux, resume the incomplete Alpine setup
+with Zink explicitly selected:
+
+```bash
+ternux install --distro alpine --resume --backend zink
+```
+
+This retries the failed GPU phase; it does not reinstall the Alpine rootfs or
+switch to VirGL. For other Alpine versions, run `ternux doctor alpine graphics`
+and `vulkaninfo --summary` inside the `alproot` shell; the pinned overlay must
+match the guest version exactly.
+
+---
+
 ## No audio
 
 **Symptom:** desktop runs, but no sound. (Or: sound stopped after an update.)
@@ -413,8 +434,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8bce4fd8e6be3dbcf8958869e27606f2afad91b4/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8bce4fd8e6be3dbcf8958869e27606f2afad91b4/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
