@@ -1146,11 +1146,12 @@ audio_phase = (root / "lib/phases.sh").read_text().split("tnx_phase_audio_fonts(
 audio_phase_code = "\n".join(line for line in audio_phase.splitlines() if not line.lstrip().startswith("#"))
 assert 'tnx_guest_login --_tnx-timeout-seconds 4800 --shared-tmp --user root' in audio_phase
 assert "timeout --signal=TERM --kill-after=10 300 apt-get update" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install" in audio_phase
+assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c" in audio_phase
+assert "APT_NO_PRECONFIG" in audio_phase and "#clear DPkg::Pre-Install-Pkgs;" in audio_phase
 assert "dpkg-query -W -f='\\${db:Status-Status}'" in audio_phase
 assert "dpkg --audit" in audio_phase
 assert "dpkg --force-confold --force-confdef --configure -a" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install" in audio_phase
+assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -c" in audio_phase
 assert "package configuration was recovered and all locale/font packages are installed; continuing." in audio_phase
 assert "timeout --signal=TERM --kill-after=5 90 locale-gen" in audio_phase
 assert not re.search(r"(^|\s)sudo(\s|$)", audio_phase_code)
