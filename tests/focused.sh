@@ -1477,7 +1477,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   bash -n "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   awk "/cat > .*TERNUX_GUEST_EOF/ {guest=1; next} guest && /^TERNUX_GUEST_EOF$/ {exit} guest {print}" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" > "$HOME/guest-session.sh" &&
   bash -n "$HOME/guest-session.sh" &&
-  grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "^# TERNUX_DESKTOP_LAUNCHER=23$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env MESA_LOADER_DRIVER_OVERRIDE=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q -- "--env GALLIUM_DRIVER=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--user alice" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
