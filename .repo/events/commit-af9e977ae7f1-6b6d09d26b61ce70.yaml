@@ -1,0 +1,7 @@
+event_id: commit-af9e977ae7f1-6b6d09d26b61ce70
+repository: soobujmiah/ternux
+commit: af9e977ae7f14c0872e276d7f258f05995000434
+kind: commit
+occurred_at: '2026-12-05T14:46:02Z'
+status: completed
+summary: Keep optional font packs out of required locale setup (#382)
