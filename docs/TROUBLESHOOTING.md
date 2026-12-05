@@ -561,17 +561,19 @@ driver even when the package is reinstalled, and needs no holds at all, see
 
 ---
 
-## Debian and Ubuntu locale/font APT failure
+## Debian and Ubuntu locale APT failure
 
-The locale/font phase can be quiet while APT unpacks or configures libc and
-fonts. A quiet screen or `dpkg-exec` 0% does not prove progress: the installer
-reports a timeout or error when the bounded operation fails. A 900-second
-status 124 means the operation timed out, not that it is still working.
+The locale phase can be quiet while APT configures libc and locale data. Extra
+emoji, symbol, and Nerd fonts are not installed by default; the desktop's Noto
+core text fonts remain installed. A quiet screen or `dpkg-exec` 0% does not
+prove progress: the installer reports a timeout or error when the bounded
+operation fails. A 900-second status 124 means the operation timed out, not
+that it is still working.
 
-If all required locale/font packages are already installed, `dpkg --audit`
-succeeds without pending packages, and `apt-get check` passes, the phase skips
-the redundant APT refresh and install. This does not speed up a fresh install
-that still needs packages or resolve an underlying libc/PRoot stall.
+If the required locale package is already installed, `dpkg --audit` succeeds
+without pending packages, and `apt-get check` passes, the phase skips the
+redundant APT refresh and install. This does not speed up a fresh install that
+still needs locale packages or resolve an underlying libc/PRoot stall.
 
 If `audio_fonts` stops with `libc-bin` unpacked, do not delete the guest.
 Inspect the complete `ternux logs show` output before retrying with
@@ -582,9 +584,10 @@ does not establish why a libc upgrade is slow on a particular device. If it
 recurs, save the error and timings; remove personal details before sharing
 logs. Do not run another APT/dpkg operation while one is still running.
 
-The managed locale/font install and dependency-repair commands use
-`Dpkg::Use-Pty=0` so package output does not depend on APT's nested PTY.
-This is a compatibility measure, not a proven fix for a libc upgrade stall.
+The managed locale install and dependency-repair commands use
+`Dpkg::Use-Pty=0` and clear APT's optional debconf pre-install hook for that
+transaction. The selected locale is generated explicitly afterward. This keeps
+the default locale setup free of optional font packages and prompts.
 After updating the installer, resume the affected guest explicitly, for example
 `tx install --distro ubuntu --resume`. A failed dependency repair reports its
 own elapsed time and status; do not remove libc or delete the guest to bypass it.

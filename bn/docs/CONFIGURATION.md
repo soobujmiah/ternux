@@ -141,14 +141,16 @@ MESA_GLES_VERSION_OVERRIDE=3.2
 
 ## ফন্ট
 
-ডেবিয়ানের ভেতরে বসে:
+ডেস্কটপে সাধারণ অ্যাপ ও টার্মিনালের লেখার জন্য `fonts-noto-core` থাকে।
+ইমোজি, Symbola, Font Awesome, Powerline ও Nerd ফন্টগুলো ঐচ্ছিক—দরকারি
+ভাষা-পরিবেশের ধাপটি ছোট ও সরল রাখতে এগুলো স্বয়ংক্রিয়ভাবে বসে না। পরে
+চাইলে ডেবিয়ানে বসাতে পারেন:
 
-- `fonts-noto-color-emoji` — ইমোজি
-- `fonts-symbola`, `fonts-font-awesome`, `fonts-powerline` — চিহ্নের সমর্থন
-- **জেটব্রেইনস মোনো নার্ড ফন্ট** — টার্মিনালের আইকন-চিহ্ন; একবার নামিয়ে
-  `~/.local/share/fonts`-এ যায় (সেন্টিনেল ফাইল পুনরায় ডাউনলোড ঠেকায়)
+```bash
+sudo apt install fonts-noto-color-emoji fonts-symbola fonts-font-awesome fonts-powerline
+```
 
-যেকোনো সময় আরও হরফ যোগ করুন: `~/.local/share/fonts`-এ ফাইল রেখে
+ব্যবহারকারী-নির্দিষ্ট ফন্ট যোগ করতে তার ফাইল `~/.local/share/fonts`-এ রেখে
 `fc-cache -f` চালান।
 
 ---
