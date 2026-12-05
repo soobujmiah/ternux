@@ -1665,7 +1665,7 @@ tnx_request_camera_permission() {
 }
 
 tnx_phase_audio_fonts() {
-  local user_name="${1:-ternux}" locale="${2:-en_US.UTF-8}" family=""
+  local user_name="${1:-ternux}" locale="${2:-C.UTF-8}" family=""
 
   tnx_distro_profile || return 2
   family="$TNX_DP_FAMILY"
@@ -1687,10 +1687,16 @@ tnx_phase_audio_fonts() {
     set -e
     FAMILY='${family}'
     echo \"Installing locale support...\"
-    echo \"Locale setup may take several minutes on a slow guest.\"
+    echo \"Region-specific locale setup may take several minutes on a slow guest.\"
     echo \"Please wait; timeout or errors will be reported.\"
     case \"\$FAMILY\" in
       apt)
+        if [ '${locale}' = 'C.UTF-8' ]; then
+          # Debian's glibc provides C.UTF-8 without the locales package. Avoid
+          # locales/libc package configuration in PRoot; retain UTF-8 for the
+          # desktop and keep the audio setup independent of locale generation.
+          echo \"Using glibc's built-in C.UTF-8 locale; skipping locale package configuration.\"
+        else
         # The installer already captures the output; avoid APT's nested dpkg
         # pseudo-terminal in the guest. This is a compatibility measure, not
         # proof of the cause of a particular libc stall.
@@ -1808,6 +1814,7 @@ tnx_phase_audio_fonts() {
         if ! timeout --signal=TERM --kill-after=5 90 locale-gen \"${locale}\"; then
           echo \"Locale generation failed or exceeded 90 seconds; continuing with the system fallback locale.\" >&2
         fi
+        fi
         ;;
       apk)
         apk add musl-locales musl-locales-lang
@@ -1848,7 +1855,7 @@ tnx_phase_audio_fonts() {
 # Phase 8 — per-guest desktop launcher
 # ---------------------------------------------------------------------------
 tnx_phase_launcher() {
-  local user_name="${1:-ternux}" backend="${2:-auto}" locale="${3:-en_US.UTF-8}"
+  local user_name="${1:-ternux}" backend="${2:-auto}" locale="${3:-C.UTF-8}"
   local distro; distro="$(tnx_distro)"
   local distro_state_dir LAUNCHER display_num display tag session_pid_rel
   distro_state_dir="$(tnx_distro_state_dir "$distro")" || return 2
@@ -4167,7 +4174,7 @@ tnx_install_single() {
   export -n TERNUX_ROOT_PASSWORD 2>/dev/null || true
   export -n TERNUX_USER_PASSWORD 2>/dev/null || true
   unset TERNUX_ROOT_PASSWORD
-  local user_name="ternux" locale="en_US.UTF-8" backend="auto" shell_choice="bash"
+  local user_name="ternux" locale="C.UTF-8" backend="auto" shell_choice="bash"
   local distro_choice="debian" distro_explicit=0
   local extras=() yes=0 resume=0 full=0 profile="base"
   local user_explicit=0 locale_explicit=0 backend_explicit=0 shell_explicit=0

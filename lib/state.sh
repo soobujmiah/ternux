@@ -81,7 +81,7 @@ _tnx_state_export_json() {
   tnx_json_add "state_dir" "$TERNUX_STATE_DIR"
   tnx_json_add "distro" "$(tnx_distro)"
   tnx_json_add "user" "$(tnx_state_get user || echo ternux)"
-  tnx_json_add "locale" "$(tnx_state_get locale || echo en_US.UTF-8)"
+  tnx_json_add "locale" "$(tnx_state_get locale || echo C.UTF-8)"
 
   local phases=""
   [ -f "$TERNUX_STATE_DIR/phases" ] && phases="$(tr '\n' ',' < "$TERNUX_STATE_DIR/phases" | sed 's/,$//')"

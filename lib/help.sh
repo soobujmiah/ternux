@@ -178,7 +178,7 @@ Install or reinstall the full ternux desktop environment.
 Options:
   --yes                Defaults, no questions
   --user NAME          Guest user name (default: ternux)
-  --locale LANG        Locale (default: en_US.UTF-8)
+  --locale LANG        Locale (default: C.UTF-8)
   --backend zink|virgl|auto  GPU backend (default: auto)
   --zsh                Use zsh instead of bash (installs powerlevel10k)
   --shell bash|zsh     Choose the Termux shell without being asked

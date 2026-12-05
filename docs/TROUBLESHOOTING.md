@@ -413,8 +413,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/231687ac82dbf8cf9afcc93809d6cd34f6cfbc73/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/231687ac82dbf8cf9afcc93809d6cd34f6cfbc73/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8bce4fd8e6be3dbcf8958869e27606f2afad91b4/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8bce4fd8e6be3dbcf8958869e27606f2afad91b4/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -561,36 +561,32 @@ driver even when the package is reinstalled, and needs no holds at all, see
 
 ---
 
-## Debian and Ubuntu locale APT failure
+## Debian and Ubuntu locale setup stalls
 
-The locale phase can be quiet while APT configures libc and locale data. Extra
-emoji, symbol, and Nerd fonts are not installed by default; the desktop's Noto
-core text fonts remain installed. A quiet screen or `dpkg-exec` 0% does not
-prove progress: the installer reports a timeout or error when the bounded
-operation fails. A 900-second status 124 means the operation timed out, not
-that it is still working.
+The default locale is now glibc's built-in `C.UTF-8`. It provides UTF-8 without
+installing Debian's `locales` package or running locale generation inside
+PRoot, so the audio phase no longer enters the package-configuration path that
+can stall on ARM64. PulseAudio and the desktop audio setup remain unchanged.
+The default desktop still installs Noto core text fonts; optional emoji, symbol,
+and Nerd fonts remain omitted.
 
-If the required locale package is already installed, `dpkg --audit` succeeds
-without pending packages, and `apt-get check` passes, the phase skips the
-redundant APT refresh and install. This does not speed up a fresh install that
-still needs locale packages or resolve an underlying libc/PRoot stall.
+A supplied log showed the APT indexes and all 4,671 kB of `libc-l10n` and
+`locales` downloading in nine seconds, followed by 1,042 seconds in package
+installation/configuration before status `124`. That points to package
+configuration, not font or archive download. The new default avoids that
+transaction rather than extending its timeout or attributing the failure to
+fonts.
 
-If `audio_fonts` stops with `libc-bin` unpacked, do not delete the guest.
-Inspect the complete `ternux logs show` output before retrying with
-`ternux install --resume`. The updated code records each APT attempt's elapsed
-time and exit status; status `124` generally means a timeout. If the retry
-leaves dpkg interrupted, bounded recovery runs before the phase exits. This
-does not establish why a libc upgrade is slow on a particular device. If it
-recurs, save the error and timings; remove personal details before sharing
-logs. Do not run another APT/dpkg operation while one is still running.
-
-The managed locale install and dependency-repair commands use
-`Dpkg::Use-Pty=0` and clear APT's optional debconf pre-install hook for that
-transaction. The selected locale is generated explicitly afterward. This keeps
-the default locale setup free of optional font packages and prompts.
-After updating the installer, resume the affected guest explicitly, for example
-`tx install --distro ubuntu --resume`. A failed dependency repair reports its
-own elapsed time and status; do not remove libc or delete the guest to bypass it.
+If you explicitly request a region-specific locale such as
+`--locale bn_BD.UTF-8`, the installer still installs the locale package and
+runs `locale-gen`; this remains subject to the distro and PRoot behavior. A
+bare resume preserves the locale already saved for that install. To resume a
+failed older install that saved the former default `en_US.UTF-8` and use the
+fast path, pass the new default explicitly, for example:
+`tx install --distro debian --locale C.UTF-8 --resume`. If that optional
+region-specific path stalls, inspect `ternux logs show` before retrying. Do not
+run another APT/dpkg operation while one is still running, and do not remove
+libc or delete the guest to bypass the failure.
 
 ---
 
