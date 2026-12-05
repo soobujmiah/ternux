@@ -4269,13 +4269,7 @@ tnx_install_single() {
     saved_backend="$(tnx_state_get install_backend 2>/dev/null || true)"
     saved_shell="$(tnx_state_get install_shell 2>/dev/null || true)"
     [ "$user_explicit" -eq 1 ] || [ -z "$saved_user" ] || user_name="$saved_user"
-    if [ "$locale_explicit" -eq 0 ] && [ -n "$saved_locale" ]; then
-      # Older default installs persisted en_US.UTF-8 and paid for locale
-      # generation on every resume. Prefer Debian glibc's built-in UTF-8 locale
-      # unless the user explicitly asks for a region-specific locale.
-      [ "$saved_locale" = en_US.UTF-8 ] && saved_locale=C.UTF-8
-      locale="$saved_locale"
-    fi
+    [ "$locale_explicit" -eq 1 ] || [ -z "$saved_locale" ] || locale="$saved_locale"
     [ "$backend_explicit" -eq 1 ] || [ -z "$saved_backend" ] || backend="$saved_backend"
     [ "$shell_explicit" -eq 1 ] || [ -z "$saved_shell" ] || shell_choice="$saved_shell"
     saved_distro="$(tnx_state_get distro 2>/dev/null || true)"

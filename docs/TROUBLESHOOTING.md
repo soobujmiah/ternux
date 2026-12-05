@@ -579,11 +579,14 @@ fonts.
 
 If you explicitly request a region-specific locale such as
 `--locale bn_BD.UTF-8`, the installer still installs the locale package and
-runs `locale-gen`; this remains subject to the distro and PRoot behavior.
-If that optional path stalls, inspect `ternux logs show` before retrying with
-`tx install --distro debian --resume`. Do not run another APT/dpkg operation
-while one is still running, and do not remove libc or delete the guest to bypass
-the failure.
+runs `locale-gen`; this remains subject to the distro and PRoot behavior. A
+bare resume preserves the locale already saved for that install. To resume a
+failed older install that saved the former default `en_US.UTF-8` and use the
+fast path, pass the new default explicitly, for example:
+`tx install --distro debian --locale C.UTF-8 --resume`. If that optional
+region-specific path stalls, inspect `ternux logs show` before retrying. Do not
+run another APT/dpkg operation while one is still running, and do not remove
+libc or delete the guest to bypass the failure.
 
 ---
 
