@@ -18,7 +18,7 @@
 [![Camera and recorder](https://img.shields.io/badge/camera%20%26%20recorder-Android%20integration-ffb86b?style=flat-square)](../docs/QUICK-START.md#first-gui-run-browser-and-video)
 [![Optional AI](https://img.shields.io/badge/local%20AI-optional%20extensions-c084fc?style=flat-square)](../docs/WORKLOADS.md#the-workloads)
 [![NPU](https://img.shields.io/badge/NPU-shudhu%20experimental-f59e0b?style=flat-square)](../docs/ACCELERATOR-RELEASE-PLAN.md)
-[![লাইসেন্স](https://img.shields.io/badge/license-Apache--2.0-22c55e?style=flat-square)](../LICENSE)
+[![লাইসেন্স](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](../LICENSE)
 
 [ওয়েবসাইট](https://soobujmiah.github.io/ternux/) · [উৎপত্তির গল্প](docs/ORIGIN.md) · [English Origin Story](../docs/ORIGIN.md) · [দ্রুত শুরু](../docs/QUICK-START.md) · [সব নথি](../docs/README.md) · [কমান্ড-লাইন নির্দেশিকা](../docs/CLI.md) · [পরীক্ষার মাপজোখ](../docs/BENCHMARKS.md) · [ইংরেজি](../README.md) · [উৎস](https://github.com/soobujmiah/ternux)
 

@@ -346,4 +346,4 @@ sd-cli --backend vulkan0 --model "$MODEL" --prompt "a small red robot in a garde
 
 ---
 
-*টার্নাক্স — স্বত্বাধিকার © ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০*
+*টার্নাক্স — স্বত্বাধিকার © ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*

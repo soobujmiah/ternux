@@ -12,6 +12,7 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Relicense Ternux's own source from Apache License 2.0 to GPL-3.0-or-later, keeping the core free and open source. Releases already published before this change remain under Apache-2.0; this applies going forward. See `docs/project/REQUIREMENTS-TRACKER.md` for the decision record and the closed proposal this supersedes (PR #35).
 - Keep the installer wordmark stationary while its colors transition faster; center the full Ternux name in the completion screen.
 - Bound the guest X11 readiness wait and add evidence-first black-screen guidance; the reported already-ready black screen remains under investigation.
 

@@ -623,7 +623,7 @@ for line in bengali_manual_text.splitlines():
     line = re.sub(r"!?\[[^\]]*\]\([^)]*\)|https?://\S+|<[^>]*>", " ", line)
     manual_latin.update(
         word for word in re.findall(r"\b[A-Za-z][A-Za-z0-9+.#:/_-]*\b", line)
-        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "soobujmiah", "apache-2.0"}
+        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "soobujmiah", "gpl-3.0-or-later"}
     )
 check(not manual_latin,
       f"bn/docs/MANUAL.md: Latin prose remains outside code/identifiers: {sorted(manual_latin)}")
@@ -642,7 +642,7 @@ for line in bengali_cli_text.splitlines():
     line = re.sub(r"!?\[[^\]]*\]\([^)]*\)|https?://\S+|<[^>]*>", " ", line)
     cli_latin.update(
         word for word in re.findall(r"\b[A-Za-z][A-Za-z0-9+.#:/_-]*\b", line)
-        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "apache-2.0"}
+        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "gpl-3.0-or-later"}
         and not re.fullmatch(r"v\d+(?:\.\d+)*", word.lower())
     )
 check(not cli_latin,
@@ -662,7 +662,7 @@ for line in bengali_install_text.splitlines():
     line = re.sub(r"!?\[[^\]]*\]\([^)]*\)|https?://\S+|<[^>]*>", " ", line)
     install_latin.update(
         word for word in re.findall(r"\b[A-Za-z][A-Za-z0-9+.#:/_-]*\b", line)
-        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "apache-2.0"}
+        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "gpl-3.0-or-later"}
         and not re.fullmatch(r"v?\d+(?:\.\d+)*", word.lower())
     )
 check(not install_latin,
@@ -683,7 +683,7 @@ for line in bengali_quickstart_text.splitlines():
     line = re.sub(r"!?\[[^\]]*\]\([^)]*\)|https?://\S+|<[^>]*>", " ", line)
     quickstart_latin.update(
         word for word in re.findall(r"\b[A-Za-z][A-Za-z0-9+.#:/_-]*\b", line)
-        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "soobujmiah", "apache-2.0"}
+        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "soobujmiah", "gpl-3.0-or-later"}
         and not re.fullmatch(r"v?\d+(?:\.\d+)*", word.lower())
     )
 check(not quickstart_latin,
@@ -703,7 +703,7 @@ for line in bengali_usage_text.splitlines():
     line = re.sub(r"!?\[[^\]]*\]\([^)]*\)|https?://\S+|<[^>]*>", " ", line)
     usage_latin.update(
         word for word in re.findall(r"\b[A-Za-z][A-Za-z0-9+.#:/_-]*\b", line)
-        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "soobujmiah", "apache-2.0"}
+        if word.lower() not in {"ternux", "copyright", "c", "sobuj", "miah", "soobujmiah", "gpl-3.0-or-later"}
         and not re.fullmatch(r"v?\d+(?:\.\d+)*", word.lower())
     )
 check(not usage_latin,

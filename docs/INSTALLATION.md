@@ -645,7 +645,7 @@ and a fix.
 
 ---
 
-*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*
 
 The development source identifies itself as `3.1.0`; this is not a published
 release. The latest published GitHub release remains v3.0.0. Termux main

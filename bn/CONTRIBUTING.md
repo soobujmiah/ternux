@@ -183,5 +183,5 @@ share/templates/        schema ও managed template
 বা ভাষার সামঞ্জস্য চাইতে পারেন। পর্যালোচনার মন্তব্য পরিবর্তন নিয়ে, অবদানকারীকে
 নিয়ে নয়। অংশ নিলে [আচরণবিধি](https://github.com/soobujmiah/ternux/blob/main/CODE_OF_CONDUCT.md)
 মেনে চলতে সম্মত হন। অবদান সংগ্রহশালার
-[অ্যাপাচি লাইসেন্স ২.০](https://github.com/soobujmiah/ternux/blob/main/LICENSE)-এর
+[GNU জেনারেল পাবলিক লাইসেন্স সংস্করণ ৩.০ বা তার পরের সংস্করণ](https://github.com/soobujmiah/ternux/blob/main/LICENSE)-এর
 অধীনে গৃহীত হয়।

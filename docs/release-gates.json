@@ -22,7 +22,7 @@
       "device_status": "CI_ONLY",
       "evidence": [
         "tests/stable_diffusion_license_bundle_test.py",
-        "packaging/stable-diffusion/components.json: Ternux component correctly declares Apache-2.0; regression test verifies declared license and bundled TERNUX-LICENSE/TERNUX-NOTICE.",
+        "packaging/stable-diffusion/components.json: Ternux component correctly declares GPL-3.0-or-later; regression test verifies declared license and bundled TERNUX-LICENSE/TERNUX-NOTICE.",
         "Exact-head Stable Diffusion ARM64 build and independent license audit passed on product commit f4bb945576f03a9d8979d7d89553660471dafbaf (run 42773827441); current head retains the same verified build inputs.",
         "Exact product-source head 5e41401dd60bf5261f6a638c62b4ad94eea98812 ARM64 Stable Diffusion CPU + Vulkan build, binary inspection, and independent license-bundle audit passed in run 42863263043 (job 129994744714; 2026-11-10 17:22 UTC). Artifact ternux-stable-diffusion-vulkan-linux-arm64-master-1053-candidate uploaded (27,381,115 bytes); publish_prerelease=false and preview publication was skipped. Exact main differs only by generated .repo state commit 0940a31e1a44d06442813c5c0061388b708877a1."
       ],

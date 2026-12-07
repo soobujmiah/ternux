@@ -13,7 +13,7 @@ alt_url: "/docs/next/architecture/ADR/0004-shared-manager-contract.html"
 
 ## প্রেক্ষাপট
 
-Ternux পরবর্তী সংস্করণ-তে native CLI, ঐচ্ছিক Control Center service এবং পরে graphical client থাকবে। প্রতি client-এ validation/lifecycle আলাদা করলে guest state অসামঞ্জস্যপূর্ণ ও operation path অনিরাপদ হবে। Engineering pattern বোঝার জন্য আলাদা Android/PRoot management project audit করা হয়েছিল; source ও GPL-3.0-or-later license Ternux-এ নেওয়া হয়নি, Ternux Apache-2.0-ই থাকে। এই সিদ্ধান্ত একই pattern Ternux-এর জন্য স্বতন্ত্রভাবে নির্ধারণ করে।
+Ternux পরবর্তী সংস্করণ-তে native CLI, ঐচ্ছিক Control Center service এবং পরে graphical client থাকবে। প্রতি client-এ validation/lifecycle আলাদা করলে guest state অসামঞ্জস্যপূর্ণ ও operation path অনিরাপদ হবে। Engineering pattern বোঝার জন্য আলাদা Android/PRoot management project audit করা হয়েছিল; source ও সেই প্রকল্পের নিজস্ব license Ternux-এ নেওয়া হয়নি; Ternux এখন নিজস্বভাবে GPL-3.0-or-later-এ (পূর্বে Apache-2.0 ছিল)। এই সিদ্ধান্ত একই pattern Ternux-এর জন্য স্বতন্ত্রভাবে নির্ধারণ করে।
 
 Audit snapshot হলো 2026-11-13-এর TernuxX commit `419f910`। তার management API contract shared CLI/TUI/GUI operation এবং authenticated loopback-only Web adapter বর্ণনা করে। Reviewed source-এ typed operation dispatch (`lib/management_service.py`), implemented-operation catalog generation (`lib/management_catalog.py`), capability check (`lib/management_authorization.py`), request idempotency (`lib/management_request_store.py`) ও journaled recovery (`lib/operation_journal.py`) আছে। এগুলো research reference—Ternux dependency বা imported implementation নয়।
 
@@ -28,7 +28,7 @@ Audit snapshot হলো 2026-11-13-এর TernuxX commit `419f910`। তার
 
 ## ফলাফল
 
-প্রথম implementation ছোট direct CLI slice হতে পারে, তবু ভবিষ্যৎ client-এর এক contract থাকবে। Service transport, authorization, request replay, job state ও mutation planning আলাদা gate; এই ADR এগুলো implement হয়েছে দাবি করে না। Ternux source/docs স্বাধীনভাবে লেখা এবং Apache-2.0 license-এই থাকবে।
+প্রথম implementation ছোট direct CLI slice হতে পারে, তবু ভবিষ্যৎ client-এর এক contract থাকবে। Service transport, authorization, request replay, job state ও mutation planning আলাদা gate; এই ADR এগুলো implement হয়েছে দাবি করে না। Ternux source/docs স্বাধীনভাবে লেখা এবং GPL-3.0-or-later license-এই থাকবে।
 
 ## Research reference
 
