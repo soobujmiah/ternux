@@ -16,7 +16,7 @@ TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
 TERNUX_SOURCE_COMMIT="8e736496c6f5887d2d4771d3e20d3184159335b3"
 TERNUX_SOURCE_SHA256="91bfa0455c0dbe6e4310abe38ba0d98902d972e89f91d8ccb13125bb9adc2351"
-TERNUX_GUEST_CLI_SHA256="f5a64d647593d9a8ef118835aebe6db5ad0473290ef21988af7cd1c84c475dbc"
+TERNUX_GUEST_CLI_SHA256="a8524b8e5ccadb14e652d21fefd838ddca3a3c2824e2f577a7349b5ee7e5ee53"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
