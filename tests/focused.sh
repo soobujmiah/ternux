@@ -27,7 +27,7 @@ check "v3 guest display identities and saved v2 mapping preservation" bash "$ROO
 check "Termux host package repair recovers broken download-tool linkage" bash "$ROOT/tests/termux_pkg_recovery.sh"
 check "standalone bootstrap falls back from broken or unreachable curl to wget" bash "$ROOT/tests/bootstrap_downloader.sh"
 check "guest APT and Firefox installs have network and wall-clock limits" bash "$ROOT/tests/apt_timeouts.sh"
-check "locale/font phase recovers interrupted dpkg configuration automatically" bash "$ROOT/tests/audio_fonts_recovery.sh"
+check "locale phase recovers interrupted dpkg configuration automatically" bash "$ROOT/tests/audio_fonts_recovery.sh"
 check "installer completion is shown once with guest shortcuts" bash "$ROOT/tests/installer_finish.sh"
 check "installer next-step command colors wrap safely" python3 "$ROOT/tests/next_steps_color.py"
 check "guest X11 startup queries fail safely instead of waiting indefinitely" python3 "$ROOT/tests/desktop_x11_wait.py"
@@ -1146,12 +1146,13 @@ audio_phase = (root / "lib/phases.sh").read_text().split("tnx_phase_audio_fonts(
 audio_phase_code = "\n".join(line for line in audio_phase.splitlines() if not line.lstrip().startswith("#"))
 assert 'tnx_guest_login --_tnx-timeout-seconds 4800 --shared-tmp --user root' in audio_phase
 assert "timeout --signal=TERM --kill-after=10 300 apt-get update" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install" in audio_phase
+assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c" in audio_phase
+assert "APT_NO_PRECONFIG" in audio_phase and "#clear DPkg::Pre-Install-Pkgs;" in audio_phase
 assert "dpkg-query -W -f='\\${db:Status-Status}'" in audio_phase
 assert "dpkg --audit" in audio_phase
 assert "dpkg --force-confold --force-confdef --configure -a" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install" in audio_phase
-assert "package configuration was recovered and all locale/font packages are installed; continuing." in audio_phase
+assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -c" in audio_phase
+assert "package configuration was recovered and the locale package is installed; continuing." in audio_phase
 assert "timeout --signal=TERM --kill-after=5 90 locale-gen" in audio_phase
 assert not re.search(r"(^|\s)sudo(\s|$)", audio_phase_code)
 assert "Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20" in audio_phase
@@ -1272,7 +1273,10 @@ assert "package_manager_icon=system-software-install" in phase_source
 assert "Name=Ternux Package Manager" not in package_manager_desktop
 assert "sed '/^NoDisplay=/d' /usr/share/applications/synaptic.desktop" in phase_source and "printf '\\nNoDisplay=true\\n'" in phase_source
 assert phase_source.index('install -d -m 0755 /usr/local/share/applications') < phase_source.index('asset_stage/applications/ternux-package-manager.desktop')
-assert "locales wget fonts-symbola" in phase_source
+assert "locales || APT_RC" in phase_source
+assert "fonts-noto-core" in phase_source
+audio_phase_source = phase_source.split("tnx_phase_audio_fonts() {", 1)[1].split("\n# ---------------------------------------------------------------------------\n# Phase 8", 1)[0]
+assert not any(font in audio_phase_source for font in ("fonts-noto-color-emoji", "fonts-symbola", "fonts-font-awesome", "fonts-powerline", "JetBrainsMono"))
 assert 'tnx_guest_login --user "$user_name" -- /usr/local/bin/ternux --version' in phase_source
 assert (root / "lib/ternux-assets/icons/Ternux/scalable/apps/ternux-app-center.svg").is_file()
 assert (root / "packaging/termux/icons/Ternux/scalable/apps/ternux-app-center.svg").read_bytes() == (root / "lib/ternux-assets/icons/Ternux/scalable/apps/ternux-app-center.svg").read_bytes()
@@ -1321,8 +1325,8 @@ assert 'Acquire::ForceIPv4=true' in bootstrap and 'Acquire::ForceIPv6=true' in b
 assert "pkg_retry()" in desktop_phase and "Acquire::Retries=3" in desktop_phase
 assert "pkg_retry apk add firefox-esr" in desktop_phase
 assert "mktemp /tmp/ternux-sudoers.XXXXXX" in desktop_phase
-assert "mktemp /tmp/ternux-jetbrainsmono.XXXXXX)" in desktop_phase
-assert "XXXXXX.tar.xz" not in desktop_phase
+assert "mktemp /tmp/ternux-jetbrainsmono.XXXXXX)" not in desktop_phase
+assert "JetBrainsMono" not in desktop_phase
 assert all(package in desktop_phase for package in (
     "apk add sudo bash shadow musl-utils nano mousepad galculator evince font-noto python3",
     "py3-xlib", "py3-gobject3", "gtk+3.0", "glib", "ibus", "dbus-x11", "pulseaudio",
@@ -4899,17 +4903,13 @@ check "a clipped line never exceeds the slot it was given" bash -c '
   done
 ' _ "$ROOT"
 
-# The base install must use a small, pinned and checksum-verified font archive.
-if grep -Eq 'nerd-fonts/releases/download/v3\.5\.1/JetBrainsMono\.tar\.xz' "$ROOT/lib/phases.sh" \
-  && grep -Fq '04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'sha256sum -c' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'tar -xJf' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'timeout 180 wget -q -T 20 -t 3' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'Downloading optional JetBrainsMono Nerd Font' "$ROOT/lib/phases.sh" \
-  && ! grep -Fq 'releases/latest/download/JetBrainsMono.zip' "$ROOT/lib/phases.sh"; then
-  ok "base Nerd Font download is pinned, checksummed and compact"
+# Extra font packs are not part of the required locale/audio install; the
+# desktop recipe still installs Noto core text fonts for readability.
+if grep -Fq 'fonts-noto-core' "$ROOT/lib/phases.sh" \
+  && ! grep -Eq 'fonts-noto-color-emoji|fonts-symbola|fonts-font-awesome|fonts-powerline|JetBrainsMono' "$ROOT/lib/phases.sh"; then
+  ok "optional emoji, symbol and Nerd fonts are omitted from default install"
 else
-  not_ok "base Nerd Font download is pinned, checksummed and compact"
+  not_ok "optional emoji, symbol and Nerd fonts are omitted from default install"
 fi
 
 check "website font assets have matching attribution and complete OFL files" \

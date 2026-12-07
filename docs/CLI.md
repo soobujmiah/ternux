@@ -159,7 +159,7 @@ tx install [options]
 | `--user NAME` | Linux guest user name (default: `ternux`) |
 | `--distro NAME` | Select one of 15 named recipes. The owner-confirmed v2 desktop baseline is Debian, Ubuntu, Kali Linux, and Alpine; verification depth differs by distro. |
 | `--distros LIST` | Install multiple independent guests in sequence, e.g. `debian,ubuntu,kali,alpine`. |
-| `--locale LANG` | Locale (default: `en_US.UTF-8`) |
+| `--locale LANG` | Locale (default: `C.UTF-8`) |
 | `--backend auto\|zink\|virgl` | GPU backend (default: auto) |
 | `--zsh` | Use zsh instead of bash |
 | `--with-dev` | Install development tools |

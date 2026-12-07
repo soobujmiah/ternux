@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/9bfe7e82ce2553b0edba7034c73329986c4dc4ec/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/9bfe7e82ce2553b0edba7034c73329986c4dc4ec/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -346,7 +346,7 @@ message instead of producing a half-broken desktop.
 | 4 | **Selected guest + Xfce4** | Installs the selected distro rootfs and family-matched desktop packages, creates your user with password-required sudo, installs `/usr/local/bin/ternux`, and executes the guest companion | Each named profile gets its own desktop recipe and local diagnostics without nesting PRoot |
 | 5 | **Passwords** | Before installation starts, prompts for one shared native/guest startup password and a separate sudo/root password for each selected guest. Each guest's password is set on both its sudo user and root account | `tx password startup` and `tx password sudo` change them. The startup password hash stays in a mode-0600 Termux config file. These credentials are configured once the guest account exists and before later guest setup needs them. The shell prompt is a convenience gate, not a security boundary |
 | 6 | **GPU route** | Adreno/KGSL selects Zink when the guest has a supported Mesa/Freedreno or Turnip recipe; Kali Rolling uses a pinned Debian Testing overlay validated on the live guest. Adélie and devices without KGSL use host VirGL, then llvmpipe if VirGL cannot start | Check `glxinfo -B`; the renderer and hardware acceleration depend on the device and Android host stack |
-| 7 | **Audio, locale, fonts** | Configures the loopback-only PulseAudio bridge, OpenSL ES output and on-demand microphone source; runs a private one-second Termux:API microphone probe and offers an opt-in temporary camera permission probe; generates your locale and installs emoji/powerline/Nerd fonts as guest root, then writes per-user locale and font files as the selected user | Locale/package setup uses the managed guest root login, so it does not repeatedly ask for the user's sudo password. Regular `sudo` remains password-protected. Guest playback and capture reach Android audio through PulseAudio. Live capture uses Termux's permission and OpenSL ES source; the separate Termux:API probe does not carry a live stream. The camera probe takes one photo only after confirmation and deletes it immediately; `--yes` and non-interactive installs skip it. Xfce Terminal uses the installed Noto Sans Mono font, and shell prompts use each guest's written distro name so they do not depend on unsupported private-use logo glyphs. |
+| 7 | **Audio and locale** | Configures the loopback-only PulseAudio bridge, OpenSL ES output and on-demand microphone source; runs a private one-second Termux:API microphone probe and offers an opt-in temporary camera permission probe; uses glibc's built-in `C.UTF-8` by default (avoiding Debian locale-package configuration in PRoot), or generates a requested region-specific locale as guest root, then writes per-user locale settings. Optional emoji, symbol and Nerd fonts are not installed by default. | Locale/package setup uses the managed guest root login, so it does not repeatedly ask for the user's sudo password. Regular `sudo` remains password-protected. Guest playback and capture reach Android audio through PulseAudio. Live capture uses Termux's permission and OpenSL ES source; the separate Termux:API probe does not carry a live stream. The camera probe takes one photo only after confirmation and deletes it immediately; `--yes` and non-interactive installs skip it. The desktop's base Noto fonts remain installed for readable UI text. |
 | 8 | **Launcher** | Writes the guest desktop launcher tuned to the selected GPU route, then syntax-checks it | `tx start` must reliably start audio → display → desktop in the right order |
 | 9 | **Shortcuts** | Installs `tx`, `killx`, `db`/`dbroot`, `ub`/`ubroot`, `alp`/`alproot`, `xgo`, `sysmon`, `clean-mesa` | Sets up quick shortcuts so everyday operations need only a single command |
 | 10 | **Optional extras** | Dev tools, llama.cpp, network tools, media tools, Blender + Xvfb for headless EEVEE — only what you asked for | Keep the base install lean; each profile has different storage/thermal costs |
@@ -456,7 +456,7 @@ unverified until it is measured on your own device.
 
 | Guest profile / host | Backend | Expectation |
 |---|---|---|
-| Adreno with KGSL and a pinned guest asset | `auto` → **zink** | Debian, Ubuntu, Kali, Alpine, Arch Linux, Fedora, openSUSE, Void and Deepin have pinned Mesa/Turnip assets. Vulkan and Zink GLX were observed on the four currently installed guests; full profile qualification remains narrower |
+| Adreno with KGSL and a pinned guest asset | `auto` → **zink** | Debian, Ubuntu, Kali, Alpine 3.24/3.25, Arch Linux, Fedora, openSUSE, Void and Deepin have pinned Mesa/Turnip assets. Vulkan and Zink GLX were observed on the four currently installed guests; full profile qualification remains narrower |
 | No detected KGSL device, or a profile without a pinned Zink asset | `auto` → **virgl** | Shared host VirGL + guest Mesa `virpipe` compatibility route; if the live VirGL GLX preflight fails, Ternux selects llvmpipe as the software fallback |
 | Any profile where Zink is unavailable | `--backend virgl` | Cross-distro compatibility route; renderer and performance depend on the host graphics stack |
 
@@ -489,9 +489,9 @@ current phase; the complete stream is always appended to the log file.
  | Graphics  GPU | auto | Vulkan state                      |
  |                        STEPS 9/14                        |
  |###################################-----------------------|
- | Audio, locale, fonts - libc-bin 42%                      |
+ | Audio and locale - libc-bin 42%                          |
  +----------------------------------------------------------+
- | Installing locale and system fonts...                    |
+ | Installing locale support...                    |
  | ...                                                      |
  +----------------------------------------------------------+
  | Free:70G    soobujmiah.github.io    03:12 /              |

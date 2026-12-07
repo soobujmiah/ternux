@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="a2f99c4de846947e8b875821c1ca259d85afff70"
-TERNUX_SOURCE_SHA256="b8dfb200e374bd2619ff3768108bf6f28e3fb5bf2132631ccdfb93f9600c3d10"
+TERNUX_SOURCE_COMMIT="aa4a30d46cf2df47b0b1d201e7d14070d486ea6c"
+TERNUX_SOURCE_SHA256="34fc4928f28dff12009fcf73bb2f4cca4dfc23e86f0ac8b73dc0f523045990ca"
 TERNUX_GUEST_CLI_SHA256="f5a64d647593d9a8ef118835aebe6db5ad0473290ef21988af7cd1c84c475dbc"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -398,7 +398,7 @@ tnx_guest_login() {
         shift
         ;;
       --_tnx-timeout-seconds)
-        # The locale/font phase budgets up to 4800 seconds for installation,
+        # The locale phase budgets up to 4800 seconds for installation,
         # dpkg recovery, and a bounded retry on slow PRoot devices.
         [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,3}$ ]] && [ "$2" -le 4800 ] || {
           echo "Invalid internal PRoot timeout." >&2

@@ -272,10 +272,10 @@ tnx_cmd_start_impl() {
     fi
     local launcher_user launcher_locale launcher_backend
     launcher_user="$(tnx_distro_user "$distro")"
-    launcher_locale="$(tnx_distro_state_get "$distro" locale 2>/dev/null || tnx_state_get "locale" || echo "en_US.UTF-8")"
+    launcher_locale="$(tnx_distro_state_get "$distro" locale 2>/dev/null || tnx_state_get "locale" || echo "C.UTF-8")"
     launcher_backend="$(tnx_canonical_backend "$(tnx_distro_state_get "$distro" backend 2>/dev/null || tnx_state_get "backend" || echo "auto")")"
     launcher_user="${launcher_user:-ternux}"
-    launcher_locale="${launcher_locale:-en_US.UTF-8}"
+    launcher_locale="${launcher_locale:-C.UTF-8}"
     launcher_backend="${launcher_backend:-auto}"
     tnx_info "Refreshing the generated desktop launcher..."
     tnx_phase_launcher "$launcher_user" "$launcher_backend" "$launcher_locale" || return 1

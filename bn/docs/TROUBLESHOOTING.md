@@ -244,6 +244,26 @@ asset unreachable/incompatible হলে সচেতনভাবে
 
 ---
 
+<h2 id="alpine-325-zink-gpu-failure">Alpine 3.25 ইনস্টলে Zink GPU ধাপে থামে</h2>
+
+আগের Ternux সংস্করণে Alpine 3.24-এর জন্য pinned Turnip overlay ছিল, 3.25-এর
+জন্য নয়। তাই Alpine 3.25 guest native APK Mesa package path-এ চলে যেতে পারত;
+সেই stack-এর `vulkaninfo` Android KGSL GPU enumerate করতে না পারলে GPU phase
+থেমে যেত। এখন Alpine 3.25-এর matching upstream Mesa overlay pin করা আছে এবং
+extract করার আগে published SHA-256 যাচাই হয়। Ternux আপডেট করে অসমাপ্ত
+Alpine install Zink-সহ resume করুন:
+
+```bash
+ternux install --distro alpine --resume --backend zink
+```
+
+এটি failed GPU phase আবার চালায়; Alpine rootfs পুনরায় ইনস্টল বা VirGL-এ
+সুইচ করে না। অন্য Alpine version হলে `ternux doctor alpine graphics` চালান,
+তারপর `alproot` shell-এর ভেতরে `vulkaninfo --summary` দেখুন; pinned overlay
+guest version-এর সঙ্গে মিলতে হবে।
+
+---
+
 <h2 id="no-audio">অডিও নেই</h2>
 
 **লক্ষণ:** ডেস্কটপ চলে, কিন্তু শব্দ নেই। (বা: আপডেটের পর শব্দ বন্ধ।)
@@ -373,8 +393,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/9bfe7e82ce2553b0edba7034c73329986c4dc4ec/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/9bfe7e82ce2553b0edba7034c73329986c4dc4ec/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f76f4a90e0c7be6990b3fd15159bed47e494de8d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -591,29 +611,31 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 
 ---
 
-## Debian ও Ubuntu locale/font ধাপে APT ব্যর্থ হলে
+## Debian ও Ubuntu locale ধাপে APT ব্যর্থ হলে
 
-এই ধাপে প্যাকেজ খোলা ও কনফিগার করার সময় অনেকক্ষণ নীরব থাকতে পারে।
-নীরবতা বা `dpkg-exec` 0% দেখানো কাজ এগোচ্ছে তার প্রমাণ নয়; সীমিত সময়ে
-ব্যর্থ হলে ত্রুটি দেখাবে। ৯০০ সেকেন্ড পরে status `124` মানে সময়সীমা শেষ,
-কাজ এখনো চলছে এমন নয়।
+এই ধাপে APT locale প্যাকেজ কনফিগার করার সময় নীরব থাকতে পারে। অতিরিক্ত
+ইমোজি, চিহ্ন ও Nerd ফন্ট ডিফল্টে ইনস্টল হয় না; সাধারণ লেখা দেখানোর জন্য
+ডেস্কটপের মূল Noto ফন্ট থাকে। নীরবতা বা `dpkg-exec` 0% দেখানো কাজ এগোচ্ছে
+তার প্রমাণ নয়; সীমিত সময়ে ব্যর্থ হলে ত্রুটি দেখাবে। ৯০০ সেকেন্ড পরে status
+`124` মানে সময়সীমা শেষ, কাজ এখনো চলছে এমন নয়।
 
-সব প্রয়োজনীয় প্যাকেজ আগে থেকেই ইনস্টল ও প্যাকেজ পরীক্ষা সফল হলে পুনরায়
-প্যাকেজ সূচি বা ইনস্টল চালানো হয় না। নতুন ইনস্টলে প্যাকেজ প্রয়োজন হলে বা
-মূল আটকে থাকার কারণ থাকলে এই পরিবর্তন সময় কমাবে, এমন নিশ্চয়তা নেই।
+`locales` আগে থেকেই ইনস্টল, `dpkg --audit` পরিষ্কার এবং `apt-get check`
+সফল হলে পুনরায় APT refresh/install চালানো হয় না। নতুন ইনস্টলে locale
+প্যাকেজ দরকার হলে বা libc/PRoot-এর মূল সমস্যা থাকলে এতে সময় কমবে—এমন
+নিশ্চয়তা নেই।
 
-নতুন locale/font ধাপে `Dpkg::Use-Pty=0` ব্যবহার করে অতিরিক্ত টার্মিনাল
-স্তর এড়ানো হয়। এটি সামঞ্জস্যের পরিবর্তন; আটকে যাওয়ার নিশ্চিত সমাধান নয়।
-ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
-`tx install --distro ubuntu --resume` চালানো যায়। dependency মেরামত ব্যর্থ
-হলে তার সময় ও status আলাদা দেখায়। libc সরিয়ে বা গেস্ট মুছে সমস্যা এড়াবেন না।
+এই APT transaction-এ `Dpkg::Use-Pty=0` ব্যবহার করা হয় এবং ঐচ্ছিক debconf
+pre-install hook বন্ধ থাকে; নির্বাচিত locale পরে `locale-gen` দিয়ে তৈরি হয়।
+এটি locale setup-কে সরল করে, তবে libc/PRoot-এর অন্য সমস্যার নিশ্চয়তাপূর্ণ
+সমাধান নয়। ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
+`tx install --distro ubuntu --resume` চালানো যায়। libc সরিয়ে বা গেস্ট মুছে
+সমস্যা এড়াবেন না।
 
 `audio_fonts`-এ `libc-bin` unpacked থাকলে গেস্ট মুছবেন না। পুনরায়
 `ternux install --resume` চালানোর আগে সম্পূর্ণ `ternux logs show` দেখুন।
-নতুন কোডে প্রতিটি APT প্রচেষ্টার সময় ও exit status দেখায়; status `124`
-সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে পুনরুদ্ধার
-চেষ্টা হয়। এটি ধীর libc upgrade-এর মূল কারণ নিশ্চিত করে না। একই সমস্যা
-হলে লগের error ও timing সংরক্ষণ করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন।
-প্রক্রিয়া চলমান থাকলে আরেকটি APT/dpkg একসঙ্গে চালাবেন না।
+status `124` সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে
+পুনরুদ্ধার চেষ্টা হয়। একই সমস্যা হলে সর্বশেষ লগের error ও timing সংরক্ষণ
+করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন। APT/dpkg চলমান থাকলে আরেকটি
+একসঙ্গে চালাবেন না।
 
 ---

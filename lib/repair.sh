@@ -197,7 +197,7 @@ _tnx_repair_backend() {
   user_name="$(tnx_state_get "user")"
   locale="$(tnx_state_get "locale")"
   user_name="${user_name:-ternux}"
-  locale="${locale:-en_US.UTF-8}"
+  locale="${locale:-C.UTF-8}"
   launcher="$(tnx_distro_state_dir "$(tnx_distro)")/launcher.sh"
 
   if [ -f "$launcher" ] && bash -n "$launcher" 2>/dev/null && \
@@ -231,7 +231,7 @@ _tnx_repair_launcher() {
   backend="${backend:-$(tnx_detect_backend)}"
   [ "$backend" = "zink-turnip" ] && backend="zink"
   user_name="${user_name:-ternux}"
-  locale="${locale:-en_US.UTF-8}"
+  locale="${locale:-C.UTF-8}"
 
   tnx_warn "Launcher missing, outdated or broken — regenerating..."
   tnx_phase_launcher "$user_name" "$backend" "$locale" || return 1

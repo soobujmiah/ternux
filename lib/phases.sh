@@ -1256,6 +1256,7 @@ tnx_phase_gpu() {
 
   if [ "$asset_kind" != debian ]; then
     local release_notice_dir="mesa-27.0.0-devel-20261025-r2"
+    local asset_release_tag; asset_release_tag="$(tnx_freedreno_release_tag "$asset_name")"
     tnx_guest_login --shared-tmp -- bash -c "
       set -e
       stage=/tmp/ternux-mesa-stage; rm -rf "\$stage"; mkdir -p "\$stage"
@@ -1271,7 +1272,7 @@ tnx_phase_gpu() {
         pacman -U --noconfirm --needed "\$@"
       else
         tar -xzf /tmp/mesa-freedreno.tar.gz -C "\$stage"
-        overlay=/usr/local/lib/ternux/mesa-27.0.0-devel-20261025-r2-$distro-$guest_codename
+        overlay=/usr/local/lib/ternux/${asset_release_tag}-$distro-$guest_codename
         mkdir -p "\$overlay"
         tar -xzf /tmp/mesa-freedreno.tar.gz -C "\$overlay" --strip-components=2 --no-same-owner
         libdir="\$overlay/lib/aarch64-linux-gnu"
@@ -1381,7 +1382,10 @@ tnx_freedreno_asset_name() {
     ubuntu:ubuntu:questing) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_ubuntu_questing_arm64.tar.gz' ;;
     ubuntu:ubuntu:resolute) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_ubuntu_resolute_arm64.tar.gz' ;;
     ubuntu:ubuntu:rolling) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_ubuntu_rolling_arm64.tar.gz' ;;
-    alpine:alpine:*) case "$version" in 3.24*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_alpine_3.24_arm64.tar.gz' ;; esac ;;
+    alpine:alpine:*) case "$version" in
+      3.24*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_alpine_3.24_arm64.tar.gz' ;;
+      3.25*) asset='mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz' ;;
+    esac ;;
     archlinux:arch:*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_archlinux_arm64.tar' ;;
     fedora:fedora:*) case "$version" in 43|44|45) asset="mesa-for-android-container_27.0.0-devel-20261025-r2_fedora_${version}_arm64.tar.gz" ;; esac ;;
     opensuse:opensuse-tumbleweed:*) asset='mesa-for-android-container_27.0.0-devel-20261025-r2_opensuse_tumbleweed_arm64.tar.gz' ;;
@@ -1392,20 +1396,27 @@ tnx_freedreno_asset_name() {
   printf '%s\n' "$asset"
 }
 
+tnx_freedreno_release_tag() {
+  case "${1:-}" in
+    mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz)
+      printf '%s\n' mesa-27.0.0-devel-20261129-r1 ;;
+    *) printf '%s\n' mesa-27.0.0-devel-20261025-r2 ;;
+  esac
+}
+
 tnx_resolve_freedreno_asset() {
-  local asset="${1:-}"
+  local asset="${1:-}" release_tag=""
   [ -n "$asset" ] || return 1
   [[ "$asset" =~ ^mesa-for-android-container_[A-Za-z0-9._-]+_arm64[.]tar([.]gz)?$ ]] || return 2
-  case "$asset" in
-    *)
-      printf '%s\n' "https://github.com/lfdevs/mesa-for-android-container/releases/download/mesa-27.0.0-devel-20261025-r2/$asset" ;;
-  esac
+  release_tag="$(tnx_freedreno_release_tag "$asset")"
+  printf '%s\n' "https://github.com/lfdevs/mesa-for-android-container/releases/download/$release_tag/$asset"
 }
 
 tnx_expected_freedreno_sha() {
   case "${1:-}" in
     mesa-for-android-container_27.0.0-devel-20261025-r2_debian_trixie_arm64.tar.gz) printf '%s\n' 79e1aaf5a49e204fae68a5c87c76248701ba723f4349bda87d310f456c5705cf ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_alpine_3.24_arm64.tar.gz) printf '%s\n' 452bc884459dc74e8ba7ac72232628be03b0870a5904bafb8a0a14ee154d2fd4 ;;
+    mesa-for-android-container_27.0.0-devel-20261129-r1_alpine_3.25_arm64.tar.gz) printf '%s\n' a2a016267beee76f4bf847d177bcb6e757cadbdb899f52d510c0cea1a2e353b5 ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_archlinux_arm64.tar) printf '%s\n' 62c58f5ba71aa8a010adc750870c3ff555f2d58cf7d39723e340a6f5a8d83da9 ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_debian_testing_arm64.tar.gz) printf '%s\n' 25a05d624bb215b656b8446d1b559e36af24e8f7d9c1529445fe97f6f777dc73 ;;
     mesa-for-android-container_27.0.0-devel-20261025-r2_deepin_crimson_arm64.tar.gz) printf '%s\n' 6b51771ed4a9f6baf8d352d3ecf211fa8fffc97c3fd973d1debc05db98f13a4c ;;
@@ -1665,7 +1676,7 @@ tnx_request_camera_permission() {
 }
 
 tnx_phase_audio_fonts() {
-  local user_name="${1:-ternux}" locale="${2:-en_US.UTF-8}" family=""
+  local user_name="${1:-ternux}" locale="${2:-C.UTF-8}" family=""
 
   tnx_distro_profile || return 2
   family="$TNX_DP_FAMILY"
@@ -1686,27 +1697,40 @@ tnx_phase_audio_fonts() {
   if ! tnx_guest_login --_tnx-timeout-seconds 4800 --shared-tmp --user root -- bash -c "
     set -e
     FAMILY='${family}'
-    echo \"Installing locale and system fonts...\"
-    echo \"Locale/font setup may look stuck for several minutes.\"
+    echo \"Installing locale support...\"
+    echo \"Region-specific locale setup may take several minutes on a slow guest.\"
     echo \"Please wait; timeout or errors will be reported.\"
     case \"\$FAMILY\" in
       apt)
+        if [ '${locale}' = 'C.UTF-8' ]; then
+          # Debian's glibc provides C.UTF-8 without the locales package. Avoid
+          # locales/libc package configuration in PRoot; retain UTF-8 for the
+          # desktop and keep the audio setup independent of locale generation.
+          echo \"Using glibc's built-in C.UTF-8 locale; skipping locale package configuration.\"
+        else
         # The installer already captures the output; avoid APT's nested dpkg
         # pseudo-terminal in the guest. This is a compatibility measure, not
         # proof of the cause of a particular libc stall.
         DPKG_FORCE=\"-o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef\"
         APT_NETWORK=\"-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20\"
+        # APT's Debian debconf pre-install hook can stall indefinitely in a
+        # non-interactive PRoot guest. These package configs are noninteractive;
+        # the selected locale is explicitly generated below with locale-gen.
+        # Clear the optional hook for this transaction only, not system-wide.
+        APT_NO_PRECONFIG=\"\$(mktemp /tmp/ternux-apt-no-preconfig.XXXXXX)\"
+        printf '%s\\n' '#clear DPkg::Pre-Install-Pkgs;' > \"\$APT_NO_PRECONFIG\"
+        trap 'rm -f \"\$APT_NO_PRECONFIG\"' EXIT
         # Avoid a redundant update/install transaction when every requested
         # package is already configured and APT reports a healthy dependency graph.
         ALL_PRESENT=1
-        for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
+        for package in locales; do
           package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
           [ \"\$package_status\" = installed ] || ALL_PRESENT=0
         done
         AUDIT_OK=0
         dpkg_audit=\"\$(dpkg --audit 2>&1)\" && AUDIT_OK=1
         if [ \"\$ALL_PRESENT\" = 1 ] && [ \"\$AUDIT_OK\" = 1 ] && [ -z \"\$dpkg_audit\" ] && timeout --signal=TERM --kill-after=10 120 apt-get check >/dev/null 2>&1; then
-          echo \"Locale/font packages already installed and dependencies healthy; skipping redundant APT refresh and install.\"
+          echo \"Locale package already installed and dependencies healthy; skipping redundant APT refresh and install.\"
         else
         echo \"Refreshing APT indexes (5 minute limit)...\"
         timeout --signal=TERM --kill-after=10 300 apt-get update \$APT_NETWORK || {
@@ -1719,20 +1743,20 @@ tnx_phase_audio_fonts() {
         # inside the guest. Repair any such state here automatically instead.
         dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
         if [ -n \"\$dpkg_audit\" ]; then
-          echo \"Interrupted dpkg configuration found; automatically completing it before installing locale/font packages...\" >&2
+          echo \"Interrupted dpkg configuration found; automatically completing it before installing locale packages...\" >&2
           if ! timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive dpkg --force-confold --force-confdef --configure -a; then
             echo \"dpkg could not configure the interrupted packages; rerun install to resume after correcting the package error.\" >&2
             dpkg --audit >&2 || true
             exit 1
           fi
         fi
-        echo \"Installing locale and system fonts (15 minute limit)...\"
+        echo \"Installing locale packages (15 minute limit)...\"
         APT_RC=0
         APT_STARTED=\$SECONDS
-        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || APT_RC=\$?
-        echo \"Locale/font APT install finished in \$((SECONDS - APT_STARTED)) seconds (status \$APT_RC).\"
+        timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c \"\$APT_NO_PRECONFIG\" install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales || APT_RC=\$?
+        echo \"Locale APT install finished in \$((SECONDS - APT_STARTED)) seconds (status \$APT_RC).\"
         if [ \"\$APT_RC\" -ne 0 ]; then
-          echo \"Locale/font APT install exited with status \$APT_RC (124 indicates timeout).\" >&2
+          echo \"Locale APT install exited with status \$APT_RC (124 indicates timeout).\" >&2
           REPAIRED=0
           dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
           if [ -n \"\$dpkg_audit\" ]; then
@@ -1744,7 +1768,7 @@ tnx_phase_audio_fonts() {
             fi
             REPAIR_STARTED=\$SECONDS
             REPAIR_RC=0
-            timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install -y \$DPKG_FORCE \$APT_NETWORK || REPAIR_RC=\$?
+            timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -c \"\$APT_NO_PRECONFIG\" -f install -y \$DPKG_FORCE \$APT_NETWORK || REPAIR_RC=\$?
             echo \"APT dependency repair finished in \$((SECONDS - REPAIR_STARTED)) seconds (status \$REPAIR_RC).\"
             if [ \"\$REPAIR_RC\" -ne 0 ]; then
               echo \"APT could not repair the interrupted package transaction; rerun install to resume after correcting the package error.\" >&2
@@ -1755,18 +1779,18 @@ tnx_phase_audio_fonts() {
             REPAIRED=1
           fi
           PACKAGES_OK=1
-          for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
+          for package in locales; do
             package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
             [ \"\$package_status\" = installed ] || PACKAGES_OK=0
           done
           if [ \"\$REPAIRED\" = 1 ] && [ \"\$PACKAGES_OK\" = 0 ] && [ -z \"\$dpkg_audit\" ]; then
-            echo \"Retrying missing locale/font packages after dpkg recovery (15 minute limit)...\"
+            echo \"Retrying missing locale packages after dpkg recovery (15 minute limit)...\"
             RETRY_RC=0
             RETRY_STARTED=\$SECONDS
-            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline || RETRY_RC=\$?
-            echo \"Locale/font APT retry finished in \$((SECONDS - RETRY_STARTED)) seconds (status \$RETRY_RC).\"
+            timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c \"\$APT_NO_PRECONFIG\" install -y -o APT::Status-Fd=3 \$DPKG_FORCE \$APT_NETWORK locales || RETRY_RC=\$?
+            echo \"Locale APT retry finished in \$((SECONDS - RETRY_STARTED)) seconds (status \$RETRY_RC).\"
             if [ \"\$RETRY_RC\" -ne 0 ]; then
-              echo \"Locale/font APT retry exited with status \$RETRY_RC (124 indicates timeout).\" >&2
+              echo \"Locale APT retry exited with status \$RETRY_RC (124 indicates timeout).\" >&2
               dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
               if [ -n \"\$dpkg_audit\" ]; then
                 echo \"Retry left packages unpacked; attempting final dpkg recovery (10 minute limit)...\" >&2
@@ -1783,15 +1807,15 @@ tnx_phase_audio_fonts() {
             fi
             dpkg_audit=\"\$(dpkg --audit 2>&1 || true)\"
             PACKAGES_OK=1
-            for package in locales wget fonts-symbola fonts-noto-color-emoji fonts-font-awesome fonts-powerline; do
+            for package in locales; do
               package_status=\"\$(dpkg-query -W -f='\${db:Status-Status}' \"\$package\" 2>/dev/null || true)\"
               [ \"\$package_status\" = installed ] || PACKAGES_OK=0
             done
           fi
           if [ \"\$PACKAGES_OK\" = 1 ] && [ -z \"\$dpkg_audit\" ]; then
-            echo \"APT returned an error or timed out, but package configuration was recovered and all locale/font packages are installed; continuing.\"
+            echo \"APT returned an error or timed out, but package configuration was recovered and the locale package is installed; continuing.\"
           else
-            echo \"Locale/font package setup failed; rerun install to resume this phase.\" >&2
+            echo \"Locale package setup failed; rerun install to resume this phase.\" >&2
             [ -n \"\$dpkg_audit\" ] && printf '%s\\n' \"\$dpkg_audit\" >&2
             exit \"\$APT_RC\"
           fi
@@ -1801,25 +1825,26 @@ tnx_phase_audio_fonts() {
         if ! timeout --signal=TERM --kill-after=5 90 locale-gen \"${locale}\"; then
           echo \"Locale generation failed or exceeded 90 seconds; continuing with the system fallback locale.\" >&2
         fi
+        fi
         ;;
       apk)
-        apk add musl-locales musl-locales-lang wget font-noto font-noto-emoji font-awesome
+        apk add musl-locales musl-locales-lang
         ;;
       pacman)
-        pacman -S --noconfirm --needed glibc wget noto-fonts noto-fonts-emoji ttf-font-awesome
+        pacman -S --noconfirm --needed glibc-locales
         ;;
       dnf)
-        dnf install -y glibc-langpack-en wget google-noto-sans-fonts google-noto-emoji-fonts fontawesome-fonts
+        dnf install -y glibc-langpack-en
         ;;
       zypper)
-        zypper --non-interactive install -y glibc-locale wget google-noto-sans-fonts google-noto-emoji-fonts fontawesome-fonts
+        zypper --non-interactive install -y glibc-locale
         ;;
       xbps)
-        xbps-install -Sy glibc-locales wget noto-fonts-ttf font-awesome
+        xbps-install -Sy glibc-locales
         ;;
     esac
-  " 3> >(_tnx_progress_consume_apt_status_fd "guest locale/fonts"); then
-    tnx_fail "Locale/font package setup failed."
+  " 3> >(_tnx_progress_consume_apt_status_fd "guest locale"); then
+    tnx_fail "Locale package setup failed."
     return 1
   fi
 
@@ -1827,34 +1852,21 @@ tnx_phase_audio_fonts() {
     set -e
     grep -q \"export LANG='${locale}'\" ~/.bashrc 2>/dev/null || echo \"export LANG='${locale}'\" >> ~/.bashrc
     grep -q \"export LC_ALL='${locale}'\" ~/.bashrc 2>/dev/null || echo \"export LC_ALL='${locale}'\" >> ~/.bashrc
-    # The launcher exports the live loopback PulseAudio endpoint for desktop apps.
-    mkdir -p ~/.local/share/fonts
-    if [ ! -f ~/.local/share/fonts/.ternux-nerdfont-v3.5.1-installed ]; then
-      font_archive=\"\$(mktemp /tmp/ternux-jetbrainsmono.XXXXXX)\"
-      echo \"Downloading optional JetBrainsMono Nerd Font (bounded transfer; checksum verified)...\"
-      if timeout 180 wget -q -T 20 -t 3 -O \"\$font_archive\" \"https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz\" \
-        && echo \"04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf  \$font_archive\" | sha256sum -c - >/dev/null \
-        && tar -xJf \"\$font_archive\" -C ~/.local/share/fonts/; then
-        touch ~/.local/share/fonts/.ternux-nerdfont-v3.5.1-installed
-        timeout --signal=TERM --kill-after=5 60 fc-cache -f >/dev/null 2>&1 || true
-      else
-        echo \"JetBrainsMono Nerd Font download or checksum verification failed; continuing without it.\" >&2
-      fi
-      rm -f \"\$font_archive\"
-    fi
-  " || { tnx_fail "Locale/font user configuration failed."; return 1; }
+    # Optional font packs are intentionally omitted from the default install.
+    # The base desktop already provides Noto core fonts for readable UI text.
+  " || { tnx_fail "Locale user configuration failed."; return 1; }
   _tnx_configure_guest_codex_installer_default "$user_name" || {
     tnx_fail "Could not set the Codex installer default in guest shell configuration."
     return 1
   }
-  tnx_ok "Locale '$locale', PulseAudio client and fonts configured."
+  tnx_ok "Locale '$locale' and PulseAudio client configured."
 }
 
 # ---------------------------------------------------------------------------
 # Phase 8 — per-guest desktop launcher
 # ---------------------------------------------------------------------------
 tnx_phase_launcher() {
-  local user_name="${1:-ternux}" backend="${2:-auto}" locale="${3:-en_US.UTF-8}"
+  local user_name="${1:-ternux}" backend="${2:-auto}" locale="${3:-C.UTF-8}"
   local distro; distro="$(tnx_distro)"
   local distro_state_dir LAUNCHER display_num display tag session_pid_rel
   distro_state_dir="$(tnx_distro_state_dir "$distro")" || return 2
@@ -4173,7 +4185,7 @@ tnx_install_single() {
   export -n TERNUX_ROOT_PASSWORD 2>/dev/null || true
   export -n TERNUX_USER_PASSWORD 2>/dev/null || true
   unset TERNUX_ROOT_PASSWORD
-  local user_name="ternux" locale="en_US.UTF-8" backend="auto" shell_choice="bash"
+  local user_name="ternux" locale="C.UTF-8" backend="auto" shell_choice="bash"
   local distro_choice="debian" distro_explicit=0
   local extras=() yes=0 resume=0 full=0 profile="base"
   local user_explicit=0 locale_explicit=0 backend_explicit=0 shell_explicit=0
@@ -4587,7 +4599,7 @@ tnx_phase_title() {
     user_password) echo "Guest sudo password" ;;
     startup_password) echo "Shared shell startup password" ;;
     gpu)         echo "GPU driver setup" ;;
-    audio_fonts) echo "Audio, locale, fonts" ;;
+    audio_fonts) echo "Audio and locale" ;;
     launcher)    echo "Per-guest desktop launcher" ;;
     aliases)     echo "Shell shortcuts" ;;
     extras)      echo "Optional workloads" ;;
