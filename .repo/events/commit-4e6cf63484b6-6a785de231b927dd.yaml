@@ -1,0 +1,7 @@
+event_id: commit-4e6cf63484b6-6a785de231b927dd
+repository: soobujmiah/ternux
+commit: 4e6cf63484b6b45949ccdce5c8ad77e747f12293
+kind: commit
+occurred_at: '2026-12-07T18:35:41Z'
+status: completed
+summary: 'docs: remove stale unused root sitemap.xml (WEBSITE-003) (#388)'
