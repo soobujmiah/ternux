@@ -2,7 +2,7 @@
 #  ternux — repair (auto-fix common issues)
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
@@ -197,7 +197,7 @@ _tnx_repair_backend() {
   user_name="$(tnx_state_get "user")"
   locale="$(tnx_state_get "locale")"
   user_name="${user_name:-ternux}"
-  locale="${locale:-en_US.UTF-8}"
+  locale="${locale:-C.UTF-8}"
   launcher="$(tnx_distro_state_dir "$(tnx_distro)")/launcher.sh"
 
   if [ -f "$launcher" ] && bash -n "$launcher" 2>/dev/null && \
@@ -226,12 +226,12 @@ _tnx_repair_launcher() {
   locale="$(tnx_state_get "locale")"
   launcher="$(tnx_distro_state_dir "$(tnx_distro)")/launcher.sh"
   [ -x "$launcher" ] && bash -n "$launcher" 2>/dev/null &&
-    grep -q '^# TERNUX_DESKTOP_LAUNCHER=21$' "$launcher" &&
+    grep -q '^# TERNUX_DESKTOP_LAUNCHER=23$' "$launcher" &&
     grep -q '^PULSE_PORT=""$' "$launcher" && { tnx_ok "Launcher OK: $launcher"; return 0; }
   backend="${backend:-$(tnx_detect_backend)}"
   [ "$backend" = "zink-turnip" ] && backend="zink"
   user_name="${user_name:-ternux}"
-  locale="${locale:-en_US.UTF-8}"
+  locale="${locale:-C.UTF-8}"
 
   tnx_warn "Launcher missing, outdated or broken — regenerating..."
   tnx_phase_launcher "$user_name" "$backend" "$locale" || return 1

@@ -8,7 +8,7 @@
 #    bash uninstall.sh [1|2|3|4|5] [--yes]
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 set -u
@@ -42,8 +42,8 @@ fi
 # pointed at arbitrary future (or attacker-controlled) history. Keep this
 # pin aligned with install.sh/lib/core.sh; refresh all three together after
 # reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="04dc00496a8cb98785bbdfd0e88df7d06aa3ea2f"
-_TNX_BOOTSTRAP_SHA256="0e19b053f079bd1e536ef34a9c0ae3246ad6b9d123be62981ab85c969d12a03a"
+_TNX_BOOTSTRAP_COMMIT="5586a5ddd226acc815b836f55ee39881745e291c"
+_TNX_BOOTSTRAP_SHA256="e32594f46030703da95980df5b25bdfeff7fc49f94bb06de03baa6286212ec31"
 _TNX_REMOTE_LOADED=0
 _tnx_load_remote_uninstaller() {
   local url="https://codeload.github.com/soobujmiah/ternux/tar.gz/${_TNX_BOOTSTRAP_COMMIT}"

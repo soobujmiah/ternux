@@ -27,8 +27,8 @@ Open Termux and paste:
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -277,4 +277,4 @@ current failures, and device qualification status are in the
 
 ---
 
-*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*

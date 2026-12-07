@@ -4,19 +4,19 @@
 #  Every other library sources this first.
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.0.0"
+TERNUX_VERSION="3.1.0"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="04dc00496a8cb98785bbdfd0e88df7d06aa3ea2f"
-TERNUX_SOURCE_SHA256="0e19b053f079bd1e536ef34a9c0ae3246ad6b9d123be62981ab85c969d12a03a"
-TERNUX_GUEST_CLI_SHA256="68b491d19c4731222f859626510aa57dde5299a78c8951c2e0040171d7a58062"
+TERNUX_SOURCE_COMMIT="5586a5ddd226acc815b836f55ee39881745e291c"
+TERNUX_SOURCE_SHA256="e32594f46030703da95980df5b25bdfeff7fc49f94bb06de03baa6286212ec31"
+TERNUX_GUEST_CLI_SHA256="a8524b8e5ccadb14e652d21fefd838ddca3a3c2824e2f577a7349b5ee7e5ee53"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -398,7 +398,7 @@ tnx_guest_login() {
         shift
         ;;
       --_tnx-timeout-seconds)
-        # The locale/font phase budgets up to 4800 seconds for installation,
+        # The locale phase budgets up to 4800 seconds for installation,
         # dpkg recovery, and a bounded retry on slow PRoot devices.
         [ "$#" -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]{0,3}$ ]] && [ "$2" -le 4800 ] || {
           echo "Invalid internal PRoot timeout." >&2
@@ -526,8 +526,21 @@ _tnx_progress_consume_apt_status_fd() {
       *) continue ;;
     esac
     rest="${line#*:}"
-    pkg="${rest%%:*}"; rest="${rest#*:}"
-    percent="${rest%%:*}"; message="${rest#*:}"
+    pkg="${rest%%:*}"; [ "$rest" != "$pkg" ] || continue
+    # APT's dpkg-exec record is a transaction event, not package progress.
+    # Treating it as a 0% package makes the UI look falsely stuck.
+    [ "$pkg" != dpkg-exec ] || continue
+    rest="${rest#*:}"
+    # Multi-arch package names can contain a colon, e.g. libc-bin:arm64.
+    percent="${rest%%:*}"
+    if [[ ! "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+      [ "$rest" != "$percent" ] || continue
+      pkg+=":${percent}"
+      rest="${rest#*:}"
+      percent="${rest%%:*}"
+    fi
+    [ "$rest" != "$percent" ] || continue
+    message="${rest#*:}"
     [[ "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
     tnx_progress_emit "$kind" "label=$label" "package=$pkg" "percent=${percent%%.*}" "message=$message"
   done

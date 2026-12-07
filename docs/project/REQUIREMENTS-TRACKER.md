@@ -28,7 +28,7 @@ because source exists.
 | DOC-001 | Multi-agent instruction system, self-contained | `docs/project/AGENT-INSTRUCTIONS.md` | No external KB dependency to understand/continue work | COMPLETED | this file set |
 | DOC-002 | Master requirements tracker with unique IDs | `docs/project/REQUIREMENTS-TRACKER.md` | This file | IMPLEMENTED | — |
 | DOC-003 | `AI_ASSISTANT.md` ambiguous SKB-relative reference, broke self-containment for non-Claude-Code agents | `AI_ASSISTANT.md` | Self-contained entry point added, SKB paths marked optional/SKB-relative | COMPLETED | Points to AGENT-INSTRUCTIONS.md first |
-| DOC-004 | `DOCUMENT-SCOPE.md` missing 21 real files | `DOCUMENT-SCOPE.md` | Inventory matches actual tree | NOT_STARTED | Flagged in docs-governance audit |
+| DOC-004 | `DOCUMENT-SCOPE.md` inventory drift | `docs/DOCUMENT-SCOPE.md`, `bn/docs/DOCUMENT-SCOPE.md` | Inventory matches tracked Markdown and website routes | IMPLEMENTED | Both inventories refreshed and checked by `tests/document_scope.py`; translation policy and semantic parity remain open. |
 
 ## Phase 1 — Security and Reliability
 
@@ -60,7 +60,7 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` (~3451-3607, ~3816-3987) | Width-aware wrapping via `tnx_print_two_col`/`tnx_print_centered`, no silent truncation | NOT_STARTED | Confirmed in `docs/audit/CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md` |
+| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` | Width-aware wrapping, no silent truncation | IN_PROGRESS | Optional-workload labels wrap within a bounded viewport; guest-profile picker remains to be addressed. |
 | INSTALLER-001 | Reconcile "graffiti/3D-shaded" terminology with the actual banner rendering | `lib/ui.sh` (`tnx_brand_banner`) | Docs/CHANGELOG match what's actually rendered, or banner is upgraded to match | NOT_STARTED | Cosmetic drift flagged in same audit |
 
 ## Phase 5 — Theme and Desktop Experience (not started)
@@ -82,9 +82,9 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | NOT_STARTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
-| WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | NOT_STARTED | Same |
-| WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | NOT_STARTED | Same |
+| WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | IMPLEMENTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
+| WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | IMPLEMENTED | Same |
+| WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | COMPLETED | Confirmed unused: `scripts/finalize-site.mjs` generates `dist/sitemap.xml` at build time and both `robots.txt` files point at the deployed URL, not the repo-root file. The tracked copy's `<lastmod>` was 2026-08-17, ~4 months stale. Removed; `tests/docs_check.py` still passes (11,212 assertions). |
 | WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
 | DOC-005 | `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
 
@@ -116,6 +116,28 @@ Not started. Depends on Phases 2-7.
    incomplete (only mentioned the v2.0.0 half). Fixed in `RELEASE-STATUS.md`
    and `docs/release/README.md`.
 
+3. ~~**Licensing**~~ — **RESOLVED 2026-12-07, owner decision.** PR #35
+   (draft since 2026-10-16) proposed PolyForm Noncommercial 1.0.0 for
+   Ternux-owned source plus a commercial-use addendum. PolyForm
+   Noncommercial forbids commercial use outright, which conflicts with
+   the owner's standing direction that Ternux Core stays free and open
+   source and commercial revenue comes from services/add-ons layered on
+   top, not a restricted core. Owner rejected the PolyForm draft and
+   chose GPL-3.0-or-later instead: keeps the core fully open-source and
+   copyleft (modified redistributions of Ternux itself must stay open),
+   while leaving services/support/add-ons as the commercial layer PR #35
+   was actually trying to protect room for. PR #35 closed without
+   merging. Implemented in `LICENSE`, `NOTICE`, `README.md`,
+   `bn/README.md`, `CONTRIBUTING.md`, `bn/CONTRIBUTING.md`,
+   `TRADEMARKS.md`, `CHANGELOG.md`, `bn/CHANGELOG.md`. Releases up to
+   and including v3.0.0 remain under Apache License 2.0 as originally
+   published; the relicense applies from the next release onward. All
+   commit authorship to date is solely the owner's own
+   (`git log --format='%an <%ae>'` shows no external contributors), so
+   no third-party relicensing consent was required. Bundled third-party
+   components (Mesa driver licenses under `lib/licenses/`, OFL-1.1
+   fonts) keep their own upstream licenses unchanged.
+
 ## Open questions (owner decision needed — do not invent)
 
 1. **SECURITY-002's full scope**: constant-time comparison is done; a real
@@ -134,6 +156,23 @@ Not started. Depends on Phases 2-7.
    blocking, but a real strategic decision, not something to resolve
    by convention.
 
+## Follow-up: reported Debian locale/font failure (2026-12-03)
+
+The owner reported two slow APT attempts ending with `libc-bin` unpacked during
+`audio_fonts`. Download speed alone does not identify where or why dpkg stalled;
+no target device was available in this session. The source now reports each APT
+attempt's elapsed time and status and attempts a bounded final recovery if the
+retry leaves dpkg interrupted. Mock regressions cover this path, not real PRoot
+libc upgrades. Root-cause analysis, complete timing, and a fresh/resume device
+verification remain **IN_PROGRESS**, not fixed or qualified. The retry and
+recovery remain bounded, but can still take many minutes.
+
+The native Terfetch selection now uses Android only; guest artwork is unchanged.
+The startup password Ctrl+C issue has **not** been changed: owner discussion
+and a choice of behavior are still needed, and a shell hook is not a security
+boundary. Installer design and full EN/BN A–Z review remain open; source/header
+and the device report must be compared against the actual intended design.
+
 ## Session continuity
 
 This tracker and [AGENT-INSTRUCTIONS.md](AGENT-INSTRUCTIONS.md) are the
@@ -142,3 +181,103 @@ session-scoped narrative log at `~/ternux-audit/docs/V3-PROGRESS.md` (not
 part of this repository — a local working-session memory file) has more
 granular play-by-play detail if needed, but this tracker is authoritative
 for current status.
+
+### 2026-12-03 follow-up evidence and boundaries
+
+- `audio_fonts` guest APT install/retry now forwards APT status-fd records to
+  the dashboard and the parser handles architecture-qualified package names.
+  The generated-script test simulates the fd and multi-arch record; actual
+  PRoot fd inheritance and the reported libc stall require device validation.
+- The tall dashboard used an ASCII block wordmark at that time, with a compact fallback;
+  PTY tests cover resizing and borders. This is not proof of physical rendering
+  on the owner's terminal, nor a claim of completed graffiti/3D typography.
+- The `NEXT-ACTIONS` claim that only one v3 guest was checked conflicts with
+  `DEVICE-001` in this tracker, which cites a four-guest session outside this
+  checkout. That external evidence was not independently available here; do
+  not silently use either claim as verified current-device qualification.
+- The broader manager/service supervision, job cancellation, native Android
+  GUI, CLI picker wrapping, canonical architecture documents, complete
+  bilingual A–Z review, sustained device testing, and APT publication decision
+  remain open as recorded above. This follow-up is not a complete repo audit.
+
+### 2026-12-03 installer presentation follow-up
+
+- The tall dashboard uses a restrained moving terminal-color wave and a single
+  tagline; `--no-anim` freezes it. The bar counts completed phases, not the
+  active one. PTY tests cover geometry and completion handoff; actual Android
+  fonts, performance and visual appearance still require owner testing.
+- Completion summaries are printed after dashboard restore, once for a
+  single- or multi-guest run. The next-step guide includes installed-profile
+  user/root shortcuts and explains that the Termux shell must be restarted.
+- The English/Bengali homepage roadmap link and GPU-stage labels now agree.
+  This is not a full audit of all CLI output or all documentation; CLI-001,
+  DOC-006 and the other scoped items above remain open.
+
+### Installer badge and scope inventory follow-up
+
+- The tall dashboard now uses a four-row ASCII badge with an enclosed `< T / X >`
+  monogram and a restrained colour cycle; compact layouts use a text header.
+  PTY tests exercise the badge at 46 and 58 terminal columns. This does not establish
+  physical Android rendering or completion of every branding requirement.
+- Both documentation scope inventories now include tracked Markdown and Astro
+  routes, and a regression checks for missing or stale paths. Classifications,
+  Bengali semantic parity and the owner’s mirror-policy decision still need review.
+- Device qualification, service supervision, native GUI and the other open
+  v3 requirements above remain outstanding; this is not v3 completion.
+
+### FIGlet and workload-picker follow-up
+
+- The installer header now shows a complete slanted `TERNUX` FIGlet-style
+  wordmark inside a colour-cycling border. Narrow or short layouts use a compact
+  text header. PTY coverage is not a substitute for an Android visual check.
+- The optional-workload menu wraps full names and keeps the cursor and controls
+  within tested phone-sized viewports, even with all items selected. Very small
+  terminals use the scrolling selection prompt. Guest-profile picker truncation
+  is still open; CLI-001 is not complete.
+
+### Installer motion and command emphasis follow-up
+
+- The FIGlet wordmark moves within the existing dashboard frame; its extra
+  inner border was removed. Animation freezes with `--no-anim`. Automated PTY
+  tests cover movement and compact geometry, but physical Termux rendering
+  remains to be checked on-device.
+- The completion guide highlights command spans in colour terminals, with
+  monochrome and narrow-width regression tests.
+
+### Stationary animation and black-screen investigation
+
+- FIGlet glyphs now stay in place while colours update at a bounded faster
+  cadence; true-colour terminals interpolate hues. The completion screen
+  centers a full-name wordmark with a compact fallback. PTY and no-animation
+  tests are automated; actual Termux visual testing remains outstanding.
+- A reported Debian :1 Zink session reached the existing ready checks but
+  showed a black screen with a cursor. The provided log tail included system
+  bus and DPMS warnings; neither establishes the cause. Guest X11 probes now
+  have a bounded wait and useful failure message, but that safeguard does not
+  claim to fix this already-ready black screen. Device evidence is still needed.
+
+- Follow-up: the shared managed launcher no longer forces Termux:X11 legacy
+  drawing; it delegates to the companion's automatic selection and offers an
+  explicit legacy override. Launcher version 22 refreshes older generated
+  scripts. This is a compatibility candidate, not a proven fix: X11 windows
+  were mapped on the reported device, but pixel presentation remains unverified.
+
+### Locale/font repeat work and Ubuntu device report
+
+An Ubuntu Resolute log fetched 20 MB in 25 seconds, then the locale/font APT
+transaction reached its 900-second timeout while libc packages were being
+upgraded. This does not identify the stalled process or root cause. On resume,
+the installer now skips a redundant package transaction only when every
+requested package is installed, dpkg audit succeeds cleanly, and `apt-get
+check` succeeds. It does not accelerate missing packages or resolve a libc
+stall. Progress ignores APT's `dpkg-exec` pseudo-package, and the phase warns
+that silence is not proof of progress. The user reports Ubuntu GUI working and
+Debian still black; Kali and Alpine tests are pending. This does not establish
+the Debian graphics cause. Real-device tests of both changes remain required.
+
+- The Ubuntu Resolute APT log subsequently showed `dpkg-exec` at 0%, an
+  initial 900-second timeout, then failed dependency repair leaving `libc6`
+  unpacked and `libc-bin` triggered. Locale/font APT now disables APT's nested
+  dpkg PTY and logs repair elapsed time/status. This is a targeted compatibility
+  candidate, not an established root cause or physical-device fix; retain
+  interrupted-package checks and do not claim the guest was repaired.

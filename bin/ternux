@@ -3,7 +3,7 @@
 #  ternux — Linux desktop CLI for Android with Zink and VirGL graphics routes
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 set -u
@@ -201,6 +201,13 @@ _tnx_dispatch() {
       tnx_print_two_col '6.' 'Android permissions: tx mic or tx cam; Termux:API is optional.' "$TNX_CC"
       tnx_print_two_col '7.' 'List guest profiles: tx distro list · Read system details: tx info.' "$TNX_CC"
       tnx_print_two_col '8.' 'Customize the look: tx wallpaper list/set <id> · tx theme list/set Green|Crimson.' "$TNX_CC"
+      printf '\n%sHOST SHELL SHORTCUTS%s\n' "$TNX_CW" "$TNX_C0"
+      tnx_print_two_col 'Debian' 'db = user shell; dbroot (or dbr) = root shell.' "$TNX_CC"
+      tnx_print_two_col 'Ubuntu' 'ub = user shell; ubroot (or ubr) = root shell.' "$TNX_CC"
+      tnx_print_two_col 'Kali' 'kali = user shell; kaliroot (or kalir) = root shell.' "$TNX_CC"
+      tnx_print_two_col 'Alpine' 'alp = user shell; alproot (or alpr) = root shell.' "$TNX_CC"
+      tnx_print_two_col 'Other profiles' 'Use tx distro shell NAME or tx distro root NAME.' "$TNX_CC"
+      tnx_print_two_col 'Availability' 'Only installed guests work; restart the Termux shell to load shortcuts.' "$TNX_CC"
       printf '\n%sREFERENCE GUIDES%s\n' "$TNX_CW" "$TNX_C0"
       tnx_print_two_col 'Installation' 'https://soobujmiah.github.io/ternux/docs/INSTALLATION.html' "$TNX_CC"
       tnx_print_two_col 'Manual setup' 'https://soobujmiah.github.io/ternux/docs/MANUAL.html' "$TNX_CC"

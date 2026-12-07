@@ -152,24 +152,38 @@ Ctrl+- এবং zoom in করতে Ctrl+Shift+= চাপুন; অনেক
 
 **লক্ষণ:** `tx start` চলে, কিন্তু Termux:X11-এ কালো বা খালি উইন্ডো।
 
-**কারণ (সম্ভাবনার ক্রমে):**
+কার্সর দেখা মানে X11 উইন্ডো খুলেছে, কিন্তু গেস্টের X11 সংযোগ বা Xfce
+প্রস্তুত—এটি নিশ্চিত নয়। X11 পরীক্ষা আটকে যাওয়া, Xfce চালু হতে ব্যর্থ হওয়া,
+Termux:X11 অ্যাপের অসামঞ্জস্য বা গ্রাফিক্স সমস্যা—একাধিক কারণ সম্ভব। লগ ছাড়া
+নির্দিষ্ট কারণ ধরে নেবেন না। `DPMS` extension বা system-bus warning থাকলেও
+ডেস্কটপ চলতে পারে; এগুলো একা কারণ প্রমাণ করে না।
 
-1. Termux:X11 **অ্যাপটি একবারও খোলা হয়নি** — ডিসপ্লে সার্ভিসের অনুমতি
-   পেতে Android-এর সেই প্রথম লঞ্চ দরকার।
-2. ক্র্যাশ হওয়া সেশনের **পুরনো সকেট** — `tx start` সাধারণত পরিষ্কার করে, কিন্তু
-   হার্ড-কিল করলে থেকে যেতে পারে।
-3. ডিসপ্লে চালুর পর Xfce4 ক্র্যাশ করেছে।
-
-**সমাধান:**
+Termux হোস্টে চালান (অন্য গেস্ট হলে `debian` বদলান):
 
 ```bash
-killx
-# Termux:X11 অ্যাপটি একবার খুলুন, তারপর:
-tx start
+tx status debian
+tx logs desktop show debian
+tx doctor debian
 ```
 
-তবু ব্যর্থ হলে `ternux repair` চালান — এটি ডিসপ্লে প্যাকেজ,
-লঞ্চার ও কন্টেইনার কোর আবার পরীক্ষা করে।
+ডেস্কটপ লগের শেষ ১০০ লাইন দেখায়। শেয়ার করার আগে ব্যক্তিগত পথ আছে কি না
+দেখুন। নতুন লঞ্চারে গেস্ট X11 পরীক্ষার সীমিত চেষ্টাও ব্যর্থ হলে
+`Guest X11 query failed or timed out` লেখা আসে; পুরোনো লঞ্চার বেশি সময় অপেক্ষা
+করতে পারে। `tx start debian` সফল নাকি ব্যর্থ এবং কার্সর দেখা যায় কি না তাও
+জানান। Termux:X11 অ্যাপ খুলুন এবং তার APK ও Termux প্যাকেজ মেলে কি না দেখুন।
+প্রমাণ সংগ্রহের আগে অন্য গেস্ট রিসেট করবেন না; `killx` সব X11 সেশন বন্ধ করে।
+
+নতুন managed launcher সব ডিভাইসে legacy drawing চাপিয়ে না দিয়ে
+Termux:X11-কে mode বেছে নিতে দেয়। এটি compatibility পরিবর্তন; সব কালো
+পর্দার নিশ্চিত সমাধান নয়। আগের mode একবার চেষ্টা করতে (আগে কাজ সংরক্ষণ করুন):
+
+```bash
+tx stop debian
+TERNUX_X11_DRAWING=legacy tx start debian
+```
+
+পরের restart-এ variable বাদ দিলে স্বয়ংক্রিয় mode ফিরবে। নির্বাচিত mode
+launcher log-এ লেখা হয়; এটি Zink/VirGL নির্বাচন বদলায় না।
 
 ---
 
@@ -227,6 +241,26 @@ Completed GPU/launcher phase আবার প্রয়োগ করতে `ba
 asset unreachable/incompatible হলে সচেতনভাবে
 `ternux backend set virgl && ternux repair` চালিয়ে device-এ VirGL কী দেয়
 `glxinfo -B` ও workload দিয়ে যাচাই করুন।
+
+---
+
+<h2 id="alpine-325-zink-gpu-failure">Alpine 3.25 ইনস্টলে Zink GPU ধাপে থামে</h2>
+
+আগের Ternux সংস্করণে Alpine 3.24-এর জন্য pinned Turnip overlay ছিল, 3.25-এর
+জন্য নয়। তাই Alpine 3.25 guest native APK Mesa package path-এ চলে যেতে পারত;
+সেই stack-এর `vulkaninfo` Android KGSL GPU enumerate করতে না পারলে GPU phase
+থেমে যেত। এখন Alpine 3.25-এর matching upstream Mesa overlay pin করা আছে এবং
+extract করার আগে published SHA-256 যাচাই হয়। Ternux আপডেট করে অসমাপ্ত
+Alpine install Zink-সহ resume করুন:
+
+```bash
+ternux install --distro alpine --resume --backend zink
+```
+
+এটি failed GPU phase আবার চালায়; Alpine rootfs পুনরায় ইনস্টল বা VirGL-এ
+সুইচ করে না। অন্য Alpine version হলে `ternux doctor alpine graphics` চালান,
+তারপর `alproot` shell-এর ভেতরে `vulkaninfo --summary` দেখুন; pinned overlay
+guest version-এর সঙ্গে মিলতে হবে।
 
 ---
 
@@ -359,8 +393,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -572,4 +606,36 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 
 ---
 
-*টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০*
+*টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*
+
+
+---
+
+## Debian ও Ubuntu locale ধাপে APT ব্যর্থ হলে
+
+এই ধাপে APT locale প্যাকেজ কনফিগার করার সময় নীরব থাকতে পারে। অতিরিক্ত
+ইমোজি, চিহ্ন ও Nerd ফন্ট ডিফল্টে ইনস্টল হয় না; সাধারণ লেখা দেখানোর জন্য
+ডেস্কটপের মূল Noto ফন্ট থাকে। নীরবতা বা `dpkg-exec` 0% দেখানো কাজ এগোচ্ছে
+তার প্রমাণ নয়; সীমিত সময়ে ব্যর্থ হলে ত্রুটি দেখাবে। ৯০০ সেকেন্ড পরে status
+`124` মানে সময়সীমা শেষ, কাজ এখনো চলছে এমন নয়।
+
+`locales` আগে থেকেই ইনস্টল, `dpkg --audit` পরিষ্কার এবং `apt-get check`
+সফল হলে পুনরায় APT refresh/install চালানো হয় না। নতুন ইনস্টলে locale
+প্যাকেজ দরকার হলে বা libc/PRoot-এর মূল সমস্যা থাকলে এতে সময় কমবে—এমন
+নিশ্চয়তা নেই।
+
+এই APT transaction-এ `Dpkg::Use-Pty=0` ব্যবহার করা হয় এবং ঐচ্ছিক debconf
+pre-install hook বন্ধ থাকে; নির্বাচিত locale পরে `locale-gen` দিয়ে তৈরি হয়।
+এটি locale setup-কে সরল করে, তবে libc/PRoot-এর অন্য সমস্যার নিশ্চয়তাপূর্ণ
+সমাধান নয়। ইনস্টলার আপডেটের পরে নির্দিষ্ট গেস্টের জন্য
+`tx install --distro ubuntu --resume` চালানো যায়। libc সরিয়ে বা গেস্ট মুছে
+সমস্যা এড়াবেন না।
+
+`audio_fonts`-এ `libc-bin` unpacked থাকলে গেস্ট মুছবেন না। পুনরায়
+`ternux install --resume` চালানোর আগে সম্পূর্ণ `ternux logs show` দেখুন।
+status `124` সাধারণত timeout। Retry-র পরে dpkg অসম্পূর্ণ থাকলে সীমিত সময়ে
+পুনরুদ্ধার চেষ্টা হয়। একই সমস্যা হলে সর্বশেষ লগের error ও timing সংরক্ষণ
+করুন; ব্যক্তিগত তথ্য সরিয়ে শেয়ার করুন। APT/dpkg চলমান থাকলে আরেকটি
+একসঙ্গে চালাবেন না।
+
+---

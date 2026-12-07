@@ -27,7 +27,17 @@ check "v3 guest display identities and saved v2 mapping preservation" bash "$ROO
 check "Termux host package repair recovers broken download-tool linkage" bash "$ROOT/tests/termux_pkg_recovery.sh"
 check "standalone bootstrap falls back from broken or unreachable curl to wget" bash "$ROOT/tests/bootstrap_downloader.sh"
 check "guest APT and Firefox installs have network and wall-clock limits" bash "$ROOT/tests/apt_timeouts.sh"
-check "locale/font phase recovers interrupted dpkg configuration automatically" bash "$ROOT/tests/audio_fonts_recovery.sh"
+check "locale phase recovers interrupted dpkg configuration automatically" bash "$ROOT/tests/audio_fonts_recovery.sh"
+check "installer completion is shown once with guest shortcuts" bash "$ROOT/tests/installer_finish.sh"
+check "installer next-step command colors wrap safely" python3 "$ROOT/tests/next_steps_color.py"
+check "guest X11 startup queries fail safely instead of waiting indefinitely" python3 "$ROOT/tests/desktop_x11_wait.py"
+check "installer dashboard restores terminal before completion recap" python3 "$ROOT/tests/installer_finish_pty.py"
+check "installer progress is truthful and neon respects no-anim" python3 "$ROOT/tests/ui_progress.py"
+check "managed X11 drawing mode selects auto or explicit legacy" python3 "$ROOT/tests/x11_drawing_mode.py"
+check "portfolio footer matches logo animation and no-color modes" python3 "$ROOT/tests/ui_footer_color.py"
+check "installer color animation stays live under continuous logs" python3 "$ROOT/tests/ui_stream_animation.py"
+check "completion wordmark fits and centers at phone widths" python3 "$ROOT/tests/celebrate_layout.py"
+check "bilingual documentation inventories cover tracked paths" python3 "$ROOT/tests/document_scope.py"
 check "six package-manager menus dispatch all operations to native tools" python3 "$ROOT/tests/package_manager_dispatch.py"
 check "APT IPv6 default-route detection reads the destination prefix field" python3 "$ROOT/tests/ipv6_route_detection.py"
 check "managed guest shells default Codex installer to non-interactive mode" bash "$ROOT/tests/codex_installer_env.sh"
@@ -615,6 +625,79 @@ else
   not_ok "GPU CLI updater reuses the validated Zink install phase"
 fi
 
+# The native-package GPU fallback (no pinned Turnip asset for this distro)
+# must probe actual Vulkan device enumeration, through the same isolated,
+# KGSL/dri-bound probe used elsewhere, rather than trusting driver file
+# presence alone: a distro whose packaged Zink/Freedreno stack cannot see
+# the device's GPU must fail loudly instead of reporting success.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-fail" HOME="$TMP/home-gpu-native-fail" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_vulkan_probe_guest(){ printf "TNX_LOADER=yes\nTNX_ICD=yes\nTNX_ENUM_RC=1\nERROR: vkEnumeratePhysicalDevices failed\n"; }
+    tnx_vulkan_probe_has_hardware(){ return 1; }
+    out="$(tnx_phase_gpu zink 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] && printf "%s" "$out" | grep -q "cannot enumerate this device"
+  ' _ "$ROOT"; then
+  ok "native GPU fallback fails when the isolated Vulkan probe finds no hardware device"
+else
+  not_ok "native GPU fallback fails when the isolated Vulkan probe finds no hardware device"
+fi
+
+# The same fallback must still succeed when no Vulkan probe tool exists in
+# the guest at all (TNX_ENUM_RC=127), preserving the prior trusting behavior
+# for distros that lack vulkaninfo.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-notool" HOME="$TMP/home-gpu-native-notool" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl-notool" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_vulkan_probe_guest(){ printf "TNX_LOADER=no\nTNX_ICD=no\nTNX_ENUM_RC=127\n"; }
+    tnx_vulkan_probe_has_hardware(){ return 1; }
+    tnx_phase_gpu zink >/dev/null 2>&1
+  ' _ "$ROOT"; then
+  ok "native GPU fallback still succeeds when no Vulkan probe tool is available"
+else
+  not_ok "native GPU fallback still succeeds when no Vulkan probe tool is available"
+fi
+
+# And it must succeed when the probe actually finds a working hardware device.
+if env TERNUX_STATE_DIR="$TMP/state-gpu-native-hw" HOME="$TMP/home-gpu-native-hw" \
+  TERNUX_KGSL_DEVICE="$TMP/fake-kgsl-hw" bash -c '
+    : > "$TERNUX_KGSL_DEVICE"
+    . "$1/lib/phases.sh"
+    tnx_freedreno_asset_name(){ :; }
+    tnx_guest_login(){
+      case "$*" in
+        *os-release*) printf "testos\t1\ttestcode\n" ;;
+        *zink_dri.so*) return 0 ;;
+        *) return 0 ;;
+      esac
+    }
+    tnx_vulkan_probe_guest(){ printf "TNX_LOADER=yes\nTNX_ICD=yes\nTNX_ENUM_RC=0\nGPU0:\n  deviceType = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU\n"; }
+    tnx_vulkan_probe_has_hardware(){ return 0; }
+    tnx_phase_gpu zink >/dev/null 2>&1
+  ' _ "$ROOT"; then
+  ok "native GPU fallback succeeds when the isolated Vulkan probe finds a hardware device"
+else
+  not_ok "native GPU fallback succeeds when the isolated Vulkan probe finds a hardware device"
+fi
+
 # A caller-provided host toolchain path must not override Termux APT libraries.
 if env LD_LIBRARY_PATH="$TMP/foreign-libraries" TERNUX_STATE_DIR="$TMP/state-pkg-env" \
   HOME="$TMP/home-pkg-env" bash -c '
@@ -647,6 +730,8 @@ if env TERNUX_STATE_DIR="$TMP/state-repos" HOME="$TMP/home-repos" \
 else
   not_ok "package phase avoids repository dialogs, mirror sweeps and automatic storage permission"
 fi
+
+check "Termux mirror probes respect real transfer status and existing sources" bash "$ROOT/tests/mirror_selection.sh"
 
 # Package artifacts must survive the Astro build, which owns dist/.
 check "Termux APT artifacts live outside the website dist directory" bash -c '
@@ -1061,12 +1146,13 @@ audio_phase = (root / "lib/phases.sh").read_text().split("tnx_phase_audio_fonts(
 audio_phase_code = "\n".join(line for line in audio_phase.splitlines() if not line.lstrip().startswith("#"))
 assert 'tnx_guest_login --_tnx-timeout-seconds 4800 --shared-tmp --user root' in audio_phase
 assert "timeout --signal=TERM --kill-after=10 300 apt-get update" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get install" in audio_phase
+assert "timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt-get -c" in audio_phase
+assert "APT_NO_PRECONFIG" in audio_phase and "#clear DPkg::Pre-Install-Pkgs;" in audio_phase
 assert "dpkg-query -W -f='\\${db:Status-Status}'" in audio_phase
 assert "dpkg --audit" in audio_phase
 assert "dpkg --force-confold --force-confdef --configure -a" in audio_phase
-assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -f install" in audio_phase
-assert "package configuration was recovered and all locale/font packages are installed; continuing." in audio_phase
+assert "timeout --signal=TERM --kill-after=10 600 env DEBIAN_FRONTEND=noninteractive apt-get -c" in audio_phase
+assert "package configuration was recovered and the locale package is installed; continuing." in audio_phase
 assert "timeout --signal=TERM --kill-after=5 90 locale-gen" in audio_phase
 assert not re.search(r"(^|\s)sudo(\s|$)", audio_phase_code)
 assert "Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20" in audio_phase
@@ -1187,7 +1273,10 @@ assert "package_manager_icon=system-software-install" in phase_source
 assert "Name=Ternux Package Manager" not in package_manager_desktop
 assert "sed '/^NoDisplay=/d' /usr/share/applications/synaptic.desktop" in phase_source and "printf '\\nNoDisplay=true\\n'" in phase_source
 assert phase_source.index('install -d -m 0755 /usr/local/share/applications') < phase_source.index('asset_stage/applications/ternux-package-manager.desktop')
-assert "locales wget fonts-symbola" in phase_source
+assert "locales || APT_RC" in phase_source
+assert "fonts-noto-core" in phase_source
+audio_phase_source = phase_source.split("tnx_phase_audio_fonts() {", 1)[1].split("\n# ---------------------------------------------------------------------------\n# Phase 8", 1)[0]
+assert not any(font in audio_phase_source for font in ("fonts-noto-color-emoji", "fonts-symbola", "fonts-font-awesome", "fonts-powerline", "JetBrainsMono"))
 assert 'tnx_guest_login --user "$user_name" -- /usr/local/bin/ternux --version' in phase_source
 assert (root / "lib/ternux-assets/icons/Ternux/scalable/apps/ternux-app-center.svg").is_file()
 assert (root / "packaging/termux/icons/Ternux/scalable/apps/ternux-app-center.svg").read_bytes() == (root / "lib/ternux-assets/icons/Ternux/scalable/apps/ternux-app-center.svg").read_bytes()
@@ -1236,8 +1325,8 @@ assert 'Acquire::ForceIPv4=true' in bootstrap and 'Acquire::ForceIPv6=true' in b
 assert "pkg_retry()" in desktop_phase and "Acquire::Retries=3" in desktop_phase
 assert "pkg_retry apk add firefox-esr" in desktop_phase
 assert "mktemp /tmp/ternux-sudoers.XXXXXX" in desktop_phase
-assert "mktemp /tmp/ternux-jetbrainsmono.XXXXXX)" in desktop_phase
-assert "XXXXXX.tar.xz" not in desktop_phase
+assert "mktemp /tmp/ternux-jetbrainsmono.XXXXXX)" not in desktop_phase
+assert "JetBrainsMono" not in desktop_phase
 assert all(package in desktop_phase for package in (
     "apk add sudo bash shadow musl-utils nano mousepad galculator evince font-noto python3",
     "py3-xlib", "py3-gobject3", "gtk+3.0", "glib", "ibus", "dbus-x11", "pulseaudio",
@@ -1392,18 +1481,19 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   bash -n "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   awk "/cat > .*TERNUX_GUEST_EOF/ {guest=1; next} guest && /^TERNUX_GUEST_EOF$/ {exit} guest {print}" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" > "$HOME/guest-session.sh" &&
   bash -n "$HOME/guest-session.sh" &&
-  grep -q "^# TERNUX_DESKTOP_LAUNCHER=21$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "^# TERNUX_DESKTOP_LAUNCHER=23$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env MESA_LOADER_DRIVER_OVERRIDE=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q -- "--env GALLIUM_DRIVER=zink" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--user alice" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q -- "--env DISPLAY=:1" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q "pkill -9" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
-  grep -Fq "termux-x11 \"\$TNX_DISPLAY\" -tag \"\$TNX_TAG\" -legacy-drawing -ac" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "termux-x11 \"\$TNX_DISPLAY\" -tag \"\$TNX_TAG\" \"\${TNX_X11_DRAWING_ARGS[@]}\" -ac" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -q "stop_legacy_ternuxx_audio" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "IconThemeName --create -t string -s Ternux" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "/Net/ThemeName --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "xfwm4 -p /general/theme --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
-  grep -q "defaults_marker=\"\$HOME/.config/ternux/desktop-defaults-v1\"" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "defaults_marker=\"\$HOME/.config/ternux/desktop-defaults-v2\"" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -q "xfwm4 -p /general/vblank_mode --create -t string -s off" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "monitorbuiltin/workspace0/last-image" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "monitorbuiltin-wallpaper-v1" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -q "install -d -m 0755" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -2382,7 +2472,7 @@ after-zsh
 EOF
   chmod 640 "$HOME/.bashrc"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
-  printf "%s\n" "# TERNUX_DESKTOP_LAUNCHER=21" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
+  printf "%s\n" "# TERNUX_DESKTOP_LAUNCHER=22" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
   ln -s "$TERNUX_STATE_DIR/distros/debian/launcher.sh" "$HOME/x.sh"
   tnx_cmd_uninstall launcher >/dev/null &&
   [ ! -e "$HOME/x.sh" ] && [ "$(stat -c %a "$HOME/.bashrc")" = 640 ] &&
@@ -3015,7 +3105,7 @@ fi
 if env TERNUX_STATE_DIR="$TMP/state-x11-duplicate" HOME="$TMP/home-x11-duplicate" \
   TMPDIR="$TMP/x11-duplicate-tmp" bash -c '
     mkdir -p "$HOME" "$TMPDIR/.X11-unix"
-    printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=21\n" > "$HOME/x.sh"
+    printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=22\n" > "$HOME/x.sh"
     python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.close()" "$TMPDIR/.X11-unix/X1" || exit
     . "$1/lib/desktop.sh"
     pgrep(){ case "$1" in -f) return 0;; *) return 1;; esac; }
@@ -3130,7 +3220,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
       mkdir -p "$launcher_dir"
       {
         head -n 1 "$MOCK_LAUNCHER"
-        printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\"%s\"\n" "$display"
+        printf "# TERNUX_DESKTOP_LAUNCHER=22\nTNX_DISPLAY=\"%s\"\n" "$display"
         tail -n +2 "$MOCK_LAUNCHER"
       } > "$launcher_dir/launcher.sh"
       chmod +x "$launcher_dir/launcher.sh"
@@ -3140,7 +3230,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
     tnx_distro_state_set debian display 1 || exit
     {
       head -n 1 "$MOCK_LAUNCHER"
-      printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\":0\"\n"
+      printf "# TERNUX_DESKTOP_LAUNCHER=21\nTNX_DISPLAY=\":1\"\n"
       tail -n +2 "$MOCK_LAUNCHER"
     } > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
     fixture_pid=""; fixture_start=""; fixture_pgid=""
@@ -3167,7 +3257,7 @@ if env TERNUX_STATE_DIR="$TMP/state-desktop-start" HOME="$TMP/home-desktop-start
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || exit
     read -r fixture_pid fixture_start fixture_pgid < "$TERNUX_STATE_DIR/session/desktop.pid.identity" || exit
     grep -q session-started "$TERNUX_STATE_DIR/session/desktop.log" || exit
-    grep -q "^# TERNUX_DESKTOP_LAUNCHER=21$" "$HOME/x.sh" || exit
+    grep -q "^# TERNUX_DESKTOP_LAUNCHER=22$" "$HOME/x.sh" || exit
     grep -Fqx "TNX_DISPLAY=\":1\"" "$HOME/x.sh" || exit
     grep -q "util-linux zsh git curl" "$1/lib/phases.sh" || exit
     tnx_cmd_stop >/dev/null || exit
@@ -4660,12 +4750,12 @@ if env HOME="$TMP/home-launchgen" TERNUX_STATE_DIR="$TMP/state-launchgen" \
     RC_FILE="$HOME/.bashrc" tnx_phase_aliases ternux bash >/dev/null 2>&1 || true
     launcher="$TERNUX_STATE_DIR/distros/debian/launcher.sh"
     grep -q "guest_login_isolated debian" "$launcher" &&
-    grep -q 'startup-password:/run/ternux/startup-password' "$launcher" &&
+    grep -q '/run/ternux/startup-password' "$launcher" &&
     grep -q "proot-distro login" "$launcher" &&
     ! grep -q "tnx_guest_login" "$launcher" &&
     [ ! -e "$HOME/x.sh" ] &&
-    ! grep -rq "tnx_guest_login" "$HOME/.bashrc" &&
-    grep -q 'startup-password:/run/ternux/startup-password' "$HOME/.bashrc"
+    ! grep -v '^[[:space:]]*#' "$HOME/.bashrc" | grep -q "tnx_guest_login" &&
+    grep -q '/run/ternux/startup-password' "$HOME/.bashrc"
   ' _ "$ROOT"; then
   ok "generated launcher and aliases bind the startup verifier on direct PRoot logins"
 else
@@ -4813,17 +4903,13 @@ check "a clipped line never exceeds the slot it was given" bash -c '
   done
 ' _ "$ROOT"
 
-# The base install must use a small, pinned and checksum-verified font archive.
-if grep -Eq 'nerd-fonts/releases/download/v3\.5\.1/JetBrainsMono\.tar\.xz' "$ROOT/lib/phases.sh" \
-  && grep -Fq '04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'sha256sum -c' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'tar -xJf' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'timeout 180 wget -q -T 20 -t 3' "$ROOT/lib/phases.sh" \
-  && grep -Fq 'Downloading optional JetBrainsMono Nerd Font' "$ROOT/lib/phases.sh" \
-  && ! grep -Fq 'releases/latest/download/JetBrainsMono.zip' "$ROOT/lib/phases.sh"; then
-  ok "base Nerd Font download is pinned, checksummed and compact"
+# Extra font packs are not part of the required locale/audio install; the
+# desktop recipe still installs Noto core text fonts for readability.
+if grep -Fq 'fonts-noto-core' "$ROOT/lib/phases.sh" \
+  && ! grep -Eq 'fonts-noto-color-emoji|fonts-symbola|fonts-font-awesome|fonts-powerline|JetBrainsMono' "$ROOT/lib/phases.sh"; then
+  ok "optional emoji, symbol and Nerd fonts are omitted from default install"
 else
-  not_ok "base Nerd Font download is pinned, checksummed and compact"
+  not_ok "optional emoji, symbol and Nerd fonts are omitted from default install"
 fi
 
 check "website font assets have matching attribution and complete OFL files" \
@@ -4843,6 +4929,8 @@ check "prior release artifacts are reused only when successful, unexpired, and s
   python3 "$ROOT/tests/release_artifact_run_test.py"
 check "artifact workflows retain builds and avoid documentation-only rebuilds" \
   python3 "$ROOT/tests/release_artifact_workflow_contract.py"
+
+check "workload picker fits narrow screens and preserves complete labels" python3 "$ROOT/tests/workload_menu_layout.py"
 
 check "interactive workload selector returns the selected jq ID" \
   python3 "$ROOT/tests/workload_menu_pty.py" "$ROOT" jq
@@ -4897,14 +4985,14 @@ else
   not_ok "status-tag prefixes from tnx_ok/tnx_warn and tnx_spin_run align to the same column"
 fi
 
-# The successful-install celebration shows the brand monogram once; the
-# warning (partial-success) path stays lean and must not show it.
+# The successful-install celebration shows the full brand wordmark;
+# the warning (partial-success) path stays lean.
 celebrate_success="$(NO_COLOR=1 bash -c '. "$1/lib/core.sh"; . "$1/lib/ui.sh"; tnx_celebrate' _ "$ROOT" 2>&1)"
 celebrate_warning="$(NO_COLOR=1 bash -c '. "$1/lib/core.sh"; . "$1/lib/ui.sh"; tnx_celebrate warning' _ "$ROOT" 2>&1)"
-check "install-complete celebration shows the brand monogram" \
-  bash -c '[[ "$1" == *"gggggggggg"* ]] && [[ "$1" == *"INSTALL COMPLETE"* || "$1" == *"I N S T A L L"* ]]' _ "$celebrate_success"
-check "partial-success celebration omits the brand monogram" \
-  bash -c '[[ "$1" != *"gggggggggg"* ]]' _ "$celebrate_warning"
+check "install-complete celebration shows the full brand wordmark" \
+  bash -c '[[ "$1" == *"_|_|_|_|_|"* ]] && [[ "$1" == *"INSTALL COMPLETE"* ]]' _ "$celebrate_success"
+check "partial-success celebration omits the success wordmark" \
+  bash -c '[[ "$1" != *"_|_|_|_|_|"* ]]' _ "$celebrate_warning"
 
 printf '1..%d\n' "$((pass + fail))"
 printf '# pass %d\n# fail %d\n' "$pass" "$fail"

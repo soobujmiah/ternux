@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -346,7 +346,7 @@ message instead of producing a half-broken desktop.
 | 4 | **Selected guest + Xfce4** | Installs the selected distro rootfs and family-matched desktop packages, creates your user with password-required sudo, installs `/usr/local/bin/ternux`, and executes the guest companion | Each named profile gets its own desktop recipe and local diagnostics without nesting PRoot |
 | 5 | **Passwords** | Before installation starts, prompts for one shared native/guest startup password and a separate sudo/root password for each selected guest. Each guest's password is set on both its sudo user and root account | `tx password startup` and `tx password sudo` change them. The startup password hash stays in a mode-0600 Termux config file. These credentials are configured once the guest account exists and before later guest setup needs them. The shell prompt is a convenience gate, not a security boundary |
 | 6 | **GPU route** | Adreno/KGSL selects Zink when the guest has a supported Mesa/Freedreno or Turnip recipe; Kali Rolling uses a pinned Debian Testing overlay validated on the live guest. Adélie and devices without KGSL use host VirGL, then llvmpipe if VirGL cannot start | Check `glxinfo -B`; the renderer and hardware acceleration depend on the device and Android host stack |
-| 7 | **Audio, locale, fonts** | Configures the loopback-only PulseAudio bridge, OpenSL ES output and on-demand microphone source; runs a private one-second Termux:API microphone probe and offers an opt-in temporary camera permission probe; generates your locale and installs emoji/powerline/Nerd fonts as guest root, then writes per-user locale and font files as the selected user | Locale/package setup uses the managed guest root login, so it does not repeatedly ask for the user's sudo password. Regular `sudo` remains password-protected. Guest playback and capture reach Android audio through PulseAudio. Live capture uses Termux's permission and OpenSL ES source; the separate Termux:API probe does not carry a live stream. The camera probe takes one photo only after confirmation and deletes it immediately; `--yes` and non-interactive installs skip it. Xfce Terminal uses the installed Noto Sans Mono font, and shell prompts use each guest's written distro name so they do not depend on unsupported private-use logo glyphs. |
+| 7 | **Audio and locale** | Configures the loopback-only PulseAudio bridge, OpenSL ES output and on-demand microphone source; runs a private one-second Termux:API microphone probe and offers an opt-in temporary camera permission probe; uses glibc's built-in `C.UTF-8` by default (avoiding Debian locale-package configuration in PRoot), or generates a requested region-specific locale as guest root, then writes per-user locale settings. Optional emoji, symbol and Nerd fonts are not installed by default. | Locale/package setup uses the managed guest root login, so it does not repeatedly ask for the user's sudo password. Regular `sudo` remains password-protected. Guest playback and capture reach Android audio through PulseAudio. Live capture uses Termux's permission and OpenSL ES source; the separate Termux:API probe does not carry a live stream. The camera probe takes one photo only after confirmation and deletes it immediately; `--yes` and non-interactive installs skip it. The desktop's base Noto fonts remain installed for readable UI text. |
 | 8 | **Launcher** | Writes the guest desktop launcher tuned to the selected GPU route, then syntax-checks it | `tx start` must reliably start audio → display → desktop in the right order |
 | 9 | **Shortcuts** | Installs `tx`, `killx`, `db`/`dbroot`, `ub`/`ubroot`, `alp`/`alproot`, `xgo`, `sysmon`, `clean-mesa` | Sets up quick shortcuts so everyday operations need only a single command |
 | 10 | **Optional extras** | Dev tools, llama.cpp, network tools, media tools, Blender + Xvfb for headless EEVEE — only what you asked for | Keep the base install lean; each profile has different storage/thermal costs |
@@ -456,7 +456,7 @@ unverified until it is measured on your own device.
 
 | Guest profile / host | Backend | Expectation |
 |---|---|---|
-| Adreno with KGSL and a pinned guest asset | `auto` → **zink** | Debian, Ubuntu, Kali, Alpine, Arch Linux, Fedora, openSUSE, Void and Deepin have pinned Mesa/Turnip assets. Vulkan and Zink GLX were observed on the four currently installed guests; full profile qualification remains narrower |
+| Adreno with KGSL and a pinned guest asset | `auto` → **zink** | Debian, Ubuntu, Kali, Alpine 3.24/3.25, Arch Linux, Fedora, openSUSE, Void and Deepin have pinned Mesa/Turnip assets. Vulkan and Zink GLX were observed on the four currently installed guests; full profile qualification remains narrower |
 | No detected KGSL device, or a profile without a pinned Zink asset | `auto` → **virgl** | Shared host VirGL + guest Mesa `virpipe` compatibility route; if the live VirGL GLX preflight fails, Ternux selects llvmpipe as the software fallback |
 | Any profile where Zink is unavailable | `--backend virgl` | Cross-distro compatibility route; renderer and performance depend on the host graphics stack |
 
@@ -480,28 +480,38 @@ One screen serves the whole run. The log window holds the live tail of the
 current phase; the complete stream is always appended to the log file.
 
 ```text
-+=========================================================+
-|           ternux v3.0.0 - ONE-CLICK INSTALLER           |
-| by Sobuj Miah  -  base ~4-4.6 GB  -  complete ~10.5-12.5 GB   |
-+=========================================================+
-| Device    Redmi Turbo 4 Pro - Android 15 (SDK 35)       |
-| Graphics  Adreno 825 - backend zink - Vulkan 1.4        |
-| Memory    12 GB RAM - 84 GB free - aarch64              |
-| STEPS 4/11  ######------------  Debian container        |
-+=========================================================+
-| Get:14 http://deb.debian.org trixie/main arm64          |
-| Unpacking xfce4-session ...                             |
-|     ... +201 more lines (full log: ternux.log)          |
-| [ OK ] Base packages installed                          |
-+=========================================================+
-| (c) 2026 Sobuj Miah - github.com/soobujmiah  03:12 /    |
-+=========================================================+
+ +----------------------------------------------------------+
+ |           TERNUX  |  WORKSTATION            |
+ |                INSTALLING  Debian + Xfce                 |
+ |                   v3.0.0 | BASE | AUTO                   |
+ +----------------------------------------------------------+
+ | Device    model - aarch64                                |
+ | Graphics  GPU | auto | Vulkan state                      |
+ |                        STEPS 9/14                        |
+ |###################################-----------------------|
+ | Audio and locale - libc-bin 42%                          |
+ +----------------------------------------------------------+
+ | Installing locale support...                    |
+ | ...                                                      |
+ +----------------------------------------------------------+
+ | Free:70G    soobujmiah.github.io    03:12 /              |
+ +----------------------------------------------------------+
 ```
+
+On tall terminals the FIGlet-style `TERNUX` wordmark stays fixed while its
+colours change, with smooth transitions on true-colour terminals. The portfolio link in the installer footer follows the same colour cycle. Smaller
+terminals use a compact text header; `--no-anim` freezes the colours. The
+completion message centers the full name when space permits. Total progress counts completed phases; the separate step line shows package progress only when the package manager reports it. After installation, commands in the next steps are highlighted on
+colour terminals; `NO_COLOR` and redirected output stay plain. Layout adapts to terminal
+size. Package percentages appear when APT sends
+status events; other package managers and individual operations may not have
+an independent percentage. The optional-software checklist wraps long labels on
+narrow screens and uses a scrolling number-list prompt on very small terminals.
 
 | Region | What it reports |
 |---|---|
 | Device panel | Model, Android release and SDK, GPU, selected backend, Vulkan, RAM, free storage, architecture |
-| Step bar | Phase number, total phases, and the title of the running phase |
+| Step bar | Current phase and total; the bar counts completed phases. Package progress is shown when available |
 | Log window | Live tail of the running phase, coloured by severity |
 | Footer | Elapsed time and a spinner that keeps moving while a phase is quiet |
 
@@ -509,7 +519,7 @@ current phase; the complete stream is always appended to the log file.
 
 | Mode | Chosen when | Behaviour |
 |---|---|---|
-| `dashboard` | Interactive terminal with colour, at least 39 usable columns and 13 rows | The persistent screen shown above |
+| `dashboard` | Interactive terminal with colour, at least 22 frame columns (24 terminal columns with gutters) and 16 rows | The persistent screen shown above |
 | `plain` | Everything else: pipes, `curl \| bash` without a TTY, `TERM=dumb`, `NO_COLOR`, a very small window | Framed lines appended in order, no cursor control |
 | `off` | `--ui off`, `--quiet`, or `--json` | Raw command output with no framing |
 
@@ -635,4 +645,8 @@ and a fix.
 
 ---
 
-*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*
+
+The development source identifies itself as `3.1.0`; this is not a published
+release. The latest published GitHub release remains v3.0.0. Termux main
+mirrors are sampled at install time; measured throughput can change.

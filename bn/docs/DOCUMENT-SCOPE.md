@@ -5,7 +5,7 @@ lang: "bn"
 alt_url: "/docs/DOCUMENT-SCOPE.html"
 ---
 
-**পর্যালোচনা:** 2026-11-20। এই তালিকায় প্রতিটি Markdown নথি, `src/pages/`-এর প্রতিটি
+**পর্যালোচনা:** 2026-11-20; ফাইলের তালিকা 2026-12-03-এ হালনাগাদ। এই তালিকায় প্রতিটি Markdown নথি, `src/pages/`-এর প্রতিটি
 Astro route এবং shared navigation source-এর শ্রেণি রয়েছে। এতে repository নির্দেশনা,
 technical reference, ঐতিহাসিক প্রমাণ ও research note রাখা হয়েছে, যাতে অনুবাদ ও
 মালিকানার ঘাটতি চিহ্নিত থাকে।
@@ -214,6 +214,41 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `src/pages/docs/[...slug].astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/[...slug].astro` |
 | `src/pages/docs/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/index.astro` |
 | `src/pages/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/index.astro` |
+| `bn/docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `docs/NEXT-ARCHITECTURE.md` |
+| `bn/docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `docs/NEXT-PROPOSALS.md` |
+| `bn/docs/ORIGIN.md` | SHARED_REFERENCE | `docs/ORIGIN.md` |
+| `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
+| `bn/docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `docs/next/IMPLEMENTATION-ROADMAP.md` |
+| `bn/docs/next/README.md` | NEXT_ACTIVE | `docs/next/README.md` |
+| `bn/docs/project/KNOWN-LIMITATIONS.md` | SHARED_REFERENCE | `docs/project/KNOWN-LIMITATIONS.md` |
+| `docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `bn/docs/NEXT-ARCHITECTURE.md` |
+| `docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `bn/docs/NEXT-PROPOSALS.md` |
+| `docs/ORIGIN.md` | SHARED_REFERENCE | `bn/docs/ORIGIN.md` |
+| `docs/audit/BINARY-ASSET-AUDIT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/DOCS-GOVERNANCE-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/FILE-INVENTORY-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/FILE-INVENTORY.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/FILE-REVIEW-STATUS-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/IGNORED-ARTIFACT-INVENTORY.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/IMPLEMENTATION-DOCUMENTATION-MATRIX.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/NATIVE-MANAGER-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/REPOSITORY-FULL-AUDIT-V3-BASELINE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/SECURITY-RELIABILITY-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/SECURITY-RELIABILITY-AUDIT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/TEST-EVIDENCE-MATRIX-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/TEST-EVIDENCE-MATRIX.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/V3-ENVIRONMENT-BASELINE-2026-11-20.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/V3-GAP-ANALYSIS.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
+| `docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` |
+| `docs/next/README.md` | NEXT_ACTIVE | `bn/docs/next/README.md` |
+| `docs/project/AGENT-INSTRUCTIONS.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/MASTER-ASSIGNMENT.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/REQUIREMENTS-TRACKER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+
 ## পর্যালোচনার বাকি বিষয়
 
 - `experiments/` ও `handoffs/`-এর research নথিগুলো Ternux documentation set-এর অংশ কি না নিশ্চিত করতে হবে; কোনো বহিরাগত প্রকল্প বদলানো হয়নি।

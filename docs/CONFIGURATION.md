@@ -16,7 +16,7 @@ explains every knob, where it lives, and *why* it is set the way it is.
 | Setting | Default | Notes |
 |---|---|---|
 | `--user NAME` | `ternux` | Guest user created inside each selected container |
-| `--locale LANG` | `en_US.UTF-8` | Desktop locale (see below for Bangla) |
+| `--locale LANG` | `C.UTF-8` | Fast built-in UTF-8 locale; choose a region-specific locale below if needed |
 | `--backend` | `auto` | `auto` selects Mesa Zink/Turnip on Adreno/KGSL only for profiles with pinned assets (Debian, Ubuntu, Kali, Alpine, Arch Linux, Fedora, openSUSE, Void and Deepin); Kali Rolling uses a pinned Debian Testing overlay. Other profiles and GPU families use VirGL, then llvmpipe if its GL preflight cannot confirm VirGL |
 | `--zsh` | off | Switch the Termux shell to zsh as well |
 | `--with-*` | none | Optional workload profiles |
@@ -32,9 +32,11 @@ creating a new account does not migrate the old account's home automatically.
 bash install.sh --locale bn_BD.UTF-8
 ```
 
-This generates the `bn_BD.UTF-8` locale inside Debian and installs
-Noto/Symbola font coverage, so Bangla renders correctly in the desktop
-terminal and apps.
+The default `C.UTF-8` uses Debian glibc's built-in, country-neutral UTF-8
+locale and skips the `locales` package configuration that can stall in PRoot.
+Requesting `bn_BD.UTF-8` explicitly enables region-specific locale installation
+and generation. The desktop retains its base Noto fonts; install additional
+Bangla fonts separately if an app needs broader glyph coverage.
 
 ---
 
@@ -138,14 +140,16 @@ then `tx start`).
 
 ## Fonts
 
-Installed inside Debian:
+The base desktop installs `fonts-noto-core` for readable application and
+terminal text. Extra emoji, Symbola, Font Awesome, Powerline and Nerd fonts are
+intentionally omitted from the default install to keep the required locale
+setup smaller and simpler. Install optional Debian fonts later if desired:
 
-- `fonts-noto-color-emoji` — emoji
-- `fonts-symbola`, `fonts-font-awesome`, `fonts-powerline` — symbol coverage
-- **JetBrainsMono Nerd Font** — terminal icon glyphs, downloaded once into
-  `~/.local/share/fonts` (sentinel file prevents re-downloads)
+```bash
+sudo apt install fonts-noto-color-emoji fonts-symbola fonts-font-awesome fonts-powerline
+```
 
-Add more fonts any time: drop the files in `~/.local/share/fonts` and run
+For a user-local font, put its files in `~/.local/share/fonts` and run
 `fc-cache -f`.
 
 ---
@@ -208,4 +212,4 @@ sudo apt-mark hold mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libgbm1 libe
 
 ---
 
-*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*

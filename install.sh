@@ -8,7 +8,7 @@
 #    2. Standalone:  curl ... | bash         (libs downloaded from GitHub)
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 #
 #  Usage
@@ -30,6 +30,12 @@
 #    --plain                         plain scrolling output, no dashboard
 #    --no-anim                       freeze the spinner and colour cycling
 #    --version | --help
+#
+#  Non-interactive installs (--yes) skip the password prompts, so set these
+#  environment variables beforehand or the installer fails fast with a
+#  "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD" error:
+#    TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+#    TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 # =============================================================================
 set -u
 
@@ -39,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="04dc00496a8cb98785bbdfd0e88df7d06aa3ea2f"
-_TNX_BOOTSTRAP_SHA256="0e19b053f079bd1e536ef34a9c0ae3246ad6b9d123be62981ab85c969d12a03a"
+_TNX_BOOTSTRAP_COMMIT="5586a5ddd226acc815b836f55ee39881745e291c"
+_TNX_BOOTSTRAP_SHA256="e32594f46030703da95980df5b25bdfeff7fc49f94bb06de03baa6286212ec31"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -202,6 +208,12 @@ Options
   --plain                         plain scrolling output, no dashboard
   --no-anim                       disable spinner and colour cycling
   --version | --help
+
+Non-interactive installs (--yes) skip the password prompts; set these first
+or the installer fails with a "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD"
+error:
+  TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
+  TERNUX_USER_PASSWORD      sudo/root password for each selected guest
 USAGE
 }
 
@@ -287,7 +299,7 @@ while [ $# -gt 0 ]; do
     --resume) ACTION="resume" ;;
     --status) ACTION="status" ;;
     --uninstall) ACTION="uninstall" ;;
-    --version) echo "ternux installer v${TERNUX_VERSION:-3.0.0} — https://github.com/soobujmiah/ternux"; exit 0 ;;
+    --version) echo "ternux installer v${TERNUX_VERSION:-3.1.0} — https://github.com/soobujmiah/ternux"; exit 0 ;;
     -h|--help) tnx_installer_usage; exit 0 ;;
     *) echo "[FAIL]  Unknown option: $1" >&2; exit 2 ;;
   esac

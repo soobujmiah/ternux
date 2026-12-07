@@ -2,7 +2,7 @@
 #  ternux — device profile management (show / save / load / list / compare)
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 

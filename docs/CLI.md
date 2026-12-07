@@ -159,7 +159,7 @@ tx install [options]
 | `--user NAME` | Linux guest user name (default: `ternux`) |
 | `--distro NAME` | Select one of 15 named recipes. The owner-confirmed v2 desktop baseline is Debian, Ubuntu, Kali Linux, and Alpine; verification depth differs by distro. |
 | `--distros LIST` | Install multiple independent guests in sequence, e.g. `debian,ubuntu,kali,alpine`. |
-| `--locale LANG` | Locale (default: `en_US.UTF-8`) |
+| `--locale LANG` | Locale (default: `C.UTF-8`) |
 | `--backend auto\|zink\|virgl` | GPU backend (default: auto) |
 | `--zsh` | Use zsh instead of bash |
 | `--with-dev` | Install development tools |
@@ -478,15 +478,10 @@ ternux state [--json]
 each managed guest. Ternux suppresses Termux's stock login banner with the
 supported `~/.hushlogin` switch; interactive Bash and Zsh shells then show
 Terfetch instead. Alpine's Ash login shell uses its profile hook. The native
-Termux host randomly selects from Android, the redesigned Ternux Workstation
-mark, eight tech/science marks (atom, circuit, DNA, rocket, satellite,
-telescope, radar, flask), and Sobuj's monogram on each login — native
-rotation no longer shows the managed distro logos. Other variants show a
-centered `Presented by @soobujmiah` credit below the logo and system facts;
-the special Sobuj monogram puts `Presented by` above the mark and has no second
-credit. PRoot guests still use a stable official ASCII logo for their own
-distro from Terfetch's built-in catalog, including the managed distro
-profiles, unaffected by the native rotation above. Their creator credit is
+Termux host always shows the Android logo, with a centered `Presented by
+@soobujmiah` credit below the logo and system facts. PRoot guests still use a
+stable official ASCII logo for their own distro from Terfetch's built-in
+catalog, including the managed distro profiles. Their creator credit is
 centered below the logo and facts. Daily-use host commands or guest and
 distro package-manager commands appear as a separate colorful footer below
 the credit. The logo and facts stay side by side: the logo uses about
@@ -686,4 +681,4 @@ Adding a new command:
 
 ---
 
-*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*

@@ -67,7 +67,7 @@ for collision_kind in foreign-path server-only; do
   env TERNUX_STATE_DIR="$TMP/state-start-$collision_kind" HOME="$TMP/home-start-$collision_kind" \
     TMPDIR="$TMP/tmp-start-$collision_kind" COLLISION_KIND="$collision_kind" bash -c '
       mkdir -p "$TERNUX_STATE_DIR/distros/debian" "$TMPDIR/.X11-unix" "$HOME"
-      printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=21\n" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
+      printf "#!/usr/bin/env bash\n# TERNUX_DESKTOP_LAUNCHER=23\n" > "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
       chmod 0755 "$TERNUX_STATE_DIR/distros/debian/launcher.sh"
       if [ "$COLLISION_KIND" = foreign-path ]; then
         printf "owned by another application\n" > "$TMPDIR/.X11-unix/X1"

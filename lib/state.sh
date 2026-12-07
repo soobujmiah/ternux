@@ -2,7 +2,7 @@
 #  ternux — installation state query
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
@@ -81,7 +81,7 @@ _tnx_state_export_json() {
   tnx_json_add "state_dir" "$TERNUX_STATE_DIR"
   tnx_json_add "distro" "$(tnx_distro)"
   tnx_json_add "user" "$(tnx_state_get user || echo ternux)"
-  tnx_json_add "locale" "$(tnx_state_get locale || echo en_US.UTF-8)"
+  tnx_json_add "locale" "$(tnx_state_get locale || echo C.UTF-8)"
 
   local phases=""
   [ -f "$TERNUX_STATE_DIR/phases" ] && phases="$(tr '\n' ',' < "$TERNUX_STATE_DIR/phases" | sed 's/,$//')"

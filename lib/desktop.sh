@@ -2,7 +2,7 @@
 #  ternux — desktop lifecycle (start / stop / restart / status)
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
@@ -255,7 +255,7 @@ tnx_cmd_start_impl() {
   launcher_path="$launcher_dir/launcher.sh"
   # Upgrade the former single-Debian launcher in place on first use.
   if [ "$distro" = debian ] && [ ! -f "$launcher_path" ] &&
-     [ -f "$HOME/x.sh" ] && grep -q '^# TERNUX_DESKTOP_LAUNCHER=21$' "$HOME/x.sh"; then
+     [ -f "$HOME/x.sh" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$HOME/x.sh"; then
     mkdir -p "$launcher_dir" && cp -p "$HOME/x.sh" "$launcher_path" || return 1
     rm -f "$HOME/x.sh"
   fi
@@ -263,7 +263,7 @@ tnx_cmd_start_impl() {
     tnx_step "Starting ternux desktop..."
   fi
 
-  if [ ! -f "$launcher_path" ] || ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=21$' "$launcher_path" ||
+  if [ ! -f "$launcher_path" ] || ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=23$' "$launcher_path" ||
      ! grep -Fqx -- "TNX_DISPLAY=\"$display\"" "$launcher_path"; then
     # CLI package upgrades must refresh the generated launcher too. It carries
     # process matching, audio routing and narrowed guest bind behavior.
@@ -272,15 +272,15 @@ tnx_cmd_start_impl() {
     fi
     local launcher_user launcher_locale launcher_backend
     launcher_user="$(tnx_distro_user "$distro")"
-    launcher_locale="$(tnx_distro_state_get "$distro" locale 2>/dev/null || tnx_state_get "locale" || echo "en_US.UTF-8")"
+    launcher_locale="$(tnx_distro_state_get "$distro" locale 2>/dev/null || tnx_state_get "locale" || echo "C.UTF-8")"
     launcher_backend="$(tnx_canonical_backend "$(tnx_distro_state_get "$distro" backend 2>/dev/null || tnx_state_get "backend" || echo "auto")")"
     launcher_user="${launcher_user:-ternux}"
-    launcher_locale="${launcher_locale:-en_US.UTF-8}"
+    launcher_locale="${launcher_locale:-C.UTF-8}"
     launcher_backend="${launcher_backend:-auto}"
     tnx_info "Refreshing the generated desktop launcher..."
     tnx_phase_launcher "$launcher_user" "$launcher_backend" "$launcher_locale" || return 1
     if [ ! -f "$launcher_path" ] && [ "$distro" = debian ] &&
-       [ -f "$HOME/x.sh" ] && grep -q '^# TERNUX_DESKTOP_LAUNCHER=21$' "$HOME/x.sh"; then
+       [ -f "$HOME/x.sh" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$HOME/x.sh"; then
       mkdir -p "$launcher_dir" && cp -p "$HOME/x.sh" "$launcher_path" || return 1
       rm -f "$HOME/x.sh"
     fi

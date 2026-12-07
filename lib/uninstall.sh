@@ -2,7 +2,7 @@
 #  ternux — scoped component removal
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
@@ -54,8 +54,8 @@ _tnx_uninstall_launcher() {
   if [ -L "$HOME/x.sh" ]; then
     target="$(readlink -f "$HOME/x.sh" 2>/dev/null || true)"
     [ -n "$target" ] && [ "$target" = "$(readlink -f "$launcher" 2>/dev/null || true)" ] &&
-      [ -f "$target" ] && grep -qxF '# TERNUX_DESKTOP_LAUNCHER=21' "$target" && managed=1
-  elif [ -f "$HOME/x.sh" ] && grep -qxF '# TERNUX_DESKTOP_LAUNCHER=21' "$HOME/x.sh"; then
+      [ -f "$target" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$target" && managed=1
+  elif [ -f "$HOME/x.sh" ] && grep -qE '^# TERNUX_DESKTOP_LAUNCHER=(21|22)$' "$HOME/x.sh"; then
     # Legacy installers copied the managed launcher instead of linking it.
     managed=1
   fi

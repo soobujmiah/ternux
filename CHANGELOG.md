@@ -10,6 +10,42 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ---
 
+## Unreleased
+
+- Relicense Ternux's own source from Apache License 2.0 to GPL-3.0-or-later, keeping the core free and open source. Releases already published before this change remain under Apache-2.0; this applies going forward. See `docs/project/REQUIREMENTS-TRACKER.md` for the decision record and the closed proposal this supersedes (PR #35).
+- Keep the installer wordmark stationary while its colors transition faster; center the full Ternux name in the completion screen.
+- Bound the guest X11 readiness wait and add evidence-first black-screen guidance; the reported already-ready black screen remains under investigation.
+
+
+- Remove the extra logo box; gently slide the FIGlet wordmark within the existing frame and highlight next-step commands.
+
+
+- Replace the temporary badge with a full slanted FIGlet-style TERNUX wordmark inside a colour-cycling border.
+- Wrap long optional-workload names on narrow screens and use a scrolling prompt on very small terminals.
+
+
+- Replace the installer wordmark with a bordered ASCII monogram and gentle color cycle; compact terminals retain the text header.
+- Refresh both documentation scope inventories and add a tracked-path regression.
+
+
+- Move the install recap out of the dashboard into scrollback, avoid duplicate
+  single/multi-guest next steps, and show guest-specific user/root shortcuts.
+- Animate the ASCII wordmark with a restrained terminal-color wave; no-anim
+  freezes it. The phase bar counts completed phases rather than presenting a
+  running final phase as finished.
+- Make `tx guides` explain host-shell shortcuts and align the bilingual site
+  GPU-stage label and roadmap link.
+
+
+- Refresh the tall installer dashboard wordmark and report locale/font guest
+  APT package progress when status-fd events are available, including
+  multi-architecture package names. Other operations may not report progress.
+- Native Terfetch now consistently displays the Android logo; guest logos remain unchanged.
+- Locale/font APT attempts now log elapsed time and exit status. If a retry
+  leaves packages unpacked, a bounded final dpkg recovery and dependency check
+  run before reporting success or failure. The cause of device-specific slow
+  libc transactions still requires device investigation.
+
 ## [3.0.0] — 2026-11-30
 
 The next-generation platform release: live desktop theming, a wallpaper gallery, real

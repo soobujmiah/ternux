@@ -484,7 +484,7 @@ def analyse(tap: Tap, screen: Screen, log: str, raw: str, label: str, expect_cle
     tap.check(cols is not None, f"{label}: frame has a top rule", screen.text())
     visible = screen.text()
     branded_frame = any(
-        "TERNUX" in snapshot and "INSTALLING  Debian + Xfce" in snapshot
+        ("TERNUX" in snapshot or "________________" in snapshot) and "INSTALLING  Debian + Xfce" in snapshot
         for _elapsed, snapshot, _html in screen.snapshots
     )
     tap.check(
@@ -603,6 +603,29 @@ def main() -> int:
         print("\n--- final screen (58x34) ---")
         print(screen.text())
         print("--- end ---\n")
+
+    logo = [r"  ________________  _   ____  ___  __",
+            r" /_  __/ ____/ __ \/ | / / / / / |/ /",
+            r"  / / / __/ / /_/ /  |/ / / / /|   /",
+            r" / / / /___/ _, _/ /|  / /_/ //   |",
+            r"/_/ /_____/_/ |_/_/ |_/\____//_/|_|"]
+    tap.check(
+        any(all(line in snap for line in logo) and "~ WORKSTATION IN YOUR POCKET ~" in snap
+            and ".-------------------------------------." not in snap
+            for _t, snap, _h in screen.snapshots),
+        "tall phone: complete unboxed FIGlet and tagline are visible",
+        screen.text(),
+    )
+    positions = {line.index("________________")
+                 for _t, snap, _h in screen.snapshots for line in snap.splitlines()
+                 if "________________  _   ____  ___  __" in line}
+    tap.check(len(positions) == 1, "tall phone: FIGlet remains fixed during colour animation", str(positions))
+    badge_min, _log, _raw = run(args.lib, 34, 46)
+    tap.check(
+        any(all(line in snap for line in logo) for _t, snap, _h in badge_min.snapshots),
+        "46-column tall phone: all FIGlet rows fit",
+        badge_min.text(),
+    )
 
     # 2. Standard phone terminal keeps the compact guest header and device panel.
     screen2, log2, raw2 = run(args.lib, 24, 80)

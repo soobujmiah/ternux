@@ -158,25 +158,41 @@ zoom behavior if they support it. App-specific key bindings can differ.
 
 **Symptom:** `tx start` runs, but Termux:X11 shows a black or empty window.
 
-**Cause (in order of likelihood):**
+A visible cursor means the X11 window opened, but it does not prove the guest
+X11 connection or Xfce session is ready. Possible causes include an unresponsive
+X11 query, an Xfce startup failure, a mismatched Termux:X11 companion, or a
+rendering problem. `DPMS` extension and missing system-bus warnings can occur
+without preventing the desktop; neither proves the cause. Do not assume one
+without further evidence.
 
-1. The Termux:X11 **app was never opened once** — Android needs that first
-   launch to allow the display service.
-2. A **stale socket** from a crashed session — `tx start` normally cleans these, but
-   a hard kill can leave them.
-3. Xfce4 crashed after the display started.
-
-**Fix:**
+In the Termux host (replace `debian` if another guest was started), collect:
 
 ```bash
-killx
-# open Termux:X11 once (the app itself), then:
-tx start
+tx status debian
+tx logs desktop show debian
+tx doctor debian
 ```
 
-If it still fails, run `ternux repair` — it checks the Termux-side display
-package and regenerates a missing, broken or backend-mismatched launcher. Then
-use `ternux verify` to inspect the Debian-side desktop prerequisites.
+The desktop log shows the last 100 lines. Review it for private paths before
+sharing. A new launcher reports `Guest X11 query failed or timed out` if the
+guest cannot connect after bounded retries; an earlier launcher may wait longer.
+Also note whether `tx start debian` reports success or an error and whether the
+cursor is visible. Opening the Termux:X11 app and matching its APK with the
+Termux package can help, but do not reset other guests before collecting evidence.
+`killx` stops X11 sessions globally, so avoid it when other desktops are in use.
+
+The managed launcher now lets Termux:X11 choose its drawing mode instead of
+forcing legacy drawing on every device. This is a compatibility change, not a
+confirmed fix for every black screen. If automatic drawing does not work, the
+previous mode can be tried for a single restart (save work first):
+
+```bash
+tx stop debian
+TERNUX_X11_DRAWING=legacy tx start debian
+```
+
+Omit the environment variable on a later restart to return to automatic mode.
+The launcher logs the selected mode; this setting does not change Zink/VirGL.
 
 ---
 
@@ -246,6 +262,27 @@ GPU and launcher phases already recorded as complete. If the validated Turnip
 download is unreachable or incompatible, fall back deliberately with
 `ternux backend set virgl && ternux repair`, then verify what VirGL actually
 provides on that device.
+
+---
+
+## Alpine 3.25 Zink install stops at GPU detection
+
+Older Ternux builds had a pinned Turnip overlay only for Alpine 3.24. An Alpine
+3.25 guest could therefore fall through to its native APK Mesa package stack;
+if that stack's `vulkaninfo` could not enumerate the Android KGSL GPU, the GPU
+phase stopped even though Alpine 3.25 now has a matching upstream Mesa overlay.
+Current Ternux pins the Alpine 3.25 archive and verifies its published SHA-256
+before extracting it. After updating Ternux, resume the incomplete Alpine setup
+with Zink explicitly selected:
+
+```bash
+ternux install --distro alpine --resume --backend zink
+```
+
+This retries the failed GPU phase; it does not reinstall the Alpine rootfs or
+switch to VirGL. For other Alpine versions, run `ternux doctor alpine graphics`
+and `vulkaninfo --summary` inside the `alproot` shell; the pinned overlay must
+match the guest version exactly.
 
 ---
 
@@ -397,8 +434,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/bd362b2cfdd8dfaad21cf0588657e6f04fc84a3a/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2a2fca7da4b650bcb9b7c80a0fbf98bf6f1aafa2/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -545,6 +582,35 @@ driver even when the package is reinstalled, and needs no holds at all, see
 
 ---
 
+## Debian and Ubuntu locale setup stalls
+
+The default locale is now glibc's built-in `C.UTF-8`. It provides UTF-8 without
+installing Debian's `locales` package or running locale generation inside
+PRoot, so the audio phase no longer enters the package-configuration path that
+can stall on ARM64. PulseAudio and the desktop audio setup remain unchanged.
+The default desktop still installs Noto core text fonts; optional emoji, symbol,
+and Nerd fonts remain omitted.
+
+A supplied log showed the APT indexes and all 4,671 kB of `libc-l10n` and
+`locales` downloading in nine seconds, followed by 1,042 seconds in package
+installation/configuration before status `124`. That points to package
+configuration, not font or archive download. The new default avoids that
+transaction rather than extending its timeout or attributing the failure to
+fonts.
+
+If you explicitly request a region-specific locale such as
+`--locale bn_BD.UTF-8`, the installer still installs the locale package and
+runs `locale-gen`; this remains subject to the distro and PRoot behavior. A
+bare resume preserves the locale already saved for that install. To resume a
+failed older install that saved the former default `en_US.UTF-8` and use the
+fast path, pass the new default explicitly, for example:
+`tx install --distro debian --locale C.UTF-8 --resume`. If that optional
+region-specific path stalls, inspect `ternux logs show` before retrying. Do not
+run another APT/dpkg operation while one is still running, and do not remove
+libc or delete the guest to bypass the failure.
+
+---
+
 ## The installer screen flickers or the frame is broken
 
 **Symptom:** during `install.sh` the framed dashboard repaints over and over,
@@ -573,7 +639,7 @@ TERNUX_UI=off bash install.sh   # no framing at all, raw command output
 ```
 
 The renderer selects itself: the dashboard needs an interactive terminal with
-colour, at least 39 usable columns and at least 13 rows. Pipes, `curl | bash`
+colour, at least 22 frame columns (24 terminal columns including gutters) and 16 rows. Pipes, `curl | bash`
 without a TTY, `TERM=dumb`, `--quiet` and `--json` all fall back to plain
 scrolling output automatically. The complete reference is
 [Installation → The installer screen](INSTALLATION.html#the-installer-screen).
@@ -619,4 +685,4 @@ db -c 'glxinfo | grep "renderer string"; vulkaninfo --summary | grep -i driverNa
 
 ---
 
-*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · Apache-2.0*
+*ternux — Copyright (c) 2026 Sobuj Miah ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*
