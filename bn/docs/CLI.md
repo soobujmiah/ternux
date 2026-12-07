@@ -692,4 +692,4 @@ lib/ui.sh           ← ইনস্টলার রেন্ডারার: da
 
 ---
 
-*টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০ লাইসেন্স*
+*টার্নাক্স — সর্বস্বত্ব (c) ২০২৬ সবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*

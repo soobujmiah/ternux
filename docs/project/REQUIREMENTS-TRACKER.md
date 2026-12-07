@@ -116,6 +116,28 @@ Not started. Depends on Phases 2-7.
    incomplete (only mentioned the v2.0.0 half). Fixed in `RELEASE-STATUS.md`
    and `docs/release/README.md`.
 
+3. ~~**Licensing**~~ — **RESOLVED 2026-12-07, owner decision.** PR #35
+   (draft since 2026-10-16) proposed PolyForm Noncommercial 1.0.0 for
+   Ternux-owned source plus a commercial-use addendum. PolyForm
+   Noncommercial forbids commercial use outright, which conflicts with
+   the owner's standing direction that Ternux Core stays free and open
+   source and commercial revenue comes from services/add-ons layered on
+   top, not a restricted core. Owner rejected the PolyForm draft and
+   chose GPL-3.0-or-later instead: keeps the core fully open-source and
+   copyleft (modified redistributions of Ternux itself must stay open),
+   while leaving services/support/add-ons as the commercial layer PR #35
+   was actually trying to protect room for. PR #35 closed without
+   merging. Implemented in `LICENSE`, `NOTICE`, `README.md`,
+   `bn/README.md`, `CONTRIBUTING.md`, `bn/CONTRIBUTING.md`,
+   `TRADEMARKS.md`, `CHANGELOG.md`, `bn/CHANGELOG.md`. Releases up to
+   and including v3.0.0 remain under Apache License 2.0 as originally
+   published; the relicense applies from the next release onward. All
+   commit authorship to date is solely the owner's own
+   (`git log --format='%an <%ae>'` shows no external contributors), so
+   no third-party relicensing consent was required. Bundled third-party
+   components (Mesa driver licenses under `lib/licenses/`, OFL-1.1
+   fonts) keep their own upstream licenses unchanged.
+
 ## Open questions (owner decision needed — do not invent)
 
 1. **SECURITY-002's full scope**: constant-time comparison is done; a real

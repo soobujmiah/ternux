@@ -8,7 +8,7 @@
 #    2. Standalone:  curl ... | bash         (libs downloaded from GitHub)
 #
 #  Copyright (c) 2026 Sobuj Miah (@soobujmiah)
-#  Licensed under the Apache License, Version 2.0.
+#  Licensed under the GNU General Public License v3.0 or later.
 #  https://github.com/soobujmiah/ternux
 #
 #  Usage
@@ -45,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="aa4a30d46cf2df47b0b1d201e7d14070d486ea6c"
-_TNX_BOOTSTRAP_SHA256="34fc4928f28dff12009fcf73bb2f4cca4dfc23e86f0ac8b73dc0f523045990ca"
+_TNX_BOOTSTRAP_COMMIT="5586a5ddd226acc815b836f55ee39881745e291c"
+_TNX_BOOTSTRAP_SHA256="e32594f46030703da95980df5b25bdfeff7fc49f94bb06de03baa6286212ec31"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1

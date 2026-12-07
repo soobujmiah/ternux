@@ -377,4 +377,4 @@ tar -czf ~/storage-backup.tar.gz -C ~/storage/shared .
 
 ---
 
-*টার্নাক্স — স্বত্ব © ২০২৬ সোবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · অ্যাপাচি-২.০*
+*টার্নাক্স — স্বত্ব © ২০২৬ সোবুজ মিয়া ([@soobujmiah](https://github.com/soobujmiah)) · GPL-3.0-or-later*

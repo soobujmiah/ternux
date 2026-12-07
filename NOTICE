@@ -1,8 +1,14 @@
 ternux
 Copyright (c) 2026 Sobuj Miah (@soobujmiah)
 
-This product includes software developed by Sobuj Miah (@soobujmiah)
-(https://github.com/soobujmiah/ternux).
+Ternux is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version. See the LICENSE file for the complete license text.
+
+Already-published releases were published under the Apache License,
+Version 2.0; that license continues to govern copies already distributed
+under it. See CHANGELOG.md for the relicensing date.
 
 The website bundles font software under the SIL Open Font License 1.1:
 - Atma (font metadata: Copyright 2015 The Atma Project Authors)
