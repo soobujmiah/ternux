@@ -84,7 +84,7 @@ because source exists.
 |---|---|---|---|---|---|
 | WEBSITE-001 | Fix bn/en roadmap-card link mismatch | `src/pages/index.astro`, `src/pages/bn/index.astro` | Both link to the same equivalent doc | IMPLEMENTED | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` |
 | WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | IMPLEMENTED | Same |
-| WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | NOT_STARTED | Same |
+| WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | COMPLETED | Confirmed unused: `scripts/finalize-site.mjs` generates `dist/sitemap.xml` at build time and both `robots.txt` files point at the deployed URL, not the repo-root file. The tracked copy's `<lastmod>` was 2026-08-17, ~4 months stale. Removed; `tests/docs_check.py` still passes (11,212 assertions). |
 | WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
 | DOC-005 | `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
 
