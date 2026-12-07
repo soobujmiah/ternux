@@ -6,10 +6,9 @@ lang: "en"
 
 ## Ternux V3 master requirements tracker
 
-**Current phase: Phase 0 and Phase 1 both complete and merged. Phase 2 not
-started — awaiting owner approval per
-[MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13, and resolution of
-the open questions below.** (Section 7's canonical architecture-doc
+**Current phase: Phase 0 and Phase 1 both complete and merged. Phase 2
+approved by the owner on 2026-12-07 and now in progress** (see
+MANAGER-001/MANAGER-002 below). (Section 7's canonical architecture-doc
 consolidation — System/Component/Repo-Structure/Native-Android/CLI/
 Installer/Theme/Service-Architecture, Security Model, Risk Register — is a
 separate, still-open item; see the note after the phase tables.)
