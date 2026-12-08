@@ -26,7 +26,20 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.capabilities]="List implemented manager operations."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
+  [manager.migrate]="Apply or recover a staged display migration plan (tx manager migrate --apply sha256:PLAN_ID | --recover)."
   [manager.status]="Read Native Termux manager and desktop status."
+)
+# manager.migrate takes its own flag-based arguments (--apply PLAN_ID or
+# --recover) and is dispatched directly from tnx_cmd_manager rather than
+# through TNX_MANAGER_OPERATION_HANDLER's uniform zero-arg read-only shape,
+# so its access level and argument count are listed separately here rather
+# than assumed from the handler table. Anything not listed defaults to
+# read-only/0 args, matching every operation actually in the handler table.
+declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
+  [manager.migrate]="mutating"
+)
+declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
+  [manager.migrate]="variable"
 )
 
 tnx_manager_load_guests() {
@@ -350,12 +363,16 @@ tnx_manager_guests() { _tnx_manager_action guests; }
 tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action displays; }
 
 tnx_manager_capabilities() {
-  local operation first=1 operations="["
+  local operation first=1 operations="[" access arg_count
   local -a ids=()
-  mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" | LC_ALL=C sort)
+  mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" "manager.migrate" | LC_ALL=C sort)
   for operation in "${ids[@]}"; do
     [ "$first" -eq 1 ] || operations+=","; first=0
-    operations+="{\"id\":\"$operation\",\"access\":\"read-only\",\"argument_count\":0,\"description\":\"${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}\"}"
+    access="${TNX_MANAGER_OPERATION_ACCESS[$operation]:-read-only}"
+    arg_count="${TNX_MANAGER_OPERATION_ARGUMENT_COUNT[$operation]:-0}"
+    [[ "$arg_count" =~ ^(0|[1-9][0-9]*|variable)$ ]] || arg_count=0
+    if [ "$arg_count" = "variable" ]; then arg_count='"variable"'; fi
+    operations+="{\"id\":\"$operation\",\"access\":\"$access\",\"argument_count\":${arg_count},\"description\":\"${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}\"}"
   done
   operations+="]"
   if [ "${TERNUX_JSON:-0}" = 1 ]; then

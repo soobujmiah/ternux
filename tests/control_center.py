@@ -373,6 +373,76 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(final["state"], "INTERRUPTED")
         self.assertEqual(final["error"]["code"], "STATE_NOT_CONFIRMED")
 
+    def test_running_guest_action_can_be_cancelled_mid_flight(self):
+        cli = self.prefix / "bin" / "ternux"
+        state = self.prefix / "guest-state"
+        cli.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys, time\n"
+            f"log = {str(self.log)!r}\n"
+            f"state = {str(state)!r}\n"
+            "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' started\\n')\n"
+            "if len(sys.argv) > 1 and sys.argv[1] in {'start','stop'}:\n"
+            "    time.sleep(5)\n"
+            "    open(state,'w',encoding='utf-8').write(sys.argv[1])\n"
+            "    with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' finished\\n')\n"
+            "    print(json.dumps({'command':sys.argv[1],'status':'ok'})); sys.exit(0)\n"
+            "command = sys.argv[2]\n"
+            "rows = {\n"
+            "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
+            "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified'}]},\n"
+            "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
+            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[]},\n"
+            "}\n"
+            "print(json.dumps(rows[command]))\n"
+        )
+        cli.chmod(0o755)
+        plan = self.make_plan("stop")
+        response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "cancel-test-key-0001"})
+        self.assertEqual(response.status, 202)
+        job_id = json.loads(response.read())["job"]["id"]
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            running = json.loads(self.request(f"/api/v1/jobs/{job_id}", token="test-session-key").read())["job"]
+            if running["state"] == "RUNNING" and job_id in self.server.job_processes:
+                break
+            time.sleep(0.02)
+        self.assertEqual(running["state"], "RUNNING")
+        self.assertTrue(running["cancelable"])
+        cancel = self.request(f"/api/v1/jobs/{job_id}", token="test-session-key", csrf="test-session-key", origin=self.origin, method="DELETE")
+        self.assertEqual(cancel.status, 202)
+        deadline = time.monotonic() + 3
+        final = running
+        while time.monotonic() < deadline:
+            final = json.loads(self.request(f"/api/v1/jobs/{job_id}", token="test-session-key").read())["job"]
+            if final["state"] != "RUNNING":
+                break
+            time.sleep(0.02)
+        self.assertEqual(final["state"], "CANCELLED")
+        self.assertFalse(final["cancelable"])
+        self.assertEqual(final["error"]["code"], "ACTION_CANCELLED")
+        # The subprocess was actually signalled, not just marked cancelled
+        # in the job record -- it never reached its own "finished" line.
+        self.assertNotIn("finished", self.log.read_text())
+
+    def test_cancel_requires_mutation_auth_and_rejects_terminal_jobs(self):
+        plan = self.make_plan("stop")
+        response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "cancel-auth-key-0001"})
+        job_id = json.loads(response.read())["job"]["id"]
+        unauthorized = self.request(f"/api/v1/jobs/{job_id}", token="test-session-key", method="DELETE")
+        self.assertEqual(unauthorized.status, 403)
+        deadline = time.monotonic() + 3
+        final = None
+        while time.monotonic() < deadline:
+            final = json.loads(self.request(f"/api/v1/jobs/{job_id}", token="test-session-key").read())["job"]
+            if final["state"] in {"SUCCEEDED", "FAILED", "INTERRUPTED"}:
+                break
+            time.sleep(0.02)
+        self.assertEqual(final["state"], "SUCCEEDED")
+        already_terminal = self.request(f"/api/v1/jobs/{job_id}", token="test-session-key", csrf="test-session-key", origin=self.origin, method="DELETE")
+        self.assertEqual(already_terminal.status, 409)
+        self.assertEqual(json.loads(already_terminal.read())["error"], "JOB_NOT_CANCELABLE")
+
     def test_old_terminal_jobs_are_pruned_but_active_jobs_are_retained(self):
         jobs = control._control_jobs_dir(create=True)
         old_id = "00000000-0000-4000-8000-000000000002"

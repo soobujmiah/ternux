@@ -42,8 +42,8 @@ fi
 # pointed at arbitrary future (or attacker-controlled) history. Keep this
 # pin aligned with install.sh/lib/core.sh; refresh all three together after
 # reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="5586a5ddd226acc815b836f55ee39881745e291c"
-_TNX_BOOTSTRAP_SHA256="e32594f46030703da95980df5b25bdfeff7fc49f94bb06de03baa6286212ec31"
+_TNX_BOOTSTRAP_COMMIT="51ceb3d6a9ed743ee92020a64b0bc3440665be17"
+_TNX_BOOTSTRAP_SHA256="ab6cbb8aa07aaa2dcf03c3c5235314c3caf9e243aae0fce570de204ff12703b2"
 _TNX_REMOTE_LOADED=0
 _tnx_load_remote_uninstaller() {
   local url="https://codeload.github.com/soobujmiah/ternux/tar.gz/${_TNX_BOOTSTRAP_COMMIT}"
