@@ -710,6 +710,34 @@ EOF
     mv -f "$term_desktop.tmp" "$term_desktop"
   fi
 
+  # Give the Manager window itself a panel/menu launcher too, so closing it
+  # doesn't strand the user at a terminal to get it back -- it reopens (or
+  # reuses the live one) exactly like running `tx gui` again, since that's
+  # literally what this launches.
+  local icon_dir="${PREFIX:-/data/data/com.termux/files/usr}/share/icons/hicolor/scalable/apps"
+  local icon_src="${_TNX_LIB_DIR}/ternux-assets/icons/Ternux/scalable/apps/ternux.svg"
+  if [ -f "$icon_src" ] && [ ! -f "$icon_dir/ternux.svg" ]; then
+    mkdir -p "$icon_dir" 2>/dev/null || true
+    install -m 0644 "$icon_src" "$icon_dir/ternux.svg" 2>/dev/null || true
+    tnx_has_cmd gtk-update-icon-cache && gtk-update-icon-cache -f "${PREFIX:-/data/data/com.termux/files/usr}/share/icons/hicolor" >/dev/null 2>&1 || true
+  fi
+  local manager_desktop="$apps_dir/ternux-manager.desktop"
+  if [ ! -f "$manager_desktop" ]; then
+    mkdir -p "$apps_dir" 2>/dev/null || true
+    cat > "$manager_desktop.tmp" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Ternux Manager
+Comment=Manage Ternux guest desktops
+Exec=tx gui
+Icon=ternux
+Terminal=false
+Categories=System;
+EOF
+    mv -f "$manager_desktop.tmp" "$manager_desktop"
+    tnx_has_cmd update-desktop-database && update-desktop-database "$apps_dir" >/dev/null 2>&1 || true
+  fi
+
   local control_dir; control_dir="$(_tnx_manager_control_dir)"
   local gui_pid_file="$control_dir/gui.pid"
   mkdir -p "$control_dir" 2>/dev/null || true

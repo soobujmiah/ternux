@@ -169,7 +169,9 @@ xterm`) — each missing dependency fails with an install hint rather than a
 bare error. Termux's own `xfce4-terminal` package links `libgtk-layer-shell`
 (a Wayland-only helper) and does not map a window under X11 on this display,
 so the native desktop's terminal menu entry launches `xterm` instead; guest
-desktops are unaffected and keep using `xfce4-terminal` as before.
+desktops are unaffected and keep using `xfce4-terminal` as before. The panel's
+application menu also gets a "Ternux Manager" entry (running `tx gui` again),
+so closing the Manager window doesn't strand you at a terminal to reopen it.
 
 ### `tx control`
 

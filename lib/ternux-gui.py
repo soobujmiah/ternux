@@ -52,6 +52,7 @@ def run_cli_json(*args: str) -> dict:
     completed = subprocess.run(
         [str(cli_path()), *args, "--json"], stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=False,
+        start_new_session=True,
     )
     return json.loads(completed.stdout.decode("utf-8"))
 
@@ -61,6 +62,11 @@ def run_cli_action(*args: str, timeout: int) -> bool:
         completed = subprocess.run(
             [str(cli_path()), *args], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout, check=False,
+            # Without this, the child inherits our controlling terminal, so
+            # lib/auth.sh's startup-password prompt can still open /dev/tty
+            # and block on a read nothing will ever answer (same fix as
+            # lib/control_center.py's guest-start subprocess).
+            start_new_session=True,
         )
         return completed.returncode == 0
     except (OSError, subprocess.SubprocessError):
