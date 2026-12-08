@@ -28,18 +28,30 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.guests]="List installed PRoot guests and their desktop profiles."
   [manager.migrate]="Apply or recover a staged display migration plan (tx manager migrate --apply sha256:PLAN_ID | --recover)."
   [manager.status]="Read Native Termux manager and desktop status."
+  [manager.start]="Start the optional manager service under a crash-restart supervisor (tx manager start)."
+  [manager.stop]="Stop the supervised manager service (tx manager stop)."
+  [manager.restart]="Restart the supervised manager service (tx manager restart)."
+  [manager.boot]="Enable, disable, or report Termux:Boot autostart for the manager service (tx manager boot enable|disable|status)."
 )
-# manager.migrate takes its own flag-based arguments (--apply PLAN_ID or
-# --recover) and is dispatched directly from tnx_cmd_manager rather than
-# through TNX_MANAGER_OPERATION_HANDLER's uniform zero-arg read-only shape,
-# so its access level and argument count are listed separately here rather
-# than assumed from the handler table. Anything not listed defaults to
+# manager.migrate/start/stop/restart/boot take their own flag/subaction-based
+# arguments (or none) and are dispatched directly from tnx_cmd_manager rather
+# than through TNX_MANAGER_OPERATION_HANDLER's uniform zero-arg read-only
+# shape, so their access level and argument count are listed separately here
+# rather than assumed from the handler table. Anything not listed defaults to
 # read-only/0 args, matching every operation actually in the handler table.
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.migrate]="mutating"
+  [manager.start]="mutating"
+  [manager.stop]="mutating"
+  [manager.restart]="mutating"
+  [manager.boot]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.migrate]="variable"
+  [manager.start]=0
+  [manager.stop]=0
+  [manager.restart]=0
+  [manager.boot]="variable"
 )
 
 tnx_manager_load_guests() {
@@ -365,7 +377,7 @@ tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action d
 tnx_manager_capabilities() {
   local operation first=1 operations="[" access arg_count
   local -a ids=()
-  mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" "manager.migrate" | LC_ALL=C sort)
+  mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" "manager.migrate" "manager.start" "manager.stop" "manager.restart" "manager.boot" | LC_ALL=C sort)
   for operation in "${ids[@]}"; do
     [ "$first" -eq 1 ] || operations+=","; first=0
     access="${TNX_MANAGER_OPERATION_ACCESS[$operation]:-read-only}"
@@ -396,6 +408,236 @@ tnx_manager_dispatch() {
   [ -n "$handler" ] || { tnx_manager_error "UNKNOWN_OPERATION" "Unsupported manager operation '${operation:-}'."; return $?; }
   [ "$#" -eq 0 ] || { tnx_manager_error "INVALID_ARGUMENTS" "Manager operation '$operation' accepts no arguments."; return $?; }
   "$handler"
+}
+
+# ---------------------------------------------------------------------------
+# Manager service supervision (MANAGER-003) and Termux:Boot autostart
+# (MANAGER-004). The service itself (managerd.py) stays a required-nothing,
+# foreground-only transport per ADR-0001; this layer is strictly opt-in and
+# wraps it from the outside with the same setsid+identity-file pattern
+# lib/desktop.sh already uses for detached desktop launchers, instead of
+# inventing a second one.
+# ---------------------------------------------------------------------------
+
+_tnx_manager_control_dir() {
+  printf '%s\n' "${PREFIX:-/data/data/com.termux/files/usr}/var/lib/ternux/control"
+}
+
+# Prints the live, identity-verified supervisor PID and returns 0, or returns
+# 1 with no output if nothing verified is running.
+tnx_manager_supervisor_running() {
+  local pid_file="$(_tnx_manager_control_dir)/managerd-supervisor.pid"
+  local identity_file="$pid_file.identity" pid identity_pid="" identity_start="" identity_pgid=""
+  pid="$(cat "$pid_file" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  [ -r "$identity_file" ] && read -r identity_pid identity_start identity_pgid < "$identity_file" || true
+  [ "$identity_pid" = "$pid" ] && [ "$identity_pgid" = "$pid" ] && [ -n "$identity_start" ] || return 1
+  [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid" || return 1
+  printf '%s\n' "$pid"
+}
+
+tnx_cmd_manager_start() {
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager start"; return 2; }
+  local control_dir; control_dir="$(_tnx_manager_control_dir)"
+  local pid_file="$control_dir/managerd-supervisor.pid"
+  local supervisor_script="$control_dir/managerd-supervisor.sh"
+  local daemon="${_TNX_LIB_DIR}/managerd.py"
+  local log_file="$TERNUX_LOG_DIR/managerd-supervisor.log"
+  local existing; existing="$(tnx_manager_supervisor_running)"
+  if [ -n "$existing" ]; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.start" "ok" "already_running" "yes" "pid" "$existing"
+    else tnx_ok "Manager service is already running under supervision (pid $existing)."; fi
+    return 0
+  fi
+  [ -f "$daemon" ] || { tnx_fail "Manager service is missing: $daemon"; return 69; }
+  if ! command -v python3 >/dev/null 2>&1; then
+    tnx_fail "The optional manager service needs Python 3. Install it with: pkg install python"
+    return 69
+  fi
+  mkdir -p "$control_dir" "$TERNUX_LOG_DIR" || { tnx_fail "Could not prepare manager service directories."; return 1; }
+  rm -f "$pid_file" "$pid_file.identity"
+  cat > "$supervisor_script.tmp" <<'TNXMANAGERDSUPERVISOR'
+#!/data/data/com.termux/files/usr/bin/bash
+# Generated by `tx manager start`. Respawns managerd.py on crash with a
+# bounded restart window; stops cleanly (no respawn) once managerd.py exits
+# 0, which it only does after a deliberate SIGTERM/SIGINT (tx manager stop).
+#
+# TERM/INT are trapped rather than left at their default disposition: a
+# raw process-group signal would hit this script and managerd.py at the
+# same instant, and a plain bash with no trap dies from the default
+# disposition immediately, possibly before it has reaped the child it
+# just signalled -- in a container without a reaping init, that leaves a
+# zombie `tx manager stop` cannot distinguish from "still running" for an
+# indeterminate time. Trapping and explicitly `wait`-ing makes this
+# script the one that reaps its own child before it exits, every time.
+proc_start_identity() { awk '{ sub(/^.*\) /, ""); print $20 }' "/proc/$1/stat" 2>/dev/null; }
+start_id="$(proc_start_identity "$$")"
+pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')"
+printf '%s\n' "$$" > "$TNX_PID_FILE" 2>/dev/null || true
+if [ -n "$start_id" ] && [ "$pgid" = "$$" ]; then
+  printf '%s %s %s\n' "$$" "$start_id" "$pgid" > "${TNX_PID_FILE}.identity.tmp" &&
+    mv -f "${TNX_PID_FILE}.identity.tmp" "${TNX_PID_FILE}.identity" || true
+fi
+child_pid=""
+stopping=0
+on_stop_signal() {
+  stopping=1
+  [ -n "$child_pid" ] && kill -TERM "$child_pid" 2>/dev/null
+}
+trap on_stop_signal TERM INT
+run_daemon_once() {
+  python3 "$TNX_DAEMON" serve &
+  child_pid=$!
+  local rc=0
+  while :; do
+    wait "$child_pid"
+    rc=$?
+    kill -0 "$child_pid" 2>/dev/null || break
+  done
+  child_pid=""
+  return "$rc"
+}
+restarts=0
+window_start="$(date +%s)"
+while :; do
+  run_daemon_once
+  rc=$?
+  [ "$rc" -eq 0 ] && break
+  [ "$stopping" -eq 1 ] && break
+  now="$(date +%s)"
+  if [ "$((now - window_start))" -gt 60 ]; then restarts=0; window_start="$now"; fi
+  restarts=$((restarts + 1))
+  if [ "$restarts" -gt 5 ]; then
+    printf '[%s] managerd crashed %s times within 60s; supervisor giving up\n' "$(date -Iseconds 2>/dev/null || date)" "$restarts"
+    break
+  fi
+  printf '[%s] managerd exited %s; restarting (attempt %s)\n' "$(date -Iseconds 2>/dev/null || date)" "$rc" "$restarts"
+  sleep 1
+done
+rm -f "$TNX_PID_FILE" "${TNX_PID_FILE}.identity"
+TNXMANAGERDSUPERVISOR
+  chmod 0700 "$supervisor_script.tmp" && mv -f "$supervisor_script.tmp" "$supervisor_script" || {
+    tnx_fail "Could not write manager supervisor script."
+    rm -f "$supervisor_script.tmp"
+    return 1
+  }
+  setsid env TNX_PID_FILE="$pid_file" TNX_DAEMON="$daemon" nohup bash "$supervisor_script" >>"$log_file" 2>&1 </dev/null &
+  disown "$!" 2>/dev/null || true
+  local waited=0 pid=""
+  while [ "$waited" -lt 50 ]; do
+    pid="$(cat "$pid_file" 2>/dev/null || true)"
+    [[ "$pid" =~ ^[0-9]+$ ]] && [ -r "$pid_file.identity" ] && break
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  if [[ "$pid" =~ ^[0-9]+$ ]] && tnx_process_is_live "$pid"; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.start" "ok" "already_running" "no" "pid" "$pid"
+    else tnx_ok "Manager service started under supervision (pid $pid); logs: $log_file"; fi
+    return 0
+  fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.start" "error" "reason" "supervisor_did_not_start"
+  else tnx_fail "Manager service supervisor did not start; check $log_file"; fi
+  return 1
+}
+
+tnx_cmd_manager_stop() {
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager stop"; return 2; }
+  local control_dir; control_dir="$(_tnx_manager_control_dir)"
+  local pid_file="$control_dir/managerd-supervisor.pid"
+  local identity_file="$pid_file.identity"
+  local socket_file="$control_dir/manager.sock"
+  local pid identity_pid="" identity_start="" identity_pgid="" found=0
+  pid="$(cat "$pid_file" 2>/dev/null || true)"
+  [ -r "$identity_file" ] && read -r identity_pid identity_start identity_pgid < "$identity_file" || true
+  if [[ "$pid" =~ ^[0-9]+$ ]] && [ "$identity_pid" = "$pid" ] && [ "$identity_pgid" = "$pid" ] && [ -n "$identity_start" ] &&
+     [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; then
+    tnx_signal_process_group TERM "$pid"
+    # Wait on the socket file, not just the supervisor's own liveness: a
+    # plain bash supervisor with no SIGTERM trap dies near-instantly on the
+    # group signal, but managerd.py's signal handler only sets a flag and can
+    # take up to its 0.5s select() timeout plus cleanup to actually exit and
+    # remove the socket. Polling the supervisor alone raced ahead of that.
+    local waited=0
+    while [ "$waited" -lt 50 ] && { [ -e "$socket_file" ] ||
+      { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; }; do
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+    if [ -e "$socket_file" ] || { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; then
+      tnx_signal_process_group KILL "$pid"
+      waited=0
+      while [ "$waited" -lt 20 ] && [ -e "$socket_file" ]; do
+        sleep 0.1
+        waited=$((waited + 1))
+      done
+    fi
+    found=1
+  fi
+  rm -f "$pid_file" "$identity_file" "$socket_file"
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.stop" "ok" "stopped" "$([ "$found" -eq 1 ] && echo yes || echo no)"
+  else
+    [ "$found" -eq 1 ] && tnx_ok "Manager service stopped." || tnx_info "Manager service was not running under supervision."
+  fi
+  return 0
+}
+
+tnx_cmd_manager_restart() {
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager restart"; return 2; }
+  tnx_cmd_manager_stop
+  sleep 1
+  tnx_cmd_manager_start
+}
+
+_tnx_manager_boot_script_path() { printf '%s\n' "$HOME/.termux/boot/10-ternux-manager.sh"; }
+
+tnx_cmd_manager_boot() {
+  local action="${1:-}"
+  [ "$#" -eq 1 ] && [[ "$action" =~ ^(enable|disable|status)$ ]] || {
+    tnx_fail "Usage: tx manager boot enable|disable|status"
+    return 2
+  }
+  local script; script="$(_tnx_manager_boot_script_path)"
+  case "$action" in
+    enable)
+      mkdir -p "$(dirname "$script")" || { tnx_fail "Could not create $(dirname "$script")."; return 1; }
+      cat > "$script.tmp" <<'TNXMANAGERBOOT'
+#!/data/data/com.termux/files/usr/bin/bash
+# Ternux: optional Termux:Boot autostart for the manager service.
+# Generated by `tx manager boot enable`; removed by `tx manager boot disable`.
+# A safe no-op if the Termux:Boot app is not installed (nothing calls this
+# file in that case) or if Ternux is missing/broken (checked explicitly
+# below rather than only relying on exec's own failure).
+export PREFIX="/data/data/com.termux/files/usr"
+export HOME="/data/data/com.termux/files/home"
+export PATH="$PREFIX/bin:$PATH"
+log_dir="$PREFIX/tmp/ternux"
+mkdir -p "$log_dir" 2>/dev/null
+[ -x "$PREFIX/bin/ternux" ] || exit 0
+exec "$PREFIX/bin/ternux" manager start >>"$log_dir/managerd-boot.log" 2>&1
+TNXMANAGERBOOT
+      chmod 0700 "$script.tmp" && mv -f "$script.tmp" "$script" || {
+        tnx_fail "Could not write boot script."
+        rm -f "$script.tmp"
+        return 1
+      }
+      if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.boot" "ok" "action" "enable" "enabled" "yes"
+      else tnx_ok "Manager service will start automatically after reboot (requires the Termux:Boot app). Script: $script"; fi
+      ;;
+    disable)
+      rm -f "$script"
+      if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.boot" "ok" "action" "disable" "enabled" "no"
+      else tnx_ok "Manager service autostart disabled."; fi
+      ;;
+    status)
+      local enabled=no
+      [ -x "$script" ] && enabled=yes
+      if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.boot" "ok" "action" "status" "enabled" "$enabled"
+      elif [ "$enabled" = yes ]; then tnx_ok "Manager service autostart is enabled."
+      else tnx_info "Manager service autostart is disabled."; fi
+      ;;
+  esac
+  return 0
 }
 
 tnx_cmd_control() {
@@ -434,6 +676,12 @@ tnx_cmd_manager() {
     fi
     exec python3 "$daemon" serve
   fi
+  case "$action" in
+    start) tnx_cmd_manager_start "$@"; return $? ;;
+    stop) tnx_cmd_manager_stop "$@"; return $? ;;
+    restart) tnx_cmd_manager_restart "$@"; return $? ;;
+    boot) tnx_cmd_manager_boot "$@"; return $? ;;
+  esac
   tnx_manager_dispatch "manager.$action" "$@"
 }
 
