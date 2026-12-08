@@ -87,6 +87,8 @@ jobs:
 
       - name: Exercise the read-only manager socket
         run: python3 tests/manager_service.py
+      - name: Exercise manager service supervision and Termux:Boot autostart
+        run: python3 tests/manager_supervisor.py
       - name: Exercise the local read-only Control Center
         run: python3 tests/control_center.py
 

@@ -110,6 +110,24 @@ both back. If the process is interrupted, guest starts are blocked until
 `tx manager migrate --recover` restores the prior files. No desktop is stopped
 or restarted by migration.
 
+**Optional supervision and Termux:Boot autostart.** `tx manager start`
+launches the service detached under a small bash supervisor that respawns it
+if it crashes, bounded to five restarts per rolling 60-second window before
+giving up; `tx manager stop` cleanly stops both the supervisor and the
+service; `tx manager restart` is stop then start. The service still never
+runs unless explicitly started — this layer stays opt-in, matching the
+service's own always-optional design. `tx manager boot enable` writes a
+script to `~/.termux/boot/` that runs `tx manager start` after the device
+reboots, requiring the separate Termux:Boot app; `tx manager boot disable`
+removes it; `tx manager boot status` reports whether it is currently enabled.
+
+```bash
+tx manager start [--json]
+tx manager stop [--json]
+tx manager restart [--json]
+tx manager boot enable|disable|status [--json]
+```
+
 ### `tx control`
 
 Open the mobile-first Control Center in a browser on this device. It shows

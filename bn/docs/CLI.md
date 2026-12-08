@@ -114,6 +114,24 @@ tx manager migrate --recover
 `tx manager migrate --recover` দিন। স্থানান্তর নিজে ডেস্কটপ বন্ধ বা আবার চালু
 করে না।
 
+**ঐচ্ছিক সুপারভিশন ও `Termux:Boot` অটোস্টার্ট।** `tx manager start` সার্ভিসটি
+একটি ছোট `bash` সুপারভাইজারের অধীনে পৃথকভাবে চালু করে, যা ক্র্যাশ হলে আবার
+চালু করে — প্রতি ৬০ সেকেন্ড ঘূর্ণায়মান সময়ে সর্বোচ্চ পাঁচবার পুনরায় চালুর
+সীমা রেখে, তারপর থেমে যায়; `tx manager stop` সুপারভাইজার ও সার্ভিস দুটোই
+পরিচ্ছন্নভাবে বন্ধ করে; `tx manager restart` হলো বন্ধ করে তারপর চালু করা।
+এই স্তর সার্ভিসটিকে ডিফল্টরূপে চালু করে না — সার্ভিসের নিজস্ব সবসময়-ঐচ্ছিক
+নকশার সাথে মিল রেখে এটিও ঐচ্ছিকই থাকে। `tx manager boot enable` একটি স্ক্রিপ্ট
+`~/.termux/boot/`-এ লেখে, যা ডিভাইস রিবুটের পর `tx manager start` চালায় —
+এর জন্য পৃথক `Termux:Boot` অ্যাপ প্রয়োজন; `tx manager boot disable` সেটি
+মুছে দেয়; `tx manager boot status` এটি চালু আছে কিনা জানায়।
+
+```bash
+tx manager start [--json]
+tx manager stop [--json]
+tx manager restart [--json]
+tx manager boot enable|disable|status [--json]
+```
+
 ### `tx control`
 
 এই যন্ত্রের ব্রাউজারে মোবাইল-উপযোগী নিয়ন্ত্রণকেন্দ্র খুলুন। এতে ব্যবস্থাপকের
