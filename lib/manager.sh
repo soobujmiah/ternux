@@ -769,21 +769,41 @@ EOF
       zink|virgl) ;;
       *) if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then backend=zink; else backend=virgl; fi ;;
     esac
+    # mfac-mesa (tur-repo, https://github.com/lfdevs/mesa-for-android-container)
+    # is an unofficial but Termux-native (bionic) Mesa build that tracks newer
+    # upstream Freedreno/Turnip hardware support than Termux's own packaged
+    # Mesa -- not a required dependency, just used opportunistically when the
+    # user has already installed it and it actually works on this chip.
+    local mfac_dir="${PREFIX:-/data/data/com.termux/files/usr}/opt/mfac-mesa"
+    local mfac_icd="$mfac_dir/share/vulkan/icd.d/freedreno_icd.aarch64.json"
+    local mfac_egl="$mfac_dir/share/glvnd/egl_vendor.d/50_mfac.json"
+    local use_mfac=0
     if [ "$backend" = zink ]; then
-      # The KGSL device node existing only means the kernel driver is present,
-      # not that this exact chip's Turnip build actually works -- reuse the
-      # same host Vulkan probe tx doctor/tx gpu already trust (lib/detect.sh)
-      # instead of a second, weaker check here.
-      local vulkan_probe; vulkan_probe="$(tnx_vulkan_probe_host 2>/dev/null || true)"
-      if ! tnx_vulkan_probe_has_hardware "$vulkan_probe"; then
-        tnx_warn "This device's native Mesa Zink/Freedreno Vulkan driver cannot enumerate a real GPU; using VirGL for the native desktop instead."
-        backend=virgl
+      if [ -f "$mfac_icd" ] && [ -d "$mfac_dir/lib" ]; then
+        local mfac_probe
+        mfac_probe="$(VK_DRIVER_FILES="$mfac_icd" LD_LIBRARY_PATH="$mfac_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" timeout 10s vulkaninfo --summary 2>&1)"
+        tnx_vulkan_probe_has_hardware "$mfac_probe" && use_mfac=1
+      fi
+      if [ "$use_mfac" -eq 0 ]; then
+        # The KGSL device node existing only means the kernel driver is present,
+        # not that this exact chip's Turnip build actually works -- reuse the
+        # same host Vulkan probe tx doctor/tx gpu already trust (lib/detect.sh)
+        # instead of a second, weaker check here.
+        local vulkan_probe; vulkan_probe="$(tnx_vulkan_probe_host 2>/dev/null || true)"
+        if ! tnx_vulkan_probe_has_hardware "$vulkan_probe"; then
+          tnx_warn "This device's native Mesa Zink/Freedreno Vulkan driver cannot enumerate a real GPU; using VirGL for the native desktop instead."
+          backend=virgl
+        fi
       fi
     fi
     unset GALLIUM_DRIVER MESA_LOADER_DRIVER_OVERRIDE TU_DEBUG MESA_VK_WSI_DEBUG \
       MESA_GL_VERSION_OVERRIDE MESA_GLES_VERSION_OVERRIDE MESA_NO_ERROR LIBGL_DRI3_DISABLE \
-      LIBGL_ALWAYS_SOFTWARE
-    if [ "$backend" = zink ]; then
+      LIBGL_ALWAYS_SOFTWARE __GLX_VENDOR_LIBRARY_NAME __EGL_VENDOR_LIBRARY_FILENAMES VK_DRIVER_FILES
+    if [ "$backend" = zink ] && [ "$use_mfac" -eq 1 ]; then
+      export MESA_LOADER_DRIVER_OVERRIDE=kgsl __GLX_VENDOR_LIBRARY_NAME=mfac \
+        __EGL_VENDOR_LIBRARY_FILENAMES="$mfac_egl" VK_DRIVER_FILES="$mfac_icd" \
+        LD_LIBRARY_PATH="$mfac_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    elif [ "$backend" = zink ]; then
       export MESA_LOADER_DRIVER_OVERRIDE=zink TU_DEBUG=noconform MESA_VK_WSI_DEBUG=sw
     else
       # Termux's own Mesa already defaults the vtest client socket to

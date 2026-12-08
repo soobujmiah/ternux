@@ -151,10 +151,14 @@ backend is already stored from `tx backend`/`tx install --backend`: Zink when
 the stored/auto-detected choice is Zink *and* the same host Vulkan probe `tx
 doctor`/`tx gpu` already trust (`tnx_vulkan_probe_host`) actually enumerates
 real hardware — the KGSL device node existing is not enough proof by itself,
-since some chips have a working kernel driver but no working Turnip build —
-otherwise a VirGL render-server route, with an automatic Mesa
-software-rendering (llvmpipe) fallback if the VirGL server does not come up.
-Re-running `tx gui` while a desktop is
+since some chips have a working kernel driver but no working Turnip build in
+Termux's own packaged Mesa. If [`mfac-mesa`](https://github.com/lfdevs/mesa-for-android-container)
+(an unofficial but Termux-native Mesa build from the `tur-repo`, not a
+dependency `tx gui` installs or requires) is already installed and its own
+probe finds real hardware that Termux's packaged Mesa missed, Zink runs
+through it instead; otherwise it's a VirGL render-server route, with an
+automatic Mesa software-rendering (llvmpipe) fallback if the VirGL server
+does not come up. Re-running `tx gui` while a desktop is
 already up reuses it instead of restarting it, and reuses the already-open
 Manager window instead of opening a second one.
 
