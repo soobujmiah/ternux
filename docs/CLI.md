@@ -128,6 +128,45 @@ tx manager restart [--json]
 tx manager boot enable|disable|status [--json]
 ```
 
+### `tx gui`
+
+Opens the native GTK3 "Ternux Manager" window on the reserved native display
+(`:0`, see ADR-0005) — a local front-end over the same `tx manager`/`tx
+start`/`tx stop` CLI you could type yourself, with no network listener. GUI
+use is entirely optional: every manager and guest operation above works fully
+from the CLI alone, and nothing in `tx install` depends on or prompts for the
+native GUI — its dependencies are checked lazily, only when `tx gui` itself is
+run.
+
+```bash
+tx gui
+```
+
+The first run starts a full XFCE session on `:0` (window manager, panel,
+desktop, Thunar, File Roller, and a bundled `xterm`-based terminal menu
+entry), matching the window-managed desktop guests get rather than a single
+bare window, so other native apps can run alongside the Manager. It applies
+the same GPU route a guest would get for that display, reusing whichever
+backend is already stored from `tx backend`/`tx install --backend`: Zink when
+the stored/auto-detected choice is Zink *and* the same host Vulkan probe `tx
+doctor`/`tx gpu` already trust (`tnx_vulkan_probe_host`) actually enumerates
+real hardware — the KGSL device node existing is not enough proof by itself,
+since some chips have a working kernel driver but no working Turnip build —
+otherwise a VirGL render-server route, with an automatic Mesa
+software-rendering (llvmpipe) fallback if the VirGL server does not come up.
+Re-running `tx gui` while a desktop is
+already up reuses it instead of restarting it, and reuses the already-open
+Manager window instead of opening a second one.
+
+Requires Python 3, GTK3 Python bindings (`pkg install pygobject gtk3`), the
+Termux:X11 client (`pkg install termux-x11-nightly`), a native XFCE session
+(`pkg install xfce4-session xfwm4`), and a terminal emulator (`pkg install
+xterm`) — each missing dependency fails with an install hint rather than a
+bare error. Termux's own `xfce4-terminal` package links `libgtk-layer-shell`
+(a Wayland-only helper) and does not map a window under X11 on this display,
+so the native desktop's terminal menu entry launches `xterm` instead; guest
+desktops are unaffected and keep using `xfce4-terminal` as before.
+
 ### `tx control`
 
 Open the mobile-first Control Center in a browser on this device. It shows

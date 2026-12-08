@@ -91,6 +91,8 @@ jobs:
         run: python3 tests/manager_supervisor.py
       - name: Exercise the local read-only Control Center
         run: python3 tests/control_center.py
+      - name: Exercise tx gui dependency checks and usage validation
+        run: bash tests/gui_cli.sh
 
       - name: Run multi-distro lifecycle and shortcut matrix
         run: bash tests/distro_multi_guest.sh

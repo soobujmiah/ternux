@@ -97,12 +97,12 @@ def check_terminalrc():
         check(f"lib/phases.sh terminalrc {name}", actual, expected)
 
 
-def check_welcome_gui():
-    # The guest-side Welcome Center can't import tools/ternux_palette.py (it
-    # ships as a standalone guest asset, not host build tooling), so it
-    # keeps its own small PALETTES dict — check it stays a subset of the
-    # canonical values rather than drifting.
-    source = (REPO_ROOT / "lib/ternux-welcome-gui.py").read_text()
+def check_inline_palettes(relative_path):
+    # Neither the guest-side Welcome Center nor the native GTK Manager can
+    # import tools/ternux_palette.py (flat install layout, no tools/ sibling
+    # dir), so each keeps its own small PALETTES dict — check it stays a
+    # subset of the canonical values rather than drifting.
+    source = (REPO_ROOT / relative_path).read_text()
     import ast
     tree = ast.parse(source)
     assign = None
@@ -113,7 +113,7 @@ def check_welcome_gui():
             assign = node
             break
     if assign is None:
-        errors.append("lib/ternux-welcome-gui.py: no PALETTES dict found")
+        errors.append(f"{relative_path}: no PALETTES dict found")
         return
     # Written as {"green": dict(bg=..., ...), "crimson": dict(...)} — each
     # value is a dict(**kwargs) call, not a literal, so literal_eval can't
@@ -125,10 +125,10 @@ def check_welcome_gui():
     for colorway, guest_values in guest_palettes.items():
         canonical = PALETTES.get(colorway)
         if canonical is None:
-            errors.append(f"lib/ternux-welcome-gui.py: unknown colorway {colorway}")
+            errors.append(f"{relative_path}: unknown colorway {colorway}")
             continue
         for token, value in guest_values.items():
-            check(f"lib/ternux-welcome-gui.py {colorway} {token}", value, canonical.get(token, ""))
+            check(f"{relative_path} {colorway} {token}", value, canonical.get(token, ""))
 
 
 def main():
@@ -138,7 +138,8 @@ def main():
         check_gtk4(theme_dir, p)
         check_themerc(theme_dir, p)
     check_terminalrc()
-    check_welcome_gui()
+    check_inline_palettes("lib/ternux-welcome-gui.py")
+    check_inline_palettes("lib/ternux-gui.py")
 
     if errors:
         for error in errors:
