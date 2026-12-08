@@ -1,0 +1,14 @@
+event_id: test-6e822e4f6ff7-48000123022-1
+repository: soobujmiah/ternux
+commit: 6e822e4f6ff7c59626c484a8ea250e764dda8d4a
+kind: test
+occurred_at: '2026-12-08T06:14:21Z'
+run_id: '48000123022'
+run_attempt: '1'
+status: passed
+summary: focused regressions + manager socket + Control Center + Bats + UI + site
+  build + docs + JavaScript syntax + whitespace + repo knowledge tests (ci.yml)
+workflow_name: Repo Knowledge Sync
+event_type: push
+actor: soobujmiah
+run_url: https://github.com/soobujmiah/ternux/actions/runs/48000123022
