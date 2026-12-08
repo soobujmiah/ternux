@@ -6,6 +6,7 @@
 # =============================================================================
 . "$(dirname "${BASH_SOURCE[0]}")/core.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/desktop.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/detect.sh"
 
 TNX_MANAGER_GUESTS=()
 TNX_MANAGER_DISPLAY_ENTRY_JSON=""
@@ -650,6 +651,191 @@ tnx_cmd_control() {
     return 69
   fi
   exec python3 "$script" "$@"
+}
+
+# ---------------------------------------------------------------------------
+# Native GUI (GUI-001). ADR-0005 reserves display :0 for the native Termux
+# workspace: a real native XFCE session (window manager, panel, desktop),
+# not just one bare undecorated window, so the Ternux Manager app and other
+# installed native GTK apps (Thunar, etc.) can coexist there like a normal
+# desktop -- matching how guest desktops work, just without a guest. Starts
+# Termux:X11 on :0 (mirroring the guest launcher's tagged-window pattern at
+# the smaller scope one reserved slot actually needs), then XFCE itself if
+# neither is already running, then opens the Manager window. Each stage is
+# idempotent and detached (setsid+nohup, same as the guest launcher), so the
+# native desktop outlives this command and `tx gui` run again just reuses it.
+# ---------------------------------------------------------------------------
+tnx_cmd_gui() {
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx gui"; return 2; }
+  local script="${_TNX_LIB_DIR}/ternux-gui.py"
+  [ -f "$script" ] || { tnx_fail "Native GUI is missing: $script"; return 69; }
+  if ! command -v python3 >/dev/null 2>&1; then
+    tnx_fail "The native GUI needs Python 3. Install it with: pkg install python"
+    return 69
+  fi
+  if ! python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1; then
+    tnx_fail "The native GUI needs GTK3 Python bindings. Install them with: pkg install pygobject gtk3"
+    return 69
+  fi
+  if ! tnx_has_cmd termux-x11; then
+    tnx_fail "The native GUI needs the Termux:X11 client. Install it with: pkg install termux-x11-nightly"
+    return 69
+  fi
+  if ! tnx_has_cmd startxfce4; then
+    tnx_fail "The native GUI needs a native XFCE session. Install it with: pkg install xfce4-session xfwm4"
+    return 69
+  fi
+  if ! tnx_has_cmd xterm; then
+    tnx_fail "The native desktop needs a terminal app. Install it with: pkg install xterm"
+    return 69
+  fi
+  # Termux's own xfce4-terminal build fails to map a window on this display
+  # (it links libgtk-layer-shell, a Wayland-only helper, and exits cleanly
+  # with no window under X11); xterm has no such dependency and is what
+  # the native desktop's menu entry below launches instead.
+  local apps_dir="${PREFIX:-/data/data/com.termux/files/usr}/share/applications"
+  local term_desktop="$apps_dir/ternux-native-terminal.desktop"
+  if [ ! -f "$term_desktop" ]; then
+    mkdir -p "$apps_dir" 2>/dev/null || true
+    cat > "$term_desktop.tmp" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Open a terminal on the native Ternux desktop
+Exec=xterm
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+EOF
+    mv -f "$term_desktop.tmp" "$term_desktop"
+  fi
+
+  local control_dir; control_dir="$(_tnx_manager_control_dir)"
+  local gui_pid_file="$control_dir/gui.pid"
+  mkdir -p "$control_dir" 2>/dev/null || true
+
+  # ternux-gui.py has no in-app singleton guard of its own, so re-running
+  # `tx gui` while one is already open has to be caught here instead, or
+  # every invocation stacks up another duplicate Manager window.
+  local existing_pid="" existing_start="" existing_pgid=""
+  if [[ "$(cat "$gui_pid_file" 2>/dev/null || true)" =~ ^[0-9]+$ ]] && [ -r "$gui_pid_file.identity" ]; then
+    read -r existing_pid existing_start existing_pgid < "$gui_pid_file.identity" || true
+    if [ -n "$existing_pid" ] && [ "$(tnx_process_start_identity "$existing_pid" 2>/dev/null || true)" = "$existing_start" ] && tnx_process_is_live "$existing_pid"; then
+      tnx_ok "The Ternux Manager window is already open (pid $existing_pid)."
+      return 0
+    fi
+  fi
+  rm -f "$gui_pid_file" "$gui_pid_file.identity"
+
+  local tmp="${TMPDIR:-/data/data/com.termux/files/usr/tmp}"
+  local display=":$TERNUX_NATIVE_DISPLAY" tag="ternux-gui"
+  local socket="$tmp/.X11-unix/X$TERNUX_NATIVE_DISPLAY" lock="$tmp/.X$TERNUX_NATIVE_DISPLAY-lock"
+  local display_reused=0
+  # A socket/lock can outlive its server (e.g. a killed termux-x11 leaves
+  # them behind), so a path check alone is not proof the display is live --
+  # same reasoning as the guest desktop launcher's own stale-socket check.
+  if [[ -e "$socket" || -L "$socket" || -e "$lock" || -L "$lock" ]] || tnx_x11_server_running_on_display "$TERNUX_NATIVE_DISPLAY"; then
+    if { [ -S "$socket" ] || [ -f "$lock" ]; } && tnx_remove_stale_x11_socket "$TERNUX_NATIVE_DISPLAY"; then
+      tnx_info "Removed the stale socket and lock for the unused native display."
+    elif [ -S "$socket" ] || tnx_x11_server_running_on_display "$TERNUX_NATIVE_DISPLAY"; then
+      display_reused=1
+    fi
+  fi
+  if [ "$display_reused" -eq 1 ]; then
+    tnx_info "Reusing the already-running native display ($display)."
+  else
+    tnx_info "Starting Termux:X11 on the native display ($display)..."
+    setsid nohup termux-x11 "$display" -tag "$tag" -ac >/dev/null 2>&1 &
+    local waited=0
+    while [ ! -S "$socket" ]; do
+      if [ "$waited" -ge 100 ]; then
+        tnx_fail "Timed out waiting for the Termux:X11 native display."
+        return 1
+      fi
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+    am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity -d "$tag" >/dev/null 2>&1 || true
+  fi
+
+  if pgrep -x xfwm4 >/dev/null 2>&1; then
+    tnx_info "Reusing the already-running native desktop."
+  else
+    # Give the native :0 desktop the same GPU route a guest would get
+    # (ADR-0005: :0 is a real desktop, not just a window), with the same
+    # Zink/VirGL/llvmpipe precedence tnx_gpu_backend_auto applies to guests.
+    local backend; backend="$(tnx_canonical_backend "$(tnx_state_get backend 2>/dev/null || true)")"
+    case "$backend" in
+      zink|virgl) ;;
+      *) if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then backend=zink; else backend=virgl; fi ;;
+    esac
+    if [ "$backend" = zink ]; then
+      # The KGSL device node existing only means the kernel driver is present,
+      # not that this exact chip's Turnip build actually works -- reuse the
+      # same host Vulkan probe tx doctor/tx gpu already trust (lib/detect.sh)
+      # instead of a second, weaker check here.
+      local vulkan_probe; vulkan_probe="$(tnx_vulkan_probe_host 2>/dev/null || true)"
+      if ! tnx_vulkan_probe_has_hardware "$vulkan_probe"; then
+        tnx_warn "This device's native Mesa Zink/Freedreno Vulkan driver cannot enumerate a real GPU; using VirGL for the native desktop instead."
+        backend=virgl
+      fi
+    fi
+    unset GALLIUM_DRIVER MESA_LOADER_DRIVER_OVERRIDE TU_DEBUG MESA_VK_WSI_DEBUG \
+      MESA_GL_VERSION_OVERRIDE MESA_GLES_VERSION_OVERRIDE MESA_NO_ERROR LIBGL_DRI3_DISABLE \
+      LIBGL_ALWAYS_SOFTWARE
+    if [ "$backend" = zink ]; then
+      export MESA_LOADER_DRIVER_OVERRIDE=zink TU_DEBUG=noconform MESA_VK_WSI_DEBUG=sw
+    else
+      # Termux's own Mesa already defaults the vtest client socket to
+      # $PREFIX/tmp/.virgl_test (unlike upstream Mesa's /tmp, which Android
+      # does not let this app write to), so virgl_test_server_android needs
+      # no proot-style bind-mount here the way the guest launcher does.
+      local virgl_socket="${PREFIX:-/data/data/com.termux/files/usr}/tmp/.virgl_test"
+      if ! pgrep -x virgl_test_server_android >/dev/null 2>&1 || [ ! -S "$virgl_socket" ]; then
+        rm -f "$virgl_socket"
+        setsid nohup virgl_test_server_android >/dev/null 2>&1 &
+        local virgl_waited=0
+        while [ ! -S "$virgl_socket" ]; do
+          if [ "$virgl_waited" -ge 30 ]; then
+            tnx_warn "VirGL server did not start; using Mesa software rendering (llvmpipe) for the native desktop instead."
+            backend=llvmpipe
+            break
+          fi
+          sleep 0.1
+          virgl_waited=$((virgl_waited + 1))
+        done
+      fi
+      if [ "$backend" = virgl ]; then
+        export GALLIUM_DRIVER=virpipe MESA_GL_VERSION_OVERRIDE=4.3COMPAT \
+          MESA_GLES_VERSION_OVERRIDE=3.2 MESA_NO_ERROR=1 LIBGL_DRI3_DISABLE=1
+      else
+        export GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+      fi
+    fi
+
+    tnx_info "Starting the native XFCE desktop ($display, $backend)..."
+    DISPLAY="$display" setsid nohup startxfce4 >/dev/null 2>&1 &
+    local waited=0
+    while ! { pgrep -x xfwm4 >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1; }; do
+      if [ "$waited" -ge 150 ]; then
+        tnx_fail "Timed out waiting for the native XFCE desktop to start."
+        return 1
+      fi
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+  fi
+
+  tnx_info "Opening the Ternux Manager window..."
+  DISPLAY="$display" setsid nohup python3 "$script" >/dev/null 2>&1 &
+  local gui_pid=$! gui_start=""
+  gui_start="$(tnx_process_start_identity "$gui_pid" 2>/dev/null || true)"
+  if [ -n "$gui_start" ]; then
+    printf '%s\n' "$gui_pid" > "$gui_pid_file.tmp" && mv -f "$gui_pid_file.tmp" "$gui_pid_file"
+    printf '%s %s %s\n' "$gui_pid" "$gui_start" "$gui_pid" > "$gui_pid_file.identity.tmp" &&
+      mv -f "$gui_pid_file.identity.tmp" "$gui_pid_file.identity"
+  fi
+  tnx_ok "Ternux Manager is open on the native desktop ($display)."
 }
 
 tnx_cmd_manager() {
