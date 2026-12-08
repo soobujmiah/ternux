@@ -319,6 +319,31 @@ def _terminate_process_group(process):
             pass
 
 
+def _terminate_guest_action(process, operation: str, guest: str):
+    """Stops the CLI wrapper's own process group, then -- for a start action
+    only -- also runs a synchronous `ternux stop` for the guest. `tx start`
+    detaches its actual desktop launcher with `setsid` (lib/desktop.sh), which
+    moves it into a new session outside this wrapper's process group, so
+    signalling only the wrapper leaves a detached launcher running to
+    completion while the job is already recorded as CANCELLED/INTERRUPTED.
+    `tx stop` already has the identity-verified logic to find and stop that
+    launcher; reuse it instead of re-deriving process/session identity here."""
+    _terminate_process_group(process)
+    if operation != "start":
+        return
+    try:
+        env = os.environ.copy()
+        env.pop("LD_LIBRARY_PATH", None)
+        env["TERNUX_JSON"] = "1"
+        subprocess.run(
+            [str(cli_path()), "stop", guest], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+            timeout=30,
+        )
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        pass
+
+
 def _run_guest_action(server, job_id: str):
     jobs = server.jobs_dir
     fd = _job_lock(jobs)
@@ -356,7 +381,7 @@ def _run_guest_action(server, job_id: str):
         # timeout/reconcile path, same as any other interrupted action.
         try:
             if _read_job(path).get("cancel_requested"):
-                _terminate_process_group(process)
+                _terminate_guest_action(process, operation, job["guest"])
         except (OSError, RuntimeError):
             pass
         return_code = process.wait(timeout=timeout)
@@ -376,7 +401,7 @@ def _run_guest_action(server, job_id: str):
             error = {"code": "LIFECYCLE_COMMAND_FAILED", "message": "Ternux could not complete the requested guest lifecycle action."}
     except subprocess.TimeoutExpired:
         if process is not None:
-            _terminate_process_group(process)
+            _terminate_guest_action(process, operation, job["guest"])
         state = "INTERRUPTED"
         error = {"code": "LIFECYCLE_TIMEOUT", "message": "The action timed out. Check guest status before retrying."}
     except OSError:
@@ -798,7 +823,8 @@ class Handler(BaseHTTPRequestHandler):
                 with self.server.state_lock:
                     process = self.server.job_processes.get(job_id)
                 if process is not None:
-                    _terminate_process_group(process)
+                    operation = "start" if job["kind"] == "guest.start" else "stop"
+                    _terminate_guest_action(process, operation, job["guest"])
             self._json(202, {"status": "cancel-requested", "job": _public_job(job)})
         except FileNotFoundError:
             self._json(404, {"error": "JOB_NOT_FOUND"})

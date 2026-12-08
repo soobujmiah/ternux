@@ -21,8 +21,8 @@
         "required": ["id", "access", "argument_count", "description"],
         "properties": {
           "id": { "type": "string", "pattern": "^manager\\.[a-z][a-z0-9-]*$" },
-          "access": { "const": "read-only" },
-          "argument_count": { "const": 0 },
+          "access": { "enum": ["read-only", "mutating"] },
+          "argument_count": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "variable" }] },
           "description": { "type": "string", "minLength": 1 }
         }
       }
