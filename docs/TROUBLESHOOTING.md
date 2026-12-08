@@ -434,8 +434,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/e0ecf1fe12bfbf3de7937c9632893325bdddaa4b/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/e0ecf1fe12bfbf3de7937c9632893325bdddaa4b/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/847f4c4e4578b104951c958655f14cf80895020c/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/847f4c4e4578b104951c958655f14cf80895020c/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
