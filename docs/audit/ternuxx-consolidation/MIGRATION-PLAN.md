@@ -20,12 +20,21 @@ first milestone is the core itself, not any one feature.
 
 ## Order
 
-1. **CONSOL-200 — Ternux's own typed management core.** Prerequisite for everything below except step 2.
-   Scope per ADR-0004: typed operation dispatch, capability checks, request idempotency, journaled
-   recovery — the pattern, built independently, informed by (not copied from) ternuxx's
-   `management_service.py`/`management_catalog.py`/`management_authorization.py`/
-   `management_request_store.py`/`operation_journal.py`. This is new ternux-owned code, not a migration —
-   no ternuxx source gets copied in this step.
+1. **CONSOL-200 — Ternux's own typed management core.** ~~Prerequisite for everything below except step
+   2.~~ **Correction (found during Phase 2 kickoff, by reading `lib/manager.sh` in full rather than
+   trusting the Phase 0 audit's characterization of ADR-0004 as "accepted but unbuilt"): this already
+   exists**, for the `manager.*` operation namespace specifically — `TNX_MANAGER_OPERATION_HANDLER`/
+   `_ACCESS`/`_ARGUMENT_COUNT` registry, `tnx_manager_capabilities` introspection, a sha256 plan-id +
+   preview + bound-confirmation flow, and an atomic journal with crash recovery, all real and
+   device-evidenced (`manager.capabilities`, `manager.migrate`). What's genuinely missing is narrower than
+   originally scoped: guest-desktop lifecycle (`tx start/stop/restart`) predates this pattern and has its
+   own separate, non-overlapping job/journal system in `control_center.py` (HTTP job files,
+   `_recover_interrupted_jobs`) — two independently-built, non-conflicting-but-duplicated infrastructures
+   for different resources, not one unified core. **Revised step 1: don't build a new core. Prove the
+   existing `manager.*` registry generalizes to a brand-new domain by adding one new read-only operation
+   to it** (see step 2, now first in practice) before deciding whether unifying with `control_center.py`'s
+   job system is ever worth the risk to working, device-tested code. Owner confirmed this approach
+   2026-12-09.
 2. **CONSOL-301 — ADB/Shizuku read-only diagnostics.** Can start independently of step 1: it's read-only,
    no mutation path even in ternuxx's own source, smallest file count (one module,
    `adb_diagnostics.py`), no coupling to ternuxx's management core beyond using it as a design reference

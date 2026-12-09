@@ -55,11 +55,17 @@ architecture** — `management_service.py`, `management_catalog.py`, `management
 `management_request_store.py`, `operation_journal.py` — and explicitly decided these are *"research
 references, not Ternux dependencies or imported implementation."* The decision: build ternux's own typed
 core, with CLI/future clients as narrow adapters, preview+confirm+idempotent+journaled mutations, no raw
-shell/env/filesystem exposure. **That core itself is not yet built on ternux's side** — ADR-0004 is
-"Accepted for Next Version implementation," i.e. a design decision, not a shipped core. This is the
-single most relevant overlap for Phase 2 of the owner's plan, and ternuxx's 147-operation catalog
-(`docs/architecture/CAPABILITY-MATRIX.md`) is a legitimate design reference for that future work — as a
-reference, per ADR-0004's own framing, not as code to import.
+shell/env/filesystem exposure. **Correction, found when Phase 2 actually started (2026-12-09) by reading
+`lib/manager.sh` in full instead of trusting the ADR's own status line:** this core is already
+substantially built for the `manager.*` operation namespace — `TNX_MANAGER_OPERATION_HANDLER`/`_ACCESS`/
+`_ARGUMENT_COUNT` registry, `tnx_manager_capabilities` introspection, a sha256 plan-id + preview +
+bound-confirmation flow for `manager.migrate`, and an atomic journal with crash recovery, all real and
+device-evidenced. What's actually still open: guest-desktop lifecycle (`tx start/stop/restart`) predates
+this pattern and runs through `control_center.py`'s own separate, non-overlapping job/journal system
+instead — two independently-built infrastructures, not one unified core, though they don't conflict since
+they govern different resources. See `MIGRATION-STATUS.md` CONSOL-200/CONSOL-301 for the corrected
+Phase 2 plan. Ternuxx's 147-operation catalog remains a legitimate design reference for new domains, per
+ADR-0004's own framing.
 
 ### Service / boot / Android integration
 Ternux folds this into the manager core (MANAGER-003/004, Termux:Boot autostart script, no separate

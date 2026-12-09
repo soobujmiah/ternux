@@ -58,7 +58,7 @@ own typed management core) or Phase 3's CONSOL-301 (ADB diagnostics, which doesn
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| CONSOL-200 | Design and implement ternux's own typed management core per ADR-0004's accepted decision | NOT_STARTED | This is the actual prerequisite for the SSH/backup/terminal MIGRATE candidates in `FEATURE-MATRIX.md` — none of those should be started before this lands, or they'll bolt onto nothing |
+| CONSOL-200 | Design and implement ternux's own typed management core per ADR-0004's accepted decision | **CORRECTED, see `MIGRATION-PLAN.md`** | A deep read of `lib/manager.sh` (not just the ADR text) on 2026-12-09 found this substantially already built for the `manager.*` namespace: operation registry, capability catalog, plan-id+preview+confirm, atomic journal with crash recovery — all real, device-evidenced. Phase 0's audit calling ADR-0004 "accepted but unbuilt" was wrong; it only read the ADR, not the implementation that followed it. Revised plan: extend the existing registry (CONSOL-301) rather than build a parallel one. |
 
 ## Phase 3 — Feature Consolidation
 
