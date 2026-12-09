@@ -580,8 +580,11 @@ else not_ok 'ssh enroll appends a valid key idempotently and rejects malformed/m
 
 TMP_SSHBIN="$TMP/fake-sshd-bin"
 mkdir -p "$TMP_SSHBIN"
-cat > "$TMP_SSHBIN/sshd" <<'FAKESSHD'
-#!/data/data/com.termux/files/usr/bin/bash
+# The shebang must resolve on whichever host runs this suite -- Termux's bash
+# lives under $PREFIX, not at Ubuntu CI's /usr/bin/bash or vice versa -- so
+# it's generated from the current environment's own `bash`, not hardcoded.
+printf '#!%s\n' "$(command -v bash)" > "$TMP_SSHBIN/sshd"
+cat >> "$TMP_SSHBIN/sshd" <<'FAKESSHD'
 exec sleep 300
 FAKESSHD
 chmod +x "$TMP_SSHBIN/sshd"
@@ -617,8 +620,9 @@ TMP_CRONBIN="$TMP/fake-crontab-bin"
 mkdir -p "$TMP_CRONBIN"
 CRONSTORE="$TMP/cron-store"
 printf "0 0 * * * /some/unrelated/script.sh\n" > "$CRONSTORE"
-cat > "$TMP_CRONBIN/crontab" <<FAKECRONTAB
-#!/data/data/com.termux/files/usr/bin/bash
+# Same portable-shebang reasoning as the fake sshd stub above.
+printf '#!%s\n' "$(command -v bash)" > "$TMP_CRONBIN/crontab"
+cat >> "$TMP_CRONBIN/crontab" <<FAKECRONTAB
 if [ "\$1" = "-l" ]; then
   [ -s "$CRONSTORE" ] && cat "$CRONSTORE" || { echo "no crontab" >&2; exit 1; }
 elif [ "\$1" = "-" ]; then
