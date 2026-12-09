@@ -34,11 +34,11 @@ This is the single authoritative progress ledger for the unified-management effo
 
 **TASK-MGR-001 — Complete baseline and validate backup restore blocker.**
 
-1. Re-fetch PR #397's latest checks, source diff and failing CI job; compare its head to current `main` without merging or switching branches.
-2. Review `lib/manager.sh` backup/restore logic and associated adversarial tests on that PR (read-only GitHub inspection or a temporary archive outside the tracked tree; do not alter shared history).
-3. Reproduce current failures in the relevant isolated tests. Identify whether the backup safety properties in the baseline inventory hold; do not mark them fixed from PR prose.
-4. Update this tracker and both-language management docs with concrete source/test findings.
-5. Obtain/read SKB canonical policies and KR-2026-12-10-001 through the approved knowledge system before claiming governance compliance or returning knowledge.
+1. PR #397 head was re-fetched as `7456962cea695b49660bcce2f95443300be93f45`. Current required Validate run fails at `Run focused regressions`; the GitHub run log archive could not be fetched (results receiver EOF).
+2. Audited the backup/restore source at that exact head and extracted it to a temporary directory without changing branches or shared history.
+3. Reproduced a manifest path traversal that writes outside `TERNUX_STATE_DIR`; also identified trusted stored digest, ignored rollback errors, unconditional rollback journal deletion, and untracked newly created files during rollback. The feature is **BLOCKED**; #397 must not be integrated until fixed and adversarial tests pass.
+4. Full extracted PR `tests/focused.sh`: 250/253 passed, 3 failed in this sandbox; output includes unavailable/permission-restricted host facilities and a failing SSH lifecycle test. Isolated `tests/manager_api.sh`: 28/29 passed; SSH start/stop test failed. These results do not establish the exact GitHub CI failure cause because logs were unavailable.
+5. SKB canonical policy and KR-2026-12-10-001 remain inaccessible: direct read-only GitHub access to `soobujmiah/skb` returned 403. Do not claim governance compliance or knowledge return. Next: report the reproducible P0 to the owner/PR maintainers and prepare a security fix with dedicated tests before integration; do not modify or merge PR #397 without an explicit safe plan.
 
 **Verification commands:** `python3 tests/docs_check.py`; `python3 tests/manager_protocol.py`; `python3 tests/manager_service.py`; `python3 tests/manager_supervisor.py`; `bash tests/manager_api.sh` (run only after inspecting runtime assumptions; report exact result). Never describe these as physical-device validation.
 
@@ -48,8 +48,10 @@ This is the single authoritative progress ledger for the unified-management effo
 - Re-fetched current open PRs and their reported checks. #397 is blocked by a failed Validate run; #393 reported successful checks; #398 remains open.
 - Verified v3.0.0 remains a pre-release and annotated tag dereferences to `db094f09649e8f8ecea35069335f66b9f32c942a`; release currently has no assets.
 - Added initial engineering inventory, architecture decision, and this consolidated tracker in English and Bengali.
-- Tests: `bash tests/manager_api.sh` passed 17/17; `python3 tests/manager_protocol.py` passed 7/7; `python3 tests/manager_service.py` passed 7/7; `python3 tests/manager_supervisor.py` passed 4/4. `python3 tests/docs_check.py` was attempted and failed because no generated `dist/` exists (Astro build output missing); `node_modules` is absent, so this session did not download dependencies or run a site build. These are host-side automated results, not physical-device evidence.
-- `git diff --check` passed. No application implementation, device operation, PR merge/close, release, or SKB knowledge return has occurred.
+- Tests: `bash tests/manager_api.sh` passed 17/17; `python3 tests/manager_protocol.py` passed 17/17; `python3 tests/manager_service.py` passed 7/7; `python3 tests/manager_supervisor.py` passed 4/4. `python3 tests/docs_check.py` was attempted and failed because no generated `dist/` exists (Astro build output missing); `node_modules` is absent, so this session did not download dependencies or run a site build. These are host-side automated results, not physical-device evidence.
+- PR #397 backup restore exploit reproduced in an extracted temporary checkout: traversal manifest caused a write outside the configured state root. `git ls-remote` against the SKB repository returned 403; no canonical policy/review record could be accessed.
+- Re-ran current-checkout `tests/manager_protocol.py` 17/17, `tests/manager_service.py` 7/7 and `tests/manager_supervisor.py` 4/4 successfully. `git diff --check` passed after edits.
+- No application implementation, device operation, PR merge/close, release, or SKB knowledge return has occurred.
 
 ## Required update for every future slice
 

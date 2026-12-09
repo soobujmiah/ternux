@@ -34,11 +34,11 @@ Unified-management কাজের একমাত্র authoritative progress 
 
 **TASK-MGR-001 — Baseline সম্পূর্ণ করা ও backup restore blocker যাচাই।**
 
-1. PR #397-এর সর্বশেষ check, source diff ও ব্যর্থ CI job পুনরায় দেখুন; branch না বদলে/merge না করে head-কে বর্তমান `main`-এর সঙ্গে তুলনা করুন।
-2. PR-এর `lib/manager.sh` backup/restore এবং adversarial test পর্যালোচনা করুন (read-only GitHub view বা tracked tree-এর বাইরে temporary archive; shared history বদলাবেন না)।
-3. সংশ্লিষ্ট isolated test-এ ব্যর্থতা পুনরুৎপাদন করুন। PR-এর বর্ণনা দেখে fix দাবি নয়।
-4. নির্দিষ্ট source/test ফল EN ও BN manager docs এবং এই tracker-এ লিখুন।
-5. Governance compliance বা knowledge return দাবি করার আগে অনুমোদিত পদ্ধতিতে SKB policy ও KR-2026-12-10-001 পড়ুন।
+1. PR #397 head `7456962cea695b49660bcce2f95443300be93f45` পুনরায় যাচাই করা হয়েছে। বর্তমান Validate run-এর `Run focused regressions` ধাপ ব্যর্থ; GitHub run log archive আনা যায়নি (results receiver EOF)।
+2. Branch বা shared history না বদলে PR-এর ওই head-এ backup/restore source audit ও temporary archive-এ পরীক্ষা করা হয়েছে।
+3. Manifest path traversal পুনরুৎপাদন করে `TERNUX_STATE_DIR`-এর বাইরে file লেখা হয়েছে। Stored digest বিশ্বাস, rollback error উপেক্ষা, rollback journal নিঃশর্ত মুছে ফেলা ও নতুন তৈরি file rollback-এ না থাকার ত্রুটিও চিহ্নিত। Feature `BLOCKED`; সংশোধন ও adversarial test pass না হওয়া পর্যন্ত #397 integrate নয়।
+4. Extracted PR-এর `tests/focused.sh`: ২৫০/২৫৩ pass, ৩ fail; sandbox-এ host facility অনুপস্থিত/permission সীমা এবং SSH lifecycle failure দেখা গেছে। বিচ্ছিন্ন `tests/manager_api.sh`: ২৮/২৯ pass; SSH start/stop test ব্যর্থ। Log না পাওয়ায় GitHub CI ব্যর্থতার সুনির্দিষ্ট কারণ স্থির হয়নি।
+5. SKB policy ও KR-2026-12-10-001 এখনো অপ্রাপ্য: `soobujmiah/skb`-এর read-only GitHub access 403 দিয়েছে। Governance compliance বা knowledge return দাবি নয়। পরবর্তী কাজ: মালিক/PR maintainer-কে পুনরুৎপাদনযোগ্য P0 জানানো, dedicated test-সহ নিরাপদ fix প্রস্তুত করা; স্পষ্ট নিরাপদ পরিকল্পনা ছাড়া #397 পরিবর্তন বা merge নয়।
 
 **যাচাই command:** `python3 tests/docs_check.py`; `python3 tests/manager_protocol.py`; `python3 tests/manager_service.py`; `python3 tests/manager_supervisor.py`; runtime assumptions যাচাই করে `bash tests/manager_api.sh` চালান এবং সুনির্দিষ্ট ফল লিখুন। এগুলোকে physical-device validation বলা যাবে না।
 
@@ -48,8 +48,10 @@ Unified-management কাজের একমাত্র authoritative progress 
 - Open PR ও check পুনরায় দেখা: #397-এ Validate ব্যর্থ; #393-এর check সফল; #398 খোলা।
 - v3.0.0 pre-release ও tag dereference `db094f09649e8f8ecea35069335f66b9f32c942a` যাচাই; asset নেই।
 - English engineering inventory, architecture decision, একক tracker এবং Bengali mirror যোগ।
-- পরীক্ষা: `bash tests/manager_api.sh` ১৭/১৭ pass; `python3 tests/manager_protocol.py` ৭/৭ pass; `python3 tests/manager_service.py` ৭/৭ pass; `python3 tests/manager_supervisor.py` ৪/৪ pass। `python3 tests/docs_check.py` চালানো হয়েছিল, কিন্তু generated `dist/` না থাকায় ব্যর্থ (Astro build output অনুপস্থিত); `node_modules` নেই, তাই dependency download বা site build করা হয়নি। এগুলো host-side automated ফল, physical-device evidence নয়।
-- `git diff --check` pass। কোনো application implementation, device operation, PR merge/close, release বা SKB knowledge return করা হয়নি।
+- পরীক্ষা: `bash tests/manager_api.sh` ১৭/১৭ pass; `python3 tests/manager_protocol.py` ১৭/১৭ pass; `python3 tests/manager_service.py` ৭/৭ pass; `python3 tests/manager_supervisor.py` ৪/৪ pass। `python3 tests/docs_check.py` চালানো হয়েছিল, কিন্তু generated `dist/` না থাকায় ব্যর্থ (Astro build output অনুপস্থিত); `node_modules` নেই, তাই dependency download বা site build করা হয়নি। এগুলো host-side automated ফল, physical-device evidence নয়।
+- PR #397-এর backup restore exploit temporary extracted checkout-এ পুনরুৎপাদন করা হয়েছে: traversal manifest configured state root-এর বাইরে লিখেছে। SKB repository-তে `git ls-remote` 403 দিয়েছে; canonical policy/review record পাওয়া যায়নি।
+- বর্তমান checkout-এ `tests/manager_protocol.py` ১৭/১৭, `tests/manager_service.py` ৭/৭ এবং `tests/manager_supervisor.py` ৪/৪ পুনরায় pass। সম্পাদনার পর `git diff --check` pass।
+- কোনো application implementation, device operation, PR merge/close, release বা SKB knowledge return করা হয়নি।
 
 ## ভবিষ্যৎ প্রতিটি slice-এর update
 

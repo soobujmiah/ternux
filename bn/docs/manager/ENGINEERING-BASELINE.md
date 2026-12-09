@@ -50,7 +50,7 @@ Checkoutটি `b4f2fd0`-এ shallow; এর আগের স্থানীয�
 
 ## অগ্রাধিকার ঝুঁকি ও যাচাই ঘাটতি
 
-- **সম্ভাব্য P0: backup restore safety।** PR #397-এর implementation unmerged এবং বর্ণিত CI ব্যর্থ। path traversal, symlink escape, digest পুনর্গণনা, rollback-এর সম্পূর্ণতা, আংশিক restore-এ নতুন ফাইল অপসারণ, rollback error এবং journal lifetime adversarial test-এ যাচাই করতে হবে।
+- **নিশ্চিত P0: PR #397-এর backup restore-এ path traversal ও integrity/rollback ত্রুটি।** বর্তমান head `7456962cea695b49660bcce2f95443300be93f45` `FETCH_HEAD`-এ আনা হয় (branch বদলানো হয়নি) এবং temporary archive-এ পরীক্ষা করা হয়েছে। crafted manifest row `../../payload\tfile\t<64 zeroes>` ও attacker-controlled `manifest.sha256` দিয়ে `tnx_manager_backup_restore` সফল হয়েছে; state tree-র backup content `$HOME/.local/payload`-এ লিখেছে, যা `TERNUX_STATE_DIR`-এর বাইরে। Source-এ manifest-এর SHA-256 পুনর্গণনার বদলে stored digest বিশ্বাস, rollback copy error উপেক্ষা (`|| true`), rollback-এর পর journal মুছে ফেলা, এবং আগে থেকে থাকা ফাইলই শুধু journal হওয়ার বিষয়ও নিশ্চিত। ফলে partial restore-এ তৈরি নতুন ফাইল অপসারণ হয় না। সংশোধন ও adversarial test pass না হওয়া পর্যন্ত PR #397 integrate করা যাবে না। GitHub Actions log archive আনা যায়নি (results receiver EOF); check metadata অনুযায়ী `Run focused regressions` ধাপে ব্যর্থ, পরের ধাপগুলো skip হয়েছে।
 - **P1: একীভূত API।** daemon সংকীর্ণ read-only; সব interface এক operation model ব্যবহার করে—এমন প্রমাণ নেই।
 - **P1: device evidence।** Termux:Boot, Termux:X11, বাস্তব scheduler, SSH authentication handshake, ADB pairing/connection, GUI theme/layout এই সেশনে যাচাই হয়নি।
 - **PR blocker:** #397-এর সর্বশেষ দেখা Validate workflow ব্যর্থ; integration-এর আগে নির্দিষ্ট job পরীক্ষা ও সংশোধনের পর পুনরায় চালাতে হবে।
