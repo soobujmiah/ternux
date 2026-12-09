@@ -246,6 +246,16 @@ refresh it only through its supported synchronization workflow.
 | `docs/audit/V3-ENVIRONMENT-BASELINE-2026-11-20.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/V3-GAP-ANALYSIS.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/AUDIT-REPORT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/BRANCH-AND-PR-AUDIT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/FEATURE-MATRIX.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/GUI-CLIENT-COMPARISON.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/LICENSE-AND-PROVENANCE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/MIGRATION-PLAN.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/MIGRATION-STATUS.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/README.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/RETIREMENT-REPORT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/TEST-AND-ACCEPTANCE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `docs/next/README.md` | NEXT_ACTIVE | `bn/docs/next/README.md` |

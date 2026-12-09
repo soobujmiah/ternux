@@ -95,9 +95,87 @@ tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
+tx manager adb [--json]
+tx manager backup [--json]
+tx manager backup create
+tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager cron [--json]
+tx manager cron enable --job backup-create
+tx manager cron disable --job backup-create
+tx manager ssh [--json]
+tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
+tx manager ssh start
+tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
+
+`tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
+connection to `127.0.0.1:5037` and sends only the ADB `host:version` protocol
+frame, then closes it. It never invokes the `adb` executable (which can
+auto-start a server as a side effect), lists no devices, and sends no device
+command. Status is `available` (with the server's protocol version),
+`protocol_error` (something is listening on that port but didn't speak the
+expected protocol), or `not_observed` (nothing reachable there).
+
+`tx manager backup` is a read-only inventory of ternux's own small,
+allowlisted configuration files (`state`, `phases`, `storage-allowlist`,
+saved device profiles, and each installed guest's `distros/NAME/profile`) —
+never a guest's actual PRoot filesystem. It reports each item's presence,
+size, and a SHA-256 hash, plus whether a configuration backup already exists.
+`tx manager backup create` copies every present allowlisted item into a new,
+timestamped backup directory under `state/config-backups/` and prints the
+new backup's manifest hash. `tx manager backup restore --apply
+sha256:MANIFEST_HASH` restores one — the hash must match a backup shown by
+`tx manager backup --json`'s `backups` list exactly (a wrong or stale hash
+is refused); every file about to be overwritten is journaled first so a
+failure partway can roll back; and restore refuses entirely if any
+installed guest whose `distros/NAME/profile` it would overwrite isn't
+stopped (or no longer installed, in which case that one item is skipped
+rather than recreating a removed guest).
+
+`tx manager ssh` is ternux's first SSH-related command. The bare form is a
+read-only diagnostic: it reports whether Termux's OpenSSH is installed and
+running, the effective port and listen addresses (from `sshd -T`, which
+validates and dumps the resolved configuration without binding a socket),
+host-key presence by type, and an authorized_keys entry count, without ever
+opening a private key or printing key material. **Termux's `sshd` listens on
+all interfaces by default (not loopback-only)** — the diagnostic warns about
+this in its plain-text output.
+
+`tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"` appends a
+public key to `~/.ssh/authorized_keys` (creating it with `700`/`600`
+permissions if needed) after validating it's a single-line, recognized key
+format; enrolling the same key twice is a no-op, not a duplicate line. It
+never reads or touches a private key.
+
+`tx manager ssh start` launches Termux's `sshd` detached, tracked the same
+identity-verified way `tx manager start` tracks the optional manager
+daemon — **but unlike a bare `sshd`, it always overrides the listen
+address to `127.0.0.1`, loopback-only, regardless of what `sshd_config`
+says** (verified on-device: starting it this way, another process could
+still bind the device's real LAN address on the same port, proving
+nothing outside loopback was exposed). Ternux never widens this on its
+own; a user who wants LAN-reachable SSH can still run `sshd` themselves
+outside ternux's management. `tx manager ssh stop` stops only the
+instance ternux itself started.
+
+`tx manager cron` is ternux's first scheduling-related command. The bare
+form is a read-only diagnostic: it reports whether Termux's optional
+`cronie` package is installed and running, how many jobs ternux's own job
+registry has, and whether the user has a personal crontab at all, without
+ever reading that crontab's actual job content — a user's own unrelated
+automation is not ternux's to inventory.
+
+`tx manager cron enable --job backup-create` / `disable --job
+backup-create` are the only supported job so far — periodic `tx manager
+backup create`, the one cron use case with no destructive risk — not a
+generic "schedule any command" feature, which would be exactly the kind of
+unrestricted shell-management surface this project avoids elsewhere.
+Enabling adds one ternux-owned crontab line, paired with a `# ternux:cron:
+backup-create` marker comment so it can be found and removed without ever
+touching any of the user's own unrelated crontab entries; enabling or
+disabling twice is a no-op, not a duplicate or an error.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,
