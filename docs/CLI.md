@@ -96,6 +96,7 @@ tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
+tx manager backup [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
@@ -107,6 +108,14 @@ auto-start a server as a side effect), lists no devices, and sends no device
 command. Status is `available` (with the server's protocol version),
 `protocol_error` (something is listening on that port but didn't speak the
 expected protocol), or `not_observed` (nothing reachable there).
+
+`tx manager backup` is a read-only inventory of ternux's own small,
+allowlisted configuration files (`state`, `phases`, `storage-allowlist`,
+saved device profiles, and each installed guest's `distros/NAME/profile`) —
+never a guest's actual PRoot filesystem. It reports each item's presence,
+size, and a SHA-256 hash, plus whether a configuration backup already exists.
+Creating or restoring a backup is not implemented yet; this only reports
+what a future backup would capture.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,

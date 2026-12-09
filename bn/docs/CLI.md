@@ -99,6 +99,7 @@ tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
+tx manager backup [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
@@ -110,6 +111,14 @@ tx manager migrate --recover
 কমান্ড পাঠায় না। অবস্থা হতে পারে `available` (সার্ভারের প্রোটোকল সংস্করণসহ),
 `protocol_error` (ওই পোর্টে কিছু শুনছে কিন্তু প্রত্যাশিত প্রোটোকলে কথা বলছে না),
 অথবা `not_observed` (ওখানে কিছু পাওয়া যায়নি)।
+
+`tx manager backup` হলো ternux এর নিজের ছোট, `allowlisted` কনফিগারেশন
+ফাইলের শুধু-পাঠ্য তালিকা (`state`, `phases`, `storage-allowlist`, সংরক্ষিত
+ডিভাইস প্রোফাইল, এবং প্রতি ইনস্টল করা গেস্টের `distros/NAME/profile`) —
+কোনো গেস্টের আসল `PRoot` ফাইলসিস্টেম নয়। এটি প্রতিটি আইটেমের উপস্থিতি,
+আকার, এবং একটি `SHA-256` হ্যাশ দেখায়, সাথে কোনো ব্যাকআপ আগে থেকে আছে কি
+না। ব্যাকআপ তৈরি বা পুনরুদ্ধার এখনো বাস্তবায়িত হয়নি; এটি শুধু ভবিষ্যতের
+ব্যাকআপ কী সংগ্রহ করবে তা দেখায়।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের

@@ -95,10 +95,10 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.backup','manager.capabilities','manager.displays','manager.guests','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
@@ -391,6 +391,39 @@ if env TERNUX_STATE_DIR="$TMP/state-no-manager" HOME="$TMP/home-no-manager" bash
   if TERNUX_JSON=1 tnx_cmd_manager displays >"$2/displays-error"; then exit 1; fi
   python3 -c '\''import json,sys; x=json.load(open(sys.argv[1])); assert x["command"]=="manager.displays" and x["code"]=="GUEST_MANAGER_UNAVAILABLE"'\'' "$2/displays-error"
 ' _ "$ROOT" "$TMP"; then ok 'missing proot-distro is distinguished from an empty guest list'; else not_ok 'missing proot-distro is distinguished from an empty guest list'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup" HOME="$TMP/home-backup" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/profiles" "$TERNUX_STATE_DIR/distros/debian" "$TERNUX_STATE_DIR/managed-guests"
+  printf "backend=zink\n" > "$TERNUX_STATE_DIR/state"
+  printf "display=0\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
+  : > "$TERNUX_STATE_DIR/managed-guests/debian"
+  TERNUX_JSON=1 tnx_cmd_manager backup
+' _ "$ROOT" > "$TMP/backup-populated" 2>/dev/null && python3 - "$TMP/backup-populated" <<'PY'
+import json,sys,hashlib
+obj=json.load(open(sys.argv[1]))
+assert obj['command']=='manager.backup' and obj['backup_count']==0 and obj['latest_backup'] is None
+by_path={x['path']:x for x in obj['config_items']}
+assert by_path['state']['present'] is True and by_path['state']['size']==13
+assert by_path['state']['sha256']==hashlib.sha256(b'backend=zink\n').hexdigest()
+assert by_path['phases']['present'] is False and by_path['phases']['sha256'] is None
+assert by_path['distros/debian/profile']['present'] is True
+assert by_path['profiles/one']['present'] is True
+assert by_path['managed-guests/debian']=={'path':'managed-guests/debian','kind':'marker','present':True,'size':0,'sha256':None}
+assert 'config-backups' not in by_path
+PY
+then ok 'backup inventory reports allowlisted config items with integrity hashes, never a backup of backups'; else not_ok 'backup inventory reports allowlisted config items with integrity hashes, never a backup of backups'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-empty" HOME="$TMP/home-backup-empty" bash -c '
+  . "$1/lib/manager.sh"
+  TERNUX_JSON=1 tnx_cmd_manager backup
+' _ "$ROOT" > "$TMP/backup-empty" 2>/dev/null && python3 - "$TMP/backup-empty" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['backup_count']==0 and all(not x['present'] for x in obj['config_items'])
+PY
+then ok 'backup inventory reports an empty host truthfully instead of failing'; else not_ok 'backup inventory reports an empty host truthfully instead of failing'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

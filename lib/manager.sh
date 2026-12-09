@@ -16,9 +16,13 @@ TNX_MANAGER_MOVE_NAMES=()
 TNX_MANAGER_BLOCKED_NAMES=()
 TNX_MANAGER_PLAN_BLOCKED=false
 declare -Ag TNX_MANAGER_MOVE_TO=()
+TNX_MANAGER_BACKUP_ITEMS_JSON=""
+TNX_MANAGER_BACKUP_FIRST=1
+declare -ag TNX_MANAGER_BACKUP_LINES=()
 
 declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
+  [manager.backup]=tnx_manager_backup
   [manager.capabilities]=tnx_manager_capabilities
   [manager.displays]=tnx_manager_displays
   [manager.guests]=tnx_manager_guests
@@ -26,6 +30,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic (host:version probe; never invokes adb, never starts or stops a server)."
+  [manager.backup]="Read-only inventory of allowlisted configuration state and any existing backup archives; creates or restores nothing."
   [manager.capabilities]="List implemented manager operations."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
@@ -447,6 +452,85 @@ tnx_manager_adb() {
     tnx_print_field 'Probe:' "$host:$port (host:version only; never invokes adb, never starts or stops a server)"
     tnx_print_field 'Status:' "$status"
     if [ "$version_hex" != null ]; then tnx_print_field 'Protocol version:' "0x${version_hex//\"/}"; fi
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# manager.backup (CONSOL-302, read-only first increment). Reports an
+# allowlisted inventory of ternux's own small configuration/identity files
+# under TERNUX_STATE_DIR -- never a guest's actual PRoot rootfs content,
+# which stays owned by proot-distro and is out of scope per the owner's own
+# no-reinstall/no-redownload directive. Mirrors the scope of ternuxx's
+# config_recovery.py ("allowlisted, integrity-checked configuration"),
+# re-implemented natively rather than copied. Creating or restoring a backup
+# is intentionally not implemented yet -- this only reports what a future
+# create would capture and whether one already exists -- so config-backups/
+# itself is excluded from the allowlist to avoid ever backing up a backup.
+# ---------------------------------------------------------------------------
+_tnx_manager_backup_emit() {
+  local path="$1" kind="$2" full="$TERNUX_STATE_DIR/$1" present=false size=0 sha=null hash
+  if [ "$kind" = file ] && [ -f "$full" ]; then
+    present=true
+    size="$(wc -c < "$full" 2>/dev/null || echo 0)"
+    hash="$(sha256sum "$full" 2>/dev/null | awk '{print $1}')"
+    [ -n "$hash" ] && sha="\"$hash\""
+  elif [ "$kind" = marker ] && [ -e "$full" ]; then
+    present=true
+  fi
+  [ "$TNX_MANAGER_BACKUP_FIRST" -eq 1 ] || TNX_MANAGER_BACKUP_ITEMS_JSON+=","
+  TNX_MANAGER_BACKUP_FIRST=0
+  TNX_MANAGER_BACKUP_ITEMS_JSON+="{\"path\":\"$path\",\"kind\":\"$kind\",\"present\":$present,\"size\":$size,\"sha256\":$sha}"
+  if [ "$present" = true ] && [ "$kind" = file ]; then TNX_MANAGER_BACKUP_LINES+=("$path  present ($size bytes)")
+  elif [ "$present" = true ]; then TNX_MANAGER_BACKUP_LINES+=("$path  present")
+  else TNX_MANAGER_BACKUP_LINES+=("$path  missing"); fi
+}
+
+tnx_manager_backup() {
+  local backup_dir="$TERNUX_STATE_DIR/config-backups" backup_count=0 latest=null latest_name name
+  TNX_MANAGER_BACKUP_ITEMS_JSON="["
+  TNX_MANAGER_BACKUP_FIRST=1
+  TNX_MANAGER_BACKUP_LINES=()
+
+  _tnx_manager_backup_emit state file
+  _tnx_manager_backup_emit phases file
+  _tnx_manager_backup_emit storage-allowlist file
+  if [ -d "$TERNUX_STATE_DIR/profiles" ]; then
+    while IFS= read -r name; do _tnx_manager_backup_emit "profiles/$name" file; done \
+      < <(find "$TERNUX_STATE_DIR/profiles" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
+  fi
+  if [ -d "$TERNUX_STATE_DIR/distros" ]; then
+    while IFS= read -r name; do _tnx_manager_backup_emit "distros/$name/profile" file; done \
+      < <(find "$TERNUX_STATE_DIR/distros" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
+  fi
+  if [ -d "$TERNUX_STATE_DIR/managed-guests" ]; then
+    while IFS= read -r name; do _tnx_manager_backup_emit "managed-guests/$name" marker; done \
+      < <(find "$TERNUX_STATE_DIR/managed-guests" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
+  fi
+  TNX_MANAGER_BACKUP_ITEMS_JSON+="]"
+
+  if [ -d "$backup_dir" ]; then
+    backup_count="$(find "$backup_dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"
+    latest_name="$(find "$backup_dir" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' 2>/dev/null | LC_ALL=C sort -rn | head -n1 | cut -d' ' -f2-)"
+    [ -n "$latest_name" ] && latest="\"$latest_name\""
+  fi
+
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "manager.backup"
+    tnx_json_add "status" "ok"
+    tnx_json_add "timestamp" "$( __tnx_ts )"
+    tnx_json_add_raw "config_items" "$TNX_MANAGER_BACKUP_ITEMS_JSON"
+    tnx_json_add "backup_directory" "$backup_dir"
+    tnx_json_add_raw "backup_count" "$backup_count"
+    tnx_json_add_raw "latest_backup" "$latest"
+    tnx_json_end
+  else
+    tnx_header "Configuration Backup Inventory"
+    tnx_print_field 'Backup directory:' "$backup_dir (not yet created; backup creation is not implemented)"
+    tnx_print_field 'Existing backups:' "$backup_count"
+    printf '\n'
+    for name in "${TNX_MANAGER_BACKUP_LINES[@]}"; do printf '  %s\n' "$name"; done
   fi
 }
 
