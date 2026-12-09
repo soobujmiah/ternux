@@ -25,8 +25,9 @@ crosses over.
 3. `BRANCH-AND-PR-AUDIT.md` — git-level state of both repositories at audit time.
 4. `FEATURE-MATRIX.md` — domain-level migration classification (ALREADY_PRESENT / MIGRATE / MERGE /
    IMPROVE / PARTIAL / RESEARCH_ONLY / HISTORICAL / DUPLICATE / OBSOLETE / BLOCKED).
+5. `FILE-MIGRATION-MATRIX.csv` — the same classification at file level, for all 126 ternuxx `lib/` files.
 
-Files not yet created (`FILE-MIGRATION-MATRIX.csv`, `LICENSE-AND-PROVENANCE.md`, `MIGRATION-PLAN.md`,
+Files not yet created (`LICENSE-AND-PROVENANCE.md`, `MIGRATION-PLAN.md`,
 `TEST-AND-ACCEPTANCE.md`, `RETIREMENT-REPORT.md`) are listed with status `NOT_STARTED` in
 `MIGRATION-STATUS.md` — they get created when their phase starts, not before, so this directory never
 holds stub files whose content nobody has actually produced yet.
