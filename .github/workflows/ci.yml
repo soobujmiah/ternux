@@ -145,8 +145,8 @@ jobs:
       - name: Check website source formatting
         run: npm run format:check
 
-      - name: Reject whitespace errors in the committed change
-        run: git show --check --format= HEAD
+      - name: Reject whitespace errors in the pull request diff
+        run: git diff --check HEAD^ HEAD
 
   browser-matrix:
     name: Clean v2 browser qualification

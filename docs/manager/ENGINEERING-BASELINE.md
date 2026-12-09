@@ -1,6 +1,6 @@
 # Ternux Manager engineering baseline
 
-**As of:** 2026-12-09 · **Repository baseline:** `b4f2fd0cfa654507861503946633bfcea635983f` (`main`)  
+**As of:** 2026-12-09 · **Repository baseline:** `b4f2fd0cfa654507861503946633bfcea635983f` (`main`)
 **Status:** Initial source/GitHub baseline; not a full device qualification.
 
 [বাংলা সংস্করণ](../../bn/docs/manager/ENGINEERING-BASELINE.md)
