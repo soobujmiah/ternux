@@ -98,9 +98,18 @@ tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
+tx manager adb [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
+
+`tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
+লুপব্যাক টিসিপি সংযোগ খুলে শুধু `ADB`-র `host:version` প্রোটোকল ফ্রেম পাঠায়,
+তারপর বন্ধ করে দেয়। এটি কখনো `adb` এক্সিকিউটেবল চালায় না (যা একটি সার্ভার
+নিজে থেকে চালু করতে পারে), কোনো ডিভাইসের তালিকা দেখায় না, এবং কোনো ডিভাইস
+কমান্ড পাঠায় না। অবস্থা হতে পারে `available` (সার্ভারের প্রোটোকল সংস্করণসহ),
+`protocol_error` (ওই পোর্টে কিছু শুনছে কিন্তু প্রত্যাশিত প্রোটোকলে কথা বলছে না),
+অথবা `not_observed` (ওখানে কিছু পাওয়া যায়নি)।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের

@@ -6,9 +6,13 @@ lang: "en"
 
 ## Ternuxx consolidation: migration status tracker
 
-**Current phase: Phase 0 (Audit and Baseline) — COMPLETE. Phase 1 (plan) also complete.** Branch:
-`migration/ternuxx-consolidation`, not yet merged to `main`, not yet pushed. Next session should start at
-Phase 2 or Phase 3's CONSOL-301 — see `MIGRATION-PLAN.md`.
+**Current phase: Phases 0 and 1 complete. Phase 2/3's first real increment (CONSOL-301) is also
+complete** — `manager.adb`, a read-only operation added to ternux's existing `manager.*` registry,
+confirming it generalizes to new domains without a parallel core. Branch:
+`migration/ternuxx-consolidation`, not yet merged to `main`, not yet pushed. Next session should decide
+CONSOL-300/302/303's real blocker: whether unifying `control_center.py`'s separate job system with the
+`manager.*` registry is worth doing before building SSH/backup/terminal, or whether those can each get
+their own narrow registry entries the same way `manager.adb` did — see `MIGRATION-PLAN.md`.
 
 Statuses (same vocabulary as `docs/project/REQUIREMENTS-TRACKER.md`): `NOT_STARTED`, `IN_PROGRESS`,
 `BLOCKED`, `IMPLEMENTED`, `TESTING`, `VERIFIED`, `COMPLETED`, `DEFERRED`. A row is `COMPLETED` only when
@@ -64,10 +68,10 @@ own typed management core) or Phase 3's CONSOL-301 (ADB diagnostics, which doesn
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| CONSOL-300 | SSH (greenfield design, informed by ternuxx's preview-first pattern) | NOT_STARTED | Blocked on CONSOL-200 |
-| CONSOL-301 | ADB/Shizuku read-only diagnostics | NOT_STARTED | Smallest, lowest-risk candidate — could plausibly go before CONSOL-200 since it has no mutation path |
-| CONSOL-302 | Backup/recovery/continuity | NOT_STARTED | Blocked on CONSOL-200 |
-| CONSOL-303 | Terminal broker + cron/automation | NOT_STARTED | Blocked on CONSOL-200 |
+| CONSOL-300 | SSH (greenfield design, informed by ternuxx's preview-first pattern) | NOT_STARTED | Blocked on CONSOL-200-revised (see Phase 2 above) |
+| CONSOL-301 | ADB/Shizuku read-only diagnostics | COMPLETED | `manager.adb` added to ternux's existing `TNX_MANAGER_OPERATION_HANDLER` registry in `lib/manager.sh` — see `docs/project/REQUIREMENTS-TRACKER.md` MANAGER-005 for full evidence. Confirms the registry generalizes to a new domain with zero changes to dispatch/capability-catalog machinery. This was the "prove the pattern first" step from `MIGRATION-PLAN.md`'s revised ordering. |
+| CONSOL-302 | Backup/recovery/continuity | NOT_STARTED | Blocked on deciding whether to unify with `control_center.py`'s job system (see Phase 2 correction) |
+| CONSOL-303 | Terminal broker + cron/automation | NOT_STARTED | Blocked on the same decision as CONSOL-302 |
 
 ## Phase 4 — Documentation and Provenance
 

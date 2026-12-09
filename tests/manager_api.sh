@@ -95,10 +95,10 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.capabilities','manager.displays','manager.guests','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))

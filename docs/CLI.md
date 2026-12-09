@@ -95,9 +95,18 @@ tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
+tx manager adb [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
+
+`tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
+connection to `127.0.0.1:5037` and sends only the ADB `host:version` protocol
+frame, then closes it. It never invokes the `adb` executable (which can
+auto-start a server as a side effect), lists no devices, and sends no device
+command. Status is `available` (with the server's protocol version),
+`protocol_error` (something is listening on that port but didn't speak the
+expected protocol), or `not_observed` (nothing reachable there).
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,
