@@ -123,6 +123,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/GRAPHICS-PERSISTENCE.md` | PUBLISHED_SOURCE | `bn/docs/GRAPHICS-PERSISTENCE.md` |
 | `docs/INSTALLATION.md` | PUBLISHED_SOURCE | `bn/docs/INSTALLATION.md` |
 | `docs/MANUAL.md` | PUBLISHED_SOURCE | `bn/docs/MANUAL.md` |
+| `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/QUICK-START.md` | PUBLISHED_SOURCE | `bn/docs/QUICK-START.md` |
 | `docs/README.md` | PUBLISHED_SOURCE | `bn/docs/README.md` |
 | `docs/SEO.md` | PUBLISHED_SOURCE | `bn/docs/SEO.md` |
