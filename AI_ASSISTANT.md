@@ -22,6 +22,8 @@ for understanding or continuing Ternux work. `AGENT_NAVIGATION.md` and the
 `standards/*` paths above are SKB-relative, not paths inside this
 repository.
 
+**Portable SKB context (required for every agent):** after reading the project instructions above, read [`SKB_AGENT_CONTEXT.md`](SKB_AGENT_CONTEXT.md). This is the self-contained SKB governance and cross-project context snapshot for agents that cannot access the SKB repository at the same time. It supplements, and never overrides, the live Ternux instructions and source of truth. Revalidate all dated PR/release/status details against GitHub before acting.
+
 ## Sources of truth
 
 - Installer behavior and supported commands: source code and [`docs/CLI.md`](docs/CLI.md).
