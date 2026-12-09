@@ -28,6 +28,8 @@ crosses over.
 5. `FILE-MIGRATION-MATRIX.csv` — the same classification at file level, for all 126 ternuxx `lib/` files.
 6. `LICENSE-AND-PROVENANCE.md` — current license state for both projects and one carried-forward
    historical ambiguity (not a migration blocker).
+7. `GUI-CLIENT-COMPARISON.md` — `apps/management-center.c` vs. `lib/ternux-gui.py`, with a recommendation
+   (not yet an owner decision).
 
 Files not yet created (`MIGRATION-PLAN.md`, `TEST-AND-ACCEPTANCE.md`, `RETIREMENT-REPORT.md`) are listed
 with status `NOT_STARTED` in
