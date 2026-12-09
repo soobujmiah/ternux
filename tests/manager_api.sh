@@ -95,10 +95,10 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.backup','manager.capabilities','manager.displays','manager.guests','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.backup','manager.capabilities','manager.displays','manager.guests','manager.ssh','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
@@ -424,6 +424,39 @@ obj=json.load(open(sys.argv[1]))
 assert obj['backup_count']==0 and all(not x['present'] for x in obj['config_items'])
 PY
 then ok 'backup inventory reports an empty host truthfully instead of failing'; else not_ok 'backup inventory reports an empty host truthfully instead of failing'; fi
+
+if env PREFIX="$TMP/prefix-ssh" HOME="$TMP/home-ssh" bash -c '
+  . "$1/lib/manager.sh"
+  sshd(){ if [ "${1:-}" = "-T" ]; then printf "Port 2222\nListenAddress 127.0.0.1:2222\n"; else return 1; fi; }
+  pgrep(){ return 1; }
+  mkdir -p "$HOME/.ssh"
+  printf "# comment\n\nssh-ed25519 AAAA... a@b\nssh-rsa AAAA... c@d\n" > "$HOME/.ssh/authorized_keys"
+  TERNUX_JSON=1 tnx_manager_ssh
+' _ "$ROOT" > "$TMP/ssh-populated" 2>/dev/null && python3 - "$TMP/ssh-populated" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['command']=='manager.ssh' and obj['sshd_installed'] is True and obj['sshd_running'] is False
+assert obj['config_source']=='sshd-effective' and obj['port']==2222 and obj['listen_addresses']==['127.0.0.1']
+assert obj['authorized_keys_present'] is True and obj['authorized_keys_entry_count']==2
+assert all(not k['public_key_present'] for k in obj['host_keys'])
+assert obj['safety']=={'read_only':True,'credentials_read':False,'service_started_or_stopped':False}
+PY
+then ok 'ssh diagnostic reports sshd -T effective config and a redacted authorized_keys count'; else not_ok 'ssh diagnostic reports sshd -T effective config and a redacted authorized_keys count'; fi
+
+if env PREFIX="$TMP/prefix-ssh-empty" HOME="$TMP/home-ssh-empty" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ return 1; }
+  pgrep(){ return 1; }
+  TERNUX_JSON=1 tnx_manager_ssh
+' _ "$ROOT" > "$TMP/ssh-empty" 2>/dev/null && python3 - "$TMP/ssh-empty" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['sshd_installed'] is False and obj['sshd_running'] is False
+assert obj['config_source'] is None and obj['port'] is None and obj['listen_addresses']==[]
+assert obj['authorized_keys_present'] is False and obj['authorized_keys_entry_count']==0
+assert all(not k['public_key_present'] for k in obj['host_keys'])
+PY
+then ok 'ssh diagnostic reports an sshd-less host truthfully instead of failing'; else not_ok 'ssh diagnostic reports an sshd-less host truthfully instead of failing'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

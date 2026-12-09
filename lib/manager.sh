@@ -26,6 +26,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.capabilities]=tnx_manager_capabilities
   [manager.displays]=tnx_manager_displays
   [manager.guests]=tnx_manager_guests
+  [manager.ssh]=tnx_manager_ssh
   [manager.status]=tnx_manager_status
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
@@ -34,6 +35,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.capabilities]="List implemented manager operations."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
+  [manager.ssh]="Read-only OpenSSH diagnostic (install/running state, effective port and listen addresses, host-key and authorized_keys presence); never reads key or credential content."
   [manager.migrate]="Apply or recover a staged display migration plan (tx manager migrate --apply sha256:PLAN_ID | --recover)."
   [manager.status]="Read Native Termux manager and desktop status."
   [manager.start]="Start the optional manager service under a crash-restart supervisor (tx manager start)."
@@ -531,6 +533,102 @@ tnx_manager_backup() {
     tnx_print_field 'Existing backups:' "$backup_count"
     printf '\n'
     for name in "${TNX_MANAGER_BACKUP_LINES[@]}"; do printf '  %s\n' "$name"; done
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# manager.ssh (CONSOL-300, read-only first increment). Ternux ships no SSH
+# feature today (REQUIREMENTS-TRACKER.md's own GUI-002 note: "no SSH feature
+# exists anywhere in the CLI"), so this is the greenfield start, scoped the
+# same cautious way as manager.adb/manager.backup: read-only first, informed
+# by (not copied from) ternuxx's ssh_diagnostics.py ("never reads credential
+# files"). Uses `sshd -T`, OpenSSH's own config-dump mode, which validates
+# and prints the fully-resolved configuration without binding a socket or
+# forking -- never falls back to guessing from sshd_config comments unless
+# `sshd -T` itself is unavailable (e.g. host keys not yet generated), in
+# which case config_source says so explicitly rather than presenting a
+# guess as fact. Only counts non-comment authorized_keys lines and checks
+# host key *public* half presence by filename; never opens a private key or
+# prints key material. Enrollment/service setup is a later, separate
+# increment, same as manager.backup's create/restore.
+# ---------------------------------------------------------------------------
+tnx_manager_ssh() {
+  local sshd_installed=false sshd_running=false config_source=null
+  local port=null listen_json="[]" authorized_present=false authorized_count=0
+  local host_keys_json="[" first=1 key_type pub_file effective
+  local ssh_etc="${PREFIX:-/data/data/com.termux/files/usr}/etc/ssh"
+
+  tnx_has_cmd sshd && sshd_installed=true
+  pgrep -x sshd >/dev/null 2>&1 && sshd_running=true
+
+  if [ "$sshd_installed" = true ]; then
+    effective="$(sshd -T 2>/dev/null)"
+    if [ -n "$effective" ]; then
+      config_source='"sshd-effective"'
+      port="$(printf '%s\n' "$effective" | awk 'tolower($1)=="port"{print $2; exit}')"
+      [[ "$port" =~ ^[0-9]+$ ]] || port=null
+      listen_json="$(printf '%s\n' "$effective" | awk '
+        tolower($1)=="listenaddress"{
+          v=$2
+          if (v ~ /^\[/) { sub(/^\[/,"",v); sub(/\]:[0-9]+$/,"",v) } else { sub(/:[0-9]+$/,"",v) }
+          printf "%s\"%s\"", (n++>0?",":""), v
+        }')"
+      listen_json="[${listen_json}]"
+    fi
+  fi
+  if [ "$config_source" = null ] && [ -f "$ssh_etc/sshd_config" ]; then
+    config_source='"sshd_config-best-effort"'
+    port="$(awk 'tolower($1)=="port"{print $2; exit}' "$ssh_etc/sshd_config" 2>/dev/null)"
+    [[ "$port" =~ ^[0-9]+$ ]] || port=8022
+    listen_json='["0.0.0.0","::"]'
+  fi
+
+  if [ -f "$HOME/.ssh/authorized_keys" ]; then
+    authorized_present=true
+    # grep -c always prints a count and exits non-zero when that count is 0,
+    # so "|| echo 0" would print a second, duplicate line here -- validate
+    # the output shape instead of branching on grep's exit status.
+    authorized_count="$(grep -vcE '^[[:space:]]*(#|$)' "$HOME/.ssh/authorized_keys" 2>/dev/null)"
+    [[ "$authorized_count" =~ ^[0-9]+$ ]] || authorized_count=0
+  fi
+
+  for key_type in ecdsa ed25519 rsa; do
+    pub_file="$ssh_etc/ssh_host_${key_type}_key.pub"
+    [ "$first" -eq 1 ] || host_keys_json+=","; first=0
+    if [ -f "$pub_file" ]; then host_keys_json+="{\"type\":\"$key_type\",\"public_key_present\":true}"
+    else host_keys_json+="{\"type\":\"$key_type\",\"public_key_present\":false}"; fi
+  done
+  host_keys_json+="]"
+
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "manager.ssh"
+    tnx_json_add "status" "ok"
+    tnx_json_add "timestamp" "$( __tnx_ts )"
+    tnx_json_add_raw "sshd_installed" "$sshd_installed"
+    tnx_json_add_raw "sshd_running" "$sshd_running"
+    tnx_json_add_raw "config_source" "$config_source"
+    tnx_json_add_raw "port" "$port"
+    tnx_json_add_raw "listen_addresses" "$listen_json"
+    tnx_json_add_raw "host_keys" "$host_keys_json"
+    tnx_json_add_raw "authorized_keys_present" "$authorized_present"
+    tnx_json_add_raw "authorized_keys_entry_count" "$authorized_count"
+    tnx_json_add_raw "safety" '{"read_only":true,"credentials_read":false,"service_started_or_stopped":false}'
+    tnx_json_end
+  else
+    tnx_header "SSH Diagnostics"
+    tnx_print_field 'sshd installed:' "$sshd_installed"
+    tnx_print_field 'sshd running:' "$sshd_running"
+    if [ "$port" != null ]; then
+      tnx_print_field 'Effective port:' "$port"
+      tnx_print_field 'Listen addresses:' "$(printf '%s' "$listen_json" | tr -d '[]"')"
+      if printf '%s' "$listen_json" | grep -qE '0\.0\.0\.0|::'; then
+        tnx_warn "sshd listens on all interfaces by default, not loopback-only. Review exposure before enabling the service."
+      fi
+    fi
+    tnx_print_field 'authorized_keys present:' "$authorized_present"
+    tnx_print_field 'authorized_keys entries:' "$authorized_count"
   fi
 }
 

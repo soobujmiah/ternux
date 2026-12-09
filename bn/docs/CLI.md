@@ -100,6 +100,7 @@ tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
+tx manager ssh [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
@@ -119,6 +120,16 @@ tx manager migrate --recover
 আকার, এবং একটি `SHA-256` হ্যাশ দেখায়, সাথে কোনো ব্যাকআপ আগে থেকে আছে কি
 না। ব্যাকআপ তৈরি বা পুনরুদ্ধার এখনো বাস্তবায়িত হয়নি; এটি শুধু ভবিষ্যতের
 ব্যাকআপ কী সংগ্রহ করবে তা দেখায়।
+
+`tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড — একটি শুধু-পাঠ্য
+নির্ণয়, কারণ ternux এর নিজস্ব কোনো `SSH` ফিচার এখনো নেই। এটি দেখায় `Termux`-এর
+`OpenSSH` ইনস্টল ও চলমান আছে কি না, কার্যকর `port` ও `listen address`
+(`sshd -T` থেকে, যা সকেট না খুলেই সমাধানকৃত `configuration` যাচাই ও দেখায়),
+`type` অনুযায়ী `host-key` উপস্থিতি, এবং `authorized_keys` এন্ট্রি সংখ্যা। এটি
+কখনো কোনো `private key` খোলে না, `key` এর `content` দেখায় না, এবং `service`
+চালু বা বন্ধ করে না। **`Termux`-এর `sshd` ডিফল্টভাবে সব `interface`-এ শোনে
+(`loopback-only` নয়)** — `plain-text output`-এ এই বিষয়ে সতর্ক করা হয়;
+`service` চালু করার আগে `exposure review` করুন।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের

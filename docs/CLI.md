@@ -97,6 +97,7 @@ tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
+tx manager ssh [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
@@ -116,6 +117,17 @@ never a guest's actual PRoot filesystem. It reports each item's presence,
 size, and a SHA-256 hash, plus whether a configuration backup already exists.
 Creating or restoring a backup is not implemented yet; this only reports
 what a future backup would capture.
+
+`tx manager ssh` is ternux's first SSH-related command — a read-only
+diagnostic, since ternux has no SSH feature of its own yet. It reports
+whether Termux's OpenSSH is installed and running, the effective port and
+listen addresses (from `sshd -T`, which validates and dumps the resolved
+configuration without binding a socket), host-key presence by type, and an
+authorized_keys entry count. It never opens a private key, never prints key
+material, and never starts or stops the service. **Termux's `sshd` listens
+on all interfaces by default (not loopback-only)** — the command warns about
+this in its plain-text output; review exposure before ever enabling the
+service.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,
