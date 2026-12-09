@@ -62,7 +62,7 @@ bulk reconciliation before this.
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| CONSOL-400 | `LICENSE-AND-PROVENANCE.md` | NOT_STARTED | Draft content already exists in `AUDIT-REPORT.md`'s Licensing section — carry forward, including the unresolved PolyForm historical note, don't drop it |
+| CONSOL-400 | `LICENSE-AND-PROVENANCE.md` | COMPLETED | Both projects confirmed GPL-3.0-or-later, owner-authored, no licensing blockers on any matrix row. Carries forward the PolyForm historical ambiguity plus a new finding: ternux's own rejected branch `codex/license-terms-review-20261016` is the likely source of the same abandoned scheme in ternuxx's first commit (working hypothesis, not confirmed by content diff) |
 | CONSOL-401 | Rebuild `dist/` for the ADR-0004 fix (CONSOL-004) | NOT_STARTED | Needs the project's normal doc-build command; not run yet |
 
 ## Phase 5 — Full Validation

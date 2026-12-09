@@ -26,9 +26,11 @@ crosses over.
 4. `FEATURE-MATRIX.md` — domain-level migration classification (ALREADY_PRESENT / MIGRATE / MERGE /
    IMPROVE / PARTIAL / RESEARCH_ONLY / HISTORICAL / DUPLICATE / OBSOLETE / BLOCKED).
 5. `FILE-MIGRATION-MATRIX.csv` — the same classification at file level, for all 126 ternuxx `lib/` files.
+6. `LICENSE-AND-PROVENANCE.md` — current license state for both projects and one carried-forward
+   historical ambiguity (not a migration blocker).
 
-Files not yet created (`LICENSE-AND-PROVENANCE.md`, `MIGRATION-PLAN.md`,
-`TEST-AND-ACCEPTANCE.md`, `RETIREMENT-REPORT.md`) are listed with status `NOT_STARTED` in
+Files not yet created (`MIGRATION-PLAN.md`, `TEST-AND-ACCEPTANCE.md`, `RETIREMENT-REPORT.md`) are listed
+with status `NOT_STARTED` in
 `MIGRATION-STATUS.md` — they get created when their phase starts, not before, so this directory never
 holds stub files whose content nobody has actually produced yet.
 
