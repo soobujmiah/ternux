@@ -1,0 +1,79 @@
+---
+title: "Ternuxx consolidation: migration status tracker"
+description: "Living, phase-by-phase status of the ternuxx→ternux consolidation. Read this first in any new session."
+lang: "en"
+---
+
+## Ternuxx consolidation: migration status tracker
+
+**Current phase: Phase 0 (Audit and Baseline) — in progress, not complete.** Branch:
+`migration/ternuxx-consolidation`, not yet merged to `main`, not yet pushed.
+
+Statuses (same vocabulary as `docs/project/REQUIREMENTS-TRACKER.md`): `NOT_STARTED`, `IN_PROGRESS`,
+`BLOCKED`, `IMPLEMENTED`, `TESTING`, `VERIFIED`, `COMPLETED`, `DEFERRED`. A row is `COMPLETED` only when
+its acceptance criteria actually passed — not because a document was written about it.
+
+**If you are picking this up in a new session: read `README.md` in this directory, then this file's
+"Next action" lines below, in order. Don't restart the audit from scratch — `AUDIT-REPORT.md`,
+`BRANCH-AND-PR-AUDIT.md`, and `FEATURE-MATRIX.md` already exist and are grounded in a direct read of both
+repos as of 2026-12-09, not guesses.**
+
+## Phase 0 — Audit and Baseline
+
+| ID | Requirement | Files | Acceptance | Status | Evidence |
+|---|---|---|---|---|---|
+| CONSOL-000 | Record exact baseline SHAs, branches, tags, PRs for both repos | `BRANCH-AND-PR-AUDIT.md` | Live `gh api`/`gh pr list` pulls, not cached assumptions | COMPLETED | ternux HEAD `79ca9ccb` (1 ahead of origin, unpushed); ternuxx `main` shallow-cloned 2026-12-09. Full branch/PR/tag lists recorded. |
+| CONSOL-001 | Independent audit of ternux's existing capabilities (destination side) | `AUDIT-REPORT.md` | Grounded in `REQUIREMENTS-TRACKER.md`, ADRs, `lib/` inventory — not prior-session claims | COMPLETED | Domain-by-domain findings for all 9 brief domains plus licensing and CLI surface |
+| CONSOL-002 | Independent audit of ternuxx's existing capabilities (source side) | `AUDIT-REPORT.md` | Grounded in `CURRENT_STATE.md`, `docs/architecture/*`, `lib/` module docstrings — skeptical of verification claims | COMPLETED | Domain-by-domain findings; 3 corrections to the original task brief identified and documented |
+| CONSOL-003 | Resolve the two PR-identity discrepancies in the original task brief | `BRANCH-AND-PR-AUDIT.md` | Live PR state checked, not assumed | COMPLETED | Ternuxx PR #35 ≠ license PR (that's #29); ternux's own unrelated PR #35 (PolyForm, rejected) disambiguated from it |
+| CONSOL-004 | Fix the stale ADR-0004 Apache-2.0 claim (brief §6 explicitly flagged this risk) | `docs/next/architecture/ADR/0004-shared-manager-contract.md` | English text matches the already-corrected Bangla sibling and the actual 2026-12-07 relicense decision | COMPLETED | Two lines corrected (Context + Consequences); Bangla version was already correct, used as the reference wording. **Not yet rebuilt into `dist/`** — the site's generated HTML under `dist/docs/next/architecture/ADR/0004-shared-manager-contract.html` still has the old text until the project's normal doc-build step runs. |
+| CONSOL-005 | Domain-level feature matrix | `FEATURE-MATRIX.md` | Every domain in the brief's §5 taxonomy classified | COMPLETED | 13 rows, domain granularity |
+| CONSOL-006 | File-level migration matrix (126 ternuxx `lib/` files + ternux equivalents) | `FILE-MIGRATION-MATRIX.csv` (not yet created) | Every file gets source/destination/license/test/decision columns per brief §4 | NOT_STARTED | **Next action:** build this from the module-docstring inventory already gathered in the ternuxx audit pass (grouped by domain in `AUDIT-REPORT.md`) — don't re-read all 126 files from scratch, most already have a one-line purpose recorded |
+| CONSOL-007 | Per-branch unique-commit diff for both repos (brief §2.3) | `BRANCH-AND-PR-AUDIT.md` | Every branch with commits not on `main` gets a disposition, not just a name in a list | NOT_STARTED | 134 ternux branches / 18 ternuxx branches enumerated by name only so far |
+| CONSOL-008 | Dedicated comparison: `apps/management-center.c` (ternuxx) vs. `lib/ternux-gui.py` (ternux GUI-001/002) | new doc, TBD path | Explicit migrate/merge/discard call with rationale, per-feature | NOT_STARTED | Flagged as its own required review in `AUDIT-REPORT.md` — this is the single largest undecided artifact |
+| CONSOL-009 | Ternux's own test baseline recorded | n/a | Current `tests/` pass/fail state on `main` before any migration work touches shared files | NOT_STARTED | Not yet run as part of this effort specifically (GUI-002 fix below ran its own narrow subset) |
+| CONSOL-010 | Ternuxx's own test baseline recorded | n/a | What ternuxx's own suite reports on its `main`, for comparison after any port | NOT_STARTED | Not attempted — would need a full (non-shallow) clone and its dev dependencies |
+
+**Phase 0 exit condition (not yet met):** CONSOL-006 through CONSOL-010 complete. Do not start Phase 1
+bulk reconciliation before this.
+
+## Phase 1 — Architecture Reconciliation
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-100 | Final prioritized migration plan from the completed file matrix | NOT_STARTED | Depends on CONSOL-006 |
+
+## Phase 2 — Core Management Consolidation
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-200 | Design and implement ternux's own typed management core per ADR-0004's accepted decision | NOT_STARTED | This is the actual prerequisite for the SSH/backup/terminal MIGRATE candidates in `FEATURE-MATRIX.md` — none of those should be started before this lands, or they'll bolt onto nothing |
+
+## Phase 3 — Feature Consolidation
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-300 | SSH (greenfield design, informed by ternuxx's preview-first pattern) | NOT_STARTED | Blocked on CONSOL-200 |
+| CONSOL-301 | ADB/Shizuku read-only diagnostics | NOT_STARTED | Smallest, lowest-risk candidate — could plausibly go before CONSOL-200 since it has no mutation path |
+| CONSOL-302 | Backup/recovery/continuity | NOT_STARTED | Blocked on CONSOL-200 |
+| CONSOL-303 | Terminal broker + cron/automation | NOT_STARTED | Blocked on CONSOL-200 |
+
+## Phase 4 — Documentation and Provenance
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-400 | `LICENSE-AND-PROVENANCE.md` | NOT_STARTED | Draft content already exists in `AUDIT-REPORT.md`'s Licensing section — carry forward, including the unresolved PolyForm historical note, don't drop it |
+| CONSOL-401 | Rebuild `dist/` for the ADR-0004 fix (CONSOL-004) | NOT_STARTED | Needs the project's normal doc-build command; not run yet |
+
+## Phase 5 — Full Validation
+## Phase 6 — Physical Device Verification
+## Phase 7 — Final Consolidation Audit and Retirement
+
+All `NOT_STARTED`. Not reachable before Phases 0–4 above.
+
+## Unrelated work completed alongside this audit (not part of the consolidation, logged here only for
+## session continuity since it touched the same branch history)
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| GUI-002 (Phases A/B/C) | Native Manager GUI restart button + manager-service section + backend section | IN_PROGRESS, wiring complete | Done on `main` (not this branch), left **uncommitted** for the owner to review before committing. See `docs/project/REQUIREMENTS-TRACKER.md` GUI-002 row for full detail. |
