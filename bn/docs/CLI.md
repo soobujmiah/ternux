@@ -98,9 +98,12 @@ tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
+tx manager adb [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
+
+`tx manager adb --json` শুধু-পাঠ্য diagnostic: নির্ধারিত local ADB server endpoint-এ সীমিত সময়ে probe করে; ADB binary চালায় না, server চালু/বন্ধ করে না। Binary থাকলেই device connected—এমন নয়। বর্তমান daemon socket contract শুধু-পাঠ্য; সব client-এ expanded API না আসা পর্যন্ত backup mutation CLI-তেই সীমিত।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের
@@ -113,6 +116,28 @@ tx manager migrate --recover
 ফেরানো হয়। মাঝপথে প্রক্রিয়া বন্ধ হলে গেস্ট চালুর আগে
 `tx manager migrate --recover` দিন। স্থানান্তর নিজে ডেস্কটপ বন্ধ বা আবার চালু
 করে না।
+
+**কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
+তালিকা ও কনফিগারেশন ইনভেন্টরি দেখায়। `tx manager backup create` শুধু Ternux-এর
+অনুমোদিত ছোট কনফিগারেশন ফাইল সংরক্ষণ করে; গেস্টের root filesystem কপি করে না।
+পুনরুদ্ধারের জন্য ব্যাকআপ তালিকায় দেখানো সঠিক `sha256:...` manifest পরিচয়
+স্পষ্টভাবে দিতে হয়:
+
+```bash
+tx manager backup [--json]
+tx manager backup create [--json]
+tx manager backup restore --apply sha256:MANIFEST_HASH
+```
+
+অননুমোদিত manifest path, symlink, বিকৃত বা পরিবর্তিত manifest, payload hash-এর
+অমিল, নিয়মিত ফাইল নয় এমন destination, কিংবা চালু lifecycle-সহ guest profile
+থাকলে restore প্রত্যাখ্যান হয়। শক্তিশালী restore helper চালাতে Python 3 লাগে।
+পরিবর্তনের আগে লেনদেন-নথিতে আগের ফাইল এবং অনুপস্থিত target-এর তালিকা রাখা হয়; restore ব্যর্থ হলে প্রতিস্থাপিত ও নতুন
+তৈরি ফাইল rollback হয়। Rollback-ও ব্যর্থ হলে journal রাখা হয় এবং command
+অসম্পূর্ণ recovery স্পষ্টভাবে জানায়—সফলতার দাবি করে না। পরবর্তী restore চেষ্টার
+আগে মাঝপথে থেমে যাওয়া transaction পুনরুদ্ধারের চেষ্টা হয়। এই backup স্থানীয়
+user data; এটি off-device বা public-host backup নয়। দুর্যোগ-পুনরুদ্ধারের জন্য
+আলাদা করে কপি ও integrity যাচাই করুন।
 
 **ঐচ্ছিক সুপারভিশন ও `Termux:Boot` অটোস্টার্ট।** `tx manager start` সার্ভিসটি
 একটি ছোট `bash` সুপারভাইজারের অধীনে পৃথকভাবে চালু করে, যা ক্র্যাশ হলে আবার

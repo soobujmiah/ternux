@@ -192,6 +192,10 @@
       "source": "lib/manager.sh",
       "perm": "644"
     },
+    "lib/ternux/manager/backup_restore.py": {
+      "source": "lib/manager/backup_restore.py",
+      "perm": "644"
+    },
     "lib/ternux/managerd.py": {
       "source": "lib/managerd.py",
       "perm": "755"

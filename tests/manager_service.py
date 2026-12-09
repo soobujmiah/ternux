@@ -102,6 +102,9 @@ class ManagerServiceTest(unittest.TestCase):
         self.assertEqual(reply["request_id"], "a4b1dd90-2a51-4bde-97d1-7d67f47c5021")
         self.assertEqual(reply["status"], "ok")
         self.assertEqual(reply["result"]["command"], "manager.capabilities")
+        ids = {item["id"] for item in reply["result"]["operations"]}
+        self.assertEqual(ids, {"manager.capabilities", "manager.displays", "manager.guests", "manager.status"})
+        self.assertNotIn("manager.backup", ids)
 
     def test_all_read_only_operations_are_served(self):
         for operation in ("manager.status", "manager.guests", "manager.displays", "manager.capabilities"):

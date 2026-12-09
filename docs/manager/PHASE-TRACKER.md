@@ -24,7 +24,7 @@ This is the single authoritative progress ledger for the unified-management effo
 | 3. Shared Management Core/API | `NOT_STARTED` | Existing read-only daemon and shell operations evidenced | Versioned typed contract, operation registry, health/capabilities, common execution and tests |
 | 4. CLI/TUI/GTK/Web clients | `NOT_STARTED` | CLI/GTK/Web present; dedicated TUI not found | Each management action uses common API, with explicit unavailable capabilities and parity tests |
 | 5. Services, Boot, Cron, SSH, ADB and local hosting | `BLOCKED` | Several existing slices and unmerged PR #397 work reported | Audit and integrate only after CI/security gates; real Termux companion/scheduler/SSH/ADB evidence; clarify local vs public hosting |
-| 6. Backup, recovery and security | `BLOCKED` | Backup/restore is proposed in unmerged PR #397 | Adversarial traversal/symlink/digest/rollback/interruption tests; no ignored rollback failures; required CI pass |
+| 6. Backup, recovery and security | `IN_PROGRESS` | PR-informed allowlisted backup operations were ported into this branch; restore now uses a Python dirfd/O_NOFOLLOW helper with recomputed hashes, atomic writes, journalled absent/existing files and interruption recovery; 9 adversarial tests pass | Independent security review; CI and package install validation; physical-device verification; validate recovery after real process interruption and confirm no unsupported Python runtime gap |
 | 7. GUI/theme/UX | `IN_PROGRESS` | Native GTK Manager merged; test hooks exist | Green/Crimson and responsive layout acceptance on device; shared API client evidence |
 | 8. TernuxX consolidation and PRs | `BLOCKED` | #397 open and blocked; #393 open and checks succeeded; #398 open docs-only | Review changed source, dependencies, tests, provenance and overlaps; do not archive TernuxX without explicit owner authorization |
 | 9. Full regression and physical-device verification | `NOT_STARTED` | CI and device evidence distinguished in baseline | Automated cross-interface/security/regression suite plus owner-operated Termux/Android evidence |
@@ -32,15 +32,15 @@ This is the single authoritative progress ledger for the unified-management effo
 
 ## Next task (exact handoff)
 
-**TASK-MGR-001 — Complete baseline and validate backup restore blocker.**
+**TASK-MGR-002 — Independently review and qualify hardened backup restore.**
 
-1. PR #397 head was re-fetched as `7456962cea695b49660bcce2f95443300be93f45`. Current required Validate run fails at `Run focused regressions`; the GitHub run log archive could not be fetched (results receiver EOF).
-2. Audited the backup/restore source at that exact head and extracted it to a temporary directory without changing branches or shared history.
-3. Reproduced a manifest path traversal that writes outside `TERNUX_STATE_DIR`; also identified trusted stored digest, ignored rollback errors, unconditional rollback journal deletion, and untracked newly created files during rollback. The feature is **BLOCKED**; #397 must not be integrated until fixed and adversarial tests pass.
-4. Full extracted PR `tests/focused.sh`: 250/253 passed, 3 failed in this sandbox; output includes unavailable/permission-restricted host facilities and a failing SSH lifecycle test. Isolated `tests/manager_api.sh`: 28/29 passed; SSH start/stop test failed. These results do not establish the exact GitHub CI failure cause because logs were unavailable.
-5. SKB canonical policy and KR-2026-12-10-001 remain inaccessible: direct read-only GitHub access to `soobujmiah/skb` returned 403. Do not claim governance compliance or knowledge return. The reproducible P0 was reported on PR #397 in [review comment #issuecomment-7565458230](https://github.com/soobujmiah/ternux/pull/397#issuecomment-7565458230). Next: prepare a security fix with dedicated tests before integration; do not merge PR #397 until defects and required CI failures are resolved.
+1. PR #397 head `7456962cea695b49660bcce2f95443300be93f45` remains open and blocked; Validate failed at `Run focused regressions`. The Actions log archive remains unavailable in this environment (results receiver EOF).
+2. Reproduced the PR's out-of-root path traversal and reported it in [PR review comment #issuecomment-7565458230](https://github.com/soobujmiah/ternux/pull/397#issuecomment-7565458230).
+3. This branch ports the PR-informed read-only ADB and backup inventory/create slices, but replaces PR restore with `lib/manager/backup_restore.py`: strict path allowlist; no-follow dirfd traversal; recomputed manifest and payload SHA-256; lock; atomic writes; existing/absent target journal; rollback and retained journal on rollback failure; pending-journal recovery before another restore.
+4. Tests run on this branch: `tests/backup_restore_security.py` 9/9; `tests/manager_api.sh` 26/26; `tests/package_manager_dispatch.py` passed; Python compile, Bash syntax, package manifest contract and `git diff --check` passed. CI has not yet run on these changes; no physical-device evidence exists. Status is `IMPLEMENTED`, not `VALIDATED`.
+5. Next: review helper line-by-line for Android/Termux Python compatibility and race/error cases; test actual package staging/install; add any missed fault-injection cases; run CI and obtain independent review before calling this security slice `VALIDATED`. Verify actual-device backup and restore only with owner-provided safe test state. SKB policy/KR-2026-12-10-001 remain inaccessible (SKB GitHub read returned 403); no knowledge return claim.
 
-**Verification commands:** `python3 tests/docs_check.py`; `python3 tests/manager_protocol.py`; `python3 tests/manager_service.py`; `python3 tests/manager_supervisor.py`; `bash tests/manager_api.sh` (run only after inspecting runtime assumptions; report exact result). Never describe these as physical-device validation.
+**Verification commands:** `python3 tests/backup_restore_security.py`; `bash tests/manager_api.sh`; `python3 tests/manager_protocol.py`; `python3 tests/manager_service.py`; `python3 tests/manager_supervisor.py`; `python3 tests/document_scope.py`; `python3 tests/docs_check.py` (site output requires the generated `dist/`). Never describe host tests as physical-device validation.
 
 ## Completed work in this session
 
@@ -48,10 +48,11 @@ This is the single authoritative progress ledger for the unified-management effo
 - Re-fetched current open PRs and their reported checks. #397 is blocked by a failed Validate run; #393 reported successful checks; #398 remains open.
 - Verified v3.0.0 remains a pre-release and annotated tag dereferences to `db094f09649e8f8ecea35069335f66b9f32c942a`; release currently has no assets.
 - Added initial engineering inventory, architecture decision, and this consolidated tracker in English and Bengali.
-- Tests: `bash tests/manager_api.sh` passed 17/17; `python3 tests/manager_protocol.py` passed 17/17; `python3 tests/manager_service.py` passed 7/7; `python3 tests/manager_supervisor.py` passed 4/4. `python3 tests/docs_check.py` was attempted and failed because no generated `dist/` exists (Astro build output missing); `node_modules` is absent, so this session did not download dependencies or run a site build. These are host-side automated results, not physical-device evidence.
-- PR #397 backup restore exploit reproduced in an extracted temporary checkout: traversal manifest caused a write outside the configured state root. `git ls-remote` against the SKB repository returned 403; no canonical policy/review record could be accessed.
-- Re-ran current-checkout `tests/manager_protocol.py` 17/17, `tests/manager_service.py` 7/7 and `tests/manager_supervisor.py` 4/4 successfully. `git diff --check` passed after edits.
-- No application implementation, device operation, PR merge/close, release, or SKB knowledge return has occurred.
+- Added bilingual initial engineering baseline, architecture decision and sole phase tracker; verified v3.0.0 remains the historical pre-release and re-fetched current PR checks.
+- Reproduced PR #397's backup restore traversal, integrity and rollback defects in an isolated temporary checkout; reported the P0 in [PR review comment #issuecomment-7565458230](https://github.com/soobujmiah/ternux/pull/397#issuecomment-7565458230).
+- Ported ADB read-only diagnostics and backup inventory/create into this branch; implemented restore via `lib/manager/backup_restore.py` with strict path policy, no-follow dirfd access, recomputed hashes, atomic replacement, rollback and pending-journal recovery.
+- Tests on the current worktree: full `tests/focused.sh` 252/253 (only failure: devilspie2 window-fit fallback; Lua runtime unavailable in this sandbox); `tests/backup_restore_security.py` 9/9; `bash tests/manager_api.sh` 26/26; `python3 tests/package_manager_dispatch.py` passed; Python compile, Bash syntax, packaging manifest contract and `git diff --check` passed. Earlier protocol/service/supervisor tests passed 17/17, 7/7 and 4/4 respectively. Docs site check still requires a generated `dist/`; no dependencies were downloaded. Automated host evidence only; no physical-device validation.
+- SKB canonical policies remain inaccessible (read-only GitHub access returned 403). No PR merge, release, or SKB knowledge return has occurred.
 
 ## Required update for every future slice
 

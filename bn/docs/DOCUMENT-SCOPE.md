@@ -59,6 +59,9 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/docs/GRAPHICS-PERSISTENCE.md` | PUBLISHED_SOURCE | `docs/GRAPHICS-PERSISTENCE.md` |
 | `bn/docs/INSTALLATION.md` | PUBLISHED_SOURCE | `docs/INSTALLATION.md` |
 | `bn/docs/MANUAL.md` | PUBLISHED_SOURCE | `docs/MANUAL.md` |
+| `bn/docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `docs/manager/ARCHITECTURE-DECISION.md` |
+| `bn/docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `docs/manager/ENGINEERING-BASELINE.md` |
+| `bn/docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `docs/manager/PHASE-TRACKER.md` |
 | `bn/docs/QUICK-START.md` | PUBLISHED_SOURCE | `docs/QUICK-START.md` |
 | `bn/docs/README.md` | PUBLISHED_SOURCE | `docs/README.md` |
 | `bn/docs/SEO.md` | PUBLISHED_SOURCE | `docs/SEO.md` |
@@ -123,6 +126,9 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/GRAPHICS-PERSISTENCE.md` | PUBLISHED_SOURCE | `bn/docs/GRAPHICS-PERSISTENCE.md` |
 | `docs/INSTALLATION.md` | PUBLISHED_SOURCE | `bn/docs/INSTALLATION.md` |
 | `docs/MANUAL.md` | PUBLISHED_SOURCE | `bn/docs/MANUAL.md` |
+| `docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `bn/docs/manager/ARCHITECTURE-DECISION.md` |
+| `docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `bn/docs/manager/ENGINEERING-BASELINE.md` |
+| `docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `bn/docs/manager/PHASE-TRACKER.md` |
 | `docs/QUICK-START.md` | PUBLISHED_SOURCE | `bn/docs/QUICK-START.md` |
 | `docs/README.md` | PUBLISHED_SOURCE | `bn/docs/README.md` |
 | `docs/SEO.md` | PUBLISHED_SOURCE | `bn/docs/SEO.md` |

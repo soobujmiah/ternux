@@ -24,7 +24,7 @@ Unified-management কাজের একমাত্র authoritative progress 
 | 3. Shared Management Core/API | `NOT_STARTED` | read-only daemon ও Shell operation চিহ্নিত | versioned typed contract, registry, health/capability, common execution ও test |
 | 4. CLI/TUI/GTK/Web client | `NOT_STARTED` | CLI/GTK/Web আছে; dedicated TUI পাওয়া যায়নি | সব management action common API-তে; capability স্পষ্ট; parity test |
 | 5. Service, Boot, Cron, SSH, ADB, local hosting | `BLOCKED` | কিছু slice ও PR #397-এর unmerged কাজের বিবরণ আছে | CI/security gate পেরিয়ে review; বাস্তব Termux companion/scheduler/SSH/ADB evidence; local/public hosting পার্থক্য |
-| 6. Backup, recovery ও security | `BLOCKED` | PR #397-এ unmerged backup/restore প্রস্তাব | adversarial traversal/symlink/digest/rollback/interruption test; rollback error গোপন নয়; CI pass |
+| 6. Backup, recovery ও security | `IN_PROGRESS` | PR-informed backup inventory/create এই branch-এ এসেছে; restore এখন strict allowlist, dirfd/O_NOFOLLOW, recomputed hash, atomic write, absent/existing target journal ও interrupted-restore recovery-সহ Python helper ব্যবহার করে; ৮ adversarial test pass | স্বাধীন security review; CI ও package install validation; বাস্তব device test; Android/Python compatibility ও recovery failure পরীক্ষা |
 | 7. GUI/theme/UX | `IN_PROGRESS` | Native GTK Manager merged; test hook আছে | device-এ Green/Crimson ও responsive layout গ্রহণ; common API client প্রমাণ |
 | 8. TernuxX consolidation ও PR | `BLOCKED` | #397 খোলা ও blocked; #393 খোলা, checks সফল; #398 খোলা docs-only | source/dependency/test/provenance/overlap review; মালিকের স্পষ্ট অনুমতি ছাড়া TernuxX archive নয় |
 | 9. পূর্ণ regression ও device verification | `NOT_STARTED` | CI ও device evidence baseline-এ আলাদা করা হয়েছে | automated cross-interface/security/regression suite এবং মালিক-পরিচালিত Termux/Android evidence |
@@ -32,26 +32,23 @@ Unified-management কাজের একমাত্র authoritative progress 
 
 ## পরবর্তী সুনির্দিষ্ট handoff
 
-**TASK-MGR-001 — Baseline সম্পূর্ণ করা ও backup restore blocker যাচাই।**
+**TASK-MGR-002 — Hardened backup restore স্বাধীনভাবে review ও qualify করা।**
 
-1. PR #397 head `7456962cea695b49660bcce2f95443300be93f45` পুনরায় যাচাই করা হয়েছে। বর্তমান Validate run-এর `Run focused regressions` ধাপ ব্যর্থ; GitHub run log archive আনা যায়নি (results receiver EOF)।
-2. Branch বা shared history না বদলে PR-এর ওই head-এ backup/restore source audit ও temporary archive-এ পরীক্ষা করা হয়েছে।
-3. Manifest path traversal পুনরুৎপাদন করে `TERNUX_STATE_DIR`-এর বাইরে file লেখা হয়েছে। Stored digest বিশ্বাস, rollback error উপেক্ষা, rollback journal নিঃশর্ত মুছে ফেলা ও নতুন তৈরি file rollback-এ না থাকার ত্রুটিও চিহ্নিত। Feature `BLOCKED`; সংশোধন ও adversarial test pass না হওয়া পর্যন্ত #397 integrate নয়।
-4. Extracted PR-এর `tests/focused.sh`: ২৫০/২৫৩ pass, ৩ fail; sandbox-এ host facility অনুপস্থিত/permission সীমা এবং SSH lifecycle failure দেখা গেছে। বিচ্ছিন্ন `tests/manager_api.sh`: ২৮/২৯ pass; SSH start/stop test ব্যর্থ। Log না পাওয়ায় GitHub CI ব্যর্থতার সুনির্দিষ্ট কারণ স্থির হয়নি।
-5. SKB policy ও KR-2026-12-10-001 এখনো অপ্রাপ্য: `soobujmiah/skb`-এর read-only GitHub access 403 দিয়েছে। Governance compliance বা knowledge return দাবি নয়। পুনরুৎপাদনযোগ্য P0 PR #397-এ [review comment #issuecomment-7565458230](https://github.com/soobujmiah/ternux/pull/397#issuecomment-7565458230)-এ জানানো হয়েছে। পরবর্তী কাজ: dedicated test-সহ নিরাপদ fix প্রস্তুত করা; ত্রুটি ও required CI failure ঠিক না হওয়া পর্যন্ত #397 merge নয়।
+1. PR #397 head `7456962cea695b49660bcce2f95443300be93f45` এখনও খোলা ও blocked; Validate-এর `Run focused regressions` fail। এই environment থেকে Actions log archive আনা যায়নি (results receiver EOF)।
+2. PR-এর path traversal `TERNUX_STATE_DIR`-এর বাইরে write ঘটায়—এটি reproduce করে [PR review comment #issuecomment-7565458230](https://github.com/soobujmiah/ternux/pull/397#issuecomment-7565458230)-এ জানানো হয়েছে।
+3. এই branch-এ PR-informed read-only ADB ও backup inventory/create slice এসেছে; restore এখন `lib/manager/backup_restore.py`: strict allowlist, no-follow dirfd traversal, manifest/payload SHA-256 পুনর্গণনা, lock, atomic write, existing/absent target journal, rollback এবং rollback failure-এ journal retention; নতুন restore-এর আগে pending journal recovery।
+4. বর্তমান branch-এর পরীক্ষা: `tests/backup_restore_security.py` ৯/৯; `bash tests/manager_api.sh` ২৬/২৬; `python3 tests/package_manager_dispatch.py` pass; Python compile, Bash syntax, packaging manifest contract ও `git diff --check` pass। CI এখনো হয়নি; physical-device evidence নেই। অবস্থা `IMPLEMENTED`, `VALIDATED` নয়।
+5. পরবর্তী কাজ: Android/Termux Python compatibility ও race/error path independent review; real package staging/install test; অতিরিক্ত fault-injection; CI ও independent review। মালিকের safe test state দিয়ে বাস্তব device backup/restore যাচাই। SKB policy/KR-2026-12-10-001 অপ্রাপ্য (403); knowledge return claim নয়।
 
 **যাচাই command:** `python3 tests/docs_check.py`; `python3 tests/manager_protocol.py`; `python3 tests/manager_service.py`; `python3 tests/manager_supervisor.py`; runtime assumptions যাচাই করে `bash tests/manager_api.sh` চালান এবং সুনির্দিষ্ট ফল লিখুন। এগুলোকে physical-device validation বলা যাবে না।
 
 ## এই সেশনের সম্পন্ন কাজ
 
-- Branch ও baseline commit যাচাই; শুরুতে স্থানীয় পরিবর্তন ছিল না।
-- Open PR ও check পুনরায় দেখা: #397-এ Validate ব্যর্থ; #393-এর check সফল; #398 খোলা।
-- v3.0.0 pre-release ও tag dereference `db094f09649e8f8ecea35069335f66b9f32c942a` যাচাই; asset নেই।
-- English engineering inventory, architecture decision, একক tracker এবং Bengali mirror যোগ।
-- পরীক্ষা: `bash tests/manager_api.sh` ১৭/১৭ pass; `python3 tests/manager_protocol.py` ১৭/১৭ pass; `python3 tests/manager_service.py` ৭/৭ pass; `python3 tests/manager_supervisor.py` ৪/৪ pass। `python3 tests/docs_check.py` চালানো হয়েছিল, কিন্তু generated `dist/` না থাকায় ব্যর্থ (Astro build output অনুপস্থিত); `node_modules` নেই, তাই dependency download বা site build করা হয়নি। এগুলো host-side automated ফল, physical-device evidence নয়।
-- PR #397-এর backup restore exploit temporary extracted checkout-এ পুনরুৎপাদন করা হয়েছে: traversal manifest configured state root-এর বাইরে লিখেছে। SKB repository-তে `git ls-remote` 403 দিয়েছে; canonical policy/review record পাওয়া যায়নি।
-- বর্তমান checkout-এ `tests/manager_protocol.py` ১৭/১৭, `tests/manager_service.py` ৭/৭ এবং `tests/manager_supervisor.py` ৪/৪ পুনরায় pass। সম্পাদনার পর `git diff --check` pass।
-- কোনো application implementation, device operation, PR merge/close, release বা SKB knowledge return করা হয়নি।
+- English ও বাংলা initial engineering baseline, architecture decision এবং একক tracker যোগ; v3.0.0 pre-release যাচাই।
+- PR #397-এর restore traversal, integrity ও rollback ত্রুটি temporary checkout-এ reproduce করে [review comment #issuecomment-7565458230](https://github.com/soobujmiah/ternux/pull/397#issuecomment-7565458230)-এ জানানো হয়েছে।
+- এই branch-এ ADB diagnostic ও backup inventory/create আনা; `lib/manager/backup_restore.py`-তে strict allowlist, no-follow dirfd, hash recompute, atomic write, rollback ও pending-journal recovery যোগ।
+- পরীক্ষা: security suite ৮/৮; `tests/manager_api.sh` ২৬/২৬; package manager dispatch pass; Python compile, Bash syntax, packaging contract, `git diff --check` pass। আগের protocol/service/supervisor পরীক্ষা ১৭/১৭, ৭/৭ ও ৪/৪ pass। Docs site check-এ `dist/` অনুপস্থিত; dependency download হয়নি। সব ফল host-side; device test নয়।
+- SKB repository read-only access 403; canonical policy অপ্রাপ্য। কোনো PR merge, release বা SKB knowledge return হয়নি।
 
 ## ভবিষ্যৎ প্রতিটি slice-এর update
 

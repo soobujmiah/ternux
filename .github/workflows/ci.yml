@@ -84,6 +84,8 @@ jobs:
 
       - name: Run focused regressions
         run: bash tests/focused.sh
+      - name: Exercise adversarial manager backup restore safety
+        run: python3 tests/backup_restore_security.py
 
       - name: Exercise the read-only manager socket
         run: python3 tests/manager_service.py
