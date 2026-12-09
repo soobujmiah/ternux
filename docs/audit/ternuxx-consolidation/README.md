@@ -30,6 +30,8 @@ crosses over.
    historical ambiguity (not a migration blocker).
 7. `GUI-CLIENT-COMPARISON.md` — `apps/management-center.c` vs. `lib/ternux-gui.py`, with a recommendation
    (not yet an owner decision).
+8. `MIGRATION-PLAN.md` — Phase 1 output: build order (ADB diagnostics, then ternux's own typed core,
+   then SSH/backup/terminal, GUI sections trailing each).
 
 Files not yet created (`MIGRATION-PLAN.md`, `TEST-AND-ACCEPTANCE.md`, `RETIREMENT-REPORT.md`) are listed
 with status `NOT_STARTED` in

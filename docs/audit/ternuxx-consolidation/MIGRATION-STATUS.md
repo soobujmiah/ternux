@@ -6,7 +6,8 @@ lang: "en"
 
 ## Ternuxx consolidation: migration status tracker
 
-**Current phase: Phase 0 (Audit and Baseline) — in progress, not complete.** Branch:
+**Current phase: Phase 0 (Audit and Baseline) — in progress; Phase 1 (plan) already drafted ahead of
+Phase 0's full close since enough was known to do so safely.** Branch:
 `migration/ternuxx-consolidation`, not yet merged to `main`, not yet pushed.
 
 Statuses (same vocabulary as `docs/project/REQUIREMENTS-TRACKER.md`): `NOT_STARTED`, `IN_PROGRESS`,
@@ -41,7 +42,7 @@ bulk reconciliation before this.
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| CONSOL-100 | Final prioritized migration plan from the completed file matrix | NOT_STARTED | Depends on CONSOL-006 |
+| CONSOL-100 | Final prioritized migration plan from the completed file matrix | COMPLETED | `MIGRATION-PLAN.md`: ADB diagnostics first (no core dependency), then ternux's own typed core (CONSOL-200), then SSH/backup/terminal in that order, GUI sections trailing each CLI step. PRoot/display/AI-NPU/management-center.c explicitly out of scope. |
 
 ## Phase 2 — Core Management Consolidation
 

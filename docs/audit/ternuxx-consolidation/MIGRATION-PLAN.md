@@ -1,0 +1,66 @@
+---
+title: "Ternuxx consolidation: prioritized migration plan"
+description: "Phase 1 output: what to build, in what order, and why -- derived from FEATURE-MATRIX.md and FILE-MIGRATION-MATRIX.csv."
+lang: "en"
+---
+
+## Prioritized migration plan (Phase 1 output)
+
+Derived from the completed `FEATURE-MATRIX.md`, `FILE-MIGRATION-MATRIX.csv`, and `GUI-CLIENT-COMPARISON.md`.
+This is a plan, not an in-progress log — see `MIGRATION-STATUS.md` for live status as each item actually
+starts.
+
+## Ordering principle
+
+Everything classified `MIGRATE` in `FEATURE-MATRIX.md` except ADB diagnostics depends on ternux having its
+own typed management core (ADR-0004's accepted-but-unbuilt decision). Building SSH, backup/recovery, or
+the terminal broker before that core exists would mean bolting new mutation surfaces onto `lib/manager.sh`
+directly, repeating exactly the duplicated-validation problem ADR-0004 was written to avoid. So the real
+first milestone is the core itself, not any one feature.
+
+## Order
+
+1. **CONSOL-200 — Ternux's own typed management core.** Prerequisite for everything below except step 2.
+   Scope per ADR-0004: typed operation dispatch, capability checks, request idempotency, journaled
+   recovery — the pattern, built independently, informed by (not copied from) ternuxx's
+   `management_service.py`/`management_catalog.py`/`management_authorization.py`/
+   `management_request_store.py`/`operation_journal.py`. This is new ternux-owned code, not a migration —
+   no ternuxx source gets copied in this step.
+2. **CONSOL-301 — ADB/Shizuku read-only diagnostics.** Can start independently of step 1: it's read-only,
+   no mutation path even in ternuxx's own source, smallest file count (one module,
+   `adb_diagnostics.py`), no coupling to ternuxx's management core beyond using it as a design reference
+   for how the one read-only operation should be exposed. Good first real migration to prove the pattern
+   on something low-risk.
+3. **CONSOL-300 — SSH.** Blocked on step 1. Greenfield for ternux (no existing feature to preserve
+   compatibility with). Design import of ternuxx's preview-first/credential-isolation pattern
+   (`ssh_diagnostics.py`, `ssh_key_manager.py`, `ssh_managed_config.py`, etc.), not a code port — ternux's
+   own loopback/auth boundaries need their own design pass, informed by but not copied from ternuxx's.
+4. **CONSOL-302 — Backup/recovery/continuity.** Blocked on step 1 (wired through the same operation
+   journal). Next priority after SSH because it's general infrastructure other future work benefits from
+   (e.g. a safe rollback path for whatever CONSOL-300 adds).
+5. **CONSOL-303 — Terminal broker + cron/automation.** Blocked on step 1. Lower priority than 3–4: no
+   existing ternux user-facing gap was reported for this the way SSH was explicitly asked about; treat as
+   "nice to have" until the owner says otherwise.
+6. **GUI sections.** Per `GUI-CLIENT-COMPARISON.md`: add one `lib/ternux-gui.py` section per step above,
+   immediately after that step's CLI lands — same thin-adapter pattern GUI-002 already used for the
+   manager-service and backend sections. Do not get ahead of the CLI.
+7. **Boot/service granularity (IMPROVE candidates: `boot_helpers.py`-style preview-first reconciliation,
+   `wakelock_manager.py`-style ownership coordination).** Optional, lower priority — ternux's current
+   MANAGER-003/004 already works and is real-device-evidenced; this would be a refinement, not a gap fix.
+   Revisit only after steps 1–5 land, if the owner wants finer-grained boot/service control.
+
+## Explicitly not planned (per `FEATURE-MATRIX.md`)
+
+- **PRoot/distro, Display/graphics:** ternux is already the more mature, authoritative side. No migration
+  work planned; ternuxx's equivalents stay as corroborating research only.
+- **AI/GPU/NPU code:** `RESEARCH_ONLY`. Not planned until/unless ternuxx's own P12 phase reaches a
+  qualified, `distribution_cleared=true` state — re-evaluate at that point, don't act now.
+- **`apps/management-center.c`:** not ported. See `GUI-CLIENT-COMPARISON.md`.
+- **Ternuxx's own installer internals** (`install_*.sh`, `optional_software.py`, etc.): `OBSOLETE`/
+  `DUPLICATE` — ternux's own installer is unrelated and already working.
+
+## What "done" looks like for this plan
+
+Each numbered step above gets its own small, reviewable commit/PR when it starts (per the owner's
+directive: no single enormous migration commit). `MIGRATION-STATUS.md` is updated with a new `CONSOL-3xx`
+sub-row and real status (not this plan's placeholder) the moment work actually begins on any step.
