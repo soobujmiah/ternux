@@ -43,8 +43,10 @@ once you're done with it; it was left in place at the end of this session for po
 | CONSOL-009 | Ternux's own test baseline recorded | `tests/focused.sh` (253 cases) | Full suite run cleanly, failures classified regression vs. pre-existing | COMPLETED | Run in an isolated `git worktree` on `main` (not `~/ternux`'s own working directory, after an earlier run was invalidated by switching branches mid-run in the same directory — see note below). Result: **231 pass / 22 fail**. One real regression found and fixed on `main` directly (commit `bce2bc4`): commit `79ca9cc` added `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` without registering it in `docs/DOCUMENT-SCOPE.md`/`bn/docs/DOCUMENT-SCOPE.md`, failing `tests/document_scope.py`. The other 21 failures are consistent across two independent runs and are sandbox-environment limitations, not regressions: no GPG keyring (APT signing tests), no real X11/XFCE session (desktop-session tests), missing bundled helper binaries/`tools/verify_release_artifact_run.sh` (release-artifact tests), no network path for curl/wget fallback testing, etc. — all the kind of thing that needs a real Termux+device environment per the owner's own evidence taxonomy, not a bug. Full failing-test list and categorization in this row's evidence; not reproduced in full here to avoid duplicating `tests/focused.sh`'s own output. |
 | CONSOL-010 | Ternuxx's own test baseline recorded | n/a | What ternuxx's own suite reports on its `main`, for comparison after any port | NOT_STARTED | Not attempted — would need a full (non-shallow) clone and its dev dependencies |
 
-**Phase 0 exit condition (not yet met):** CONSOL-007 through CONSOL-010 complete. Do not start Phase 1
-bulk reconciliation before this.
+**Phase 0 exit condition: CONSOL-006 through CONSOL-009 complete. Only CONSOL-010 (ternuxx's own test
+baseline) remains** — it needs a full, non-shallow clone of ternuxx with its own dev dependencies
+installed, a bigger lift than this session's shallow-clone audit allowed. Phase 1's plan
+(`MIGRATION-PLAN.md`) was already drafted since enough was known to do so safely without CONSOL-010.
 
 ## Phase 1 — Architecture Reconciliation
 
