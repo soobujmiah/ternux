@@ -32,11 +32,14 @@ crosses over.
    (not yet an owner decision).
 8. `MIGRATION-PLAN.md` — Phase 1 output: build order (ADB diagnostics, then ternux's own typed core,
    then SSH/backup/terminal, GUI sections trailing each).
+9. `TEST-AND-ACCEPTANCE.md` — Phase 5 output: consolidated test evidence across every feature built,
+   with an explicit "what has NOT been verified" section.
+10. `RETIREMENT-REPORT.md` — Phase 7 output. **Read this before assuming ternuxx can be archived** — as
+    of its last update, it is not yet archived, and the document says exactly why.
 
-Files not yet created (`MIGRATION-PLAN.md`, `TEST-AND-ACCEPTANCE.md`, `RETIREMENT-REPORT.md`) are listed
-with status `NOT_STARTED` in
-`MIGRATION-STATUS.md` — they get created when their phase starts, not before, so this directory never
-holds stub files whose content nobody has actually produced yet.
+Every file this directory's phases call for now exists. `MIGRATION-STATUS.md` remains the one to check
+for current status, since individual documents are not re-edited after their phase completes unless a
+finding in them turns out to be wrong.
 
 ## Working rules carried from the owner's directive
 

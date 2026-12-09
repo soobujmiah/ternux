@@ -100,10 +100,34 @@ own typed management core) or Phase 3's CONSOL-301 (ADB diagnostics, which doesn
 | CONSOL-401 | Rebuild `dist/` for the ADR-0004 fix (CONSOL-004) | NOT_STARTED | Needs the project's normal doc-build command; not run yet |
 
 ## Phase 5 — Full Validation
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-500 | Test and acceptance evidence consolidated | COMPLETED | `TEST-AND-ACCEPTANCE.md`: both baselines, per-feature regression diffs (all byte-for-byte identical since the first fix), `tests/manager_api.sh` growth 17→29 cases, explicit "what has NOT been verified" section |
+
 ## Phase 6 — Physical Device Verification
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-600 | Real-device verification, separated from fixture/mock evidence | COMPLETED (for the features that could be safely exercised) | `manager.backup` and `manager.ssh` verified for real on this device (see `TEST-AND-ACCEPTANCE.md`); `manager.cron`'s crontab-editing logic was NOT verified against a real `cronie` (not installed on this device) — tested via a `PATH`-level stub instead, documented as a limitation rather than silently claimed. No cold-boot or sustained-workload evidence for any feature — not needed at this risk level, but explicitly unverified rather than assumed. |
+
 ## Phase 7 — Final Consolidation Audit and Retirement
 
-All `NOT_STARTED`. Not reachable before Phases 0–4 above.
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| CONSOL-700 | Re-audit against final state of both repos (drift check) | COMPLETED | Live re-check via `gh api`: ternuxx `main` is still exactly `419f910...`, the same SHA as the Phase 0 audit — zero drift since this effort began. ternux's own GitHub state also unchanged (nothing pushed yet). |
+| CONSOL-701 | Final migration coverage report | COMPLETED | `RETIREMENT-REPORT.md` + `FILE-MIGRATION-MATRIX.csv` (126/126 rows classified; 14 rows now carry a real destination commit SHA, backfilled from NOT_STARTED placeholders) |
+| CONSOL-702 | No duplicate manager/service owner | COMPLETED | Confirmed via grep: `lib/manager.sh` is still the only file declaring an `OPERATION_HANDLER`-style registry; nothing parallel was introduced across all four Phase 3 features |
+| CONSOL-703 | No ternuxx runtime dependency | COMPLETED | Confirmed via grep: the only "ternuxx" mentions in `lib/manager.sh` are 4 provenance comments, zero code paths |
+| CONSOL-704 | Ternuxx PRs resolved (including #43) | **NOT MET** | `#43` (ternuxx, open) still open — reviewed, low migration relevance, but not closed/merged. This is a real retirement blocker, not yet actioned. |
+| CONSOL-705 | Retirement report with exact SHAs | COMPLETED | `RETIREMENT-REPORT.md` |
+| CONSOL-706 | Merge `migration/ternuxx-consolidation` → `main` | **NOT MET, awaiting explicit confirmation** | 20 commits ready; not merged |
+| CONSOL-707 | Push `main` to `origin` | **NOT MET, awaiting explicit confirmation** | Nothing from this entire effort (or the 3 unrelated prior commits) has been pushed yet |
+| CONSOL-708 | Archive (not delete) `soobujmiah/ternuxx` | **NOT MET, blocked on CONSOL-704/706/707** | The actual retirement action; deliberately last |
+
+**Phase 7 is NOT complete.** The audit/report portion is done; the three remaining items (resolve PR #43,
+merge, push, then archive) are real actions on shared state, each proposed to the owner rather than
+assumed, per `RETIREMENT-REPORT.md`'s own "what this means concretely" section.
 
 ## Unrelated work completed alongside this audit (not part of the consolidation, logged here only for
 ## session continuity since it touched the same branch history)

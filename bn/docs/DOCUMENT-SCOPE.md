@@ -251,6 +251,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/audit/ternuxx-consolidation/MIGRATION-PLAN.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/ternuxx-consolidation/MIGRATION-STATUS.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/ternuxx-consolidation/README.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/RETIREMENT-REPORT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/TEST-AND-ACCEPTANCE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `docs/next/README.md` | NEXT_ACTIVE | `bn/docs/next/README.md` |
