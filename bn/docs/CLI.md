@@ -104,6 +104,9 @@ tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH
 tx manager cron [--json]
 tx manager ssh [--json]
+tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
+tx manager ssh start
+tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
@@ -133,15 +136,32 @@ sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — 
 ইনস্টল না থাকলে, সেই একটি আইটেম এড়িয়ে যাওয়া হয়, মুছে ফেলা গেস্ট আবার না
 বানিয়ে)।
 
-`tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড — একটি শুধু-পাঠ্য
-নির্ণয়, কারণ ternux এর নিজস্ব কোনো `SSH` ফিচার এখনো নেই। এটি দেখায় `Termux`-এর
-`OpenSSH` ইনস্টল ও চলমান আছে কি না, কার্যকর `port` ও `listen address`
-(`sshd -T` থেকে, যা সকেট না খুলেই সমাধানকৃত `configuration` যাচাই ও দেখায়),
-`type` অনুযায়ী `host-key` উপস্থিতি, এবং `authorized_keys` এন্ট্রি সংখ্যা। এটি
-কখনো কোনো `private key` খোলে না, `key` এর `content` দেখায় না, এবং `service`
-চালু বা বন্ধ করে না। **`Termux`-এর `sshd` ডিফল্টভাবে সব `interface`-এ শোনে
-(`loopback-only` নয়)** — `plain-text output`-এ এই বিষয়ে সতর্ক করা হয়;
-`service` চালু করার আগে `exposure review` করুন।
+`tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড। খালি ফর্মটি
+একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর `OpenSSH` ইনস্টল ও চলমান আছে
+কি না, কার্যকর `port` ও `listen address` (`sshd -T` থেকে, যা সকেট না
+খুলেই সমাধানকৃত `configuration` যাচাই ও দেখায়), `type` অনুযায়ী `host-key`
+উপস্থিতি, এবং `authorized_keys` এন্ট্রি সংখ্যা — কখনো কোনো `private key`
+না খুলে, `key`-এর `content` না দেখিয়ে। **`Termux`-এর `sshd` ডিফল্টভাবে সব
+`interface`-এ শোনে (`loopback-only` নয়)** — এই নির্ণয় `plain-text output`-এ
+এই বিষয়ে সতর্ক করে।
+
+`tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"` একটি
+`public key` `~/.ssh/authorized_keys`-এ যুক্ত করে (প্রয়োজনে `700`/`600`
+পারমিশনসহ তৈরি করে), এটি একক-লাইন ও পরিচিত `key format` কিনা যাচাই করার
+পর; একই `key` দুইবার `enroll` করলে একটি নতুন লাইন তৈরি হয় না। এটি কখনো
+কোনো `private key` পড়ে না বা ছোঁয় না।
+
+`tx manager ssh start` `Termux`-এর `sshd` আলাদা `process` হিসেবে চালু
+করে, ঐচ্ছিক `manager` `daemon`-এর মতোই `identity`-যাচাইকৃতভাবে ট্র্যাক
+করে — **কিন্তু খালি `sshd`-এর থেকে ভিন্ন, এটি সবসময় `listen address`
+`127.0.0.1` (`loopback-only`)-এ `override` করে, `sshd_config` যা-ই বলুক**
+(ডিভাইসে যাচাই করা হয়েছে: এভাবে চালু করলে, অন্য একটি `process` একই
+`port`-এ ডিভাইসের আসল `LAN` `address` `bind` করতে পেরেছিল, প্রমাণ করে যে
+`loopback` ছাড়া আর কিছু উন্মুক্ত হয়নি)। ternux এটা নিজে থেকে কখনো বিস্তৃত
+করে না; যে ব্যবহারকারী `LAN` থেকে পাওয়া-যায়-এমন `SSH` চান তারা `ternux`-এর
+ব্যবস্থাপনার বাইরে নিজে `sshd` চালাতে পারেন। `tx manager ssh stop` শুধু
+ternux নিজে চালু
+করা `instance`-টি বন্ধ করে।
 
 `tx manager cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড — `tx manager
 ssh` এর মতোই একটি শুধু-পাঠ্য নির্ণয়। এটি দেখায় `Termux`-এর ঐচ্ছিক `cronie`

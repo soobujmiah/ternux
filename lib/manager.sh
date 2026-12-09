@@ -58,6 +58,7 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.restart]="mutating"
   [manager.boot]="mutating"
   [manager.backup]="mutating"
+  [manager.ssh]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.migrate]="variable"
@@ -66,6 +67,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.restart]=0
   [manager.boot]="variable"
   [manager.backup]="variable"
+  [manager.ssh]="variable"
 )
 
 tnx_manager_load_guests() {
@@ -861,6 +863,143 @@ tnx_manager_ssh() {
 }
 
 # ---------------------------------------------------------------------------
+# manager.ssh enroll/start/stop (CONSOL-300 mutation). Enrollment is purely
+# additive and idempotent (append-if-absent to authorized_keys), so it does
+# not need the plan-id+journal treatment -- the only real risk is appending
+# something that isn't actually a public key, guarded by a strict format
+# check and a single-line requirement (a multi-line "key" could smuggle a
+# second authorized_keys entry, e.g. one with a command= option, past a
+# casual glance at what was actually added).
+#
+# start/stop matter more: Termux's sshd defaults to listening on ALL
+# interfaces (verified on-device, see manager.ssh's own diagnostic), so
+# `tx manager ssh start` deliberately overrides that with
+# `-o ListenAddress=127.0.0.1` every time, unconditionally -- ternux never
+# widens this on its own. A user who wants LAN-reachable SSH can still run
+# sshd themselves outside ternux's management; this is the conservative
+# default, not the only possible one. Process tracking mirrors
+# tnx_cmd_manager_start/stop's identity-verified pidfile pattern exactly,
+# but without managerd's crash-respawn loop: sshd is a simple opt-in
+# service, not one that needs supervision the way the always-on-if-enabled
+# manager daemon does. The launcher script writes its own identity, then
+# execs sshd -- exec replaces the process image but keeps the PID, so the
+# identity recorded before the exec stays valid for the sshd process after.
+# ---------------------------------------------------------------------------
+_tnx_manager_ssh_pid_file() { printf '%s\n' "$(_tnx_manager_control_dir)/sshd.pid"; }
+
+tnx_manager_ssh_running() {
+  local pid_file; pid_file="$(_tnx_manager_ssh_pid_file)"
+  local identity_file="$pid_file.identity" pid identity_pid="" identity_start="" identity_pgid=""
+  pid="$(cat "$pid_file" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  [ -r "$identity_file" ] && read -r identity_pid identity_start identity_pgid < "$identity_file" || true
+  [ "$identity_pid" = "$pid" ] && [ "$identity_pgid" = "$pid" ] && [ -n "$identity_start" ] || return 1
+  [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid" || return 1
+  printf '%s\n' "$pid"
+}
+
+tnx_manager_ssh_enroll() {
+  local key="$1" keys_dir="$HOME/.ssh" keys_file
+  [ -n "$key" ] || { tnx_fail 'Usage: tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
+  case "$key" in *$'\n'*) tnx_fail "Key must be a single line."; return 1 ;; esac
+  [[ "$key" =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521)[[:space:]]+[A-Za-z0-9+/]+=*([[:space:]]+.*)?$ ]] || {
+    tnx_fail "Not a recognized public key format (expected: TYPE BASE64KEY [comment])."
+    return 1
+  }
+  keys_file="$keys_dir/authorized_keys"
+  mkdir -p "$keys_dir" && chmod 700 "$keys_dir" || { tnx_fail "Could not prepare $keys_dir."; return 1; }
+  if [ ! -f "$keys_file" ]; then
+    : > "$keys_file" && chmod 600 "$keys_file" || { tnx_fail "Could not create $keys_file."; return 1; }
+  fi
+  if grep -qxF "$key" "$keys_file" 2>/dev/null; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.enroll" "ok" "already_present" "yes"
+    else tnx_ok "Key is already enrolled."; fi
+    return 0
+  fi
+  printf '%s\n' "$key" >> "$keys_file" || { tnx_fail "Could not append to $keys_file."; return 1; }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.enroll" "ok" "already_present" "no"
+  else tnx_ok "Key enrolled. Loopback SSH access (after 'tx manager ssh start') will accept it."; fi
+}
+
+tnx_cmd_manager_ssh_start() {
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager ssh start"; return 2; }
+  tnx_has_cmd sshd || { tnx_fail "sshd is not installed. Install it with: pkg install openssh"; return 69; }
+  local control_dir; control_dir="$(_tnx_manager_control_dir)"
+  local pid_file; pid_file="$(_tnx_manager_ssh_pid_file)"
+  local launcher="$control_dir/sshd-launch.sh"
+  local log_file="$TERNUX_LOG_DIR/ssh.log"
+  local existing; existing="$(tnx_manager_ssh_running)"
+  if [ -n "$existing" ]; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.start" "ok" "already_running" "yes" "pid" "$existing" "listen_address" "127.0.0.1"
+    else tnx_ok "SSH service is already running (pid $existing), loopback-only (127.0.0.1)."; fi
+    return 0
+  fi
+  mkdir -p "$control_dir" "$TERNUX_LOG_DIR" || { tnx_fail "Could not prepare SSH service directories."; return 1; }
+  rm -f "$pid_file" "$pid_file.identity"
+  cat > "$launcher.tmp" <<'TNXSSHLAUNCH'
+#!/data/data/com.termux/files/usr/bin/bash
+proc_start_identity() { awk '{ sub(/^.*\) /, ""); print $20 }' "/proc/$1/stat" 2>/dev/null; }
+start_id="$(proc_start_identity "$$")"
+pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')"
+printf '%s\n' "$$" > "$TNX_PID_FILE" 2>/dev/null || true
+if [ -n "$start_id" ] && [ "$pgid" = "$$" ]; then
+  printf '%s %s %s\n' "$$" "$start_id" "$pgid" > "${TNX_PID_FILE}.identity.tmp" &&
+    mv -f "${TNX_PID_FILE}.identity.tmp" "${TNX_PID_FILE}.identity" || true
+fi
+exec sshd -D -o ListenAddress=127.0.0.1
+TNXSSHLAUNCH
+  chmod 0700 "$launcher.tmp" && mv -f "$launcher.tmp" "$launcher" || {
+    tnx_fail "Could not write the SSH launcher script."
+    rm -f "$launcher.tmp"
+    return 1
+  }
+  setsid env TNX_PID_FILE="$pid_file" nohup bash "$launcher" >>"$log_file" 2>&1 </dev/null &
+  disown "$!" 2>/dev/null || true
+  local waited=0 pid=""
+  while [ "$waited" -lt 50 ]; do
+    pid="$(cat "$pid_file" 2>/dev/null || true)"
+    [[ "$pid" =~ ^[0-9]+$ ]] && [ -r "$pid_file.identity" ] && break
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  if [[ "$pid" =~ ^[0-9]+$ ]] && tnx_process_is_live "$pid"; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.start" "ok" "already_running" "no" "pid" "$pid" "listen_address" "127.0.0.1"
+    else tnx_ok "SSH service started (pid $pid), loopback-only (127.0.0.1); logs: $log_file"; fi
+    return 0
+  fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.start" "error" "reason" "launcher_did_not_start"
+  else tnx_fail "SSH service did not start; check $log_file"; fi
+  return 1
+}
+
+tnx_cmd_manager_ssh_stop() {
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager ssh stop"; return 2; }
+  local pid_file; pid_file="$(_tnx_manager_ssh_pid_file)"
+  local identity_file="$pid_file.identity"
+  local pid identity_pid="" identity_start="" identity_pgid="" found=0 waited=0
+  pid="$(cat "$pid_file" 2>/dev/null || true)"
+  [ -r "$identity_file" ] && read -r identity_pid identity_start identity_pgid < "$identity_file" || true
+  if [[ "$pid" =~ ^[0-9]+$ ]] && [ "$identity_pid" = "$pid" ] && [ "$identity_pgid" = "$pid" ] && [ -n "$identity_start" ] &&
+     [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; then
+    tnx_signal_process_group TERM "$pid"
+    while [ "$waited" -lt 50 ] && { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; do
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+    if { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; then
+      tnx_signal_process_group KILL "$pid"
+    fi
+    found=1
+  fi
+  rm -f "$pid_file" "$identity_file"
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.stop" "ok" "found" "$([ "$found" -eq 1 ] && echo yes || echo no)"
+  else
+    [ "$found" -eq 1 ] && tnx_ok "SSH service stopped." || tnx_info "SSH service was not running under ternux's supervision."
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 # manager.cron (CONSOL-303, read-only first increment). Ternux ships no
 # scheduling/automation feature today -- same greenfield situation as
 # manager.ssh. Termux's cron daemon (the `cronie` package) is optional and,
@@ -1420,6 +1559,26 @@ tnx_cmd_manager() {
         return $?
         ;;
       *) tnx_fail "Usage: tx manager backup [create|restore --apply sha256:MANIFEST_HASH]"; return 2 ;;
+    esac
+  fi
+  if [ "$action" = ssh ] && [ "$#" -gt 0 ]; then
+    case "$1" in
+      start)
+        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager ssh start"; return 2; }
+        tnx_cmd_manager_ssh_start
+        return $?
+        ;;
+      stop)
+        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager ssh stop"; return 2; }
+        tnx_cmd_manager_ssh_stop
+        return $?
+        ;;
+      enroll)
+        [ "$#" -eq 3 ] && [ "$2" = --key ] || { tnx_fail 'Usage: tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
+        tnx_manager_ssh_enroll "$3"
+        return $?
+        ;;
+      *) tnx_fail 'Usage: tx manager ssh [start|stop|enroll --key "..."]'; return 2 ;;
     esac
   fi
   if [ "$action" = serve ]; then

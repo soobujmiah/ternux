@@ -37,21 +37,22 @@ first milestone is the core itself, not any one feature.
    2026-12-09.
 2. **CONSOL-301 — ADB/Shizuku read-only diagnostics.** DONE. Proved the registry pattern generalizes
    with `manager.adb`, no coupling to ternuxx's management core beyond using it as a design reference.
-3. **CONSOL-300 — SSH.** Read-only increment (`manager.ssh`) DONE. The mutation (enrollment/service
-   setup) remains NOT_STARTED — greenfield for ternux, real network-exposure surface (Termux's `sshd`
-   defaults to listening on all interfaces, confirmed on-device), so this should get its own careful pass
-   mirroring CONSOL-302's now-proven plan-id + preview + atomic journal pattern, not be rushed to match
-   CONSOL-302's pace.
+3. **CONSOL-300 — SSH.** DONE, both the read-only diagnostic (`manager.ssh`) and the mutation
+   (`tx manager ssh enroll --key "..."` / `ssh start` / `ssh stop`). Owner chose the fuller scope
+   (enroll + service management, not enroll alone) when asked directly, given the real network-exposure
+   surface (Termux's `sshd` defaults to listening on all interfaces). `ssh start` unconditionally
+   overrides that with `-o ListenAddress=127.0.0.1` so ternux never widens exposure on its own; verified
+   for real on-device via a live competing-bind test against the device's actual LAN IP.
 4. **CONSOL-302 — Backup/recovery/continuity.** DONE, both the read-only inventory (`manager.backup`)
    and the mutation (`tx manager backup create` / `backup restore --apply sha256:MANIFEST_HASH`), each
    verified for real on this device (create: real config backed up, hashes confirmed; restore: correctly
-   refused against real live guests, proving the safety gate holds outside of mocks too). This is now the
-   concrete template for CONSOL-300's and CONSOL-303's remaining mutations, not just migrate's abstract
-   pattern.
+   refused against real live guests, proving the safety gate holds outside of mocks too). This was the
+   concrete template CONSOL-300's mutation followed.
 5. **CONSOL-303 — Terminal broker + cron/automation.** Read-only increment (`manager.cron`) DONE;
    terminal broker deliberately out of scope (see `MIGRATION-STATUS.md`). The cron job-registration
-   mutation remains NOT_STARTED and is lower priority than SSH's mutation — no existing ternux
-   user-facing gap was reported for scheduling the way SSH was explicitly asked about.
+   mutation remains NOT_STARTED and is now the only remaining mutation — lower priority than SSH/backup
+   were, and genuinely needs its own product-scoping pass first: unlike "append a key" or "copy
+   allowlisted files," there's no obvious single concrete target for "what can ternux schedule" yet.
 6. **GUI sections.** Per `GUI-CLIENT-COMPARISON.md`: add one `lib/ternux-gui.py` section per step above,
    immediately after that step's CLI lands — same thin-adapter pattern GUI-002 already used for the
    manager-service and backend sections. Do not get ahead of the CLI.

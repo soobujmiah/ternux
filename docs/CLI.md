@@ -101,6 +101,9 @@ tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH
 tx manager cron [--json]
 tx manager ssh [--json]
+tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
+tx manager ssh start
+tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
@@ -129,16 +132,31 @@ installed guest whose `distros/NAME/profile` it would overwrite isn't
 stopped (or no longer installed, in which case that one item is skipped
 rather than recreating a removed guest).
 
-`tx manager ssh` is ternux's first SSH-related command — a read-only
-diagnostic, since ternux has no SSH feature of its own yet. It reports
-whether Termux's OpenSSH is installed and running, the effective port and
-listen addresses (from `sshd -T`, which validates and dumps the resolved
-configuration without binding a socket), host-key presence by type, and an
-authorized_keys entry count. It never opens a private key, never prints key
-material, and never starts or stops the service. **Termux's `sshd` listens
-on all interfaces by default (not loopback-only)** — the command warns about
-this in its plain-text output; review exposure before ever enabling the
-service.
+`tx manager ssh` is ternux's first SSH-related command. The bare form is a
+read-only diagnostic: it reports whether Termux's OpenSSH is installed and
+running, the effective port and listen addresses (from `sshd -T`, which
+validates and dumps the resolved configuration without binding a socket),
+host-key presence by type, and an authorized_keys entry count, without ever
+opening a private key or printing key material. **Termux's `sshd` listens on
+all interfaces by default (not loopback-only)** — the diagnostic warns about
+this in its plain-text output.
+
+`tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"` appends a
+public key to `~/.ssh/authorized_keys` (creating it with `700`/`600`
+permissions if needed) after validating it's a single-line, recognized key
+format; enrolling the same key twice is a no-op, not a duplicate line. It
+never reads or touches a private key.
+
+`tx manager ssh start` launches Termux's `sshd` detached, tracked the same
+identity-verified way `tx manager start` tracks the optional manager
+daemon — **but unlike a bare `sshd`, it always overrides the listen
+address to `127.0.0.1`, loopback-only, regardless of what `sshd_config`
+says** (verified on-device: starting it this way, another process could
+still bind the device's real LAN address on the same port, proving
+nothing outside loopback was exposed). Ternux never widens this on its
+own; a user who wants LAN-reachable SSH can still run `sshd` themselves
+outside ternux's management. `tx manager ssh stop` stops only the
+instance ternux itself started.
 
 `tx manager cron` is ternux's first scheduling-related command — a read-only
 diagnostic, mirroring `tx manager ssh`. It reports whether Termux's optional

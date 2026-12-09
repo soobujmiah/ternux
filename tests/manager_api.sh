@@ -98,10 +98,11 @@ assert c['command']=='manager.capabilities'
 assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.ssh','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
 assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']['argument_count']=='variable'
+assert by_id['manager.ssh']['access']=='mutating' and by_id['manager.ssh']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
@@ -547,6 +548,69 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" 
 ' _ "$ROOT" "$TMP"; then
   grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
 else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
+
+if env HOME="$TMP/home-ssh-enroll" bash -c '
+  . "$1/lib/manager.sh"
+  key="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample testuser@host"
+  TERNUX_JSON=1 tnx_manager_ssh_enroll "$key" >/dev/null || exit 1
+  first="$(cat "$HOME/.ssh/authorized_keys")"
+  dirmode="$(stat -c %a "$HOME/.ssh")"
+  filemode="$(stat -c %a "$HOME/.ssh/authorized_keys")"
+  second="$(TERNUX_JSON=1 tnx_manager_ssh_enroll "$key")" || exit 1
+  linecount="$(wc -l < "$HOME/.ssh/authorized_keys")"
+  if tnx_manager_ssh_enroll "not a real key" >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_ssh_enroll "$(printf "ssh-ed25519 AAAA\nssh-rsa BBBB")" >/dev/null 2>&1; then exit 1; fi
+  printf "%s\n---DIR---\n%s\n---FILE---\n%s\n---SECOND---\n%s\n---LINES---\n%s\n" "$first" "$dirmode" "$filemode" "$second" "$linecount"
+' _ "$ROOT" > "$TMP/ssh-enroll-result" 2>/dev/null; then
+  python3 - "$TMP/ssh-enroll-result" <<'PY'
+import sys, json
+text = open(sys.argv[1]).read()
+first, rest = text.split('\n---DIR---\n')
+dirmode, rest = rest.split('\n---FILE---\n')
+filemode, rest = rest.split('\n---SECOND---\n')
+second, linecount = rest.split('\n---LINES---\n')
+assert first.strip() == 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample testuser@host'
+assert dirmode.strip() == '700' and filemode.strip() == '600'
+assert json.loads(second)['already_present'] == 'yes'
+assert linecount.strip() == '1'
+PY
+  [ $? -eq 0 ] && ok 'ssh enroll appends a valid key idempotently and rejects malformed/multi-line input' || not_ok 'ssh enroll appends a valid key idempotently and rejects malformed/multi-line input'
+else not_ok 'ssh enroll appends a valid key idempotently and rejects malformed/multi-line input'; fi
+
+TMP_SSHBIN="$TMP/fake-sshd-bin"
+mkdir -p "$TMP_SSHBIN"
+cat > "$TMP_SSHBIN/sshd" <<'FAKESSHD'
+#!/data/data/com.termux/files/usr/bin/bash
+exec sleep 300
+FAKESSHD
+chmod +x "$TMP_SSHBIN/sshd"
+
+if env PATH="$TMP_SSHBIN:$PATH" PREFIX="$TMP/prefix-ssh-lifecycle" HOME="$TMP/home-ssh-lifecycle" bash -c '
+  . "$1/lib/manager.sh"
+  first="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
+  pid1="$(printf "%s" "$first" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"pid\"])")"
+  kill -0 "$pid1" 2>/dev/null || { echo "pid not alive after start" >&2; exit 1; }
+  again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
+  stop="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
+  sleep 0.3
+  if kill -0 "$pid1" 2>/dev/null; then echo "pid still alive after stop" >&2; exit 1; fi
+  stop_again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
+  printf "%s\n---AGAIN---\n%s\n---STOP---\n%s\n---STOPAGAIN---\n%s\n" "$first" "$again" "$stop" "$stop_again"
+' _ "$ROOT" > "$TMP/ssh-lifecycle-result" 2>/dev/null; then
+  python3 - "$TMP/ssh-lifecycle-result" <<'PY'
+import sys, json
+text = open(sys.argv[1]).read()
+first, rest = text.split('\n---AGAIN---\n')
+again, rest = rest.split('\n---STOP---\n')
+stop, stop_again = rest.split('\n---STOPAGAIN---\n')
+first = json.loads(first); again = json.loads(again); stop = json.loads(stop); stop_again = json.loads(stop_again)
+assert first['already_running'] == 'no' and first['listen_address'] == '127.0.0.1'
+assert again['already_running'] == 'yes' and again['pid'] == first['pid']
+assert stop['found'] == 'yes'
+assert stop_again['found'] == 'no'
+PY
+  [ $? -eq 0 ] && ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent' || not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'
+else not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -6,29 +6,31 @@ lang: "en"
 
 ## Ternuxx consolidation: migration status tracker
 
-**Current phase: Phases 0 and 1 complete. All four Phase 3 domains (CONSOL-300/301/302/303) have their
-read-only first increment complete, and CONSOL-302's mutation (backup create/restore) is also complete**
-— `manager.adb`, `manager.backup` (+ `backup create`/`backup restore`), `manager.ssh`, `manager.cron`,
-each added to ternux's existing `manager.*` registry with zero changes to dispatch or capability-catalog
-machinery, confirming the registry generalizes cleanly to every new domain tried so far, including a real
-mutating operation with its own plan-id + preview + atomic journal. Branch:
-`migration/ternuxx-consolidation`, not yet merged to `main`, not yet pushed, now 11 commits ahead of the
-branch point.
+**Current phase: Phases 0 and 1 complete. CONSOL-300 and CONSOL-302 are now fully complete (read-only
+diagnostic plus mutation); CONSOL-301 and CONSOL-303 have their read-only increment complete** —
+`manager.adb`, `manager.backup` (+ `backup create`/`backup restore`), `manager.ssh` (+ `ssh enroll`/
+`ssh start`/`ssh stop`), `manager.cron`, each added to ternux's existing `manager.*` registry with zero
+changes to dispatch or capability-catalog machinery, confirming the registry generalizes cleanly to
+every new domain tried so far, including two real mutating features each with their own plan-id/
+identity-verified lifecycle tracking. Branch: `migration/ternuxx-consolidation`, not yet merged to
+`main`, not yet pushed, now 13 commits ahead of the branch point.
 
 **What's left, in priority order:**
-1. The two remaining mutations: SSH enrollment, cron job registration — each should mirror
-   `manager.backup.create`/`restore`'s now-proven plan-id + preview + atomic journal pattern. SSH in
-   particular has real network-exposure surface (Termux's `sshd` defaults to all interfaces, per
-   MANAGER-007) — treat it as its own carefully reviewed unit, not folded into cron's.
+1. The one remaining mutation: cron job registration. No existing ternux user-facing gap was reported
+   for scheduling the way SSH was explicitly asked about, so this is lower priority than everything
+   already done — and genuinely needs its own product-scoping pass first (unlike backup/SSH, cron has
+   no obvious single concrete target like "append a key" or "copy allowlisted files"; it needs a
+   decision about *which* ternux operations should be schedulable at all before any plan-id+journal
+   mechanics are worth building).
 2. `apps/management-center.c` vs. `lib/ternux-gui.py` — CONSOL-008's recommendation (don't port, grow
    `ternux-gui.py` incrementally) still stands; GUI sections for `adb`/`backup`/`ssh`/`cron` could each
    be added the same thin-adapter way GUI-002 added its sections, whenever useful.
 3. The still-open Phase 0 stretch items: exhaustive per-branch content diffs beyond the ones already
    sampled, and ternuxx's `tests/`/`schemas`/`tools/` directories were never opened.
 
-Don't restart any of CONSOL-300/301/302/303 from scratch in a future session — they're each genuinely
-complete for their stated scope (CONSOL-302 fully, including its mutation; the other three for their
-read-only scope), not placeholders.
+Don't restart any of CONSOL-300/301/302/303 from scratch in a future session — CONSOL-300 and
+CONSOL-302 are genuinely complete end-to-end (diagnostic and mutation both); CONSOL-301 and CONSOL-303
+are complete for their stated read-only scope. None of these are placeholders.
 
 Statuses (same vocabulary as `docs/project/REQUIREMENTS-TRACKER.md`): `NOT_STARTED`, `IN_PROGRESS`,
 `BLOCKED`, `IMPLEMENTED`, `TESTING`, `VERIFIED`, `COMPLETED`, `DEFERRED`. A row is `COMPLETED` only when
@@ -84,7 +86,7 @@ own typed management core) or Phase 3's CONSOL-301 (ADB diagnostics, which doesn
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| CONSOL-300 | SSH (greenfield design, informed by ternuxx's preview-first pattern) | IN_PROGRESS (read-only increment COMPLETED) | Read-only first increment done the same way as CONSOL-301/302: `manager.ssh` added to the existing registry — see `docs/project/REQUIREMENTS-TRACKER.md` MANAGER-007 for full evidence. Confirmed on this real device that Termux's `sshd` defaults to listening on all interfaces, not loopback-only — the one domain so far that diverges from ternux's usual loopback/socket-only posture, now surfaced as an explicit warning. Enrollment/service setup (the actual mutation) is deliberately deferred to its own increment, same reasoning as CONSOL-302. **Full-suite regression check: 232 pass / 21 fail out of 253 — identical fail list to CONSOL-302's run (diff-confirmed), zero new regressions.** |
+| CONSOL-300 | SSH (greenfield design, informed by ternuxx's preview-first pattern) | COMPLETED (both read-only diagnostic and enroll/start/stop mutation) | Read-only diagnostic (`manager.ssh`, MANAGER-007) plus the mutation (`tx manager ssh enroll --key "..."` / `start` / `stop`, MANAGER-010). Owner explicitly chose the fuller scope (enroll + service start/stop, not enroll alone) when asked. Key safety decision: `tx manager ssh start` unconditionally overrides Termux's all-interfaces default with `-o ListenAddress=127.0.0.1` — ternux never widens SSH exposure on its own; a user wanting LAN-reachable SSH still has to run `sshd` themselves outside ternux's management. **Verified for real on this device** (isolated `PREFIX` so real state tracking was untouched): started the real `sshd`, proved loopback-only via a live competing-bind test against the device's actual LAN IP, confirmed idempotent start and clean stop. Automated suite grew to 28 cases. Full-suite regression: 232/253, identical fail list to CONSOL-302's run (diff-confirmed), zero new regressions. |
 | CONSOL-301 | ADB/Shizuku read-only diagnostics | COMPLETED | `manager.adb` added to ternux's existing `TNX_MANAGER_OPERATION_HANDLER` registry in `lib/manager.sh` — see `docs/project/REQUIREMENTS-TRACKER.md` MANAGER-005 for full evidence. Confirms the registry generalizes to a new domain with zero changes to dispatch/capability-catalog machinery. This was the "prove the pattern first" step from `MIGRATION-PLAN.md`'s revised ordering. **Full-suite regression check on this branch: 232 pass / 21 fail out of 253** — exactly one fewer failure than `main`'s own clean baseline (231/22), the difference being this branch's earlier `DOCUMENT-SCOPE.md` fix; the same 21 remaining failures are identical environment-dependent cases, confirming no regression from this change. |
 | CONSOL-302 | Backup/recovery/continuity | COMPLETED (both read-only inventory and create/restore mutation) | Read-only increment (`manager.backup`, MANAGER-006) plus the mutation increment (`tx manager backup create` / `tx manager backup restore --apply sha256:MANIFEST_HASH`), mirroring `manager.migrate`'s plan-id + preview + atomic journal pattern exactly: create is purely additive (new backup dir, atomic rename into place, no existing file touched); restore journals every file it's about to overwrite first, requires the caller to pass the exact manifest hash shown by the inventory, and refuses when any guest whose `distros/NAME/profile` would be overwritten isn't `STOPPED` or unregistered. Two real bugs found and fixed by actually testing the round-trip (not just by inspection): (1) the guest-skip precheck originally walked *current* live state instead of the *backup's own manifest* -- a guest removed since the backup was taken would never even be considered for skipping, so restore would have silently recreated it; (2) a `chmod 500` on the finished backup directory broke normal deletion/cleanup, including the test harness's own `rm -rf`. **Verified for real on this device**: created an actual backup of the live `TERNUX_STATE_DIR` (state/phases/4 guest profiles, hashes confirmed identical before and after), then attempted to restore that *same* backup back onto itself as a safe no-op -- it was correctly **refused** because 2 of the 4 real installed guests (`debian`, `alpine`) are registry-lifecycle `READY`, proving the liveness safety gate holds against real state, not just mocks (`kali` is `STOPPED` and `ubuntu` is unregistered -- both fine; the all-or-nothing design still blocks the whole restore when any guest in the manifest is unsafe). The verification backup was deleted afterward, leaving the device exactly as found. Automated: `tests/manager_api.sh` grew from 23 to 26 cases (full create->drift->restore round trip, running-guest block, stale-hash refusal); `manager.backup`'s capability-catalog entry updated to `mutating`/`variable` args, matching `manager.boot`/`manager.migrate`'s precedent for "sometimes read, sometimes mutates" operations. Full-suite regression after the mutation increment: 232/253, identical fail list to CONSOL-303's run (diff-confirmed), zero new regressions. |
 | CONSOL-303 | Terminal broker + cron/automation | IN_PROGRESS (cron read-only increment COMPLETED; terminal broker deliberately not started) | `manager.cron` added the same way as CONSOL-300/301/302 — see `docs/project/REQUIREMENTS-TRACKER.md` MANAGER-008. Real-environment note: `cronie` is available but not installed on this device (mirror case of SSH, where OpenSSH happened to already be installed). **Terminal broker scoped out of this pass, not silently dropped**: ternux already has direct guest shell access under the same local trust boundary a broker would otherwise provide — revisit only if SSH enrollment (CONSOL-300's still-pending mutation) ever changes that trust boundary. Job scheduling/registration (the actual mutation) is deferred to its own increment, same reasoning as CONSOL-300/302. **Full-suite regression check: 232 pass / 21 fail out of 253 — identical fail list to CONSOL-300's run (diff-confirmed), zero new regressions.** |
