@@ -92,7 +92,12 @@ implementation stays authoritative here.
 Ternux is the broader, more mature implementation (see "Corrections" above). Authoritative on the ternux
 side; ternuxx's PRoot code is not a migration source for distro coverage. Specific small safety patterns
 (SHA-256-verified package-fetch plans, exact-plan account setup) could be worth a side-by-side read later,
-but this is a minor, optional follow-up, not a priority.
+but this is a minor, optional follow-up, not a priority. **Corroborated by ternuxx's own test baseline
+(CONSOL-010):** 3 of ternuxx's 24 non-passing tests are a genuine (non-environment) bug where Alpine
+leaks into the "complete/managed" install-profile catalog that should only contain Debian+Ubuntu —
+independent confirmation that `proot_alpine.py` is a compat-fix module sitting on an incomplete profile,
+not evidence of a real shipped Alpine route. Reinforces: don't treat ternuxx's PRoot catalog as
+production-ready.
 
 ### ADB / Shizuku
 Ternux: no dedicated subsystem (a couple of incidental string matches only). Ternuxx: one file,
