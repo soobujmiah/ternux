@@ -47,9 +47,25 @@ Live state, pulled directly via `gh api`/`gh pr list`/`gh repo view` — not fro
   brief's claim about #35 should not be propagated into any later deliverable.
 - Tags: one — `native-mesa-adreno825-2026.10.27`.
 
+## Unique-commit diff: ternux's keyword-matched branches (via `gh api compare`, 2026-12-09)
+
+The 6 branches flagged by name-matching above were actually diffed against `main` (not just listed):
+
+| Branch | Ahead of main | Disposition |
+|---|---|---|
+| `codex/display-migration-transaction` | 0 | Fully merged, no unique content. Safe to delete whenever the owner does routine branch cleanup; not blocking. |
+| `feature/wallpaper-apply-manager` | 0 | Fully merged, no unique content. |
+| `fix/managed-htp-extension-prerequisites` | 0 | Fully merged, no unique content. |
+| `security/phase1-sec-fixes` | 0 | Fully merged, no unique content. |
+| `work/v3-manager-contract-site-refresh` | 0 | Fully merged, no unique content. |
+| `codex/license-terms-review-20261016` | 3 (behind main by 1133) | **Not safe to silently drop — historically significant, but superseded.** Commits: "docs: stage license terms for owner review", "docs: fix licensing draft references", "ci: require opt-in for new Vulkan releases". Touches `LICENSE`, `LICENSE-APACHE-2.0`, `LICENSE-COMMERCIAL-ADDENDUM.md`, `LICENSE-SCOPE.md`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `TRADEMARKS.md` — this is almost certainly the actual source of the rejected PolyForm Noncommercial + commercial-addendum proposal that `REQUIREMENTS-TRACKER.md` records as "PR #35 (PolyForm Noncommercial proposal) was rejected and closed without merging" (resolved 2026-12-07 in favor of GPL-3.0-or-later). **Working hypothesis worth carrying into `LICENSE-AND-PROVENANCE.md`:** ternuxx's own `docs/readiness/LEGAL-IP.md` records that *ternuxx's first commit* claimed this exact same scheme (PolyForm + "Ternux commercial-use addendum") and referenced the same two missing filenames (`LICENSE-SCOPE.md`, `LICENSE-COMMERCIAL-ADDENDUM.md`) that exist in *this* ternux branch. The coincidence in filenames and scheme across two different repositories is strong circumstantial evidence this ternux branch is where ternuxx's first commit drew its (later-abandoned) license claim from — not proven, but worth a direct content diff before the final provenance writeup. No action needed on the branch itself: the proposal was rejected, the branch is safely superseded, nothing to migrate from it. |
+
 ## Follow-up work not yet done
 
-- Per-branch unique-commit diffing against each repo's own `main` (task brief §2.3) — only the branch
-  *names* were enumerated here, not their content. Needed before any branch can be dispositioned as safe
-  to drop at ternuxx archival time.
+- The remaining ~128 ternux branches and 12 ternuxx branches (everything not keyword-matched above) have
+  not been individually diffed against their own `main` — only enumerated by name. Given ternux's current
+  `main` is already 500–1100+ commits ahead of every one of the 6 branches checked above, most of the
+  remaining branches are very likely equally stale/merged, but this is an assumption, not yet verified
+  per-branch. Next action for a future session: batch the same `gh api compare` check across the full
+  branch list rather than hand-picking by keyword.
 - GitHub Actions workflow/run history and release assets were not pulled in this pass.
