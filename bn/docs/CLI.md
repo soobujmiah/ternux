@@ -100,6 +100,7 @@ tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
+tx manager cron [--json]
 tx manager ssh [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
@@ -130,6 +131,14 @@ tx manager migrate --recover
 চালু বা বন্ধ করে না। **`Termux`-এর `sshd` ডিফল্টভাবে সব `interface`-এ শোনে
 (`loopback-only` নয়)** — `plain-text output`-এ এই বিষয়ে সতর্ক করা হয়;
 `service` চালু করার আগে `exposure review` করুন।
+
+`tx manager cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড — `tx manager
+ssh` এর মতোই একটি শুধু-পাঠ্য নির্ণয়। এটি দেখায় `Termux`-এর ঐচ্ছিক `cronie`
+প্যাকেজ ইনস্টল ও চলমান আছে কি না, ternux এর নিজস্ব (এখন খালি) `job registry`-তে
+কতগুলো `job` আছে, এবং ব্যবহারকারীর কোনো `personal crontab` আছে কি না — কিন্তু
+সেই `crontab` এর `job content` কখনো পড়ে না, ঠিক যেই কারণে `tx manager ssh`
+`authorized_keys` এর `content` পড়ে না: ব্যবহারকারীর নিজের অসম্পর্কিত
+`automation` ternux এর তালিকাভুক্ত করার বিষয় নয়।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের

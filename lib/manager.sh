@@ -24,6 +24,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
   [manager.backup]=tnx_manager_backup
   [manager.capabilities]=tnx_manager_capabilities
+  [manager.cron]=tnx_manager_cron
   [manager.displays]=tnx_manager_displays
   [manager.guests]=tnx_manager_guests
   [manager.ssh]=tnx_manager_ssh
@@ -33,6 +34,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic (host:version probe; never invokes adb, never starts or stops a server)."
   [manager.backup]="Read-only inventory of allowlisted configuration state and any existing backup archives; creates or restores nothing."
   [manager.capabilities]="List implemented manager operations."
+  [manager.cron]="Read-only cron daemon diagnostic (install/running state, a ternux-owned job registry inventory, and whether a personal crontab exists); never reads crontab job content."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
   [manager.ssh]="Read-only OpenSSH diagnostic (install/running state, effective port and listen addresses, host-key and authorized_keys presence); never reads key or credential content."
@@ -629,6 +631,56 @@ tnx_manager_ssh() {
     fi
     tnx_print_field 'authorized_keys present:' "$authorized_present"
     tnx_print_field 'authorized_keys entries:' "$authorized_count"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# manager.cron (CONSOL-303, read-only first increment). Ternux ships no
+# scheduling/automation feature today -- same greenfield situation as
+# manager.ssh. Termux's cron daemon (the `cronie` package) is optional and,
+# on this device, not installed, mirroring how OpenSSH happened to already
+# be installed for manager.ssh but cron is not: both paths are exercised by
+# this project's real environment, not simulated. Reports whether cron is
+# installed/running and whether ternux has its own job registry (it doesn't
+# yet -- registry_job_count stays 0 against a directory that doesn't exist,
+# same honest-placeholder pattern as manager.backup's config-backups/).
+# Deliberately does not read any personal crontab's job content -- only
+# whether one exists -- for the same privacy reason manager.ssh never reads
+# authorized_keys content: a user's own unrelated cron jobs are not ternux's
+# to inventory. Scope informed by (not copied from) ternuxx's cron_daemon.py/
+# cron_registry.py, which the consolidation audit found keep "no boot
+# integration" at this layer by the same design logic.
+# ---------------------------------------------------------------------------
+tnx_manager_cron() {
+  local cron_installed=false cron_running=false user_crontab_present=false
+  local registry_dir="$TERNUX_STATE_DIR/cron" registry_job_count=0
+
+  tnx_has_cmd crond && cron_installed=true
+  pgrep -x crond >/dev/null 2>&1 && cron_running=true
+  if tnx_has_cmd crontab && crontab -l >/dev/null 2>&1; then user_crontab_present=true; fi
+  if [ -d "$registry_dir" ]; then
+    registry_job_count="$(find "$registry_dir" -mindepth 1 -maxdepth 1 -type f 2>/dev/null | wc -l)"
+  fi
+
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "manager.cron"
+    tnx_json_add "status" "ok"
+    tnx_json_add "timestamp" "$( __tnx_ts )"
+    tnx_json_add_raw "cron_installed" "$cron_installed"
+    tnx_json_add_raw "cron_running" "$cron_running"
+    tnx_json_add "registry_directory" "$registry_dir"
+    tnx_json_add_raw "registry_job_count" "$registry_job_count"
+    tnx_json_add_raw "user_crontab_present" "$user_crontab_present"
+    tnx_json_add_raw "safety" '{"read_only":true,"crontab_content_read":false,"daemon_started_or_stopped":false}'
+    tnx_json_end
+  else
+    tnx_header "Cron Diagnostics"
+    tnx_print_field 'cron installed:' "$cron_installed"
+    tnx_print_field 'cron running:' "$cron_running"
+    tnx_print_field 'Ternux-owned jobs:' "$registry_job_count"
+    tnx_print_field 'Personal crontab exists:' "$user_crontab_present"
   fi
 }
 

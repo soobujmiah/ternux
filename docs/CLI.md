@@ -97,6 +97,7 @@ tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
+tx manager cron [--json]
 tx manager ssh [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
@@ -128,6 +129,14 @@ material, and never starts or stops the service. **Termux's `sshd` listens
 on all interfaces by default (not loopback-only)** — the command warns about
 this in its plain-text output; review exposure before ever enabling the
 service.
+
+`tx manager cron` is ternux's first scheduling-related command — a read-only
+diagnostic, mirroring `tx manager ssh`. It reports whether Termux's optional
+`cronie` package is installed and running, how many jobs ternux's own
+(currently empty) job registry has, and whether the user has a personal
+crontab at all — without ever reading that crontab's actual job content,
+for the same reason `tx manager ssh` never reads `authorized_keys` content:
+a user's own unrelated automation is not ternux's to inventory.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,

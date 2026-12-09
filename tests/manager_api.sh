@@ -95,10 +95,10 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.backup','manager.capabilities','manager.displays','manager.guests','manager.ssh','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.backup','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.ssh','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
@@ -457,6 +457,36 @@ assert obj['authorized_keys_present'] is False and obj['authorized_keys_entry_co
 assert all(not k['public_key_present'] for k in obj['host_keys'])
 PY
 then ok 'ssh diagnostic reports an sshd-less host truthfully instead of failing'; else not_ok 'ssh diagnostic reports an sshd-less host truthfully instead of failing'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-cron" HOME="$TMP/home-cron" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = crond ] || [ "$1" = crontab ]; }
+  pgrep(){ [ "$1" = -x ] && [ "$2" = crond ]; }
+  crontab(){ [ "$1" = -l ] && return 0; }
+  mkdir -p "$TERNUX_STATE_DIR/cron"
+  touch "$TERNUX_STATE_DIR/cron/job1" "$TERNUX_STATE_DIR/cron/job2"
+  TERNUX_JSON=1 tnx_manager_cron
+' _ "$ROOT" > "$TMP/cron-populated" 2>/dev/null && python3 - "$TMP/cron-populated" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['command']=='manager.cron' and obj['cron_installed'] is True and obj['cron_running'] is True
+assert obj['registry_job_count']==2 and obj['user_crontab_present'] is True
+assert obj['safety']=={'read_only':True,'crontab_content_read':False,'daemon_started_or_stopped':False}
+PY
+then ok 'cron diagnostic reports installed/running state and a ternux-owned job count'; else not_ok 'cron diagnostic reports installed/running state and a ternux-owned job count'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-cron-empty" HOME="$TMP/home-cron-empty" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ return 1; }
+  pgrep(){ return 1; }
+  TERNUX_JSON=1 tnx_manager_cron
+' _ "$ROOT" > "$TMP/cron-empty" 2>/dev/null && python3 - "$TMP/cron-empty" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['cron_installed'] is False and obj['cron_running'] is False
+assert obj['registry_job_count']==0 and obj['user_crontab_present'] is False
+PY
+then ok 'cron diagnostic reports a cron-less host truthfully instead of failing'; else not_ok 'cron diagnostic reports a cron-less host truthfully instead of failing'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
