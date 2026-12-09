@@ -100,6 +100,8 @@ tx manager backup [--json]
 tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH
 tx manager cron [--json]
+tx manager cron enable --job backup-create
+tx manager cron disable --job backup-create
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -158,13 +160,22 @@ own; a user who wants LAN-reachable SSH can still run `sshd` themselves
 outside ternux's management. `tx manager ssh stop` stops only the
 instance ternux itself started.
 
-`tx manager cron` is ternux's first scheduling-related command — a read-only
-diagnostic, mirroring `tx manager ssh`. It reports whether Termux's optional
-`cronie` package is installed and running, how many jobs ternux's own
-(currently empty) job registry has, and whether the user has a personal
-crontab at all — without ever reading that crontab's actual job content,
-for the same reason `tx manager ssh` never reads `authorized_keys` content:
-a user's own unrelated automation is not ternux's to inventory.
+`tx manager cron` is ternux's first scheduling-related command. The bare
+form is a read-only diagnostic: it reports whether Termux's optional
+`cronie` package is installed and running, how many jobs ternux's own job
+registry has, and whether the user has a personal crontab at all, without
+ever reading that crontab's actual job content — a user's own unrelated
+automation is not ternux's to inventory.
+
+`tx manager cron enable --job backup-create` / `disable --job
+backup-create` are the only supported job so far — periodic `tx manager
+backup create`, the one cron use case with no destructive risk — not a
+generic "schedule any command" feature, which would be exactly the kind of
+unrestricted shell-management surface this project avoids elsewhere.
+Enabling adds one ternux-owned crontab line, paired with a `# ternux:cron:
+backup-create` marker comment so it can be found and removed without ever
+touching any of the user's own unrelated crontab entries; enabling or
+disabling twice is a no-op, not a duplicate or an error.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,

@@ -59,6 +59,7 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.boot]="mutating"
   [manager.backup]="mutating"
   [manager.ssh]="mutating"
+  [manager.cron]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.migrate]="variable"
@@ -68,6 +69,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.boot]="variable"
   [manager.backup]="variable"
   [manager.ssh]="variable"
+  [manager.cron]="variable"
 )
 
 tnx_manager_load_guests() {
@@ -1049,6 +1051,70 @@ tnx_manager_cron() {
   fi
 }
 
+# ---------------------------------------------------------------------------
+# manager.cron enable/disable (CONSOL-303 mutation). Deliberately NOT a
+# generic "schedule any command" primitive -- that would be exactly the
+# unrestricted shell management surface the owner's own consolidation
+# directive warns against. Exactly one named, hardcoded job exists so far
+# (periodic `tx manager backup create`, the classic, zero-destructive-risk
+# cron use case already proven safe in MANAGER-009); the map below is where
+# a future job would be added, never a free-text schedule+command pair from
+# the caller. Enable/disable manage ternux's own crontab lines the same
+# append-safely/idempotent way manager.ssh enroll manages authorized_keys:
+# every ternux-owned line is paired with a preceding `# ternux:cron:JOB`
+# marker comment so it can be found and removed without touching any of
+# the user's own unrelated crontab entries, which are never read for
+# content, only checked for the marker's presence.
+# ---------------------------------------------------------------------------
+declare -Ag TNX_CRON_JOB_COMMAND=(
+  [backup-create]="manager backup create"
+)
+declare -Ag TNX_CRON_JOB_SCHEDULE=(
+  [backup-create]="0 3 * * *"
+)
+
+_tnx_manager_cron_marker() { printf '# ternux:cron:%s' "$1"; }
+
+tnx_manager_cron_enable() {
+  local job="$1" marker existing line registry_dir="$TERNUX_STATE_DIR/cron"
+  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron enable --job backup-create (the only supported job)"; return 2; }
+  tnx_has_cmd crontab || { tnx_fail "crontab is not installed. Install it with: pkg install cronie"; return 69; }
+  marker="$(_tnx_manager_cron_marker "$job")"
+  existing="$(crontab -l 2>/dev/null)"
+  mkdir -p "$registry_dir" || { tnx_fail "Could not create $registry_dir."; return 1; }
+  if printf '%s\n' "$existing" | grep -qxF "$marker"; then
+    : > "$registry_dir/$job" 2>/dev/null || true
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "yes"
+    else tnx_ok "Cron job '$job' is already enabled."; fi
+    return 0
+  fi
+  line="${TNX_CRON_JOB_SCHEDULE[$job]} ${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux ${TNX_CRON_JOB_COMMAND[$job]} >>${TERNUX_LOG_DIR}/cron-${job}.log 2>&1"
+  { [ -n "$existing" ] && printf '%s\n' "$existing"; printf '%s\n%s\n' "$marker" "$line"; } | crontab - || {
+    tnx_fail "Could not update the crontab."
+    return 1
+  }
+  : > "$registry_dir/$job" || true
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "no" "schedule" "${TNX_CRON_JOB_SCHEDULE[$job]}"
+  else tnx_ok "Cron job '$job' enabled (${TNX_CRON_JOB_SCHEDULE[$job]})."; fi
+}
+
+tnx_manager_cron_disable() {
+  local job="$1" marker existing filtered registry_dir="$TERNUX_STATE_DIR/cron"
+  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
+  marker="$(_tnx_manager_cron_marker "$job")"
+  existing="$(crontab -l 2>/dev/null)"
+  rm -f "$registry_dir/$job"
+  if ! printf '%s\n' "$existing" | grep -qxF "$marker"; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "no"
+    else tnx_info "Cron job '$job' was not enabled."; fi
+    return 0
+  fi
+  filtered="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
+  printf '%s\n' "$filtered" | crontab - || { tnx_fail "Could not update the crontab."; return 1; }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "yes"
+  else tnx_ok "Cron job '$job' disabled."; fi
+}
+
 tnx_manager_dispatch() {
   local operation="$1" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
   shift || true
@@ -1579,6 +1645,21 @@ tnx_cmd_manager() {
         return $?
         ;;
       *) tnx_fail 'Usage: tx manager ssh [start|stop|enroll --key "..."]'; return 2 ;;
+    esac
+  fi
+  if [ "$action" = cron ] && [ "$#" -gt 0 ]; then
+    case "$1" in
+      enable)
+        [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx manager cron enable --job backup-create"; return 2; }
+        tnx_manager_cron_enable "$3"
+        return $?
+        ;;
+      disable)
+        [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
+        tnx_manager_cron_disable "$3"
+        return $?
+        ;;
+      *) tnx_fail "Usage: tx manager cron [enable|disable] --job backup-create"; return 2 ;;
     esac
   fi
   if [ "$action" = serve ]; then

@@ -98,11 +98,12 @@ assert c['command']=='manager.capabilities'
 assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
 assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']['argument_count']=='variable'
 assert by_id['manager.ssh']['access']=='mutating' and by_id['manager.ssh']['argument_count']=='variable'
+assert by_id['manager.cron']['access']=='mutating' and by_id['manager.cron']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
@@ -611,6 +612,60 @@ assert stop_again['found'] == 'no'
 PY
   [ $? -eq 0 ] && ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent' || not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'
 else not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'; fi
+
+TMP_CRONBIN="$TMP/fake-crontab-bin"
+mkdir -p "$TMP_CRONBIN"
+CRONSTORE="$TMP/cron-store"
+printf "0 0 * * * /some/unrelated/script.sh\n" > "$CRONSTORE"
+cat > "$TMP_CRONBIN/crontab" <<FAKECRONTAB
+#!/data/data/com.termux/files/usr/bin/bash
+if [ "\$1" = "-l" ]; then
+  [ -s "$CRONSTORE" ] && cat "$CRONSTORE" || { echo "no crontab" >&2; exit 1; }
+elif [ "\$1" = "-" ]; then
+  cat > "$CRONSTORE"
+fi
+FAKECRONTAB
+chmod +x "$TMP_CRONBIN/crontab"
+
+if env PATH="$TMP_CRONBIN:$PATH" TERNUX_STATE_DIR="$TMP/state-cron-enable" HOME="$TMP/home-cron-enable" PREFIX="$TMP/prefix-cron-enable" bash -c '
+  . "$1/lib/manager.sh"
+  enable1="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
+  after_enable="$(crontab -l)"
+  registry_after_enable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
+  enable2="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
+  disable1="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
+  after_disable="$(crontab -l)"
+  registry_after_disable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
+  disable2="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
+  if tnx_manager_cron_enable not-a-real-job >/dev/null 2>&1; then exit 1; fi
+  printf "%s\n---AE---\n%s\n---RAE---\n%s\n---E2---\n%s\n---D1---\n%s\n---AD---\n%s\n---RAD---\n%s\n---D2---\n%s\n" \
+    "$enable1" "$after_enable" "$registry_after_enable" "$enable2" "$disable1" "$after_disable" "$registry_after_disable" "$disable2"
+' _ "$ROOT" > "$TMP/cron-mutation-result" 2>/dev/null; then
+  python3 - "$TMP/cron-mutation-result" <<'PY'
+import sys, json
+text = open(sys.argv[1]).read()
+enable1, rest = text.split('\n---AE---\n')
+after_enable, rest = rest.split('\n---RAE---\n')
+registry_after_enable, rest = rest.split('\n---E2---\n')
+enable2, rest = rest.split('\n---D1---\n')
+disable1, rest = rest.split('\n---AD---\n')
+after_disable, rest = rest.split('\n---RAD---\n')
+registry_after_disable, disable2 = rest.split('\n---D2---\n')
+enable1 = json.loads(enable1); enable2 = json.loads(enable2)
+disable1 = json.loads(disable1); disable2 = json.loads(disable2)
+assert enable1['already_enabled'] == 'no'
+assert '/some/unrelated/script.sh' in after_enable
+assert '# ternux:cron:backup-create' in after_enable
+assert registry_after_enable.strip() == 'backup-create'
+assert enable2['already_enabled'] == 'yes'
+assert disable1['was_enabled'] == 'yes'
+assert after_disable.strip() == '0 0 * * * /some/unrelated/script.sh'
+assert 'ternux:cron' not in after_disable
+assert registry_after_disable.strip() == ''
+assert disable2['was_enabled'] == 'no'
+PY
+  [ $? -eq 0 ] && ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries' || not_ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries'
+else not_ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

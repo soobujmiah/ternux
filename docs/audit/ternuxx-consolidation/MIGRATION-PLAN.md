@@ -48,11 +48,12 @@ first milestone is the core itself, not any one feature.
    verified for real on this device (create: real config backed up, hashes confirmed; restore: correctly
    refused against real live guests, proving the safety gate holds outside of mocks too). This was the
    concrete template CONSOL-300's mutation followed.
-5. **CONSOL-303 — Terminal broker + cron/automation.** Read-only increment (`manager.cron`) DONE;
-   terminal broker deliberately out of scope (see `MIGRATION-STATUS.md`). The cron job-registration
-   mutation remains NOT_STARTED and is now the only remaining mutation — lower priority than SSH/backup
-   were, and genuinely needs its own product-scoping pass first: unlike "append a key" or "copy
-   allowlisted files," there's no obvious single concrete target for "what can ternux schedule" yet.
+5. **CONSOL-303 — Terminal broker + cron/automation.** DONE, both the read-only diagnostic
+   (`manager.cron`) and the mutation (`tx manager cron enable/disable --job backup-create`); terminal
+   broker deliberately out of scope (see `MIGRATION-STATUS.md`). Scoping decision made explicitly with
+   the owner: exactly one hardcoded job (periodic `backup create`), never a generic schedule-any-command
+   primitive — resolved the "no obvious single concrete target" gap by picking the one genuinely
+   zero-risk cron use case rather than building generic scheduling mechanics speculatively.
 6. **GUI sections.** Per `GUI-CLIENT-COMPARISON.md`: add one `lib/ternux-gui.py` section per step above,
    immediately after that step's CLI lands — same thin-adapter pattern GUI-002 already used for the
    manager-service and backend sections. Do not get ahead of the CLI.

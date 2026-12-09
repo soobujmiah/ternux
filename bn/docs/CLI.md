@@ -103,6 +103,8 @@ tx manager backup [--json]
 tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH
 tx manager cron [--json]
+tx manager cron enable --job backup-create
+tx manager cron disable --job backup-create
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -163,13 +165,23 @@ sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — 
 ternux নিজে চালু
 করা `instance`-টি বন্ধ করে।
 
-`tx manager cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড — `tx manager
-ssh` এর মতোই একটি শুধু-পাঠ্য নির্ণয়। এটি দেখায় `Termux`-এর ঐচ্ছিক `cronie`
-প্যাকেজ ইনস্টল ও চলমান আছে কি না, ternux এর নিজস্ব (এখন খালি) `job registry`-তে
-কতগুলো `job` আছে, এবং ব্যবহারকারীর কোনো `personal crontab` আছে কি না — কিন্তু
-সেই `crontab` এর `job content` কখনো পড়ে না, ঠিক যেই কারণে `tx manager ssh`
-`authorized_keys` এর `content` পড়ে না: ব্যবহারকারীর নিজের অসম্পর্কিত
-`automation` ternux এর তালিকাভুক্ত করার বিষয় নয়।
+`tx manager cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড। খালি
+ফর্মটি একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর ঐচ্ছিক `cronie`
+প্যাকেজ ইনস্টল ও চলমান আছে কি না, ternux এর নিজস্ব `job registry`-তে
+কতগুলো `job` আছে, এবং ব্যবহারকারীর কোনো `personal crontab` আছে কি না —
+কিন্তু সেই `crontab` এর `job content` কখনো না পড়ে — ব্যবহারকারীর নিজের
+অসম্পর্কিত `automation` ternux এর তালিকাভুক্ত করার বিষয় নয়।
+
+`tx manager cron enable --job backup-create` / `disable --job
+backup-create` — এখন পর্যন্ত এটিই একমাত্র সমর্থিত `job`: নিয়মিত `tx
+manager backup create`, যে একটি `cron` ব্যবহারের ক্ষেত্রে কোনো `destructive`
+ঝুঁকি নেই — এটি কোনো সাধারণ "যেকোনো কমান্ড `schedule` করা" ফিচার নয়, যা এই
+প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই ধরনের সীমাহীন `shell`-
+`management` `surface` হয়ে যেত। `enable` করলে একটি `ternux`-মালিকানার
+`crontab` লাইন যুক্ত হয়, একটি `# ternux:cron:backup-create` `marker`
+`comment` সহ, যাতে ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না
+ছুঁয়ে এটি খুঁজে মুছে ফেলা যায়; দুইবার `enable` বা `disable` করলে তা কোনো
+ডুপ্লিকেট বা ত্রুটি তৈরি করে না।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের
