@@ -100,6 +100,8 @@ tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
+tx manager backup create
+tx manager backup restore --apply sha256:MANIFEST_HASH
 tx manager cron [--json]
 tx manager ssh [--json]
 tx manager migrate --apply sha256:PLAN_ID
@@ -119,8 +121,17 @@ tx manager migrate --recover
 ডিভাইস প্রোফাইল, এবং প্রতি ইনস্টল করা গেস্টের `distros/NAME/profile`) —
 কোনো গেস্টের আসল `PRoot` ফাইলসিস্টেম নয়। এটি প্রতিটি আইটেমের উপস্থিতি,
 আকার, এবং একটি `SHA-256` হ্যাশ দেখায়, সাথে কোনো ব্যাকআপ আগে থেকে আছে কি
-না। ব্যাকআপ তৈরি বা পুনরুদ্ধার এখনো বাস্তবায়িত হয়নি; এটি শুধু ভবিষ্যতের
-ব্যাকআপ কী সংগ্রহ করবে তা দেখায়।
+না। `tx manager backup create` প্রতিটি উপস্থিত `allowlisted` আইটেম একটি
+নতুন, সময়ছাপ-যুক্ত ব্যাকআপ ডিরেক্টরিতে কপি করে এবং নতুন ব্যাকআপের
+`manifest hash` দেখায়। `tx manager backup restore --apply
+sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — `hash`-টি `tx manager backup
+--json`-এর `backups` তালিকার কোনো একটির সাথে ঠিক মিলতে হবে (ভুল বা পুরনো
+`hash` প্রত্যাখ্যান করা হয়); যা কিছু লেখা হবে তার আগের সংস্করণ প্রথমে
+`journal` করা হয়, যাতে মাঝপথে ব্যর্থ হলে ফিরিয়ে নেওয়া যায়; এবং কোনো ইনস্টল
+করা গেস্টের `distros/NAME/profile` যদি লেখা হতো এবং সেই গেস্ট বন্ধ না
+থাকে, তাহলে সম্পূর্ণ `restore` প্রত্যাখ্যান করা হয় (অথবা গেস্টটি আর
+ইনস্টল না থাকলে, সেই একটি আইটেম এড়িয়ে যাওয়া হয়, মুছে ফেলা গেস্ট আবার না
+বানিয়ে)।
 
 `tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড — একটি শুধু-পাঠ্য
 নির্ণয়, কারণ ternux এর নিজস্ব কোনো `SSH` ফিচার এখনো নেই। এটি দেখায় `Termux`-এর

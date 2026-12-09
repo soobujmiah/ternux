@@ -98,9 +98,10 @@ assert c['command']=='manager.capabilities'
 assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.backup','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.ssh','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.ssh','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
+assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
@@ -487,6 +488,65 @@ assert obj['cron_installed'] is False and obj['cron_running'] is False
 assert obj['registry_job_count']==0 and obj['user_crontab_present'] is False
 PY
 then ok 'cron diagnostic reports a cron-less host truthfully instead of failing'; else not_ok 'cron diagnostic reports a cron-less host truthfully instead of failing'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/profiles" "$TERNUX_STATE_DIR/distros/debian" "$TERNUX_STATE_DIR/distros/ubuntu" "$TERNUX_STATE_DIR/managed-guests"
+  printf "backend=zink\n" > "$TERNUX_STATE_DIR/state"
+  printf "core\n" > "$TERNUX_STATE_DIR/phases"
+  printf "display=1\nstatus=ready\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "display=2\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
+  printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
+  : > "$TERNUX_STATE_DIR/managed-guests/debian"
+  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
+  # Simulate drift after the backup, including removing a guest entirely --
+  # the restore must not recreate a guest that no longer exists.
+  printf "backend=virgl\ncorrupted=yes\n" > "$TERNUX_STATE_DIR/state"
+  printf "display=9\nstatus=broken\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
+  rm -f "$TERNUX_STATE_DIR/profiles/one"
+  rm -rf "$TERNUX_STATE_DIR/distros/debian"
+  restore="$(TERNUX_JSON=1 tnx_manager_backup_restore "$hash")" || exit 1
+  printf "%s\n---STATE---\n%s\n---RESTORE---\n%s\n" "$create" "$(cat "$TERNUX_STATE_DIR/state")" "$restore"
+  printf "%s" "$(cat "$TERNUX_STATE_DIR/profiles/one" 2>/dev/null)" > "$2/restored-profile-one"
+  ls "$TERNUX_STATE_DIR/distros" > "$2/distros-after"
+' _ "$ROOT" "$TMP" > "$TMP/backup-roundtrip" 2>/dev/null && python3 - "$TMP/backup-roundtrip" "$TMP/restored-profile-one" "$TMP/distros-after" <<'PY'
+import sys
+create,rest=open(sys.argv[1]).read().split('\n---STATE---\n')
+state,restore=rest.split('\n---RESTORE---\n')
+import json
+create=json.loads(create); restore=json.loads(restore)
+assert state.strip()=='backend=zink'
+assert open(sys.argv[2]).read()=='name=saved'
+distros=open(sys.argv[3]).read().split()
+assert 'debian' not in distros and 'ubuntu' in distros
+assert restore['backup_id']==create['backup_id']
+assert restore['skipped_items']==['distros/debian/profile']
+PY
+then ok 'backup restore round-trips drifted config back exactly, skipping a guest removed since the backup'; else not_ok 'backup restore round-trips drifted config back exactly, skipping a guest removed since the backup'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-block" HOME="$TMP/home-backup-block" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
+  tnx_workspace_registry_get(){ [ "$1" = debian ] && [ "$2" = lifecycle ] && { echo RUNNING; return 0; }; return 1; }
+  # tnx_fail writes to stdout, not stderr -- capture both into one file.
+  if tnx_manager_backup_restore "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
+' _ "$ROOT" "$TMP"; then
+  grep -q "Restore blocked: debian:RUNNING" "$TMP/restore-block-err" && ok 'backup restore refuses to overwrite a running guest profile' || not_ok 'backup restore refuses to overwrite a running guest profile'
+else not_ok 'backup restore refuses to overwrite a running guest profile'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  TERNUX_JSON=1 tnx_manager_backup_create >/dev/null || exit 1
+  if tnx_manager_backup_restore "sha256:0000000000000000000000000000000000000000000000000000000000000000" >"$2/restore-stale-err" 2>&1; then exit 1; fi
+' _ "$ROOT" "$TMP"; then
+  grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
+else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

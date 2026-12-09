@@ -97,6 +97,8 @@ tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
+tx manager backup create
+tx manager backup restore --apply sha256:MANIFEST_HASH
 tx manager cron [--json]
 tx manager ssh [--json]
 tx manager migrate --apply sha256:PLAN_ID
@@ -116,8 +118,16 @@ allowlisted configuration files (`state`, `phases`, `storage-allowlist`,
 saved device profiles, and each installed guest's `distros/NAME/profile`) —
 never a guest's actual PRoot filesystem. It reports each item's presence,
 size, and a SHA-256 hash, plus whether a configuration backup already exists.
-Creating or restoring a backup is not implemented yet; this only reports
-what a future backup would capture.
+`tx manager backup create` copies every present allowlisted item into a new,
+timestamped backup directory under `state/config-backups/` and prints the
+new backup's manifest hash. `tx manager backup restore --apply
+sha256:MANIFEST_HASH` restores one — the hash must match a backup shown by
+`tx manager backup --json`'s `backups` list exactly (a wrong or stale hash
+is refused); every file about to be overwritten is journaled first so a
+failure partway can roll back; and restore refuses entirely if any
+installed guest whose `distros/NAME/profile` it would overwrite isn't
+stopped (or no longer installed, in which case that one item is skipped
+rather than recreating a removed guest).
 
 `tx manager ssh` is ternux's first SSH-related command — a read-only
 diagnostic, since ternux has no SSH feature of its own yet. It reports

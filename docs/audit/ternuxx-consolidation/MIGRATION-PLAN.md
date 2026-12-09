@@ -35,21 +35,23 @@ first milestone is the core itself, not any one feature.
    to it** (see step 2, now first in practice) before deciding whether unifying with `control_center.py`'s
    job system is ever worth the risk to working, device-tested code. Owner confirmed this approach
    2026-12-09.
-2. **CONSOL-301 — ADB/Shizuku read-only diagnostics.** Can start independently of step 1: it's read-only,
-   no mutation path even in ternuxx's own source, smallest file count (one module,
-   `adb_diagnostics.py`), no coupling to ternuxx's management core beyond using it as a design reference
-   for how the one read-only operation should be exposed. Good first real migration to prove the pattern
-   on something low-risk.
-3. **CONSOL-300 — SSH.** Blocked on step 1. Greenfield for ternux (no existing feature to preserve
-   compatibility with). Design import of ternuxx's preview-first/credential-isolation pattern
-   (`ssh_diagnostics.py`, `ssh_key_manager.py`, `ssh_managed_config.py`, etc.), not a code port — ternux's
-   own loopback/auth boundaries need their own design pass, informed by but not copied from ternuxx's.
-4. **CONSOL-302 — Backup/recovery/continuity.** Blocked on step 1 (wired through the same operation
-   journal). Next priority after SSH because it's general infrastructure other future work benefits from
-   (e.g. a safe rollback path for whatever CONSOL-300 adds).
-5. **CONSOL-303 — Terminal broker + cron/automation.** Blocked on step 1. Lower priority than 3–4: no
-   existing ternux user-facing gap was reported for this the way SSH was explicitly asked about; treat as
-   "nice to have" until the owner says otherwise.
+2. **CONSOL-301 — ADB/Shizuku read-only diagnostics.** DONE. Proved the registry pattern generalizes
+   with `manager.adb`, no coupling to ternuxx's management core beyond using it as a design reference.
+3. **CONSOL-300 — SSH.** Read-only increment (`manager.ssh`) DONE. The mutation (enrollment/service
+   setup) remains NOT_STARTED — greenfield for ternux, real network-exposure surface (Termux's `sshd`
+   defaults to listening on all interfaces, confirmed on-device), so this should get its own careful pass
+   mirroring CONSOL-302's now-proven plan-id + preview + atomic journal pattern, not be rushed to match
+   CONSOL-302's pace.
+4. **CONSOL-302 — Backup/recovery/continuity.** DONE, both the read-only inventory (`manager.backup`)
+   and the mutation (`tx manager backup create` / `backup restore --apply sha256:MANIFEST_HASH`), each
+   verified for real on this device (create: real config backed up, hashes confirmed; restore: correctly
+   refused against real live guests, proving the safety gate holds outside of mocks too). This is now the
+   concrete template for CONSOL-300's and CONSOL-303's remaining mutations, not just migrate's abstract
+   pattern.
+5. **CONSOL-303 — Terminal broker + cron/automation.** Read-only increment (`manager.cron`) DONE;
+   terminal broker deliberately out of scope (see `MIGRATION-STATUS.md`). The cron job-registration
+   mutation remains NOT_STARTED and is lower priority than SSH's mutation — no existing ternux
+   user-facing gap was reported for scheduling the way SSH was explicitly asked about.
 6. **GUI sections.** Per `GUI-CLIENT-COMPARISON.md`: add one `lib/ternux-gui.py` section per step above,
    immediately after that step's CLI lands — same thin-adapter pattern GUI-002 already used for the
    manager-service and backend sections. Do not get ahead of the CLI.
