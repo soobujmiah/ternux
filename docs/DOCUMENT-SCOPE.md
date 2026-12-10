@@ -72,6 +72,7 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/TROUBLESHOOTING.md` | PUBLISHED_SOURCE | `docs/TROUBLESHOOTING.md` |
 | `bn/docs/USAGE.md` | PUBLISHED_SOURCE | `docs/USAGE.md` |
 | `bn/docs/V2-RELEASE-READINESS.md` | SHARED_REFERENCE | `docs/V2-RELEASE-READINESS.md` |
+| `bn/docs/V3-RELEASE-READINESS.md` | SHARED_REFERENCE | `docs/V3-RELEASE-READINESS.md` |
 | `bn/docs/V2-RELEASE-REPORT.md` | HISTORICAL_RELEASE | `docs/V2-RELEASE-REPORT.md` |
 | `bn/docs/V3-ARCHITECTURE.md` | NEXT_ACTIVE | `docs/V3-ARCHITECTURE.md` |
 | `bn/docs/V3-PROPOSALS.md` | NEXT_FUTURE | `docs/V3-PROPOSALS.md` |
@@ -140,6 +141,7 @@ refresh it only through its supported synchronization workflow.
 | `docs/TROUBLESHOOTING.md` | PUBLISHED_SOURCE | `bn/docs/TROUBLESHOOTING.md` |
 | `docs/USAGE.md` | PUBLISHED_SOURCE | `bn/docs/USAGE.md` |
 | `docs/V2-RELEASE-READINESS.md` | SHARED_REFERENCE | `bn/docs/V2-RELEASE-READINESS.md` |
+| `docs/V3-RELEASE-READINESS.md` | SHARED_REFERENCE | `bn/docs/V3-RELEASE-READINESS.md` |
 | `docs/V2-RELEASE-REPORT.md` | HISTORICAL_RELEASE | `bn/docs/V2-RELEASE-REPORT.md` |
 | `docs/V3-ARCHITECTURE.md` | NEXT_ACTIVE | `bn/docs/V3-ARCHITECTURE.md` |
 | `docs/V3-PROPOSALS.md` | NEXT_FUTURE | `bn/docs/V3-PROPOSALS.md` |

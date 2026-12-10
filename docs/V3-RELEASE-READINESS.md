@@ -1,0 +1,107 @@
+---
+title: "Ternux v3 release readiness"
+description: "Current v3.0.0 pre-release status, what's been verified so far, and what's still open before a stable v3 release."
+lang: "en"
+---
+
+## Current status — 2026-12-10
+
+**v3.0.0 is a GitHub pre-release.** It has not been through the same
+multi-day, 20-gate physical-device qualification process `docs/release-gates.json`
+records for v2.0.0 — that file's `target_release` is explicitly `"2.0.0"` and
+it must not be read as v3 evidence. There is no equivalent v3 gate file yet;
+this document is a readiness snapshot, not a substitute for that process. The
+stable APT channel remains unavailable; source installation is the only
+distribution route (see [release status](project/RELEASE-STATUS.md)).
+
+This is also the hard gate the owner set on
+[PR #400](https://github.com/soobujmiah/ternux/pull/400) (the Native Android
+Workstation plan): that PR stays Draft and unmerged until v3 reaches stable
+and the owner explicitly authorizes the next phase. Nothing in this document
+changes that gate.
+
+## What's been verified for v3 so far
+
+- **PR #397** (ternuxx consolidation — manager.adb/backup/ssh/cron) is merged
+  into this branch, conflict-free against current `main`, and its known
+  safety defects are fixed:
+  - Backup-restore now uses main's independently-hardened
+    `lib/manager/backup_restore.py` (path-traversal/symlink validation, hash
+    recomputation, proper rollback) instead of the branch's older pure-bash
+    implementation that an earlier SKB audit (KR-2026-12-10-001) flagged for
+    missing those checks.
+  - Cron enable now verifies (and starts, if installed but idle) `crond`
+    instead of silently reporting success with nothing to run the job; cron
+    disable only drops its registry marker after the crontab write is
+    confirmed, not before.
+  - A real-device-only bug in that same hardened `backup_restore.py` is now
+    fixed: it assumed `os.open()` on the filesystem root succeeds, which
+    Android's app sandbox denies — this broke real-device restore/recover
+    even though it passed CI (Ubuntu's root is readable there). See
+    [device verification](audit/DEVICE-VERIFICATION.md)'s 2026-12-10 entry.
+  - `lib/manager.sh` is split into `lib/manager/{adb,backup,ssh,cron}.sh` per
+    the same audit's recommendation, verified to change nothing behaviorally
+    (diffed against the pre-split file) and rechecked end-to-end against this
+    device's real `tx manager {adb,backup,ssh,cron}` output, not only against
+    `tests/manager_api.sh`'s mocks.
+  - The Manager GUI's hardcoded Green palette now reads the active
+    Green/Crimson colorway, matching `lib/ternux-welcome-gui.py`'s existing
+    pattern.
+  - Several stale doc claims the same audit flagged are corrected: API-DESIGN.md
+    and CONTROL-CENTER-ARCHITECTURE.md (English + Bengali) no longer claim
+    `DELETE`/job-cancellation is unimplemented (it is, in
+    `lib/control_center.py`); REQUIREMENTS-TRACKER.md's Phase 2 heading and
+    AGENT-INSTRUCTIONS.md's phase-gate note no longer contradict the tracker's
+    own header (Phase 2 was owner-approved 2026-12-07 and most of its Manager
+    domains are `COMPLETED`).
+- `tests/focused.sh` (the full regression suite) and `tests/manager_api.sh`,
+  `tests/gui_cli.sh`, `tests/manager_supervisor.py`, `tests/docs_check.py`,
+  `tests/document_scope.py`, and `tests/palette_consistency.py` all pass on
+  this real device after the above fixes.
+- A number of test-suite-only failures on this real device turned out to be
+  an artifact of the agent harness's own sandboxed shell (it overrides
+  `LD_PRELOAD`, displacing termux-exec's shim, so `#!/usr/bin/env bash`
+  shebangs in test-generated mock scripts don't resolve) — not bugs in
+  ternux's own shipped scripts, which use that same shebang correctly for
+  real Termux sessions and CI. Those test mocks were adjusted to generate
+  their shebang from the running shell instead, with no production code
+  changed.
+
+## What's still open before "stable"
+
+- **Independent review.** No successful independent review of PR #397 is
+  recorded yet (an earlier attempt failed on tool usage limits, per the SKB
+  audit). Real key-auth SSH login, real `cronie` execution, and a real-device
+  backup-restore cycle against a live multi-guest host remain to be exercised
+  beyond what this session's read-only `tx manager ssh|cron|backup` spot
+  checks covered (see device verification above).
+- **This host's `alpine` guest currently reports `lifecycle: FAILED`** (all
+  four guests are otherwise `STOPPED`, not actively running, as of this
+  snapshot). This predates this session and was not investigated here; it
+  should be root-caused before treating this device as a clean v3
+  real-device baseline.
+- **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
+  and **DOC-006** (current-state System/Component/Repo-Structure/Native-Android/
+  CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and
+  a Risk Register — roughly 9-10 real documents, not yet written) remain
+  `NOT_STARTED` per REQUIREMENTS-TRACKER.md.
+- **No v3-specific 20-gate-style record exists.** Building one honestly means
+  re-verifying each gate against v3's actual current head, the same way
+  `docs/release-gates.json` did for v2.0.0 — not relabeling that file. That
+  is a substantial audit in its own right and has not been attempted in this
+  session.
+- Known v2-era evidence gaps that haven't been independently re-verified for
+  v3: the Kali clean-install/browser CI matrix, and AI-workload/camera/
+  microphone coverage depth — see
+  [device verification](audit/DEVICE-VERIFICATION.md) and
+  [feature matrix](audit/FEATURE-MATRIX.md) for exactly what has and hasn't
+  been checked.
+
+## Bottom line
+
+v3 is materially closer to mergeable/stable than it was before this session
+(PR #397 unblocked, two real bugs fixed, docs corrected), but it is **not**
+ready to declare stable. The remaining work above — independent review,
+device re-verification, and the architecture/security docs — is what stands
+between here and that declaration, and none of it should be skipped to reach
+it faster.
