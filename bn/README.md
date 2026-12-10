@@ -95,8 +95,8 @@ graphics, diagnostics ও ঐচ্ছিক workload পরিচালনা �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/04d9477f3810f15bfa5d66950ab0c247dcb76edd/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/04d9477f3810f15bfa5d66950ab0c247dcb76edd/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/3745dcdf19a30903db3f1987872afad57f91b11c/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/3745dcdf19a30903db3f1987872afad57f91b11c/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
