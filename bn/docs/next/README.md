@@ -15,6 +15,8 @@ channel-এর প্রমাণ নয়। প্রকল্পে বর�
 
 - [বাস্তবায়ন পরিকল্পনা](IMPLEMENTATION-ROADMAP.html): ধাপ, প্রমাণের শর্ত ও
   সিদ্ধান্তের পর্যায়।
+- [Native Android Workstation পরিকল্পনা](native-android-workstation/PLAN.html):
+  V3 stable release-এর পর শুরু হবে এমন পৃথক platform proposal।
 - [স্থাপত্য ও প্রস্তাব](../NEXT-ARCHITECTURE.html): সম্ভাব্য উপাদান ও সীমা।
 - [বিস্তারিত স্থাপত্য সূচি](architecture/README.html): manager, workspace,
   device bridge, security ও acceptance নকশা।
