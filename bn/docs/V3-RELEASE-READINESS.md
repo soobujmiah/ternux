@@ -72,10 +72,13 @@ phase-এর অনুমোদন দেন। এই document সেই gate �
   বিরুদ্ধে real-device backup-restore cycle — এই session-এর read-only
   `tx manager ssh|cron|backup` spot check-এর বাইরে এখনো বাকি (দেখুন উপরের device
   verification)।
-- **এই host-এর `alpine` guest এখন `lifecycle: FAILED` রিপোর্ট করছে** (বাকি চারটি
-  guest `STOPPED`, সক্রিয়ভাবে চলছে না, এই snapshot অনুযায়ী)। এটি এই session-এর
-  আগে থেকেই ছিল এবং এখানে investigate করা হয়নি; এই device-কে clean v3
-  real-device baseline ধরার আগে এর root cause খুঁজে বের করা উচিত।
+- **এই session শুরুতে host-এর `alpine` guest `lifecycle: FAILED` রিপোর্ট
+  করেছিল** (read-only root-cause করা হয়েছে এই session-এই — নিচে device
+  verification দেখুন: একটি stale `READY` registry entry, যার desktop
+  `tx stop` না করেই বন্ধ হয়ে গিয়েছিল, `lib/desktop.sh`-এর নিজের live-check
+  সঠিকভাবে downgrade করেছে, কোনো code defect না)। Recheck read-only রাখতে এটি
+  এখানে clear করা হয়নি; এই device-কে clean v3 real-device baseline ধরার আগে
+  `tx stop alpine` বা `tx start alpine` চালিয়ে এটি normalize করা উচিত।
 - **DOC-005** (owner-এর bn-mirror scope decision, `docs/audit/`/`docs/project/`-এর
   জন্য) এবং **DOC-006** (current-state System/Component/Repo-Structure/
   Native-Android/CLI/Installer/Theme/Service-Architecture docs, একটি current

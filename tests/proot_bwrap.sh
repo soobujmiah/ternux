@@ -16,8 +16,8 @@ chmod 0755 "$test_wrapper"
 bash -n "$test_wrapper"
 
 mkdir -p "$TMP/glycin-loaders/2+"
-cat > "$TMP/glycin-loaders/2+/glycin-svg" <<'LOADER'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/glycin-loaders/2+/glycin-svg"
+cat >> "$TMP/glycin-loaders/2+/glycin-svg" <<'LOADER'
 set -euo pipefail
 [[ "${1:-}" = --dbus-fd && "${2:-}" =~ ^[0-9]+$ ]]
 IFS= read -r -u "$2" payload
@@ -25,8 +25,8 @@ printf 'GLYCIN:%s\n' "$payload"
 LOADER
 chmod 0755 "$TMP/glycin-loaders/2+/glycin-svg"
 
-cat > "$TMP/real-bwrap" <<'REAL_BWRAP'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/real-bwrap"
+cat >> "$TMP/real-bwrap" <<'REAL_BWRAP'
 printf 'REAL_BWRAP'
 printf ' <%s>' "$@"
 printf '\n'

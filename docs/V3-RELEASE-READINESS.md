@@ -75,11 +75,13 @@ changes that gate.
   backup-restore cycle against a live multi-guest host remain to be exercised
   beyond what this session's read-only `tx manager ssh|cron|backup` spot
   checks covered (see device verification above).
-- **This host's `alpine` guest currently reports `lifecycle: FAILED`** (all
-  four guests are otherwise `STOPPED`, not actively running, as of this
-  snapshot). This predates this session and was not investigated here; it
-  should be root-caused before treating this device as a clean v3
-  real-device baseline.
+- **This host's `alpine` guest reported `lifecycle: FAILED`** at the start of
+  this session (root-caused, read-only, during it — see device verification
+  below: a stale `READY` registry entry from a desktop that exited without
+  going through `tx stop`, correctly downgraded by `lib/desktop.sh`'s own
+  live-check, not a code defect). It wasn't cleared here to keep the recheck
+  read-only; running `tx stop alpine` or `tx start alpine` would normalize it
+  before treating this device as a clean v3 real-device baseline.
 - **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
   and **DOC-006** (current-state System/Component/Repo-Structure/Native-Android/
   CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and
