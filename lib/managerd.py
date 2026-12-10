@@ -105,6 +105,14 @@ def handle_payload(payload: bytes) -> bytes:
             raise ValueError("INVALID_MANAGER_RESPONSE") from exc
         if not isinstance(result, dict) or result.get("command") != operation:
             raise ValueError("INVALID_MANAGER_RESPONSE")
+        if operation == "manager.capabilities":
+            operations = result.get("operations")
+            if not isinstance(operations, list):
+                raise ValueError("INVALID_MANAGER_RESPONSE")
+            # The socket is currently a read-only API. Do not advertise CLI
+            # mutations as remotely dispatchable until the API implements them.
+            result["operations"] = [item for item in operations if isinstance(item, dict) and item.get("id") in OPERATIONS]
+            result["count"] = len(result["operations"])
         response = {"schema_version": SCHEMA_VERSION, "request_id": request_id, "status": "ok", "result": result}
         encoded = json.dumps(response, separators=(",", ":"), ensure_ascii=False).encode("utf-8") + b"\n"
         if len(encoded) > MAX_RESPONSE:

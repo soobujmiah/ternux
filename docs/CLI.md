@@ -95,9 +95,12 @@ tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
+tx manager adb [--json]
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
+
+`tx manager adb --json` is a read-only diagnostic: it probes the configured local ADB server endpoint with bounded timeouts and does not start, stop, or invoke an ADB binary. A present binary is not evidence of a connected device. The daemon's current socket contract remains read-only; backup mutations are direct CLI operations until all clients share the expanded API.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,
@@ -109,6 +112,33 @@ Profile and registry files are journaled before the write; a failed write rolls
 both back. If the process is interrupted, guest starts are blocked until
 `tx manager migrate --recover` restores the prior files. No desktop is stopped
 or restarted by migration.
+
+**Configuration backup and restore.** `tx manager backup --json` inventories
+and lists backups. `tx manager backup create` captures only Ternux's allowlisted
+small configuration files; it never copies guest root filesystems. Restore is an
+explicit operation and requires the exact `sha256:...` manifest identifier
+shown by the backup list:
+
+```bash
+tx manager backup [--json]
+tx manager backup create [--json]
+tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager backup recover
+```
+
+Restore refuses unapproved manifest paths, symlinks, malformed or tampered
+manifests, payload hash mismatches, non-regular destination files, and guest
+profiles whose manager lifecycle is not stopped. Python 3 is required for the
+hardened restore helper. A transaction journal records existing files and absent
+targets before applying changes; a failed restore rolls back both replaced and
+newly created files. If rollback itself fails, the
+journal is retained and the command reports incomplete recovery instead of
+claiming success. An interrupted transaction is recovered before a subsequent
+restore attempt; `tx start` also recovers pending journals before starting a guest.
+Use `tx manager backup recover` to recover one explicitly. Recovery refuses to
+rewrite a guest profile while its manager lifecycle is active. Backups are local
+user data, not an off-device or public-host backup; copy and verify them
+separately for disaster recovery.
 
 **Optional supervision and Termux:Boot autostart.** `tx manager start`
 launches the service detached under a small bash supervisor that respawns it

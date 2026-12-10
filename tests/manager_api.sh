@@ -95,12 +95,13 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.boot','manager.capabilities','manager.displays','manager.guests','manager.migrate','manager.restart','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
-assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.capabilities','manager.displays','manager.guests','manager.status'))
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.ssh','manager.status'))
 assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
 assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
+assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']['argument_count']=='variable'
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
@@ -391,6 +392,190 @@ if env TERNUX_STATE_DIR="$TMP/state-no-manager" HOME="$TMP/home-no-manager" bash
   if TERNUX_JSON=1 tnx_cmd_manager displays >"$2/displays-error"; then exit 1; fi
   python3 -c '\''import json,sys; x=json.load(open(sys.argv[1])); assert x["command"]=="manager.displays" and x["code"]=="GUEST_MANAGER_UNAVAILABLE"'\'' "$2/displays-error"
 ' _ "$ROOT" "$TMP"; then ok 'missing proot-distro is distinguished from an empty guest list'; else not_ok 'missing proot-distro is distinguished from an empty guest list'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup" HOME="$TMP/home-backup" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/profiles" "$TERNUX_STATE_DIR/distros/debian" "$TERNUX_STATE_DIR/managed-guests"
+  printf "backend=zink\n" > "$TERNUX_STATE_DIR/state"
+  printf "display=0\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
+  : > "$TERNUX_STATE_DIR/managed-guests/debian"
+  TERNUX_JSON=1 tnx_cmd_manager backup
+' _ "$ROOT" > "$TMP/backup-populated" 2>/dev/null && python3 - "$TMP/backup-populated" <<'PY'
+import json,sys,hashlib
+obj=json.load(open(sys.argv[1]))
+assert obj['command']=='manager.backup' and obj['backup_count']==0 and obj['latest_backup'] is None
+by_path={x['path']:x for x in obj['config_items']}
+assert by_path['state']['present'] is True and by_path['state']['size']==13
+assert by_path['state']['sha256']==hashlib.sha256(b'backend=zink\n').hexdigest()
+assert by_path['phases']['present'] is False and by_path['phases']['sha256'] is None
+assert by_path['distros/debian/profile']['present'] is True
+assert by_path['profiles/one']['present'] is True
+assert by_path['managed-guests/debian']=={'path':'managed-guests/debian','kind':'marker','present':True,'size':0,'sha256':None}
+assert 'config-backups' not in by_path
+PY
+then ok 'backup inventory reports allowlisted config items with integrity hashes, never a backup of backups'; else not_ok 'backup inventory reports allowlisted config items with integrity hashes, never a backup of backups'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-empty" HOME="$TMP/home-backup-empty" bash -c '
+  . "$1/lib/manager.sh"
+  TERNUX_JSON=1 tnx_cmd_manager backup
+' _ "$ROOT" > "$TMP/backup-empty" 2>/dev/null && python3 - "$TMP/backup-empty" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['backup_count']==0 and all(not x['present'] for x in obj['config_items'])
+PY
+then ok 'backup inventory reports an empty host truthfully instead of failing'; else not_ok 'backup inventory reports an empty host truthfully instead of failing'; fi
+
+if env PREFIX="$TMP/prefix-ssh" HOME="$TMP/home-ssh" bash -c '
+  . "$1/lib/manager.sh"
+  sshd(){ if [ "${1:-}" = "-T" ]; then printf "Port 2222\nListenAddress 127.0.0.1:2222\n"; else return 1; fi; }
+  pgrep(){ return 1; }
+  mkdir -p "$HOME/.ssh"
+  printf "# comment\n\nssh-ed25519 AAAA... a@b\nssh-rsa AAAA... c@d\n" > "$HOME/.ssh/authorized_keys"
+  TERNUX_JSON=1 tnx_manager_ssh
+' _ "$ROOT" > "$TMP/ssh-populated" 2>/dev/null && python3 - "$TMP/ssh-populated" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['command']=='manager.ssh' and obj['sshd_installed'] is True and obj['sshd_running'] is False
+assert obj['config_source']=='sshd-effective' and obj['port']==2222 and obj['listen_addresses']==['127.0.0.1']
+assert obj['authorized_keys_present'] is True and obj['authorized_keys_entry_count']==2
+assert all(not k['public_key_present'] for k in obj['host_keys'])
+assert obj['safety']=={'read_only':True,'credentials_read':False,'service_started_or_stopped':False}
+PY
+then ok 'ssh diagnostic reports sshd -T effective config and a redacted authorized_keys count'; else not_ok 'ssh diagnostic reports sshd -T effective config and a redacted authorized_keys count'; fi
+
+if env PREFIX="$TMP/prefix-ssh-empty" HOME="$TMP/home-ssh-empty" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ return 1; }
+  pgrep(){ return 1; }
+  TERNUX_JSON=1 tnx_manager_ssh
+' _ "$ROOT" > "$TMP/ssh-empty" 2>/dev/null && python3 - "$TMP/ssh-empty" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['sshd_installed'] is False and obj['sshd_running'] is False
+assert obj['config_source'] is None and obj['port'] is None and obj['listen_addresses']==[]
+assert obj['authorized_keys_present'] is False and obj['authorized_keys_entry_count']==0
+assert all(not k['public_key_present'] for k in obj['host_keys'])
+PY
+then ok 'ssh diagnostic reports an sshd-less host truthfully instead of failing'; else not_ok 'ssh diagnostic reports an sshd-less host truthfully instead of failing'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-cron" HOME="$TMP/home-cron" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = crond ] || [ "$1" = crontab ]; }
+  pgrep(){ [ "$1" = -x ] && [ "$2" = crond ]; }
+  crontab(){ [ "$1" = -l ] && return 0; }
+  mkdir -p "$TERNUX_STATE_DIR/cron"
+  touch "$TERNUX_STATE_DIR/cron/job1" "$TERNUX_STATE_DIR/cron/job2"
+  TERNUX_JSON=1 tnx_manager_cron
+' _ "$ROOT" > "$TMP/cron-populated" 2>/dev/null && python3 - "$TMP/cron-populated" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['command']=='manager.cron' and obj['cron_installed'] is True and obj['cron_running'] is True
+assert obj['registry_job_count']==2 and obj['user_crontab_present'] is True
+assert obj['safety']=={'read_only':True,'crontab_content_read':False,'daemon_started_or_stopped':False}
+PY
+then ok 'cron diagnostic reports installed/running state and a ternux-owned job count'; else not_ok 'cron diagnostic reports installed/running state and a ternux-owned job count'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-cron-empty" HOME="$TMP/home-cron-empty" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ return 1; }
+  pgrep(){ return 1; }
+  TERNUX_JSON=1 tnx_manager_cron
+' _ "$ROOT" > "$TMP/cron-empty" 2>/dev/null && python3 - "$TMP/cron-empty" <<'PY'
+import json,sys
+obj=json.load(open(sys.argv[1]))
+assert obj['cron_installed'] is False and obj['cron_running'] is False
+assert obj['registry_job_count']==0 and obj['user_crontab_present'] is False
+PY
+then ok 'cron diagnostic reports a cron-less host truthfully instead of failing'; else not_ok 'cron diagnostic reports a cron-less host truthfully instead of failing'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/profiles" "$TERNUX_STATE_DIR/distros/debian" "$TERNUX_STATE_DIR/distros/ubuntu" "$TERNUX_STATE_DIR/managed-guests"
+  printf "backend=zink\n" > "$TERNUX_STATE_DIR/state"
+  printf "core\n" > "$TERNUX_STATE_DIR/phases"
+  printf "display=1\nstatus=ready\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "display=2\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
+  printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
+  : > "$TERNUX_STATE_DIR/managed-guests/debian"
+  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
+  # Simulate drift after the backup, including removing a guest entirely --
+  # the restore must not recreate a guest that no longer exists.
+  printf "backend=virgl\ncorrupted=yes\n" > "$TERNUX_STATE_DIR/state"
+  printf "display=9\nstatus=broken\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
+  rm -f "$TERNUX_STATE_DIR/profiles/one"
+  rm -rf "$TERNUX_STATE_DIR/distros/debian"
+  restore="$(TERNUX_JSON=1 tnx_manager_backup_restore "$hash")" || exit 1
+  printf "%s\n---STATE---\n%s\n---RESTORE---\n%s\n" "$create" "$(cat "$TERNUX_STATE_DIR/state")" "$restore"
+  printf "%s" "$(cat "$TERNUX_STATE_DIR/profiles/one" 2>/dev/null)" > "$2/restored-profile-one"
+  ls "$TERNUX_STATE_DIR/distros" > "$2/distros-after"
+' _ "$ROOT" "$TMP" > "$TMP/backup-roundtrip" 2>/dev/null && python3 - "$TMP/backup-roundtrip" "$TMP/restored-profile-one" "$TMP/distros-after" <<'PY'
+import sys
+create,rest=open(sys.argv[1]).read().split('\n---STATE---\n')
+state,restore=rest.split('\n---RESTORE---\n')
+import json
+create=json.loads(create); restore=json.loads(restore)
+assert state.strip()=='backend=zink'
+assert open(sys.argv[2]).read()=='name=saved'
+distros=open(sys.argv[3]).read().split()
+assert 'debian' not in distros and 'ubuntu' in distros
+assert restore['backup_id']==create['backup_id']
+assert restore['skipped_items']==['distros/debian/profile']
+PY
+then ok 'backup restore round-trips drifted config back exactly, skipping a guest removed since the backup'; else not_ok 'backup restore round-trips drifted config back exactly, skipping a guest removed since the backup'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-block" HOME="$TMP/home-backup-block" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
+  printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-09T12:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
+  # The helper reads and validates the persisted registry rather than trusting a shell mock.
+  if tnx_manager_backup_restore "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
+' _ "$ROOT" "$TMP"; then
+  grep -q "Restore blocked for guests with active manager lifecycle: debian" "$TMP/restore-block-err" && ok 'backup restore refuses to overwrite a running guest profile' || not_ok 'backup restore refuses to overwrite a running guest profile'
+else not_ok 'backup restore refuses to overwrite a running guest profile'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  TERNUX_JSON=1 tnx_manager_backup_create >/dev/null || exit 1
+  if tnx_manager_backup_restore "sha256:0000000000000000000000000000000000000000000000000000000000000000" >"$2/restore-stale-err" 2>&1; then exit 1; fi
+' _ "$ROOT" "$TMP"; then
+  grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
+else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-recover-cli" HOME="$TMP/home-backup-recover-cli" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/before"
+  printf "state\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/entries"
+  : > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/absent"
+  printf "previous\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/before/state"
+  printf "partial\n" > "$TERNUX_STATE_DIR/state"
+  printf "applying\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/status"
+  output="$(TERNUX_JSON=1 tnx_cmd_manager backup recover)" || exit 1
+  python3 -c "import json,sys; assert json.loads(sys.argv[1])[\"recovered\"] is True" "$output"
+  [ "$(cat "$TERNUX_STATE_DIR/state")" = previous ]
+' _ "$ROOT"; then ok 'explicit backup recovery restores an interrupted journal without requiring a backup hash'; else not_ok 'explicit backup recovery restores an interrupted journal without requiring a backup hash'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-start-guard" HOME="$TMP/home-backup-start-guard" bash -c '
+  . "$1/lib/core.sh"
+  . "$1/lib/desktop.sh"
+  mkdir -p "$TERNUX_STATE_DIR/config-backups/.restoring-active/before/distros/debian" "$TERNUX_STATE_DIR/distros/debian"
+  printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-10T00:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
+  printf "distros/debian/profile\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/entries"
+  : > "$TERNUX_STATE_DIR/config-backups/.restoring-active/absent"
+  printf "old\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/before/distros/debian/profile"
+  printf "partial\\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "applying\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/status"
+  if tnx_cmd_start debian >"$2/start-output" 2>&1; then exit 1; fi
+  grep -q "active manager lifecycle" "$2/start-output"
+  [ "$(cat "$TERNUX_STATE_DIR/distros/debian/profile")" = partial ]
+  [ -d "$TERNUX_STATE_DIR/config-backups/.restoring-active" ]
+' _ "$ROOT" "$TMP"; then ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; else not_ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
