@@ -36,6 +36,7 @@ status](../../project/IMPLEMENTATION-STATUS.md) and [historical release record](
 17. [Security roadmap](SECURITY-ROADMAP.md)
 18. [Testing strategy](TESTING-STRATEGY.md)
 19. [Extension SDK](EXTENSION-SDK.md)
+20. [Native Android Workstation plan](../native-android-workstation/PLAN.md)
 
 ## Status vocabulary
 
@@ -62,8 +63,11 @@ component and version, never to the whole project by implication.
 - Android access is brokered through Termux APIs or explicit scoped mounts.
   A guest never receives broader host access merely because an extension asks
   for it.
-- Ternux's existing AI tools and workloads remain Ternux-owned. LAI and every
-  unrelated product/repository remain outside Ternux scope; no integration or
-  dependency is planned without a new explicit owner decision.
+- Ternux's existing AI tools and workloads remain Ternux-owned. L.AI remains a
+  separate project/repository; the owner has explicitly authorized an audit and
+  selective reuse review of relevant native GPU, graphics and NPU work after
+  provenance, license and device validation. This does not authorize an L.AI
+  runtime dependency or copying private data. See the [Native Android
+  Workstation plan](../native-android-workstation/PLAN.md).
 - Every performance, accelerator, device, or distro claim names its tested
   device, software version, workload, and evidence level.

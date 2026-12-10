@@ -15,6 +15,8 @@ is currently unavailable.
 
 - [Implementation roadmap](IMPLEMENTATION-ROADMAP.html): staged work, evidence
   requirements, and decision points.
+- [Native Android Workstation plan](native-android-workstation/PLAN.html): a separate
+  owner-directed platform proposal; implementation is gated until after V3 stable.
 - [Architecture and proposals](../NEXT-ARCHITECTURE.html): possible future
   components and boundaries.
 - [Detailed architecture index](architecture/README.html): manager, workspace,
