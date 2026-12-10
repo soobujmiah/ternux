@@ -486,27 +486,27 @@ _tnx_manager_backup_walk() {
   "$callback" phases file
   "$callback" storage-allowlist file
   if [ -d "$TERNUX_STATE_DIR/profiles" ]; then
-    while IFS= read -r name; do "$callback" "profiles/$name" file; done \
+    while IFS= read -r name; do [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || continue; "$callback" "profiles/$name" file; done \
       < <(find "$TERNUX_STATE_DIR/profiles" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
   fi
   if [ -d "$TERNUX_STATE_DIR/distros" ]; then
-    while IFS= read -r name; do "$callback" "distros/$name/profile" file; done \
+    while IFS= read -r name; do [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || continue; "$callback" "distros/$name/profile" file; done \
       < <(find "$TERNUX_STATE_DIR/distros" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
   fi
   if [ -d "$TERNUX_STATE_DIR/managed-guests" ]; then
-    while IFS= read -r name; do "$callback" "managed-guests/$name" marker; done \
+    while IFS= read -r name; do [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || continue; "$callback" "managed-guests/$name" marker; done \
       < <(find "$TERNUX_STATE_DIR/managed-guests" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
   fi
 }
 
 _tnx_manager_backup_emit() {
   local path="$1" kind="$2" full="$TERNUX_STATE_DIR/$1" present=false size=0 sha=null hash
-  if [ "$kind" = file ] && [ -f "$full" ]; then
+  if [ "$kind" = file ] && [ -f "$full" ] && [ ! -L "$full" ]; then
     present=true
     size="$(wc -c < "$full" 2>/dev/null || echo 0)"
     hash="$(sha256sum "$full" 2>/dev/null | awk '{print $1}')"
     [ -n "$hash" ] && sha="\"$hash\""
-  elif [ "$kind" = marker ] && [ -e "$full" ]; then
+  elif [ "$kind" = marker ] && [ -e "$full" ] && [ ! -L "$full" ]; then
     present=true
   fi
   [ "$TNX_MANAGER_BACKUP_FIRST" -eq 1 ] || TNX_MANAGER_BACKUP_ITEMS_JSON+=","
@@ -581,13 +581,13 @@ tnx_manager_backup() {
 # ---------------------------------------------------------------------------
 _tnx_manager_backup_copy_item() {
   local path="$1" kind="$2" src="$TERNUX_STATE_DIR/$1" dest hash
-  if [ "$kind" = file ] && [ -f "$src" ]; then
+  if [ "$kind" = file ] && [ -f "$src" ] && [ ! -L "$src" ]; then
     dest="$TNX_MANAGER_BACKUP_STAGING/$path"
     mkdir -p "$(dirname "$dest")" || { TNX_MANAGER_BACKUP_COPY_FAILED=1; return 1; }
     cp -p "$src" "$dest" || { TNX_MANAGER_BACKUP_COPY_FAILED=1; return 1; }
     hash="$(sha256sum "$src" 2>/dev/null | awk '{print $1}')"
     printf '%s\t%s\t%s\n' "$path" "$kind" "$hash" >> "$TNX_MANAGER_BACKUP_STAGING/manifest"
-  elif [ "$kind" = marker ] && [ -e "$src" ]; then
+  elif [ "$kind" = marker ] && [ -e "$src" ] && [ ! -L "$src" ]; then
     dest="$TNX_MANAGER_BACKUP_STAGING/$path"
     mkdir -p "$(dirname "$dest")" || { TNX_MANAGER_BACKUP_COPY_FAILED=1; return 1; }
     : > "$dest" || { TNX_MANAGER_BACKUP_COPY_FAILED=1; return 1; }
@@ -685,86 +685,35 @@ _tnx_manager_backup_restore_journal_current() {
   cp -p "$src" "$dest" || { TNX_MANAGER_BACKUP_RESTORE_FAILED=1; return 1; }
 }
 
+tnx_manager_backup_restore_pending() {
+  local backup_root="$TERNUX_STATE_DIR/config-backups"
+  [ -d "$backup_root" ] && [ ! -L "$backup_root" ] || return 1
+  compgen -G "$backup_root/.restoring-*" >/dev/null 2>&1
+}
+
+tnx_manager_backup_recover_pending() {
+  local quiet="${1:-0}" helper="$(dirname "${BASH_SOURCE[0]}")/manager/backup_restore.py" result
+  tnx_has_cmd python3 || { tnx_fail "Python 3 is required to recover an interrupted secure backup restore."; return 69; }
+  [ -f "$helper" ] && [ ! -L "$helper" ] || { tnx_fail "Secure backup restore helper is unavailable."; return 69; }
+  result="$(python3 "$helper" "$TERNUX_STATE_DIR" --recover-only 2>&1)" || { tnx_fail "$result"; return 1; }
+  if [ "$quiet" != 1 ]; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then printf '%s\n' "$result"; else tnx_ok "Interrupted backup restore journals recovered."; fi
+  fi
+}
+
 tnx_manager_backup_restore() {
-  local expected="$1" lock_fd backup_root="$TERNUX_STATE_DIR/config-backups" backup_id="" manifest_hash=""
-  local journal line path kind hash src dest rc=0
+  local expected="${1:-}" helper="$(dirname "${BASH_SOURCE[0]}")/manager/backup_restore.py" result
   [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
-  manifest_hash="${expected#sha256:}"
-  tnx_has_cmd flock || { tnx_fail "Backup restore needs flock; install util-linux."; return 69; }
-  [ -d "$backup_root" ] || { tnx_fail "No backups exist yet. Create one with 'tx manager backup create'."; return 1; }
-
-  while IFS= read -r line; do
-    if [ -f "$backup_root/$line/manifest.sha256" ] && [ "$(cat "$backup_root/$line/manifest.sha256" 2>/dev/null)" = "$manifest_hash" ]; then
-      backup_id="$line"; break
-    fi
-  done < <(find "$backup_root" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
-  [ -n "$backup_id" ] || { tnx_fail "No backup matches that manifest hash. Re-run 'tx manager backup --json' and review the current backups list."; return 1; }
-
-  exec {lock_fd}<"$TERNUX_STATE_DIR" || return 1
-  flock -xn "$lock_fd" || { exec {lock_fd}>&-; tnx_fail "Another manager operation is in progress; retry after it finishes."; return 1; }
-
-  TNX_MANAGER_BACKUP_RESTORE_SKIP=()
-  TNX_MANAGER_BACKUP_RESTORE_BLOCKED=()
-  _tnx_manager_backup_manifest_walk "$backup_root/$backup_id/manifest" _tnx_manager_backup_restore_precheck
-  if [ "${#TNX_MANAGER_BACKUP_RESTORE_BLOCKED[@]}" -gt 0 ]; then
-    exec {lock_fd}>&-
-    tnx_fail "Restore blocked: ${TNX_MANAGER_BACKUP_RESTORE_BLOCKED[*]}. Stop managed sessions before retrying."
-    return 1
-  fi
-
-  journal="$TERNUX_STATE_DIR/config-backups/.restoring-$(date -u '+%Y%m%dT%H%M%SZ')-$$"
-  mkdir -m 700 "$journal" || { exec {lock_fd}>&-; return 1; }
-  TNX_MANAGER_BACKUP_RESTORE_JOURNAL="$journal"
-  TNX_MANAGER_BACKUP_RESTORE_FAILED=0
-  _tnx_manager_backup_manifest_walk "$backup_root/$backup_id/manifest" _tnx_manager_backup_restore_journal_current
-  if [ "$TNX_MANAGER_BACKUP_RESTORE_FAILED" -ne 0 ]; then
-    rm -rf "$journal"
-    exec {lock_fd}>&-
-    tnx_fail "Could not journal current configuration before restoring; nothing was changed."
-    return 1
-  fi
-  printf 'restoring\n' > "$journal/status" || { rm -rf "$journal"; exec {lock_fd}>&-; return 1; }
-  sync
-
-  while IFS=$'\t' read -r path kind hash; do
-    [ -n "$path" ] || continue
-    for skip in "${TNX_MANAGER_BACKUP_RESTORE_SKIP[@]}"; do [ "$skip" = "$path" ] && continue 2; done
-    src="$backup_root/$backup_id/$path"
-    dest="$TERNUX_STATE_DIR/$path"
-    [ -f "$src" ] || continue
-    mkdir -p "$(dirname "$dest")" && cp -p "$src" "$dest.tmp.$$" && mv -f "$dest.tmp.$$" "$dest" || { rc=1; break; }
-  done < "$backup_root/$backup_id/manifest"
-
-  if [ "$rc" -ne 0 ]; then
-    while IFS= read -r path; do
-      path="${path#"$journal"/before/}"
-      dest="$TERNUX_STATE_DIR/$path"
-      cp -p "$journal/before/$path" "$dest" 2>/dev/null || true
-    done < <(find "$journal/before" -type f 2>/dev/null)
-    rm -rf "$journal"
-    exec {lock_fd}>&-
-    tnx_fail "Restore failed; original configuration files were put back."
-    return 1
-  fi
-
-  rm -rf "$journal"
-  sync
-  exec {lock_fd}>&-
+  tnx_has_cmd python3 || { tnx_fail "Python 3 is required for secure backup restore."; return 69; }
+  [ -f "$helper" ] && [ ! -L "$helper" ] || { tnx_fail "Secure backup restore helper is unavailable."; return 69; }
+  result="$(python3 "$helper" "$TERNUX_STATE_DIR" "$expected" 2>&1)" || { tnx_fail "$result"; return 1; }
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
-    tnx_json_init
-    tnx_json_add "schema_version" "1.0.0"
-    tnx_json_add "command" "manager.backup.restore"
-    tnx_json_add "status" "ok"
-    tnx_json_add "timestamp" "$( __tnx_ts )"
-    tnx_json_add "backup_id" "$backup_id"
-    local skipped_json="[" sfirst=1 s
-    for s in "${TNX_MANAGER_BACKUP_RESTORE_SKIP[@]}"; do [ "$sfirst" -eq 1 ] || skipped_json+=","; sfirst=0; skipped_json+="\"$s\""; done
-    skipped_json+="]"
-    tnx_json_add_raw "skipped_items" "$skipped_json"
-    tnx_json_end
+    printf '%s\n' "$result"
   else
-    tnx_ok "Restored configuration from backup '$backup_id'."
-    [ "${#TNX_MANAGER_BACKUP_RESTORE_SKIP[@]}" -eq 0 ] || tnx_info "Skipped (guest no longer installed): ${TNX_MANAGER_BACKUP_RESTORE_SKIP[*]}"
+    tnx_ok "Restored configuration from the selected backup."
+    local skipped
+    skipped="$(printf '%s' "$result" | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin).get("skipped_items", [])))')" || return 1
+    [ -z "$skipped" ] || tnx_info "Skipped (guest no longer installed): $skipped"
   fi
 }
 
@@ -1065,6 +1014,12 @@ tnx_manager_cron() {
 # marker comment so it can be found and removed without touching any of
 # the user's own unrelated crontab entries, which are never read for
 # content, only checked for the marker's presence.
+#
+# Enabling a job is useless if nothing will ever run it, and disabling must
+# never report success while the crontab write itself failed -- so enable
+# ensures the cronie daemon is actually running (starting it if installed
+# but idle, warning plainly if cronie isn't installed at all) and disable
+# only drops the registry marker after the crontab update is confirmed.
 # ---------------------------------------------------------------------------
 declare -Ag TNX_CRON_JOB_COMMAND=(
   [backup-create]="manager backup create"
@@ -1075,16 +1030,34 @@ declare -Ag TNX_CRON_JOB_SCHEDULE=(
 
 _tnx_manager_cron_marker() { printf '# ternux:cron:%s' "$1"; }
 
+# Starts cronie's crond if it's installed but not already running. crond
+# daemonizes itself (forks and detaches), so this only needs a before/after
+# pgrep check, not the pidfile+identity tracking manager.ssh uses for sshd.
+_tnx_manager_cron_ensure_daemon() {
+  tnx_has_cmd crond || { tnx_fail "cronie is not installed, so enabled jobs will never run. Install it with: pkg install cronie"; return 69; }
+  pgrep -x crond >/dev/null 2>&1 && return 0
+  crond >/dev/null 2>&1
+  local waited=0
+  while [ "$waited" -lt 20 ]; do
+    pgrep -x crond >/dev/null 2>&1 && return 0
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  tnx_fail "cronie is installed but crond did not start; enabled jobs will not run until it does."
+  return 1
+}
+
 tnx_manager_cron_enable() {
-  local job="$1" marker existing line registry_dir="$TERNUX_STATE_DIR/cron"
+  local job="$1" marker existing line registry_dir="$TERNUX_STATE_DIR/cron" daemon_warning=""
   [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron enable --job backup-create (the only supported job)"; return 2; }
   tnx_has_cmd crontab || { tnx_fail "crontab is not installed. Install it with: pkg install cronie"; return 69; }
+  _tnx_manager_cron_ensure_daemon || daemon_warning="$?"
   marker="$(_tnx_manager_cron_marker "$job")"
   existing="$(crontab -l 2>/dev/null)"
   mkdir -p "$registry_dir" || { tnx_fail "Could not create $registry_dir."; return 1; }
   if printf '%s\n' "$existing" | grep -qxF "$marker"; then
     : > "$registry_dir/$job" 2>/dev/null || true
-    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "yes"
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "yes" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
     else tnx_ok "Cron job '$job' is already enabled."; fi
     return 0
   fi
@@ -1094,8 +1067,12 @@ tnx_manager_cron_enable() {
     return 1
   }
   : > "$registry_dir/$job" || true
-  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "no" "schedule" "${TNX_CRON_JOB_SCHEDULE[$job]}"
-  else tnx_ok "Cron job '$job' enabled (${TNX_CRON_JOB_SCHEDULE[$job]})."; fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "no" "schedule" "${TNX_CRON_JOB_SCHEDULE[$job]}" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+  else
+    tnx_ok "Cron job '$job' enabled (${TNX_CRON_JOB_SCHEDULE[$job]})."
+    [ -z "$daemon_warning" ] || tnx_info "cronie's crond is not running, so this job will not execute until it is."
+  fi
 }
 
 tnx_manager_cron_disable() {
@@ -1103,14 +1080,15 @@ tnx_manager_cron_disable() {
   [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
   marker="$(_tnx_manager_cron_marker "$job")"
   existing="$(crontab -l 2>/dev/null)"
-  rm -f "$registry_dir/$job"
   if ! printf '%s\n' "$existing" | grep -qxF "$marker"; then
+    rm -f "$registry_dir/$job"
     if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "no"
     else tnx_info "Cron job '$job' was not enabled."; fi
     return 0
   fi
   filtered="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
-  printf '%s\n' "$filtered" | crontab - || { tnx_fail "Could not update the crontab."; return 1; }
+  printf '%s\n' "$filtered" | crontab - || { tnx_fail "Could not update the crontab; the job remains enabled."; return 1; }
+  rm -f "$registry_dir/$job"
   if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "yes"
   else tnx_ok "Cron job '$job' disabled."; fi
 }
@@ -1614,6 +1592,11 @@ tnx_cmd_manager() {
   fi
   if [ "$action" = backup ] && [ "$#" -gt 0 ]; then
     case "$1" in
+      recover)
+        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup recover"; return 2; }
+        tnx_manager_backup_recover_pending
+        return $?
+        ;;
       create)
         [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup create"; return 2; }
         tnx_manager_backup_create

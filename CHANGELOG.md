@@ -21,7 +21,8 @@ Notable changes to ternux. Dates are ISO 8601.
 
 
 - Replace the temporary badge with a full slanted FIGlet-style TERNUX wordmark inside a colour-cycling border.
-- Wrap long optional-workload names on narrow screens and use a scrolling prompt on very small terminals.
+- Wrap long optional-workload and guest-profile picker text on narrow screens; preserve the full selected-profile summary and controls, and use a scrolling prompt on very small terminals.
+- Clarify installer branding: the terminal banner is a gradient ASCII block-letter wordmark; the graffiti/bubble-letter monogram and spray-stencil treatment refer to the brand assets, not the terminal renderer.
 
 
 - Replace the installer wordmark with a bordered ASCII monogram and gentle color cycle; compact terminals retain the text header.

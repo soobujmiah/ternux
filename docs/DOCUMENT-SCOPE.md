@@ -62,6 +62,9 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/GRAPHICS-PERSISTENCE.md` | PUBLISHED_SOURCE | `docs/GRAPHICS-PERSISTENCE.md` |
 | `bn/docs/INSTALLATION.md` | PUBLISHED_SOURCE | `docs/INSTALLATION.md` |
 | `bn/docs/MANUAL.md` | PUBLISHED_SOURCE | `docs/MANUAL.md` |
+| `bn/docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `docs/manager/ARCHITECTURE-DECISION.md` |
+| `bn/docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `docs/manager/ENGINEERING-BASELINE.md` |
+| `bn/docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `docs/manager/PHASE-TRACKER.md` |
 | `bn/docs/QUICK-START.md` | PUBLISHED_SOURCE | `docs/QUICK-START.md` |
 | `bn/docs/README.md` | PUBLISHED_SOURCE | `docs/README.md` |
 | `bn/docs/SEO.md` | PUBLISHED_SOURCE | `docs/SEO.md` |
@@ -125,6 +128,9 @@ refresh it only through its supported synchronization workflow.
 | `docs/FAQ.md` | PUBLISHED_SOURCE | `bn/docs/FAQ.md` |
 | `docs/GRAPHICS-PERSISTENCE.md` | PUBLISHED_SOURCE | `bn/docs/GRAPHICS-PERSISTENCE.md` |
 | `docs/INSTALLATION.md` | PUBLISHED_SOURCE | `bn/docs/INSTALLATION.md` |
+| `docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `bn/docs/manager/ARCHITECTURE-DECISION.md` |
+| `docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `bn/docs/manager/ENGINEERING-BASELINE.md` |
+| `docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `bn/docs/manager/PHASE-TRACKER.md` |
 | `docs/MANUAL.md` | PUBLISHED_SOURCE | `bn/docs/MANUAL.md` |
 | `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/QUICK-START.md` | PUBLISHED_SOURCE | `bn/docs/QUICK-START.md` |

@@ -37,7 +37,8 @@ tnx_help() {
   tnx_print_centered '(use "tx COMMAND -h" for flags and details)' "$TNX_CD"
   tnx_help_tree_row install '[--distro NAME|--distros LIST|--resume|--yes|--all|--with-*]'
   tnx_help_tree_row distro '[list|search|find|install|uninstall|remove|image-install|shell|root|exec]'
-  tnx_help_tree_row manager '[status|guests|displays|capabilities|migrate --apply PLAN|migrate --recover|serve]'
+  tnx_help_tree_row manager '[status|guests|displays|capabilities|adb|backup [create|restore|recover]|ssh|cron|migrate|serve]'
+  tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
   tnx_help_tree_row control '[--no-open]'
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
   tnx_help_tree_row storage '[list|grant DIRECTORY|revoke DIRECTORY]'
@@ -113,7 +114,13 @@ HELP
 
 tnx_help_manager() {
   cat <<'HELP'
-Usage: tx manager status|guests|displays|capabilities [--json]
+Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron [--json]
+       tx manager backup create
+       tx manager backup recover
+       tx manager backup restore --apply sha256:MANIFEST_HASH
+       tx manager ssh enroll --key "ssh-ed25519 PUBLIC_KEY [comment]"
+       tx manager ssh start | stop
+       tx manager cron enable|disable --job backup-create
        tx manager migrate --apply sha256:PLAN_ID | --recover
        tx manager serve
 
@@ -131,11 +138,20 @@ Status, guest, and capability payloads use schema version 1.0.0; display
 payloads use schema version 1.3.0 and include a read-only migration preview.
 Apply only a ready plan copied from the current snapshot; stale plans and active,
 occupied, malformed, mismatched, or non-stopped guests are refused. Recover an
-interrupted journal with --recover before starting guests.
-A missing proot-distro command is
-reported as unavailable, not as an empty guest list.
-Unknown operations and arguments are rejected. The capability list is built
-from the same operation registry used by dispatch.
+interrupted migration journal with `migrate --recover`; interrupted backup
+restore journals are recovered with `backup recover` and automatically checked
+before a managed guest starts.
+
+`backup` inventories allowlisted Ternux configuration only; `create` saves a
+new archive; `restore --apply` requires the exact manifest hash from the current
+backup listing and refuses to rewrite a running guest profile. `ssh` is
+loopback-only when started by Ternux; `enroll` accepts a public key, never a
+private key. `cron` supports only the fixed `backup-create` job, not arbitrary
+commands. These operations are opt-in; none starts automatically.
+
+A missing proot-distro command is reported as unavailable, not as an empty guest
+list. Unknown operations and arguments are rejected. The capability list is
+built from the same operation registry used by dispatch.
 The service listens only on a private Termux Unix socket and exits on Ctrl-C.
 It needs the optional Termux Python package (`pkg install python`). It does not
 auto-start, expose a network port, or mutate guests.

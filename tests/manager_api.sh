@@ -533,11 +533,11 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-block" HOME="$TMP/home-backup-block" 
   printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
   create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
   hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
-  tnx_workspace_registry_get(){ [ "$1" = debian ] && [ "$2" = lifecycle ] && { echo RUNNING; return 0; }; return 1; }
-  # tnx_fail writes to stdout, not stderr -- capture both into one file.
+  printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-09T12:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
+  # The helper reads and validates the persisted registry rather than trusting a shell mock.
   if tnx_manager_backup_restore "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
 ' _ "$ROOT" "$TMP"; then
-  grep -q "Restore blocked: debian:RUNNING" "$TMP/restore-block-err" && ok 'backup restore refuses to overwrite a running guest profile' || not_ok 'backup restore refuses to overwrite a running guest profile'
+  grep -q "Restore blocked for guests with active manager lifecycle: debian" "$TMP/restore-block-err" && ok 'backup restore refuses to overwrite a running guest profile' || not_ok 'backup restore refuses to overwrite a running guest profile'
 else not_ok 'backup restore refuses to overwrite a running guest profile'; fi
 
 if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" bash -c '
@@ -670,6 +670,35 @@ assert disable2['was_enabled'] == 'no'
 PY
   [ $? -eq 0 ] && ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries' || not_ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries'
 else not_ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-recover-cli" HOME="$TMP/home-backup-recover-cli" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/before"
+  printf "state\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/entries"
+  : > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/absent"
+  printf "previous\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/before/state"
+  printf "partial\n" > "$TERNUX_STATE_DIR/state"
+  printf "applying\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/status"
+  output="$(TERNUX_JSON=1 tnx_cmd_manager backup recover)" || exit 1
+  python3 -c "import json,sys; assert json.loads(sys.argv[1])[\"recovered\"] is True" "$output"
+  [ "$(cat "$TERNUX_STATE_DIR/state")" = previous ]
+' _ "$ROOT"; then ok 'explicit backup recovery restores an interrupted journal without requiring a backup hash'; else not_ok 'explicit backup recovery restores an interrupted journal without requiring a backup hash'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-start-guard" HOME="$TMP/home-backup-start-guard" bash -c '
+  . "$1/lib/core.sh"
+  . "$1/lib/desktop.sh"
+  mkdir -p "$TERNUX_STATE_DIR/config-backups/.restoring-active/before/distros/debian" "$TERNUX_STATE_DIR/distros/debian"
+  printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-10T00:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
+  printf "distros/debian/profile\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/entries"
+  : > "$TERNUX_STATE_DIR/config-backups/.restoring-active/absent"
+  printf "old\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/before/distros/debian/profile"
+  printf "partial\\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "applying\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/status"
+  if tnx_cmd_start debian >"$2/start-output" 2>&1; then exit 1; fi
+  grep -q "active manager lifecycle" "$2/start-output"
+  [ "$(cat "$TERNUX_STATE_DIR/distros/debian/profile")" = partial ]
+  [ -d "$TERNUX_STATE_DIR/config-backups/.restoring-active" ]
+' _ "$ROOT" "$TMP"; then ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; else not_ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
