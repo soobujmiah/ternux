@@ -32,10 +32,12 @@ requirement for understanding or continuing this work.
 
 Read [REQUIREMENTS-TRACKER.md](REQUIREMENTS-TRACKER.md)'s header for the
 authoritative current phase. As of this writing: **Phase 0 and Phase 1 are
-complete and merged. Phases 2-8 have not started.** Do not begin Phase 2+
-implementation without the owner's explicit approval — this is a hard gate
-per [MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13, not a
-suggestion.
+complete and merged. Phase 2 was approved by the owner on 2026-12-07 and is
+in progress (most Manager domains are COMPLETED; see the tracker's Phase 2
+table). Phases 3-8 have not started**, except Phase 3's GUI-001, which is
+also COMPLETED. Do not begin an unapproved phase's implementation without
+the owner's explicit approval — this is a hard gate per
+[MASTER-ASSIGNMENT.md](MASTER-ASSIGNMENT.md) section 13, not a suggestion.
 
 ## 3. Task selection
 

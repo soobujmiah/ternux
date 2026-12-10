@@ -40,7 +40,7 @@ because source exists.
 | SECURITY-005 | Bound update-backup retention | `lib/update.sh` | Quota/pruning logic added | COMPLETED | PR #359, keeps 5 most recent |
 | TEST-001 | Fix `update_transaction.sh` fixture using a hardcoded stale version | `tests/update_transaction.sh` | Test passes against the dynamic baseline | COMPLETED | PR #359 |
 
-## Phase 2 — Native Manager and Service Architecture (not started)
+## Phase 2 — Native Manager and Service Architecture (in progress)
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
