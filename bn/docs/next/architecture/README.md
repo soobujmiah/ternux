@@ -35,6 +35,7 @@ capability-কে shipped বলতে হলে তার নিজস্ব te
 16. [Testing strategy](TESTING-STRATEGY.html)
 17. [Acceptance criteria](ACCEPTANCE-CRITERIA.html)
 18. [Architecture Decision Records](ADR/README.html)
+19. [Native Android Workstation পরিকল্পনা](../native-android-workstation/PLAN.html)
 
 প্রতিটি নথির status-কে আলাদা করে পড়ুন: proposal, আংশিক implementation, test
 pass, এবং device verification একে অন্যের সমতুল্য নয়।
