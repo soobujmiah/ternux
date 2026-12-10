@@ -94,10 +94,14 @@ phase-এর অনুমোদন দেন। এই document সেই gate �
   এখানে clear করা হয়নি; এই device-কে clean v3 real-device baseline ধরার আগে
   `tx stop alpine` বা `tx start alpine` চালিয়ে এটি normalize করা উচিত।
 - **DOC-005** (owner-এর bn-mirror scope decision, `docs/audit/`/`docs/project/`-এর
-  জন্য) এবং **DOC-006** (current-state System/Component/Repo-Structure/
-  Native-Android/CLI/Installer/Theme/Service-Architecture docs, একটি current
-  Security Model, ও একটি Risk Register — মোটামুটি 9-10টি real document, এখনো
-  লেখা হয়নি) REQUIREMENTS-TRACKER.md অনুযায়ী `NOT_STARTED` রয়ে গেছে।
+  জন্য) REQUIREMENTS-TRACKER.md অনুযায়ী `NOT_STARTED`/open রয়ে গেছে। **DOC-006**
+  (current-state System/Component/Repo-Structure/Native-Android/CLI/
+  Installer/Theme/Service-Architecture docs, একটি current Security Model,
+  ও একটি Risk Register) এখন `COMPLETED` — এই session-এ লেখা হয়েছে,
+  owner-authorized 2026-12-10; দেখুন `docs/project/`-এর নতুন দশটি document,
+  REQUIREMENTS-TRACKER.md-এর DOC-006 entry থেকে cross-link করা। এগুলো *এই
+  session* source থেকে যা inspect করেছে তা বর্ণনা করে; ভবিষ্যতের প্রতিটি
+  commit-এর বিরুদ্ধে স্বয়ংক্রিয়ভাবে re-verify হয় না।
 - **কোনো v3-specific 20-gate-style record নেই।** সততার সাথে একটি বানাতে হলে
   প্রতিটি gate v3-এর বর্তমান head-এর বিরুদ্ধে নতুন করে যাচাই করতে হবে, ঠিক যেভাবে
   `docs/release-gates.json` v2.0.0-এর জন্য করেছিল — ওই ফাইলের label বদলানো নয়।
@@ -111,7 +115,10 @@ phase-এর অনুমোদন দেন। এই document সেই gate �
 ## সারকথা
 
 এই session-এর আগের তুলনায় v3 এখন mergeable/stable-এর অনেক কাছে (PR #397
-unblocked, দুটি real bug ঠিক হয়েছে, docs ঠিক হয়েছে), কিন্তু এটি stable ঘোষণা
-করার মতো **এখনো প্রস্তুত নয়**। উপরের বাকি কাজ — independent review, device
-re-verification, ও architecture/security docs — এখানে ও সেই ঘোষণার মাঝে যা
-আছে, এবং তার কোনোটিই দ্রুত পৌঁছানোর জন্য স্কিপ করা উচিত না।
+merge-ready ও পূর্ণ green, তিনটি real CI-only bug ঠিক হয়েছে, docs ঠিক
+হয়েছে, DOC-006-এর architecture/security/risk documentation লেখা হয়ে
+গেছে), কিন্তু এটি stable ঘোষণা করার মতো **এখনো প্রস্তুত নয়**। একটি second
+independent reviewer-এর sign-off, `alpine` lifecycle cleanup, DOC-005-এর
+owner policy decision, এবং একটি honest v3-specific gate record — এগুলোই
+বাকি আছে সেই ঘোষণার আগে, এবং তার কোনোটিই দ্রুত পৌঁছানোর জন্য স্কিপ করা
+উচিত না।

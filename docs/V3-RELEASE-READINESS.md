@@ -99,10 +99,14 @@ changes that gate.
   read-only; running `tx stop alpine` or `tx start alpine` would normalize it
   before treating this device as a clean v3 real-device baseline.
 - **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
-  and **DOC-006** (current-state System/Component/Repo-Structure/Native-Android/
-  CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and
-  a Risk Register — roughly 9-10 real documents, not yet written) remain
-  `NOT_STARTED` per REQUIREMENTS-TRACKER.md.
+  remains `NOT_STARTED`/open per REQUIREMENTS-TRACKER.md. **DOC-006**
+  (current-state System/Component/Repo-Structure/Native-Android/CLI/
+  Installer/Theme/Service-Architecture docs, a current Security Model, and
+  a Risk Register) is now `COMPLETED` — written this session, owner-authorized
+  2026-12-10; see `docs/project/`'s ten new documents, cross-linked from
+  REQUIREMENTS-TRACKER.md's DOC-006 entry. They describe the system as
+  *this session* inspected it from source; they are not re-verified against
+  every future commit automatically.
 - **No v3-specific 20-gate-style record exists.** Building one honestly means
   re-verifying each gate against v3's actual current head, the same way
   `docs/release-gates.json` did for v2.0.0 — not relabeling that file. That
@@ -118,8 +122,9 @@ changes that gate.
 ## Bottom line
 
 v3 is materially closer to mergeable/stable than it was before this session
-(PR #397 unblocked, two real bugs fixed, docs corrected), but it is **not**
-ready to declare stable. The remaining work above — independent review,
-device re-verification, and the architecture/security docs — is what stands
-between here and that declaration, and none of it should be skipped to reach
-it faster.
+(PR #397 merged-ready and fully green, three real CI-only bugs fixed, docs
+corrected, DOC-006's architecture/security/risk documentation written), but
+it is **not** ready to declare stable. A second independent reviewer's
+sign-off, the `alpine` lifecycle cleanup, DOC-005's owner policy decision,
+and an honest v3-specific gate record are what remain between here and that
+declaration, and none of it should be skipped to reach it faster.

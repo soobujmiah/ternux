@@ -1,0 +1,35 @@
+---
+title: "Ternux risk register (current)"
+description: "Tracked, open risks to v3 stability, each with severity, current status, and mitigation -- not a historical incident log."
+lang: "en"
+---
+
+## Ternux risk register (current)
+
+Each entry is a currently-open risk, not a closed incident (closed items
+belong in `CHANGELOG.md`/`docs/audit/` history, not here). Severity is the
+project's own judgment, not a formal CVSS score. "Status" reflects this
+document's last update, not a live feed — cross-check
+[V3-RELEASE-READINESS.md](../V3-RELEASE-READINESS.md) and
+[DEVICE-VERIFICATION.md](../audit/DEVICE-VERIFICATION.md) for anything
+time-sensitive.
+
+| ID | Risk | Severity | Status | Mitigation |
+|---|---|---|---|---|
+| RISK-001 | Startup-password hashing is a single salted SHA-256 round, not a proper password KDF (`lib/auth.sh`, `lib/password.sh`). | Medium | Open, deferred | Documented explicitly in [SECURITY-MODEL.md](SECURITY-MODEL.md) rather than left implicit; a PBKDF2/argon2 migration would need a format-version bump and a compatibility path for existing installs, not yet designed. |
+| RISK-002 | No stable APT distribution channel — `pkg install ternux` is not a working route; source installation (pinned-archive bootstrap) is the only path. | Medium | Open, long-standing | Documented in [RELEASE-STATUS.md](RELEASE-STATUS.md); the pinned-archive bootstrap's own integrity checks (SHA-256, path-traversal rejection, syntax-check before sourcing) are the compensating control. |
+| RISK-003 | GPU backend behavior is hardware/driver-specific, not universally guaranteed — observed directly on the reference device (native non-PRoot Vulkan rejected on this exact Adreno chip by Termux's packaged Mesa, works via a separately-packaged `mfac-mesa` build or inside a PRoot guest's own newer Mesa). | Medium | Open, inherent | The Zink→VirGL→llvmpipe fallback chain and the `mfac-mesa` probe are the compensating design; `docs/audit/FEATURE-MATRIX.md`/[DEVICE-VERIFICATION.md](../audit/DEVICE-VERIFICATION.md) scope exactly what's been verified on which hardware, so capability claims stay bounded rather than universal. |
+| RISK-004 | PR #397 (ternuxx consolidation) had no successful independent code review recorded as of this writing — an automated review attempt failed on tool usage limits; the owner's own manual security review (reproduced against an earlier commit) found real backup-restore defects, since fixed. | Medium | Largely mitigated this session | The specific defects the owner's review found (manifest traversal, untrusted stored digest, incomplete rollback) are fixed and covered by `tests/backup_restore_security.py`'s adversarial cases (see [SECURITY-MODEL.md](SECURITY-MODEL.md)); a second independent reviewer's sign-off is still open. |
+| RISK-005 | This device's `alpine` guest reported `lifecycle: FAILED` at the start of this session (root-caused: a stale `workspaces.tsv` `READY` entry from a desktop that exited without going through `tx stop` — the live-check correctly downgraded it, not a code defect) — but it was not cleared, to keep that recheck read-only. | Low | Open, easy fix available | Running `tx stop alpine` or `tx start alpine` would normalize it; should be done before treating this device as a clean v3 real-device baseline. See [DEVICE-VERIFICATION.md](../audit/DEVICE-VERIFICATION.md)'s 2026-12-10 entry. |
+| RISK-006 | DOC-005 (whether `docs/audit/`/`docs/project/` get Bengali mirrors as a deliberate policy, or stay English-only by unenforced convention) remains an open owner decision, not yet made. | Low | Open | Tracked explicitly in [REQUIREMENTS-TRACKER.md](REQUIREMENTS-TRACKER.md) rather than silently resolved either direction; this document and its siblings (DOC-006) are written English-only consistent with the *existing* convention for `docs/project/`, without presuming the policy question is settled. |
+| RISK-007 | The three management surfaces (`tx gui`, `tx control`, `managerd.py`-supervised CLI) each independently wrap the CLI core rather than sharing one typed contract — a change to one operation's shape must currently be mirrored by hand in up to three places, which is a latent drift risk, not yet observed to have caused one. | Low | Open, architectural | Tracked as forward-looking consolidation work in `docs/next/architecture/`, not scheduled ahead of v3 stable; see [SERVICE-ARCHITECTURE.md](SERVICE-ARCHITECTURE.md). |
+| RISK-008 | `manager.ssh`/`manager.cron`'s mutating paths (enroll, start/stop, enable/disable) have real-device verification for SSH (a live competing-bind test proved loopback-only exposure) but cron's crontab-editing logic has only been tested against a `PATH`-level fake `crontab` stub — `cronie` is not installed on the reference device, so the real daemon's behavior under ternux's generated crontab line has not been independently confirmed. | Low | Open | `_tnx_manager_cron_ensure_daemon` (added this session) at least verifies/starts `crond` if installed; full real-cronie verification remains a gap, noted in `docs/project/REQUIREMENTS-TRACKER.md`'s MANAGER-011 entry. |
+| RISK-009 | Three npm transitive dependency advisories (all in `css-what`, via the Astro/build toolchain) are currently open per GitHub Dependabot, all medium severity. | Low | Open, unaddressed this session | Build-tooling-only (not shipped to end users); a `package-lock.json` update was out of scope for the PR #397 consolidation work and not attempted. |
+
+## What's explicitly not tracked here
+
+- Closed/fixed issues — see `CHANGELOG.md` and the dated entries in
+  `docs/audit/` for history.
+- Hypothetical risks with no concrete trigger identified — this register
+  tracks things actually found during real work on this codebase, not a
+  speculative threat-modeling exercise.
