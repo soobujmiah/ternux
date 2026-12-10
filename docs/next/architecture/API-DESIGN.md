@@ -43,8 +43,10 @@ Direct CLI JSON snapshots keep their existing command-specific schemas.
 JSON consumers should key compatibility off `schema_version` and `command`;
 service responses echo `request_id` for correlation. The browser snapshot
 wrapper is defined by `schemas/control-center-snapshot-v1.schema.json` and served
-at `GET /api/v1/snapshot`. The limited action API is described below; PUT and
-DELETE are not supported.
+at `GET /api/v1/snapshot`. The limited action API is described below; PUT is
+not supported. `DELETE /api/v1/jobs/{id}` cancels a queued or running
+tracked job (durable job cancellation, not a general resource-delete
+endpoint).
 
 ## Transport
 

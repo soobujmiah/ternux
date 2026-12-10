@@ -9,7 +9,7 @@ no network listener and so no CSRF/bearer-token concern the way the
 loopback browser Control Center has; the trust boundary is just "whoever
 can run commands in this Termux session," same as any other desktop app.
 
-Colors follow Ternux's Green palette. This can't import
+Colors follow the active Green/Crimson colorway (ADR theme setting). This can't import
 tools/ternux_palette.py: the installed layout is flat
 ($PREFIX/lib/ternux/*.py, no tools/ sibling), same constraint as
 lib/ternux-welcome-gui.py, so the small PALETTES subset below is kept
@@ -37,6 +37,17 @@ PALETTES = {
         accent="#e2425c", accent_dark="#c23350", border="#4a2a30",
     ),
 }
+
+
+def active_colorway():
+    try:
+        name = subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
+            capture_output=True, text=True, timeout=3,
+        ).stdout.strip().lower()
+    except (OSError, subprocess.SubprocessError):
+        name = ""
+    return "crimson" if name == "crimson" else "green"
 
 
 def cli_path() -> Path:
@@ -336,7 +347,7 @@ class ManagerWindow(Gtk.Window):
         GLib.timeout_add_seconds(5, self.periodic_refresh)
 
     def apply_css(self):
-        palette = PALETTES["green"]
+        palette = PALETTES[active_colorway()]
         css = Gtk.CssProvider()
         css.load_from_data(("""
             window.ternux-manager {{ background-color: {bg}; color: {fg}; }}

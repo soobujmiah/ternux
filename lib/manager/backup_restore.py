@@ -57,6 +57,28 @@ def open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
     return fd
 
 
+def open_anchor_fd(state: Path) -> tuple[int, list[str]]:
+    """Open a dir fd for the deepest ancestor of `state` that the process can
+    actually open, and return the remaining parts still to walk with
+    open_dir_chain. Sandboxed environments (e.g. Android/Termux) can deny
+    os.open on root ancestors like '/' or '/data' while still permitting a
+    direct open further down the same path; the caller already lstat-checked
+    every one of those ancestors for symlinks, so advancing past the ones
+    that refuse to open is not a new TOCTOU exposure."""
+    parts = list(state.parts[1:])
+    anchor = Path(state.anchor)
+    depth = 0
+    while True:
+        try:
+            fd = os.open(anchor, os.O_RDONLY | os.O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            return fd, parts[depth:]
+        except PermissionError:
+            if depth >= len(parts):
+                raise
+            anchor = anchor / parts[depth]
+            depth += 1
+
+
 def open_dir_chain(root_fd: int, parts: list[str], *, create: bool = False) -> int:
     fd = os.dup(root_fd)
     try:
@@ -294,9 +316,9 @@ def recover_only(state: Path) -> dict[str, object]:
                 raise RestoreError("State directory contains a symlink")
         except FileNotFoundError as exc:
             raise RestoreError("State directory does not exist") from exc
-    root_fd = os.open(state.anchor, os.O_RDONLY | os.O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    root_fd, remaining = open_anchor_fd(state)
     try:
-        state_fd = open_dir_chain(root_fd, list(state.parts[1:]))
+        state_fd = open_dir_chain(root_fd, remaining)
     finally:
         os.close(root_fd)
     try:
@@ -341,9 +363,9 @@ def restore(state: Path, expected: str) -> dict[str, object]:
             raise RestoreError("State directory does not exist") from exc
         if stat.S_ISLNK(meta.st_mode):
             raise RestoreError("State directory contains a symlink")
-    root_fd = os.open(state.anchor, os.O_RDONLY | os.O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    root_fd, remaining = open_anchor_fd(state)
     try:
-        state_fd = open_dir_chain(root_fd, list(state.parts[1:]))
+        state_fd = open_dir_chain(root_fd, remaining)
     finally:
         os.close(root_fd)
     try:

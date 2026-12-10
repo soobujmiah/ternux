@@ -8,8 +8,8 @@ printf 'verified source bundle fixture\n' > "$TMP/payload"
 : > "$TMP/log"
 export MOCK_DOWNLOAD_LOG="$TMP/log" MOCK_DOWNLOAD_PAYLOAD="$TMP/payload"
 
-cat > "$TMP/bin/curl" <<'MOCK_CURL'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/curl"
+cat >> "$TMP/bin/curl" <<'MOCK_CURL'
 printf 'curl:%s\n' "$1" >> "$MOCK_DOWNLOAD_LOG"
 if [ "$1" = --version ]; then [ "${MOCK_CURL_MODE:-broken}" = healthy ]; exit; fi
 [ "${MOCK_CURL_MODE:-broken}" = download-fails ] && exit 22
@@ -19,8 +19,8 @@ while [ "$#" -gt 0 ]; do
 done
 cp "$MOCK_DOWNLOAD_PAYLOAD" "$out"
 MOCK_CURL
-cat > "$TMP/bin/wget" <<'MOCK_WGET'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/wget"
+cat >> "$TMP/bin/wget" <<'MOCK_WGET'
 printf 'wget:%s\n' "$1" >> "$MOCK_DOWNLOAD_LOG"
 if [ "$1" = --version ]; then [ "${MOCK_WGET_MODE:-healthy}" = healthy ]; exit; fi
 [ "${MOCK_WGET_MODE:-healthy}" = healthy ] || exit 8

@@ -11,7 +11,7 @@ alt_url: "/docs/next/architecture/API-DESIGN.html"
 
 ঐচ্ছিক foreground socket service চালাতে `tx manager serve` দিন। প্রতি connection-এ newline-শেষ JSON request, v1 request envelope, সীমিত request/response এবং Linux peer credential check লাগে; এটি CLI core-এ শুধু চারটি বর্তমান read-only operation দেয়। Private socket directory mode `0700`, socket ও startup lock `0600`; Ctrl-C-তে service বন্ধ। Advisory lock একাধিক start-এ startup চলাকালে socket সরানো ঠেকায়। Python 3 কেবল service স্পষ্টভাবে চালালে প্রয়োজন (`pkg install python`)। Unix-socket service auto-start করে না, TCP/HTTP listener-ও খোলে না। পৃথক `tx control` process dashboard খোলা থাকা অবস্থায় শুধু `127.0.0.1`-এ temporary HTTP listener খোলে; snapshot ও typed desktop lifecycle route দেয় এবং Ctrl-C-তে বন্ধ হয়।
 
-Direct CLI JSON snapshot-এর command-specific schema অপরিবর্তিত। JSON consumer `schema_version` ও `command` দেখে compatibility ঠিক করবে; service response correlation-এর জন্য `request_id` ফেরায়। Browser snapshot wrapper `schemas/control-center-snapshot-v1.schema.json`-এ এবং `GET /api/v1/snapshot`-এ। সীমিত action API নিচে; PUT/DELETE সমর্থিত নয়।
+Direct CLI JSON snapshot-এর command-specific schema অপরিবর্তিত। JSON consumer `schema_version` ও `command` দেখে compatibility ঠিক করবে; service response correlation-এর জন্য `request_id` ফেরায়। Browser snapshot wrapper `schemas/control-center-snapshot-v1.schema.json`-এ এবং `GET /api/v1/snapshot`-এ। সীমিত action API নিচে; PUT সমর্থিত নয়। `DELETE /api/v1/jobs/{id}` queued বা running tracked job বাতিল করে (durable job cancellation, general resource-delete endpoint নয়)।
 
 ## Transport
 
