@@ -214,6 +214,29 @@ def safe_unlink(root_fd: int, rel: str) -> None:
 
 
 
+def ensure_recovery_targets_stopped(state_fd: int, entries: list[str]) -> None:
+    guests = {rel.split("/")[1] for rel in entries if rel.startswith("distros/")}
+    if not guests:
+        return
+    try:
+        registry = read_regular_at(state_fd, "workspaces.tsv", 1024 * 1024).decode("utf-8")
+    except FileNotFoundError:
+        return
+    lines = registry.splitlines()
+    if not lines or lines[0] != "ternux-workspace-registry-v1":
+        raise RestoreError("Workspace registry is malformed; journal recovery was refused")
+    lifecycle: dict[str, str] = {}
+    for line in lines[1:]:
+        fields = line.split("\t")
+        if (len(fields) != 6 or not NAME.fullmatch(fields[0]) or fields[0] != fields[1]
+                or fields[4] not in {"STOPPED", "STARTING", "READY", "STOPPING", "FAILED", "RECOVERING"}):
+            raise RestoreError("Workspace registry is malformed; journal recovery was refused")
+        lifecycle[fields[0]] = fields[4]
+    active = sorted(name for name in guests if lifecycle.get(name, "STOPPED") != "STOPPED")
+    if active:
+        raise RestoreError("Journal recovery blocked for guests with active manager lifecycle: " + ", ".join(active))
+
+
 def recover_one_journal(backup_root_fd: int, state_fd: int, journal_name: str) -> None:
     journal_fd = open_child_dir(backup_root_fd, journal_name)
     try:
@@ -231,6 +254,7 @@ def recover_one_journal(backup_root_fd: int, state_fd: int, journal_name: str) -
             raise RestoreError(f"Invalid recovery journal retained: {journal_name}")
         if not absent.issubset(set(entries)):
             raise RestoreError(f"Invalid recovery journal retained: {journal_name}")
+        ensure_recovery_targets_stopped(state_fd, entries)
         failures: list[str] = []
         for rel in entries:
             try:
@@ -256,6 +280,49 @@ def recover_pending_journals(backup_root_fd: int, state_fd: int) -> None:
     for name in sorted(os.listdir(backup_root_fd)):
         if name.startswith(".restoring-"):
             recover_one_journal(backup_root_fd, state_fd, name)
+
+
+def recover_only(state: Path) -> dict[str, object]:
+    if O_NOFOLLOW == 0 or os.open not in os.supports_dir_fd:
+        raise RestoreError("This platform lacks no-follow dirfd support required for safe recovery")
+    state = Path(os.path.abspath(state))
+    current = Path(state.anchor)
+    for part in state.parts[1:]:
+        current /= part
+        try:
+            if stat.S_ISLNK(os.lstat(current).st_mode):
+                raise RestoreError("State directory contains a symlink")
+        except FileNotFoundError as exc:
+            raise RestoreError("State directory does not exist") from exc
+    root_fd = os.open(state.anchor, os.O_RDONLY | os.O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    try:
+        state_fd = open_dir_chain(root_fd, list(state.parts[1:]))
+    finally:
+        os.close(root_fd)
+    try:
+        try:
+            backup_meta = os.stat("config-backups", dir_fd=state_fd, follow_symlinks=False)
+        except FileNotFoundError:
+            return {"command": "manager.backup.recover", "status": "ok", "recovered": False}
+        if not stat.S_ISDIR(backup_meta.st_mode):
+            raise RestoreError("Backup directory is not a real directory")
+        backup_root_fd = open_dir_chain(state_fd, ["config-backups"])
+        try:
+            lock_fd = os.open(".", os.O_RDONLY | os.O_DIRECTORY | O_CLOEXEC, dir_fd=state_fd)
+            try:
+                try:
+                    fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise RestoreError("Another manager operation is in progress") from exc
+                pending = any(name.startswith(".restoring-") for name in os.listdir(backup_root_fd))
+                recover_pending_journals(backup_root_fd, state_fd)
+            finally:
+                os.close(lock_fd)
+        finally:
+            os.close(backup_root_fd)
+    finally:
+        os.close(state_fd)
+    return {"command": "manager.backup.recover", "status": "ok", "recovered": pending}
 
 
 def restore(state: Path, expected: str) -> dict[str, object]:
@@ -463,10 +530,13 @@ def remove_tree_at(parent_fd: int, name: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("state_dir")
-    parser.add_argument("expected")
+    parser.add_argument("expected", nargs="?")
+    parser.add_argument("--recover-only", action="store_true")
     args = parser.parse_args()
+    if args.recover_only == (args.expected is not None):
+        parser.error("provide either expected hash or --recover-only")
     try:
-        result = restore(Path(args.state_dir), args.expected)
+        result = recover_only(Path(args.state_dir)) if args.recover_only else restore(Path(args.state_dir), args.expected)
     except (OSError, RestoreError, ValueError) as exc:
         print(str(exc), file=sys.stderr)
         return 1

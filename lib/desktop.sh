@@ -462,14 +462,22 @@ tnx_cmd_start() {
   # The detached desktop inherits this shared lock. Migration cannot race a
   # running managed session even if process discovery briefly misses it.
   flock -s "$migration_lock_fd" || { exec {migration_lock_fd}>&-; return 1; }
+  . "$(dirname "${BASH_SOURCE[0]}")/manager.sh"
   if [ -d "$TERNUX_STATE_DIR/migrations" ] && compgen -G "$TERNUX_STATE_DIR/migrations/*" >/dev/null; then
-    . "$(dirname "${BASH_SOURCE[0]}")/manager.sh"
     if tnx_manager_migration_pending; then
       tnx_fail "An interrupted display migration must be recovered first: tx manager migrate --recover"
       exec {migration_lock_fd}>&-
       return 1
     fi
   fi
+  while tnx_manager_backup_restore_pending; do
+    # Release the shared guest-start lock so the recovery helper can acquire
+    # the same state-directory lock exclusively, then recheck after reacquiring.
+    exec {migration_lock_fd}>&-
+    tnx_manager_backup_recover_pending 1 || return 1
+    exec {migration_lock_fd}<"$TERNUX_STATE_DIR" || return 1
+    flock -s "$migration_lock_fd" || { exec {migration_lock_fd}>&-; return 1; }
+  done
   if [ "${#guests[@]}" -gt 1 ]; then
     for distro in "${guests[@]}"; do
       if [ "${TERNUX_JSON:-0}" = 1 ]; then

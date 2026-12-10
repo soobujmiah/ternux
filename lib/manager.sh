@@ -681,6 +681,22 @@ _tnx_manager_backup_restore_journal_current() {
   cp -p "$src" "$dest" || { TNX_MANAGER_BACKUP_RESTORE_FAILED=1; return 1; }
 }
 
+tnx_manager_backup_restore_pending() {
+  local backup_root="$TERNUX_STATE_DIR/config-backups"
+  [ -d "$backup_root" ] && [ ! -L "$backup_root" ] || return 1
+  compgen -G "$backup_root/.restoring-*" >/dev/null 2>&1
+}
+
+tnx_manager_backup_recover_pending() {
+  local quiet="${1:-0}" helper="$(dirname "${BASH_SOURCE[0]}")/manager/backup_restore.py" result
+  tnx_has_cmd python3 || { tnx_fail "Python 3 is required to recover an interrupted secure backup restore."; return 69; }
+  [ -f "$helper" ] && [ ! -L "$helper" ] || { tnx_fail "Secure backup restore helper is unavailable."; return 69; }
+  result="$(python3 "$helper" "$TERNUX_STATE_DIR" --recover-only 2>&1)" || { tnx_fail "$result"; return 1; }
+  if [ "$quiet" != 1 ]; then
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then printf '%s\n' "$result"; else tnx_ok "Interrupted backup restore journals recovered."; fi
+  fi
+}
+
 tnx_manager_backup_restore() {
   local expected="${1:-}" helper="$(dirname "${BASH_SOURCE[0]}")/manager/backup_restore.py" result
   [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
@@ -1342,6 +1358,11 @@ tnx_cmd_manager() {
   fi
   if [ "$action" = backup ] && [ "$#" -gt 0 ]; then
     case "$1" in
+      recover)
+        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup recover"; return 2; }
+        tnx_manager_backup_recover_pending
+        return $?
+        ;;
       create)
         [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup create"; return 2; }
         tnx_manager_backup_create

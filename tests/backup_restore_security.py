@@ -7,6 +7,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -144,6 +146,41 @@ class BackupRestoreSecurityTests(unittest.TestCase):
         self.assertEqual((self.state / "state").read_bytes(), b"backup-value")
         self.assertFalse((self.state / "phases").exists())
         self.assertFalse(journal.exists())
+
+    def test_recovery_only_repairs_a_pending_journal_without_a_backup_hash(self) -> None:
+        (self.state / "state").write_bytes(b"partial-value")
+        journal = self.state / "config-backups" / ".restoring-interrupted"
+        (journal / "before").mkdir(parents=True)
+        (journal / "before" / "state").write_bytes(b"original-value")
+        (journal / "entries").write_text("state\n", encoding="ascii")
+        (journal / "absent").write_text("", encoding="ascii")
+        (journal / "status").write_text("applying\n", encoding="ascii")
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "lib/manager/backup_restore.py"), str(self.state), "--recover-only"],
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["command"], "manager.backup.recover")
+        self.assertEqual((self.state / "state").read_bytes(), b"original-value")
+        self.assertFalse(journal.exists())
+
+    def test_recovery_refuses_to_rewrite_an_active_guest_profile(self) -> None:
+        (self.state / "workspaces.tsv").write_text(
+            "ternux-workspace-registry-v1\ndebian\tdebian\t1\t1\tREADY\t2026-12-10T00:00:00Z\n",
+            encoding="utf-8",
+        )
+        journal = self.state / "config-backups" / ".restoring-active"
+        (journal / "before" / "distros" / "debian").mkdir(parents=True)
+        (journal / "before" / "distros" / "debian" / "profile").write_text("old\n", encoding="ascii")
+        (self.state / "distros" / "debian").mkdir(parents=True)
+        (self.state / "distros" / "debian" / "profile").write_text("partial\n", encoding="ascii")
+        (journal / "entries").write_text("distros/debian/profile\n", encoding="ascii")
+        (journal / "absent").write_text("", encoding="ascii")
+        (journal / "status").write_text("applying\n", encoding="ascii")
+        with self.assertRaisesRegex(backup.RestoreError, "active manager lifecycle"):
+            backup.recover_only(self.state)
+        self.assertEqual((self.state / "distros" / "debian" / "profile").read_text(encoding="ascii"), "partial\n")
+        self.assertTrue(journal.exists())
 
     def test_symlinked_destination_parent_is_refused(self) -> None:
         expected = self.make_backup([("profiles/work", "file", b"profile")])

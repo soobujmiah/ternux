@@ -123,6 +123,7 @@ shown by the backup list:
 tx manager backup [--json]
 tx manager backup create [--json]
 tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager backup recover
 ```
 
 Restore refuses unapproved manifest paths, symlinks, malformed or tampered
@@ -133,8 +134,11 @@ targets before applying changes; a failed restore rolls back both replaced and
 newly created files. If rollback itself fails, the
 journal is retained and the command reports incomplete recovery instead of
 claiming success. An interrupted transaction is recovered before a subsequent
-restore attempt. Backups are local user data, not an off-device or public-host
-backup; copy and verify them separately for disaster recovery.
+restore attempt; `tx start` also recovers pending journals before starting a guest.
+Use `tx manager backup recover` to recover one explicitly. Recovery refuses to
+rewrite a guest profile while its manager lifecycle is active. Backups are local
+user data, not an off-device or public-host backup; copy and verify them
+separately for disaster recovery.
 
 **Optional supervision and Termux:Boot autostart.** `tx manager start`
 launches the service detached under a small bash supervisor that respawns it

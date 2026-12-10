@@ -548,5 +548,34 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" 
   grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
 else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
 
+if env TERNUX_STATE_DIR="$TMP/state-backup-recover-cli" HOME="$TMP/home-backup-recover-cli" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/before"
+  printf "state\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/entries"
+  : > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/absent"
+  printf "previous\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/before/state"
+  printf "partial\n" > "$TERNUX_STATE_DIR/state"
+  printf "applying\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-interrupted/status"
+  output="$(TERNUX_JSON=1 tnx_cmd_manager backup recover)" || exit 1
+  python3 -c "import json,sys; assert json.loads(sys.argv[1])[\"recovered\"] is True" "$output"
+  [ "$(cat "$TERNUX_STATE_DIR/state")" = previous ]
+' _ "$ROOT"; then ok 'explicit backup recovery restores an interrupted journal without requiring a backup hash'; else not_ok 'explicit backup recovery restores an interrupted journal without requiring a backup hash'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-start-guard" HOME="$TMP/home-backup-start-guard" bash -c '
+  . "$1/lib/core.sh"
+  . "$1/lib/desktop.sh"
+  mkdir -p "$TERNUX_STATE_DIR/config-backups/.restoring-active/before/distros/debian" "$TERNUX_STATE_DIR/distros/debian"
+  printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-10T00:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
+  printf "distros/debian/profile\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/entries"
+  : > "$TERNUX_STATE_DIR/config-backups/.restoring-active/absent"
+  printf "old\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/before/distros/debian/profile"
+  printf "partial\\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  printf "applying\\n" > "$TERNUX_STATE_DIR/config-backups/.restoring-active/status"
+  if tnx_cmd_start debian >"$2/start-output" 2>&1; then exit 1; fi
+  grep -q "active manager lifecycle" "$2/start-output"
+  [ "$(cat "$TERNUX_STATE_DIR/distros/debian/profile")" = partial ]
+  [ -d "$TERNUX_STATE_DIR/config-backups/.restoring-active" ]
+' _ "$ROOT" "$TMP"; then ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; else not_ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; fi
+
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
