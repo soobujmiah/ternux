@@ -600,8 +600,8 @@ if env PATH="$TMP_SSHBIN:$PATH" PREFIX="$TMP/prefix-ssh-lifecycle" HOME="$TMP/ho
   if kill -0 "$pid1" 2>/dev/null; then echo "pid still alive after stop" >&2; exit 1; fi
   stop_again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
   printf "%s\n---AGAIN---\n%s\n---STOP---\n%s\n---STOPAGAIN---\n%s\n" "$first" "$again" "$stop" "$stop_again"
-' _ "$ROOT" > "$TMP/ssh-lifecycle-result" 2>/dev/null; then
-  python3 - "$TMP/ssh-lifecycle-result" <<'PY'
+' _ "$ROOT" > "$TMP/ssh-lifecycle-result" 2>"$TMP/ssh-lifecycle-stderr"; then
+  if python3 - "$TMP/ssh-lifecycle-result" <<'PY'
 import sys, json
 text = open(sys.argv[1]).read()
 first, rest = text.split('\n---AGAIN---\n')
@@ -613,8 +613,17 @@ assert again['already_running'] == 'yes' and again['pid'] == first['pid']
 assert stop['found'] == 'yes'
 assert stop_again['found'] == 'no'
 PY
-  [ $? -eq 0 ] && ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent' || not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'
-else not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'; fi
+  then
+    ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'
+  else
+    cat "$TMP/ssh-lifecycle-stderr" >&2
+    cat "$TMP/ssh-lifecycle-result" >&2
+    not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'
+  fi
+else
+  cat "$TMP/ssh-lifecycle-stderr" >&2
+  not_ok 'ssh start/stop tracks a loopback-restricted process by identity and is idempotent'
+fi
 
 TMP_CRONBIN="$TMP/fake-crontab-bin"
 mkdir -p "$TMP_CRONBIN"
