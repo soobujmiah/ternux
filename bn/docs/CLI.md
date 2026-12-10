@@ -99,11 +99,89 @@ tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
+tx manager backup [--json]
+tx manager backup create
+tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager cron [--json]
+tx manager cron enable --job backup-create
+tx manager cron disable --job backup-create
+tx manager ssh [--json]
+tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
+tx manager ssh start
+tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
 ```
 
-`tx manager adb --json` শুধু-পাঠ্য রোগ-নির্ণয়: নির্ধারিত স্থানীয় অ্যান্ড্রয়েড সেতু সার্ভারের ঠিকানায় সীমিত সময় ধরে পরীক্ষা করে; সংশ্লিষ্ট প্রোগ্রাম চালায় না, সার্ভার চালু বা বন্ধও করে না। প্রোগ্রাম থাকলেই যন্ত্র সংযুক্ত—এমন নয়। বর্তমান পটভূমি-সেবার সকেট-চুক্তি শুধু-পাঠ্য; সব ব্যবহারকারী-মুখে পূর্ণ `API` না আসা পর্যন্ত ব্যাকআপ তৈরি ও ফেরানোর কাজ `CLI`-তেই সীমিত।
+`tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
+লুপব্যাক টিসিপি সংযোগ খুলে শুধু `ADB`-র `host:version` প্রোটোকল ফ্রেম পাঠায়,
+তারপর বন্ধ করে দেয়। এটি কখনো `adb` এক্সিকিউটেবল চালায় না (যা একটি সার্ভার
+নিজে থেকে চালু করতে পারে), কোনো ডিভাইসের তালিকা দেখায় না, এবং কোনো ডিভাইস
+কমান্ড পাঠায় না। অবস্থা হতে পারে `available` (সার্ভারের প্রোটোকল সংস্করণসহ),
+`protocol_error` (ওই পোর্টে কিছু শুনছে কিন্তু প্রত্যাশিত প্রোটোকলে কথা বলছে না),
+অথবা `not_observed` (ওখানে কিছু পাওয়া যায়নি)।
+
+`tx manager backup` হলো ternux এর নিজের ছোট, `allowlisted` কনফিগারেশন
+ফাইলের শুধু-পাঠ্য তালিকা (`state`, `phases`, `storage-allowlist`, সংরক্ষিত
+ডিভাইস প্রোফাইল, এবং প্রতি ইনস্টল করা গেস্টের `distros/NAME/profile`) —
+কোনো গেস্টের আসল `PRoot` ফাইলসিস্টেম নয়। এটি প্রতিটি আইটেমের উপস্থিতি,
+আকার, এবং একটি `SHA-256` হ্যাশ দেখায়, সাথে কোনো ব্যাকআপ আগে থেকে আছে কি
+না। `tx manager backup create` প্রতিটি উপস্থিত `allowlisted` আইটেম একটি
+নতুন, সময়ছাপ-যুক্ত ব্যাকআপ ডিরেক্টরিতে কপি করে এবং নতুন ব্যাকআপের
+`manifest hash` দেখায়। `tx manager backup restore --apply
+sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — `hash`-টি `tx manager backup
+--json`-এর `backups` তালিকার কোনো একটির সাথে ঠিক মিলতে হবে (ভুল বা পুরনো
+`hash` প্রত্যাখ্যান করা হয়); যা কিছু লেখা হবে তার আগের সংস্করণ প্রথমে
+`journal` করা হয়, যাতে মাঝপথে ব্যর্থ হলে ফিরিয়ে নেওয়া যায়; এবং কোনো ইনস্টল
+করা গেস্টের `distros/NAME/profile` যদি লেখা হতো এবং সেই গেস্ট বন্ধ না
+থাকে, তাহলে সম্পূর্ণ `restore` প্রত্যাখ্যান করা হয় (অথবা গেস্টটি আর
+ইনস্টল না থাকলে, সেই একটি আইটেম এড়িয়ে যাওয়া হয়, মুছে ফেলা গেস্ট আবার না
+বানিয়ে)।
+
+`tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড। খালি ফর্মটি
+একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর `OpenSSH` ইনস্টল ও চলমান আছে
+কি না, কার্যকর `port` ও `listen address` (`sshd -T` থেকে, যা সকেট না
+খুলেই সমাধানকৃত `configuration` যাচাই ও দেখায়), `type` অনুযায়ী `host-key`
+উপস্থিতি, এবং `authorized_keys` এন্ট্রি সংখ্যা — কখনো কোনো `private key`
+না খুলে, `key`-এর `content` না দেখিয়ে। **`Termux`-এর `sshd` ডিফল্টভাবে সব
+`interface`-এ শোনে (`loopback-only` নয়)** — এই নির্ণয় `plain-text output`-এ
+এই বিষয়ে সতর্ক করে।
+
+`tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"` একটি
+`public key` `~/.ssh/authorized_keys`-এ যুক্ত করে (প্রয়োজনে `700`/`600`
+পারমিশনসহ তৈরি করে), এটি একক-লাইন ও পরিচিত `key format` কিনা যাচাই করার
+পর; একই `key` দুইবার `enroll` করলে একটি নতুন লাইন তৈরি হয় না। এটি কখনো
+কোনো `private key` পড়ে না বা ছোঁয় না।
+
+`tx manager ssh start` `Termux`-এর `sshd` আলাদা `process` হিসেবে চালু
+করে, ঐচ্ছিক `manager` `daemon`-এর মতোই `identity`-যাচাইকৃতভাবে ট্র্যাক
+করে — **কিন্তু খালি `sshd`-এর থেকে ভিন্ন, এটি সবসময় `listen address`
+`127.0.0.1` (`loopback-only`)-এ `override` করে, `sshd_config` যা-ই বলুক**
+(ডিভাইসে যাচাই করা হয়েছে: এভাবে চালু করলে, অন্য একটি `process` একই
+`port`-এ ডিভাইসের আসল `LAN` `address` `bind` করতে পেরেছিল, প্রমাণ করে যে
+`loopback` ছাড়া আর কিছু উন্মুক্ত হয়নি)। ternux এটা নিজে থেকে কখনো বিস্তৃত
+করে না; যে ব্যবহারকারী `LAN` থেকে পাওয়া-যায়-এমন `SSH` চান তারা `ternux`-এর
+ব্যবস্থাপনার বাইরে নিজে `sshd` চালাতে পারেন। `tx manager ssh stop` শুধু
+ternux নিজে চালু
+করা `instance`-টি বন্ধ করে।
+
+`tx manager cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড। খালি
+ফর্মটি একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর ঐচ্ছিক `cronie`
+প্যাকেজ ইনস্টল ও চলমান আছে কি না, ternux এর নিজস্ব `job registry`-তে
+কতগুলো `job` আছে, এবং ব্যবহারকারীর কোনো `personal crontab` আছে কি না —
+কিন্তু সেই `crontab` এর `job content` কখনো না পড়ে — ব্যবহারকারীর নিজের
+অসম্পর্কিত `automation` ternux এর তালিকাভুক্ত করার বিষয় নয়।
+
+`tx manager cron enable --job backup-create` / `disable --job
+backup-create` — এখন পর্যন্ত এটিই একমাত্র সমর্থিত `job`: নিয়মিত `tx
+manager backup create`, যে একটি `cron` ব্যবহারের ক্ষেত্রে কোনো `destructive`
+ঝুঁকি নেই — এটি কোনো সাধারণ "যেকোনো কমান্ড `schedule` করা" ফিচার নয়, যা এই
+প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই ধরনের সীমাহীন `shell`-
+`management` `surface` হয়ে যেত। `enable` করলে একটি `ternux`-মালিকানার
+`crontab` লাইন যুক্ত হয়, একটি `# ternux:cron:backup-create` `marker`
+`comment` সহ, যাতে ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না
+ছুঁয়ে এটি খুঁজে মুছে ফেলা যায়; দুইবার `enable` বা `disable` করলে তা কোনো
+ডুপ্লিকেট বা ত্রুটি তৈরি করে না।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের

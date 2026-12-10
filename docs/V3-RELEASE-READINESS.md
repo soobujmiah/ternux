@@ -1,0 +1,130 @@
+---
+title: "Ternux v3 release readiness"
+description: "Current v3.0.0 pre-release status, what's been verified so far, and what's still open before a stable v3 release."
+lang: "en"
+alt_url: "/bn/docs/V3-RELEASE-READINESS.html"
+---
+
+## Current status — 2026-12-10
+
+**v3.0.0 is a GitHub pre-release.** It has not been through the same
+multi-day, 20-gate physical-device qualification process `docs/release-gates.json`
+records for v2.0.0 — that file's `target_release` is explicitly `"2.0.0"` and
+it must not be read as v3 evidence. There is no equivalent v3 gate file yet;
+this document is a readiness snapshot, not a substitute for that process. The
+stable APT channel remains unavailable; source installation is the only
+distribution route (see [release status](project/RELEASE-STATUS.md)).
+
+This is also the hard gate the owner set on
+[PR #400](https://github.com/soobujmiah/ternux/pull/400) (the Native Android
+Workstation plan): that PR stays Draft and unmerged until v3 reaches stable
+and the owner explicitly authorizes the next phase. Nothing in this document
+changes that gate.
+
+## What's been verified for v3 so far
+
+- **PR #397** (ternuxx consolidation — manager.adb/backup/ssh/cron) is merged
+  into this branch, conflict-free against current `main`, and its known
+  safety defects are fixed:
+  - Backup-restore now uses main's independently-hardened
+    `lib/manager/backup_restore.py` (path-traversal/symlink validation, hash
+    recomputation, proper rollback) instead of the branch's older pure-bash
+    implementation that an earlier SKB audit (KR-2026-12-10-001) flagged for
+    missing those checks.
+  - Cron enable now verifies (and starts, if installed but idle) `crond`
+    instead of silently reporting success with nothing to run the job; cron
+    disable only drops its registry marker after the crontab write is
+    confirmed, not before.
+  - A real-device-only bug in that same hardened `backup_restore.py` is now
+    fixed: it assumed `os.open()` on the filesystem root succeeds, which
+    Android's app sandbox denies — this broke real-device restore/recover
+    even though it passed CI (Ubuntu's root is readable there). See
+    [device verification](audit/DEVICE-VERIFICATION.md)'s 2026-12-10 entry.
+  - `lib/manager.sh` is split into `lib/manager/{adb,backup,ssh,cron}.sh` per
+    the same audit's recommendation, verified to change nothing behaviorally
+    (diffed against the pre-split file) and rechecked end-to-end against this
+    device's real `tx manager {adb,backup,ssh,cron}` output, not only against
+    `tests/manager_api.sh`'s mocks.
+  - The Manager GUI's hardcoded Green palette now reads the active
+    Green/Crimson colorway, matching `lib/ternux-welcome-gui.py`'s existing
+    pattern.
+  - Several stale doc claims the same audit flagged are corrected: API-DESIGN.md
+    and CONTROL-CENTER-ARCHITECTURE.md (English + Bengali) no longer claim
+    `DELETE`/job-cancellation is unimplemented (it is, in
+    `lib/control_center.py`); REQUIREMENTS-TRACKER.md's Phase 2 heading and
+    AGENT-INSTRUCTIONS.md's phase-gate note no longer contradict the tracker's
+    own header (Phase 2 was owner-approved 2026-12-07 and most of its Manager
+    domains are `COMPLETED`).
+- `tests/focused.sh` (the full regression suite) and `tests/manager_api.sh`,
+  `tests/gui_cli.sh`, `tests/manager_supervisor.py`, `tests/docs_check.py`,
+  `tests/document_scope.py`, and `tests/palette_consistency.py` all pass on
+  this real device after the above fixes.
+- A number of test-suite-only failures on this real device turned out to be
+  an artifact of the agent harness's own sandboxed shell (it overrides
+  `LD_PRELOAD`, displacing termux-exec's shim, so `#!/usr/bin/env bash`
+  shebangs in test-generated mock scripts don't resolve) — not bugs in
+  ternux's own shipped scripts, which use that same shebang correctly for
+  real Termux sessions and CI. Those test mocks were adjusted to generate
+  their shebang from the running shell instead, with no production code
+  changed.
+- **PR #397's GitHub Actions CI is fully green for the first time** (all 6
+  checks SUCCESS: Build/inspect package artifact, Clean v2 browser
+  qualification, Shell/behavior/documentation, repo-contract, sync, test).
+  Its best prior recorded result was 252/253 with the one failure already
+  flagged by the SKB audit. Fixing it surfaced three more real,
+  CI-environment-only bugs along the way, none reproducible in this
+  session's sandboxed shell: a stale self-referential bootstrap source pin
+  (install.sh/lib/core.sh/uninstall.sh hadn't been refreshed after this
+  session's own source changes -- `tests/bootstrap_source_sync.sh` and
+  `tests/documented_install_pin.sh` exist specifically to catch this); a
+  test-only missing `TMPDIR` in the ssh start/stop lifecycle test, which
+  made `TERNUX_LOG_DIR` fall back to a hardcoded Termux path and fail
+  `mkdir` on Ubuntu; and a duplicate `<h1>`/missing Bengali mirror/missing
+  `alt_url` combination that only the full Astro-build-then-check pipeline
+  (not `tests/docs_check.py` alone) exercises.
+
+## What's still open before "stable"
+
+- **Independent review.** No successful independent review of PR #397 is
+  recorded yet (an earlier attempt failed on tool usage limits, per the SKB
+  audit). Real key-auth SSH login, real `cronie` execution, and a real-device
+  backup-restore cycle against a live multi-guest host remain to be exercised
+  beyond what this session's read-only `tx manager ssh|cron|backup` spot
+  checks covered (see device verification above).
+- **This host's `alpine` guest reported `lifecycle: FAILED`** at the start of
+  this session (root-caused, read-only, during it — see device verification
+  below: a stale `READY` registry entry from a desktop that exited without
+  going through `tx stop`, correctly downgraded by `lib/desktop.sh`'s own
+  live-check, not a code defect). It wasn't cleared here to keep the recheck
+  read-only; running `tx stop alpine` or `tx start alpine` would normalize it
+  before treating this device as a clean v3 real-device baseline.
+- **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
+  remains `NOT_STARTED`/open per REQUIREMENTS-TRACKER.md. **DOC-006**
+  (current-state System/Component/Repo-Structure/Native-Android/CLI/
+  Installer/Theme/Service-Architecture docs, a current Security Model, and
+  a Risk Register) is now `COMPLETED` — written this session, owner-authorized
+  2026-12-10; see `docs/project/`'s ten new documents, cross-linked from
+  REQUIREMENTS-TRACKER.md's DOC-006 entry. They describe the system as
+  *this session* inspected it from source; they are not re-verified against
+  every future commit automatically.
+- **No v3-specific 20-gate-style record exists.** Building one honestly means
+  re-verifying each gate against v3's actual current head, the same way
+  `docs/release-gates.json` did for v2.0.0 — not relabeling that file. That
+  is a substantial audit in its own right and has not been attempted in this
+  session.
+- Known v2-era evidence gaps that haven't been independently re-verified for
+  v3: the Kali clean-install/browser CI matrix, and AI-workload/camera/
+  microphone coverage depth — see
+  [device verification](audit/DEVICE-VERIFICATION.md) and
+  [feature matrix](audit/FEATURE-MATRIX.md) for exactly what has and hasn't
+  been checked.
+
+## Bottom line
+
+v3 is materially closer to mergeable/stable than it was before this session
+(PR #397 merged-ready and fully green, three real CI-only bugs fixed, docs
+corrected, DOC-006's architecture/security/risk documentation written), but
+it is **not** ready to declare stable. A second independent reviewer's
+sign-off, the `alpine` lifecycle cleanup, DOC-005's owner policy decision,
+and an honest v3-specific gate record are what remain between here and that
+declaration, and none of it should be skipped to reach it faster.

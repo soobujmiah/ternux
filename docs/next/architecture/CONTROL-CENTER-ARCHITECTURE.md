@@ -19,9 +19,10 @@ marked `INTERRUPTED` for state reconciliation if the service exits mid-action. T
 nonblocking host lock allows only one dashboard service instance so startup
 recovery cannot mark another live instance's jobs interrupted.
 Backend integration tests exist; actual device-browser action validation remains
-open. Native Android UI, service supervision, cancellation, diagnostics, and the
-full panel set are not implemented. This source feature is not in the withdrawn
-withdrawn source release package.
+open. `DELETE /api/v1/jobs/{id}` cancels a queued or running tracked job.
+Native Android UI, service supervision, diagnostics, and the full panel set
+are not implemented. This source feature is not in the withdrawn source
+release package.
 
 The manager CLI remains usable when the optional UI or socket service is
 stopped. Python 3 is optional and required only to run `tx control` or
@@ -54,8 +55,8 @@ assignments, display conflicts, a non-executable guest display migration
 preview, device-qualification records, and copyable CLI commands. Desktop cards
 can start or stop an installed Ternux desktop and poll its durable job record.
 Qualification labels are records, not live verification. Graphics/audio,
-storage grants, optional workloads, logs, diagnostics, cancellation, and native
-Android UI remain future dashboard work.
+storage grants, optional workloads, logs, diagnostics, and native Android UI
+remain future dashboard work.
 
 ## Local API and browser safety
 

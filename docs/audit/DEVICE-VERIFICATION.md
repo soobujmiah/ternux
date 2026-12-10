@@ -583,3 +583,57 @@ Alpine `:4` all `READY`, with X11 running and PulseAudio route-ready. Separate
 services and managed Turnip presence. No guest lifecycle or audio service was
 changed for this check. This is a point-in-time health check; it does not
 reproduce or rule out intermittent X11 stalls.
+
+### PR #397 (ternuxx consolidation) merge, manager.sh split, and manager.* real-CLI recheck — 2026-12-10
+
+Same reference device. Repository source at commit `42bc61a10c3c6c642927699a0498d3bab2686d0d`
+(`consolidation/ternuxx-retirement`, merged onto current `main`). All checks
+in this entry are read-only against the live install; no guest was started,
+stopped, backed up, or modified, and no SSH/cron state was changed.
+
+- `tx status --json` on this host's real 4 installed guests (debian, ubuntu,
+  kali, alpine) reports all four `lifecycle: STOPPED`, except alpine which
+  reports `lifecycle: FAILED`. This is the state found at the start of this
+  session, not something caused by it. Root-caused (read-only) during this
+  session: `workspaces.tsv` still has alpine's display `:4` marked `READY`
+  from `2026-12-08T22:15:19Z`, but no live desktop process/X11 is actually
+  running now (`desktop_pid: none`, `x11_running: no`) -- `lib/desktop.sh`'s
+  own stale-`READY`-downgrades-to-`FAILED` live-check (line ~681) is working
+  as designed here, not malfunctioning; it's correctly flagging a registry
+  entry whose desktop exited (or was killed) without going through `tx stop`.
+  Running `tx stop alpine` or `tx start alpine` would normalize it; neither
+  was run here to keep this recheck read-only.
+- `tx manager capabilities --json` reports the expected 13 operations.
+- `tx manager backup --json` against this host's real, live `TERNUX_STATE_DIR`
+  (not a fixture) correctly inventories `state`, `phases`, and the four real
+  installed guests' `distros/NAME/profile` files with real SHA-256 hashes;
+  `storage-allowlist` correctly reports absent. No backup was created.
+- `tx manager ssh --json` against this host's real, already-configured OpenSSH
+  install reports `sshd_installed: true`, `sshd_running: false`, real host-key
+  presence for all three types, and `authorized_keys_entry_count: 0` — matching
+  the SSH increment's own verification note above. No key was read or enrolled.
+- `tx manager cron --json` reports `cron_installed: false` (cronie remains not
+  installed on this host, as previously noted) and an empty job registry.
+- `tx manager adb --json` reports `not_observed` (no ADB server reachable on
+  loopback:5037), the expected result with no ADB server running.
+- These four `manager.*` operations were previously verified only against
+  mocks in `tests/manager_api.sh` or smaller real-device spot checks recorded
+  above; this is the first recheck of all four together, through the real
+  `bin/ternux` CLI entry point, on this device, **after** `lib/manager.sh` was
+  split into `lib/manager/{adb,backup,ssh,cron}.sh` — confirming the split
+  didn't change real-device dispatch behavior, not just the test-mock results
+  `tests/manager_api.sh` already covers.
+- A separate real-device finding from this same session (not re-verified live
+  here, since it requires deliberately corrupting a backup journal): the
+  previously-merged `lib/manager/backup_restore.py` assumed `os.open()` on the
+  filesystem root (`/`) succeeds; this Android app sandbox denies that with
+  `PermissionError`, which would have made `tx manager backup restore` and
+  `tx manager backup recover` fail on this exact device. Fixed to walk down to
+  the deepest openable ancestor instead (commit `733857f`); covered by
+  `tests/manager_api.sh`'s existing restore/recover cases, which now pass on
+  this host where they previously could not reach a real restore path.
+- Full `tests/focused.sh` and `tests/manager_api.sh` suites were run on this
+  host as part of the same session (see the PR #397 branch's commit history
+  for exact pass/fail counts); this entry only records the additional
+  real-CLI-against-real-state spot checks above, which automated tests with
+  mocked `TERNUX_STATE_DIR`/`HOME` cannot substitute for.

@@ -9,7 +9,7 @@ no network listener and so no CSRF/bearer-token concern the way the
 loopback browser Control Center has; the trust boundary is just "whoever
 can run commands in this Termux session," same as any other desktop app.
 
-Colors follow Ternux's Green palette. This can't import
+Colors follow the active Green/Crimson colorway (ADR theme setting). This can't import
 tools/ternux_palette.py: the installed layout is flat
 ($PREFIX/lib/ternux/*.py, no tools/ sibling), same constraint as
 lib/ternux-welcome-gui.py, so the small PALETTES subset below is kept
@@ -37,6 +37,17 @@ PALETTES = {
         accent="#e2425c", accent_dark="#c23350", border="#4a2a30",
     ),
 }
+
+
+def active_colorway():
+    try:
+        name = subprocess.run(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
+            capture_output=True, text=True, timeout=3,
+        ).stdout.strip().lower()
+    except (OSError, subprocess.SubprocessError):
+        name = ""
+    return "crimson" if name == "crimson" else "green"
 
 
 def cli_path() -> Path:
@@ -96,6 +107,12 @@ class GuestRow(Gtk.Box):
         self.detail_label.get_style_context().add_class("guest-detail")
         self.pack_start(self.detail_label, False, False, 4)
 
+        self.restart_button = Gtk.Button(label="⟳")
+        self.restart_button.set_tooltip_text("Restart")
+        self.restart_button.get_style_context().add_class("ternux-restart")
+        self.restart_button.connect("clicked", self.on_restart_clicked)
+        self.pack_start(self.restart_button, False, False, 0)
+
         self.action_button = Gtk.Button(label="Start")
         self.action_button.get_style_context().add_class("ternux-action")
         self.action_button.connect("clicked", self.on_action_clicked)
@@ -111,18 +128,166 @@ class GuestRow(Gtk.Box):
         self.detail_label.set_text(f"display :{current_display}" if current_display is not None else "")
         self.action_button.set_label("Stop" if running else "Start")
         self.action_button.set_sensitive(True)
+        self.restart_button.set_sensitive(True)
 
-    def on_action_clicked(self, _button):
+    def _run_action(self, operation: str, busy_label: str, timeout: int):
         self.action_button.set_sensitive(False)
-        self.action_button.set_label("Stopping…" if self.running else "Starting…")
-        operation = "stop" if self.running else "start"
-        timeout = 130 if operation == "stop" else 310
+        self.restart_button.set_sensitive(False)
+        self.action_button.set_label(busy_label)
 
         def worker():
             ok = run_cli_action(operation, self.name, timeout=timeout)
             GLib.idle_add(self.window.on_action_done, self.name, operation, ok)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def on_action_clicked(self, _button):
+        operation = "stop" if self.running else "start"
+        busy_label = "Stopping…" if self.running else "Starting…"
+        timeout = 130 if operation == "stop" else 310
+        self._run_action(operation, busy_label, timeout)
+
+    def on_restart_clicked(self, _button):
+        # `tx restart` is stop + a short delay + start, so it needs at least
+        # as long as a plain start -- bounding it any tighter would make a
+        # legitimate restart look like a failure.
+        self._run_action("restart", "Restarting…", timeout=310)
+
+
+class ManagerServiceSection(Gtk.Box):
+    """Wraps `tx manager start/stop/boot` -- the optional, always-opt-in
+    managerd.py supervisor and its Termux:Boot autostart toggle (MANAGER-003/004).
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.get_style_context().add_class("gui-section")
+        self.boot_enabled = False
+
+        header = Gtk.Label(label="Manager service")
+        header.set_xalign(0)
+        header.get_style_context().add_class("section-title")
+        self.pack_start(header, False, False, 0)
+
+        self.boot_label = Gtk.Label(label="")
+        self.boot_label.set_xalign(0)
+        self.boot_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.boot_label, False, False, 0)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.start_button = Gtk.Button(label="Start")
+        self.start_button.connect("clicked", lambda *_: self._run(["manager", "start"], "start", 30))
+        row.pack_start(self.start_button, False, False, 0)
+        self.stop_button = Gtk.Button(label="Stop")
+        self.stop_button.connect("clicked", lambda *_: self._run(["manager", "stop"], "stop", 30))
+        row.pack_start(self.stop_button, False, False, 0)
+        self.boot_button = Gtk.Button(label="Enable boot")
+        self.boot_button.connect("clicked", self._on_boot_clicked)
+        row.pack_start(self.boot_button, False, False, 0)
+        self.pack_start(row, False, False, 0)
+
+        self.refresh()
+
+    def _on_boot_clicked(self, _button):
+        action = "disable" if self.boot_enabled else "enable"
+        self._run(["manager", "boot", action], f"boot {action}", 15)
+
+    def _run(self, args: list, label: str, timeout: int):
+        for button in (self.start_button, self.stop_button, self.boot_button):
+            button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action(*args, timeout=timeout)
+            GLib.idle_add(self._on_done, label, ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_done(self, label: str, ok: bool):
+        for button in (self.start_button, self.stop_button, self.boot_button):
+            button.set_sensitive(True)
+        if not ok:
+            self.window.status_label.set_text(f"Manager {label} failed; check `tx manager {label}` for details.")
+        self.refresh()
+        return False
+
+    def refresh(self):
+        try:
+            boot = run_cli_json("manager", "boot", "status")
+            self.boot_enabled = boot.get("enabled") == "yes"
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+            self.boot_enabled = False
+        self.boot_label.set_text(f"Boot autostart: {'enabled' if self.boot_enabled else 'disabled'}")
+        self.boot_button.set_label("Disable boot" if self.boot_enabled else "Enable boot")
+
+
+class BackendSection(Gtk.Box):
+    """Wraps `tx backend show/set/update` -- the GPU route guests and the
+    native :0 desktop (GUI-001) both read from the same stored state.
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.get_style_context().add_class("gui-section")
+
+        header = Gtk.Label(label="GPU backend")
+        header.set_xalign(0)
+        header.get_style_context().add_class("section-title")
+        self.pack_start(header, False, False, 0)
+
+        self.info_label = Gtk.Label(label="")
+        self.info_label.set_xalign(0)
+        self.info_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.info_label, False, False, 0)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.combo = Gtk.ComboBoxText()
+        for option in ("auto", "zink", "virgl"):
+            self.combo.append_text(option)
+        self.combo.set_active(0)
+        row.pack_start(self.combo, False, False, 0)
+        self.set_button = Gtk.Button(label="Set")
+        self.set_button.connect("clicked", self._on_set_clicked)
+        row.pack_start(self.set_button, False, False, 0)
+        self.update_button = Gtk.Button(label="Update driver")
+        self.update_button.connect(
+            "clicked", lambda *_: self._run(["backend", "update"], "update", 600),
+        )
+        row.pack_start(self.update_button, False, False, 0)
+        self.pack_start(row, False, False, 0)
+
+        self.refresh()
+
+    def _on_set_clicked(self, _button):
+        choice = self.combo.get_active_text() or "auto"
+        self._run(["backend", "set", choice], "set", 60)
+
+    def _run(self, args: list, label: str, timeout: int):
+        for button in (self.set_button, self.update_button):
+            button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action(*args, timeout=timeout)
+            GLib.idle_add(self._on_done, label, ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_done(self, label: str, ok: bool):
+        for button in (self.set_button, self.update_button):
+            button.set_sensitive(True)
+        if not ok:
+            self.window.status_label.set_text(f"Backend {label} failed; check `tx backend {label}` for details.")
+        self.refresh()
+        return False
+
+    def refresh(self):
+        try:
+            info = run_cli_json("backend")
+            backend, gpu = info.get("backend", "?"), info.get("gpu", "?")
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+            backend, gpu = "?", "?"
+        self.info_label.set_text(f"Current: {backend} ({gpu})")
 
 
 class ManagerWindow(Gtk.Window):
@@ -164,6 +329,13 @@ class ManagerWindow(Gtk.Window):
         outer.pack_start(self.guest_list, True, True, 0)
         self.rows: dict[str, GuestRow] = {}
 
+        sections = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        sections.set_margin_start(12)
+        sections.set_margin_end(12)
+        sections.pack_start(ManagerServiceSection(self), False, False, 0)
+        sections.pack_start(BackendSection(self), False, False, 0)
+        outer.pack_start(sections, False, False, 0)
+
         self.status_label = Gtk.Label(label="")
         self.status_label.set_xalign(0)
         self.status_label.get_style_context().add_class("body-copy")
@@ -175,7 +347,7 @@ class ManagerWindow(Gtk.Window):
         GLib.timeout_add_seconds(5, self.periodic_refresh)
 
     def apply_css(self):
-        palette = PALETTES["green"]
+        palette = PALETTES[active_colorway()]
         css = Gtk.CssProvider()
         css.load_from_data(("""
             window.ternux-manager {{ background-color: {bg}; color: {fg}; }}
@@ -192,6 +364,10 @@ class ManagerWindow(Gtk.Window):
             .status-stopped {{ color: {muted}; }}
             button.ternux-action {{ background-color: {accent}; color: {bg}; border: 0; border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 700; }}
             button.ternux-action:hover {{ background-color: {accent_dark}; color: {fg}; }}
+            button.ternux-restart {{ background: transparent; color: {muted}; border: 1px solid {border}; border-radius: 6px; padding: 2px 6px; font-size: 11px; margin-right: 4px; }}
+            button.ternux-restart:hover {{ color: {fg}; border-color: {accent}; }}
+            .gui-section {{ border-top: 1px solid {border}; padding: 8px 0; }}
+            .section-title {{ color: {fg}; font-size: 11px; font-weight: 700; }}
         """.format(**palette)).encode("utf-8"))
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
@@ -222,7 +398,7 @@ class ManagerWindow(Gtk.Window):
                 self.rows[name] = row
                 self.guest_list.pack_start(row, False, False, 0)
                 row.show_all()
-            if row.action_button.get_sensitive() or row.action_button.get_label() not in ("Starting…", "Stopping…"):
+            if row.action_button.get_sensitive() or row.action_button.get_label() not in ("Starting…", "Stopping…", "Restarting…"):
                 row.update(bool(entry.get("running")), entry.get("current_display"))
         self.status_label.set_text("")
 

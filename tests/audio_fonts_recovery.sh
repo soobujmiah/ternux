@@ -48,8 +48,8 @@ if tnx_guest_login --_tnx-timeout-seconds 4801 -- true >/dev/null 2>&1; then
 fi
 bash -n "$TMP/guest-1.sh"
 
-cat > "$TMP/bin/timeout" <<'MOCK'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/timeout"
+cat >> "$TMP/bin/timeout" <<'MOCK'
 set -e
 while (($#)); do
   case "$1" in
@@ -60,8 +60,8 @@ while (($#)); do
 done
 exec "$@"
 MOCK
-cat > "$TMP/bin/apt-get" <<'MOCK'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/apt-get"
+cat >> "$TMP/bin/apt-get" <<'MOCK'
 set -e
 REPAIR=0
 while [[ "${1:-}" == -c ]]; do
@@ -110,8 +110,8 @@ fi
 echo "unexpected apt-get invocation: $*" >&2
 exit 91
 MOCK
-cat > "$TMP/bin/dpkg" <<'MOCK'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/dpkg"
+cat >> "$TMP/bin/dpkg" <<'MOCK'
 set -e
 for arg in "$@"; do
   if [[ "$arg" == --audit ]]; then
@@ -133,24 +133,24 @@ done
 echo "unexpected dpkg invocation: $*" >&2
 exit 92
 MOCK
-cat > "$TMP/bin/dpkg-query" <<'MOCK'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/dpkg-query"
+cat >> "$TMP/bin/dpkg-query" <<'MOCK'
 if [[ "${FIXTURE_PACKAGES_MISSING:-0}" == 1 || ( "${FIXTURE_RETRY_MISSING:-0}" == 1 && ! -e "$FIXTURE_RETRY_DONE" ) ]]; then
   printf '%s\n' 'not-installed'
 else
   printf '%s\n' installed
 fi
 MOCK
-cat > "$TMP/bin/locale-gen" <<'MOCK'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/locale-gen"
+cat >> "$TMP/bin/locale-gen" <<'MOCK'
 exit 0
 MOCK
-cat > "$TMP/bin/grep" <<'MOCK'
-#!/usr/bin/env bash
-for arg in "$@"; do
-  [[ "$arg" == /etc/locale.gen ]] && exit 0
+printf '#!%s\n' "$(command -v bash)" > "$TMP/bin/grep"
+cat >> "$TMP/bin/grep" <<MOCK
+for arg in "\$@"; do
+  [[ "\$arg" == /etc/locale.gen ]] && exit 0
 done
-exec /usr/bin/grep "$@"
+exec "$(command -v grep)" "\$@"
 MOCK
 chmod +x "$TMP/bin/"*
 

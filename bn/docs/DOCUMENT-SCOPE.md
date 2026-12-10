@@ -62,6 +62,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `docs/manager/ARCHITECTURE-DECISION.md` |
 | `bn/docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `docs/manager/ENGINEERING-BASELINE.md` |
 | `bn/docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `docs/manager/PHASE-TRACKER.md` |
+| `bn/docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | PUBLISHED_SOURCE | `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` |
 | `bn/docs/QUICK-START.md` | PUBLISHED_SOURCE | `docs/QUICK-START.md` |
 | `bn/docs/README.md` | PUBLISHED_SOURCE | `docs/README.md` |
 | `bn/docs/SEO.md` | PUBLISHED_SOURCE | `docs/SEO.md` |
@@ -69,6 +70,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/docs/TROUBLESHOOTING.md` | PUBLISHED_SOURCE | `docs/TROUBLESHOOTING.md` |
 | `bn/docs/USAGE.md` | PUBLISHED_SOURCE | `docs/USAGE.md` |
 | `bn/docs/V2-RELEASE-READINESS.md` | SHARED_REFERENCE | `docs/V2-RELEASE-READINESS.md` |
+| `bn/docs/V3-RELEASE-READINESS.md` | SHARED_REFERENCE | `docs/V3-RELEASE-READINESS.md` |
 | `bn/docs/V2-RELEASE-REPORT.md` | HISTORICAL_RELEASE | `docs/V2-RELEASE-REPORT.md` |
 | `bn/docs/V3-ARCHITECTURE.md` | NEXT_FUTURE | `docs/V3-ARCHITECTURE.md` |
 | `bn/docs/V3-PROPOSALS.md` | NEXT_FUTURE | `docs/V3-PROPOSALS.md` |
@@ -125,10 +127,11 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/FAQ.md` | PUBLISHED_SOURCE | `bn/docs/FAQ.md` |
 | `docs/GRAPHICS-PERSISTENCE.md` | PUBLISHED_SOURCE | `bn/docs/GRAPHICS-PERSISTENCE.md` |
 | `docs/INSTALLATION.md` | PUBLISHED_SOURCE | `bn/docs/INSTALLATION.md` |
-| `docs/MANUAL.md` | PUBLISHED_SOURCE | `bn/docs/MANUAL.md` |
 | `docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `bn/docs/manager/ARCHITECTURE-DECISION.md` |
 | `docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `bn/docs/manager/ENGINEERING-BASELINE.md` |
 | `docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `bn/docs/manager/PHASE-TRACKER.md` |
+| `docs/MANUAL.md` | PUBLISHED_SOURCE | `bn/docs/MANUAL.md` |
+| `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | PUBLISHED_SOURCE | `bn/docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` |
 | `docs/QUICK-START.md` | PUBLISHED_SOURCE | `bn/docs/QUICK-START.md` |
 | `docs/README.md` | PUBLISHED_SOURCE | `bn/docs/README.md` |
 | `docs/SEO.md` | PUBLISHED_SOURCE | `bn/docs/SEO.md` |
@@ -136,6 +139,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/TROUBLESHOOTING.md` | PUBLISHED_SOURCE | `bn/docs/TROUBLESHOOTING.md` |
 | `docs/USAGE.md` | PUBLISHED_SOURCE | `bn/docs/USAGE.md` |
 | `docs/V2-RELEASE-READINESS.md` | SHARED_REFERENCE | `bn/docs/V2-RELEASE-READINESS.md` |
+| `docs/V3-RELEASE-READINESS.md` | SHARED_REFERENCE | `bn/docs/V3-RELEASE-READINESS.md` |
 | `docs/V2-RELEASE-REPORT.md` | HISTORICAL_RELEASE | `bn/docs/V2-RELEASE-REPORT.md` |
 | `docs/V3-ARCHITECTURE.md` | NEXT_FUTURE | `bn/docs/V3-ARCHITECTURE.md` |
 | `docs/V3-PROPOSALS.md` | NEXT_FUTURE | `bn/docs/V3-PROPOSALS.md` |
@@ -146,6 +150,16 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/audit/REPOSITORY-FULL-AUDIT-2026-11-20.md` | REPOSITORY_AUDIT | Missing BN mirror |
 | `docs/audit/REPOSITORY-STATE.md` | HISTORICAL_RELEASE | Missing BN mirror |
 | `docs/index.md` | PUBLISHED_SOURCE | `bn/docs/index.md` |
+| `docs/project/CLI-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/COMPONENT-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/INSTALLER-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/NATIVE-ANDROID-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/REPOSITORY-STRUCTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/RISK-REGISTER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/SECURITY-MODEL.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/THEME-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/ARCHITECTURE-DECISIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/DEVICE-VERIFICATION.md` | HISTORICAL_RELEASE | Missing BN mirror |
 | `docs/project/IMPLEMENTATION-STATUS.md` | SHARED_REFERENCE | `bn/docs/project/IMPLEMENTATION-STATUS.md` |
@@ -248,6 +262,16 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/audit/V3-ENVIRONMENT-BASELINE-2026-11-20.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/V3-GAP-ANALYSIS.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/WEBSITE-SEO-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/AUDIT-REPORT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/BRANCH-AND-PR-AUDIT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/FEATURE-MATRIX.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/GUI-CLIENT-COMPARISON.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/LICENSE-AND-PROVENANCE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/MIGRATION-PLAN.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/MIGRATION-STATUS.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/README.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/RETIREMENT-REPORT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
+| `docs/audit/ternuxx-consolidation/TEST-AND-ACCEPTANCE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `docs/next/README.md` | NEXT_ACTIVE | `bn/docs/next/README.md` |

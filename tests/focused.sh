@@ -772,8 +772,8 @@ printf 'TERNUX_VERSION="2.0.0"\n' > "$apt_fixture/lib/core.sh"
 printf '{"Version":"@VERSION@"}\n' > "$apt_fixture/packaging/termux/manifest.json"
 printf 'deb payload\n' > "$apt_fixture/artifacts/ternux-apt/debs/ternux_2.0.0_all.deb"
 printf 'stale package\n' > "$apt_fixture/artifacts/ternux-apt/debs/ternux_1.3.0_all.deb"
-cat > "$apt_fixture/fake-create-package" <<'EOF'
-#!/usr/bin/env bash
+printf "#!%s\n" "$(command -v bash)" > "$apt_fixture/fake-create-package"
+cat >> "$apt_fixture/fake-create-package" <<'EOF'
 set -eu
 printf 'current package\n' > "$FAKE_PACKAGE_OUTPUT/ternux_2.0.0_all.deb"
 EOF
@@ -787,8 +787,8 @@ if env TERMUX_CREATE_PACKAGE="$apt_fixture/fake-create-package" \
 else
   not_ok "package rebuild keeps only the current Ternux package artifact"
 fi
-cat > "$apt_fixture/fake-apt-repo" <<'EOF'
-#!/usr/bin/env bash
+printf "#!%s\n" "$(command -v bash)" > "$apt_fixture/fake-apt-repo"
+cat >> "$apt_fixture/fake-apt-repo" <<'EOF'
 set -eu
 sign=0
 if [[ "$1" = --sign ]]; then sign=1; shift; fi
@@ -802,8 +802,8 @@ printf 'Package: ternux\nVersion: 2.0.0\nArchitecture: all\nFilename: dists/%s/%
 printf 'Codename: termux\nSuite: stable\nRelease\n' > "$release/Release"
 if ((sign)); then printf 'signed\n' > "$release/InRelease"; fi
 EOF
-cat > "$apt_fixture/fake-gpg" <<'EOF'
-#!/usr/bin/env bash
+printf "#!%s\n" "$(command -v bash)" > "$apt_fixture/fake-gpg"
+cat >> "$apt_fixture/fake-gpg" <<'EOF'
 set -eu
 if [[ " $* " == *" --verify "* ]]; then
   printf '[GNUPG:] VALIDSIG %s 20261106 0 0 4 0 1 8 00 %s\n' "$FAKE_SIGNER_FINGERPRINT" "${FAKE_PRIMARY_FINGERPRINT:-$FAKE_SIGNING_FINGERPRINT}"
@@ -2524,8 +2524,8 @@ if env HOME="$TMP/home-uninstall-remote" PREFIX="$TMP/empty-prefix" \
   mkdir -p "$HOME" "$2/mockbin" "$PREFIX/bin" "$2/standalone"
   cp "$1/uninstall.sh" "$2/standalone/uninstall.sh"
   sed -i "s/$REAL_COMMIT/$FIXTURE_COMMIT/; s/$REAL_SHA/$FIXTURE_SHA/" "$2/standalone/uninstall.sh"
-  cat > "$2/mockbin/curl" <<"EOF"
-#!/usr/bin/env bash
+  printf "#!%s\n" "$(command -v bash)" > "$2/mockbin/curl"
+  cat >> "$2/mockbin/curl" <<"EOF"
 set -e
 url=""; dest=""
 while [ $# -gt 0 ]; do
@@ -3482,8 +3482,8 @@ bootstrap_sha="$(sed -n 's/^_TNX_BOOTSTRAP_SHA256="\([0-9a-f]*\)"$/\1/p' "$ROOT/
 fixture_commit="0123456789abcdef0123456789abcdef01234567"
 fixture_sha="$(sha256sum "$TMP/source-bundle.tar.gz" | awk '{print $1}')"
 sed -i "s/$bootstrap_commit/$fixture_commit/g; s/$bootstrap_sha/$fixture_sha/g" "$TMP/standalone-bundle/install.sh"
-cat > "$TMP/mock-bundle-bin/curl" <<'EOF'
-#!/usr/bin/env bash
+printf "#!%s\n" "$(command -v bash)" > "$TMP/mock-bundle-bin/curl"
+cat >> "$TMP/mock-bundle-bin/curl" <<'EOF'
 set -u
 if [ "${1:-}" = --version ]; then
   printf 'curl mock 1.0\n'
@@ -3510,8 +3510,8 @@ fi
 [ "$count" -gt 1 ] || exit 22
 cp "$MOCK_ARCHIVE" "$dest"
 EOF
-cat > "$TMP/mock-bundle-bin/sleep" <<'EOF'
-#!/usr/bin/env bash
+printf "#!%s\n" "$(command -v bash)" > "$TMP/mock-bundle-bin/sleep"
+cat >> "$TMP/mock-bundle-bin/sleep" <<'EOF'
 exit 0
 EOF
 chmod +x "$TMP/mock-bundle-bin/curl" "$TMP/mock-bundle-bin/sleep"
@@ -3691,8 +3691,8 @@ if env TERNUX_STATE_DIR="$TMP/state-cli-stale" HOME="$TMP/home-cli-stale" \
     install(){
       local dest="${!#}"
       if [ "$dest" = "$PREFIX/bin/ternux" ]; then
-        cat > "$dest" <<MOCK
-#!/usr/bin/env bash
+        printf "#!%s\n" "$(command -v bash)" > "$dest"
+        cat >> "$dest" <<MOCK
 printf "ternux v${TERNUX_VERSION}0\n"
 MOCK
         chmod 0755 "$dest"
@@ -3724,12 +3724,12 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-cli" HOME="$TMP/home-guest-cli" \
       if [[ "$*" == *"bash -c"* ]]; then
         cat > "$MOCK_GUEST"; chmod +x "$MOCK_GUEST"
       else
-        "$MOCK_GUEST" --version
+        bash "$MOCK_GUEST" --version
       fi
     }
     tnx_install_guest_cli alice >/dev/null &&
-    "$MOCK_GUEST" --version | grep -q "ternux guest v" &&
-    set +e; "$MOCK_GUEST" start >/dev/null 2>&1; rc=$?; set -e
+    bash "$MOCK_GUEST" --version | grep -q "ternux guest v" &&
+    set +e; bash "$MOCK_GUEST" start >/dev/null 2>&1; rc=$?; set -e
     [ "$rc" -eq 64 ] && [ "$(tnx_state_get guest_cli_installed)" = yes ] &&
       [ ! -e "$DOWNLOAD_MARKER" ]
   ' _ "$ROOT" "$TMP/guest-modules"; then
@@ -3781,7 +3781,7 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-pinned" HOME="$TMP/home-guest-pinned" 
     }
     tnx_install_guest_cli alice >/dev/null &&
       [ "$(cat "$MOCK_URL")" = "https://raw.githubusercontent.com/soobujmiah/ternux/$TERNUX_SOURCE_COMMIT/bin/ternux-guest" ] &&
-      "$MOCK_GUEST" --version | grep -q "ternux guest v" &&
+      bash "$MOCK_GUEST" --version | grep -q "ternux guest v" &&
       [ "$(tnx_state_get guest_cli_installed)" = yes ]
   ' _ "$TMP/guest-pinned-modules"; then
   ok "guest CLI fallback downloads the immutable pinned file and verifies its digest"

@@ -79,8 +79,8 @@ LOCK_PREFIX="$TMP/prefix-stale-lock-journal"
 mkdir -p "$LOCK_PREFIX/bin" "$LOCK_PREFIX/lib/.ternux-update-lock"
 printf '999999997 1\n' > "$LOCK_PREFIX/lib/.ternux-update-lock/owner"
 printf 'fixture journal\n' > "$LOCK_PREFIX/lib/.ternux-update-journal"
-cat > "$LOCK_PREFIX/bin/ternux" <<'EOF_RECOVER'
-#!/usr/bin/env bash
+printf '#!%s\n' "$(command -v bash)" > "$LOCK_PREFIX/bin/ternux"
+cat >> "$LOCK_PREFIX/bin/ternux" <<'EOF_RECOVER'
 [[ "${1:-}" == --__ternux-recover-update ]] || exit 90
 rm -f "$PREFIX/lib/.ternux-update-journal"
 EOF_RECOVER
@@ -195,9 +195,9 @@ printf 'old-version-marker\n' > "$PREFIX/lib/ternux/old.marker"
 env PREFIX="$PREFIX" TERNUX_STATE_DIR="$STATE" HOME="$TMP/home-success" TMPDIR="$TMPDIR" \
   PATH="$FAKEBIN:$PATH" TERNUX_TEST_RELEASE_TAG="v$TARGET_VERSION" TERNUX_REPO_URL="$ORIGIN" \
   TERNUX_UPDATE_RELEASE_API=https://release.invalid/latest \
-  "$PREFIX/bin/ternux" update || fail "installing pinned release v$TARGET_VERSION"
+  bash "$PREFIX/bin/ternux" update || fail "installing pinned release v$TARGET_VERSION"
 installed_version_output="$(env PREFIX="$PREFIX" HOME="$TMP/home-success" \
-  "$PREFIX/bin/ternux" --version 2>&1)" || fail "updated CLI could not run: $installed_version_output"
+  bash "$PREFIX/bin/ternux" --version 2>&1)" || fail "updated CLI could not run: $installed_version_output"
 printf '%s\n' "$installed_version_output" | grep -q "^ternux v$TARGET_VERSION\$" ||
   fail "new CLI version was not installed: $installed_version_output"
 grep -q "^TERNUX_VERSION=\"$TARGET_VERSION\"\$" "$PREFIX/lib/ternux/core.sh" || fail 'new library tree was not installed'
@@ -221,11 +221,11 @@ if env PREFIX="$PREFIX" TERNUX_STATE_DIR="$TMP/state-rollback" HOME="$TMP/home-r
   TMPDIR="$TMPDIR" PATH="$FAKEBIN:$PATH" TERNUX_TEST_RELEASE_TAG="v$NEXT_VERSION" \
   TERNUX_TEST_FAIL_INSTALLED=1 TERNUX_REPO_URL="$ORIGIN" \
   TERNUX_UPDATE_RELEASE_API=https://release.invalid/latest \
-  "$PREFIX/bin/ternux" update >/dev/null 2>&1; then
+  bash "$PREFIX/bin/ternux" update >/dev/null 2>&1; then
   fail 'the intentionally bad installed candidate was accepted'
 fi
 env PREFIX="$PREFIX" HOME="$TMP/home-rollback" \
-  "$PREFIX/bin/ternux" --version | grep -q "^ternux v$BASELINE_VERSION\$" || fail 'rollback did not restore the old dispatcher'
+  bash "$PREFIX/bin/ternux" --version | grep -q "^ternux v$BASELINE_VERSION\$" || fail 'rollback did not restore the old dispatcher'
 grep -q rollback-marker "$PREFIX/lib/ternux/old.marker" || fail 'rollback did not restore old modules'
 [ ! -e "$PREFIX/lib/.ternux-update-journal" ] || fail 'rollback left an update journal'
 [ ! -e "$PREFIX/lib/.ternux-update-lock" ] || fail 'rollback left an update lock'
@@ -244,7 +244,7 @@ chmod 0755 "$PREFIX/bin/ternux"
 printf 'candidate-marker\n' > "$PREFIX/lib/ternux/candidate.marker"
 printf '999999999 1 %s 1 1\n' "$backup_id" > "$PREFIX/lib/.ternux-update-journal"
 recovered_version_output="$(env PREFIX="$PREFIX" HOME="$TMP/home-recovery" \
-  "$PREFIX/bin/ternux" --version 2>&1)" || fail "recovered CLI could not run: $recovered_version_output"
+  bash "$PREFIX/bin/ternux" --version 2>&1)" || fail "recovered CLI could not run: $recovered_version_output"
 printf '%s\n' "$recovered_version_output" | grep -q "^ternux v$BASELINE_VERSION\$" ||
   fail "dead-owner recovery did not restore the CLI: $recovered_version_output"
 [ -f "$PREFIX/lib/ternux/core.sh" ] || fail 'dead-owner recovery did not restore modules'
@@ -265,7 +265,7 @@ owner_pid="$$"
 owner_start="$(awk '{ sub(/^.*\) /, ""); print $20 }' "/proc/$$/stat")"
 printf '%s %s %s 1 1\n' "$owner_pid" "$owner_start" "$backup_id" > "$PREFIX/lib/.ternux-update-journal"
 set +e
-env PREFIX="$PREFIX" TERNUX_UPDATE_FORCE_RECOVERY=1 "$PREFIX/bin/ternux" --version >/dev/null 2>&1
+env PREFIX="$PREFIX" TERNUX_UPDATE_FORCE_RECOVERY=1 bash "$PREFIX/bin/ternux" --version >/dev/null 2>&1
 live_rc=$?
 set -e
 [ "$live_rc" -eq 75 ] || fail 'concurrent CLI was not blocked with the documented status'
@@ -286,7 +286,7 @@ printf 'outside-marker\n' > "$OUTSIDE/$backup_id/lib/outside.marker"
 ln -s "$OUTSIDE" "$PREFIX/lib/ternux-update-backups"
 printf '999999997 1 %s 1 1\n' "$backup_id" > "$PREFIX/lib/.ternux-update-journal"
 set +e
-env PREFIX="$PREFIX" "$PREFIX/bin/ternux" --version >/dev/null 2>&1
+env PREFIX="$PREFIX" bash "$PREFIX/bin/ternux" --version >/dev/null 2>&1
 symlink_rc=$?
 set -e
 [ "$symlink_rc" -eq 70 ] || fail 'symlinked backup root did not fail closed'

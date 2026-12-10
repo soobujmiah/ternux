@@ -16,8 +16,9 @@ Ternux Next Version will have a native CLI, optional Control Center service, and
 graphical clients. Duplicating validation and lifecycle behavior in each client
 would produce inconsistent guest state and unsafe operation paths. A separate
 Android/PRoot management project was audited for engineering patterns; its
-source and GPL-3.0-or-later license are not imported into Ternux, which remains
-Apache-2.0. This decision independently specifies the pattern for Ternux.
+source and its own license are not imported into Ternux; Ternux is now
+independently GPL-3.0-or-later (previously Apache-2.0). This decision
+independently specifies the pattern for Ternux.
 
 The audit snapshot was TernuxX commit `419f910` (2026-11-13). Its management
 API contract describes shared CLI/TUI/GUI operations and an authenticated,
@@ -55,8 +56,7 @@ The first implementation can remain a small direct CLI slice while preserving
 one application contract for future clients. Service transport, authorization,
 request replay, job state, and mutation planning remain separate gates; this ADR
 does not claim they are implemented. Ternux's source and documentation are
-written independently and remain under the project's existing Apache-2.0
-license.
+written independently and remain under the GPL-3.0-or-later license.
 
 ## Research references
 
