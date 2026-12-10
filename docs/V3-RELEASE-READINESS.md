@@ -2,6 +2,7 @@
 title: "Ternux v3 release readiness"
 description: "Current v3.0.0 pre-release status, what's been verified so far, and what's still open before a stable v3 release."
 lang: "en"
+alt_url: "/bn/docs/V3-RELEASE-READINESS.html"
 ---
 
 ## Current status — 2026-12-10

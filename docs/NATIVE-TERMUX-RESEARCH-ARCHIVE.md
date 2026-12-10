@@ -1,4 +1,11 @@
-# Native Termux research archive (from ternuxx)
+---
+title: "Native Termux research archive (from ternuxx)"
+description: "Dated device-level Vulkan/GPU research findings folded forward from the retired soobujmiah/ternuxx project."
+lang: "en"
+alt_url: "/bn/docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.html"
+---
+
+## Native Termux research archive (from ternuxx)
 
 This file preserves device-level research findings from `soobujmiah/ternuxx`
 ("Native Termux desktop — no PRoot required"), a separate, independent project

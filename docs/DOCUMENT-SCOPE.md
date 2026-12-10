@@ -65,6 +65,7 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/manager/ARCHITECTURE-DECISION.md` | NEXT_ACTIVE | `docs/manager/ARCHITECTURE-DECISION.md` |
 | `bn/docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `docs/manager/ENGINEERING-BASELINE.md` |
 | `bn/docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `docs/manager/PHASE-TRACKER.md` |
+| `bn/docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | PUBLISHED_SOURCE | `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` |
 | `bn/docs/QUICK-START.md` | PUBLISHED_SOURCE | `docs/QUICK-START.md` |
 | `bn/docs/README.md` | PUBLISHED_SOURCE | `docs/README.md` |
 | `bn/docs/SEO.md` | PUBLISHED_SOURCE | `docs/SEO.md` |
@@ -133,7 +134,7 @@ refresh it only through its supported synchronization workflow.
 | `docs/manager/ENGINEERING-BASELINE.md` | REPOSITORY_AUDIT | `bn/docs/manager/ENGINEERING-BASELINE.md` |
 | `docs/manager/PHASE-TRACKER.md` | SHARED_REFERENCE | `bn/docs/manager/PHASE-TRACKER.md` |
 | `docs/MANUAL.md` | PUBLISHED_SOURCE | `bn/docs/MANUAL.md` |
-| `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` | PUBLISHED_SOURCE | `bn/docs/NATIVE-TERMUX-RESEARCH-ARCHIVE.md` |
 | `docs/QUICK-START.md` | PUBLISHED_SOURCE | `bn/docs/QUICK-START.md` |
 | `docs/README.md` | PUBLISHED_SOURCE | `bn/docs/README.md` |
 | `docs/SEO.md` | PUBLISHED_SOURCE | `bn/docs/SEO.md` |
