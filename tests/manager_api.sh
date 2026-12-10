@@ -589,7 +589,7 @@ exec sleep 300
 FAKESSHD
 chmod +x "$TMP_SSHBIN/sshd"
 
-if env PATH="$TMP_SSHBIN:$PATH" PREFIX="$TMP/prefix-ssh-lifecycle" HOME="$TMP/home-ssh-lifecycle" bash -c '
+if env PATH="$TMP_SSHBIN:$PATH" PREFIX="$TMP/prefix-ssh-lifecycle" HOME="$TMP/home-ssh-lifecycle" TMPDIR="$TMP/tmp-ssh-lifecycle" bash -c '
   . "$1/lib/manager.sh"
   first="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
   pid1="$(printf "%s" "$first" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"pid\"])")"
