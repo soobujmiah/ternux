@@ -67,6 +67,21 @@ changes that gate.
   real Termux sessions and CI. Those test mocks were adjusted to generate
   their shebang from the running shell instead, with no production code
   changed.
+- **PR #397's GitHub Actions CI is fully green for the first time** (all 6
+  checks SUCCESS: Build/inspect package artifact, Clean v2 browser
+  qualification, Shell/behavior/documentation, repo-contract, sync, test).
+  Its best prior recorded result was 252/253 with the one failure already
+  flagged by the SKB audit. Fixing it surfaced three more real,
+  CI-environment-only bugs along the way, none reproducible in this
+  session's sandboxed shell: a stale self-referential bootstrap source pin
+  (install.sh/lib/core.sh/uninstall.sh hadn't been refreshed after this
+  session's own source changes -- `tests/bootstrap_source_sync.sh` and
+  `tests/documented_install_pin.sh` exist specifically to catch this); a
+  test-only missing `TMPDIR` in the ssh start/stop lifecycle test, which
+  made `TERNUX_LOG_DIR` fall back to a hardcoded Termux path and fail
+  `mkdir` on Ubuntu; and a duplicate `<h1>`/missing Bengali mirror/missing
+  `alt_url` combination that only the full Astro-build-then-check pipeline
+  (not `tests/docs_check.py` alone) exercises.
 
 ## What's still open before "stable"
 

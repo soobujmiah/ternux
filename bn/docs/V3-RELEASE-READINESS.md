@@ -63,6 +63,20 @@ phase-এর অনুমোদন দেন। এই document সেই gate �
   script-এর bug না, যেগুলো real Termux session ও CI-তে এই একই shebang সঠিকভাবে
   ব্যবহার করে। সেই test mock গুলোর shebang এখন চলমান shell থেকে generate করা হয়,
   কোনো production code পরিবর্তন ছাড়াই।
+- **PR #397-এর GitHub Actions CI এখন প্রথমবারের মতো সম্পূর্ণ green** (সব 6টি
+  check SUCCESS: Build/inspect package artifact, Clean v2 browser
+  qualification, Shell/behavior/documentation, repo-contract, sync, test)।
+  এর আগের সেরা রেকর্ড ছিল 252/253, যার একটি failure আগেই SKB audit flag করেছিল।
+  এটি ঠিক করতে গিয়ে আরও তিনটি real, CI-environment-only bug পাওয়া গেছে, যার
+  একটিও এই session-এর sandboxed shell-এ reproduce হয় না: একটি stale
+  self-referential bootstrap source pin (install.sh/lib/core.sh/uninstall.sh
+  এই session-এর নিজের source change-এর পর refresh হয়নি — `tests/bootstrap_source_sync.sh`
+  ও `tests/documented_install_pin.sh` ঠিক এই জিনিস ধরার জন্যই আছে); ssh
+  start/stop lifecycle test-এ একটি test-only missing `TMPDIR`, যা
+  `TERNUX_LOG_DIR`-কে একটি hardcoded Termux path-এ fallback করিয়ে Ubuntu-তে
+  `mkdir` fail করিয়েছিল; এবং একটি duplicate `<h1>`/missing Bengali mirror/missing
+  `alt_url`-এর সমন্বয়, যা শুধু পূর্ণ Astro-build-then-check pipeline-ই ধরতে পারে
+  (একা `tests/docs_check.py` না)।
 
 ## "stable"-এর আগে এখনো যা বাকি
 
