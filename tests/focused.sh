@@ -4932,6 +4932,7 @@ check "artifact workflows retain builds and avoid documentation-only rebuilds" \
   python3 "$ROOT/tests/release_artifact_workflow_contract.py"
 
 check "workload picker fits narrow screens and preserves complete labels" python3 "$ROOT/tests/workload_menu_layout.py"
+check "guest-profile picker wraps complete summaries and controls" python3 "$ROOT/tests/profile_menu_layout.py"
 
 check "interactive workload selector returns the selected jq ID" \
   python3 "$ROOT/tests/workload_menu_pty.py" "$ROOT" jq

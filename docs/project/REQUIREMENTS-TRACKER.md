@@ -59,8 +59,8 @@ because source exists.
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
-| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` | Width-aware wrapping, no silent truncation | IN_PROGRESS | Optional-workload labels wrap within a bounded viewport; guest-profile picker remains to be addressed. |
-| INSTALLER-001 | Reconcile "graffiti/3D-shaded" terminology with the actual banner rendering | `lib/ui.sh` (`tnx_brand_banner`) | Docs/CHANGELOG match what's actually rendered, or banner is upgraded to match | NOT_STARTED | Cosmetic drift flagged in same audit |
+| CLI-001 | Remove remaining hard-truncation sites in interactive pickers | `lib/phases.sh` | Width-aware wrapping, no silent truncation | IMPLEMENTED | Guest-profile legend, selected summary, viewport status, and controls wrap without clipping; regression coverage in `tests/profile_menu_layout.py`. Optional-workload labels remain covered by `tests/workload_menu_layout.py`. Pending exact-head CI. |
+| INSTALLER-001 | Reconcile "graffiti/3D-shaded" terminology with the actual banner rendering | `lib/ui.sh` (`tnx_brand_banner`) | Docs/CHANGELOG match what's actually rendered, or banner is upgraded to match | IMPLEMENTED | Clarified in EN/BN Unreleased changelogs that the terminal renders a gradient ASCII block-letter wordmark; graffiti/bubble-letter treatment describes brand assets. No claim of 3D terminal typography. Pending bilingual docs validation. |
 
 ## Phase 5 — Theme and Desktop Experience (not started)
 

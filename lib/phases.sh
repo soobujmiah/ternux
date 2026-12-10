@@ -3573,12 +3573,28 @@ _tnx_profile_menu_draw() {
     local separator=' '
     [ "$line" = 'Selected:' ] || separator=', '
     if [ "$line" != 'Selected:' ] && (( ${#line} + ${#separator} + ${#distro} > cols - 2 )); then
-      summary_lines+=("$line"); line='         '; separator=''
+      summary_lines+=("$line,"); line='         '; separator=''
     fi
     line+="$separator$distro"
   done
   summary_lines+=("$line"); summary_rows=${#summary_lines[@]}
-  visible=$((rows - 10 - summary_rows)); (( visible < 1 )) && visible=1
+  # Wrap every free-form row instead of silently slicing it at the terminal
+  # edge. Keep this menu usable on narrow Termux panes while accounting for
+  # wrapped legend/control rows in the available profile viewport.
+  _tnx_workload_wrap_label '* selected | + v2-qualified | remaining recipes unverified' "$((cols - 2))"
+  local -a profile_info_lines=("${_TNX_WORKLOAD_LINES[@]}") profile_control_lines=()
+  if (( cols >= 44 )); then
+    _tnx_workload_wrap_label 'UP/DOWN or J/K move | SPACE/number toggle' "$((cols - 2))"
+    profile_control_lines+=("${_TNX_WORKLOAD_LINES[@]}")
+    _tnx_workload_wrap_label 'ENTER continue | Q keeps default' "$((cols - 2))"
+    profile_control_lines+=("${_TNX_WORKLOAD_LINES[@]}")
+  else
+    _tnx_workload_wrap_label 'J/K move | Space toggle' "$((cols - 2))"
+    profile_control_lines+=("${_TNX_WORKLOAD_LINES[@]}")
+    _tnx_workload_wrap_label 'Enter select | Q default' "$((cols - 2))"
+    profile_control_lines+=("${_TNX_WORKLOAD_LINES[@]}")
+  fi
+  visible=$((rows - 8 - summary_rows - ${#profile_info_lines[@]} - ${#profile_control_lines[@]})); (( visible < 1 )) && visible=1
   (( visible > 15 )) && visible=15
   (( visible > ${#profiles[@]} )) && visible=${#profiles[@]}
   first=0; (( cursor >= visible )) && first=$((cursor - visible + 1))
@@ -3588,8 +3604,11 @@ _tnx_profile_menu_draw() {
   printf '%s%s%s\n' "$TNX_CG" "TERNUX DESKTOP PROFILES" "$TNX_C0" >&2
   printf '%s%s%s\n' "$TNX_CC" "${selected_count} selected  |  ${#profiles[@]} recipes" "$TNX_C0" >&2
   info='* selected | + v2-qualified | remaining recipes unverified'
-  printf '%s%s%s\n' "$TNX_CD" "${info:0:cols-2}" "$TNX_C0" >&2
-  for line in "${summary_lines[@]}"; do printf '%s%s%s\n' "$TNX_CG" "${line:0:cols-2}" "$TNX_C0" >&2; done
+  for line in "${profile_info_lines[@]}"; do printf '%s%s%s\n' "$TNX_CD" "$line" "$TNX_C0" >&2; done
+  for line in "${summary_lines[@]}"; do
+    _tnx_workload_wrap_label "$line" "$((cols - 2))"
+    for line in "${_TNX_WORKLOAD_LINES[@]}"; do printf '%s%s%s\n' "$TNX_CG" "$line" "$TNX_C0" >&2; done
+  done
   printf '\n' >&2
   for ((i=first; i<last; i++)); do
     distro="${profiles[$i]}"
@@ -3602,16 +3621,11 @@ _tnx_profile_menu_draw() {
       "$color" "$pointer" "$TNX_C0" "$color" "$mark" "$TNX_C0" "$((i + 1))" "$distro" "$family" >&2
   done
   if (( first > 0 || last < ${#profiles[@]} )); then
-    printf '%sShowing %d-%d of %d%s\n' "$TNX_CD" "$((first + 1))" "$last" "${#profiles[@]}" "$TNX_C0" >&2
+    _tnx_workload_wrap_label "Showing $((first + 1))-$last of ${#profiles[@]}" "$((cols - 2))"
+    for line in "${_TNX_WORKLOAD_LINES[@]}"; do printf '%s%s%s\n' "$TNX_CD" "$line" "$TNX_C0" >&2; done
   fi
-  if (( cols >= 44 )); then
-    controls1='UP/DOWN or J/K move | SPACE/number toggle'
-    controls2='ENTER continue | Q keeps default'
-  else
-    controls1='J/K move | Space toggle'
-    controls2='Enter select | Q default'
-  fi
-  printf '\n%s%s%s\n%s%s%s\n' "$TNX_CY" "${controls1:0:cols-2}" "$TNX_C0" "$TNX_CY" "${controls2:0:cols-2}" "$TNX_C0" >&2
+  printf '\n' >&2
+  for line in "${profile_control_lines[@]}"; do printf '%s%s%s\n' "$TNX_CY" "$line" "$TNX_C0" >&2; done
   printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 2))" '' | tr ' ' '=')" "$TNX_C0" >&2
 }
 
