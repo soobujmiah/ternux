@@ -1,22 +1,7 @@
 name: Deploy Ternux website
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "docs/**"
-      - "bn/**"
-      - "assets/**"
-      - "public/**"
-      - "package.json"
-      - "package-lock.json"
-      - "astro.config.mjs"
-      - "scripts/finalize-site.mjs"
-      - "README.md"
-      - "CHANGELOG.md"
-      - ".github/workflows/deploy.yml"
-  # Keep an explicit manual deployment path for recovery and content-only reruns.
+  # Production Pages deployment is intentionally manual-only; source pushes must not publish.
   workflow_dispatch:
 
 permissions:
