@@ -2,9 +2,10 @@
 import "../styles/site.css";
 import "../styles/site-refresh.css";
 import "../styles/site-redesign.css";
-// Load the current design system last so legacy layers cannot override it.
 import "../../assets/site-v4.css";
+import "../styles/reconstruction.css";
 import { baseUrl } from "../lib/content";
+
 const {
   title,
   description,
@@ -14,6 +15,7 @@ const {
   article = false,
   noIndex = false,
 } = Astro.props;
+
 const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
   .href;
 const englishUrl =
@@ -26,8 +28,9 @@ const bengaliUrl =
     : altUrl
       ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
       : "";
-const titleText = `${title} · ${lang === "bn" ? "টার্নাক্স" : "Ternux"}`;
-const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX").repeat(8);
+const titleText = title + " · " + (lang === "bn" ? "টার্নাক্স" : "Ternux");
+const homePath = baseUrl(lang === "bn" ? "/bn/" : "/");
+const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
 ---
 
 <!doctype html>
@@ -36,9 +39,9 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#070d09" />
+    <meta name="theme-color" content="#0b1016" />
     <meta name="color-scheme" content="dark" />
     <title>{titleText}</title>
     <meta name="description" content={description} />
@@ -71,8 +74,8 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
       property="og:image:alt"
       content={
         lang === "bn"
-          ? "অ্যান্ড্রয়েড ফোনে চলা টার্নাক্স ডেবিয়ান লিনাক্স ওয়ার্কস্টেশন"
-          : "Ternux Debian Linux workstation running on an Android phone"
+          ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation"
+          : "Ternux Linux workstation on Android"
       }
     />
     <meta property="og:image:width" content="1200" />
@@ -89,8 +92,8 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
       name="twitter:image:alt"
       content={
         lang === "bn"
-          ? "অ্যান্ড্রয়েড ফোনে চলা টার্নাক্স ডেবিয়ান লিনাক্স ওয়ার্কস্টেশন"
-          : "Ternux Debian Linux workstation running on an Android phone"
+          ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation"
+          : "Ternux Linux workstation on Android"
       }
     />
     <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
@@ -106,7 +109,6 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
       sizes="16x16"
       href={baseUrl("/favicon-16.png")}
     />
-    <link rel="shortcut icon" href={baseUrl("/favicon.ico")} />
     <link
       rel="apple-touch-icon"
       sizes="180x180"
@@ -145,77 +147,58 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
           url: "https://soobujmiah.github.io/",
         },
         codeRepository: "https://github.com/soobujmiah/ternux",
-        license: "https://www.apache.org/licenses/LICENSE-2.0",
+        license: "https://www.gnu.org/licenses/gpl-3.0.html",
       })}
     ></script>
   </head>
-  <body class:list={[`lang-${lang}`, { "article-page": article }]}>
-    <div class="matrix-field" aria-hidden="true">
-      {Array.from({ length: 8 }, () => (
-        <span>{matrixFallback}</span>
-      ))}
-    </div>
+  <body class:list={["lang-" + lang, { "article-page": article }]}>
     <a class="skip" href="#main">
       {lang === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to content"}
     </a>
     <header class="topbar">
-      <span class="read-progress" aria-hidden="true"></span>
-      <a class="brand" href={baseUrl(lang === "bn" ? "/bn/" : "/")}>
-        <span class="brand-mark">
-          &gt;<i>_</i>
+      <a class="brand" href={homePath} aria-label="Ternux home">
+        <span class="brand-mark" aria-hidden="true">
+          &gt;_
         </span>
         <b>
-          {lang === "bn" ? (
-            "টার্নাক্স"
-          ) : (
-            <>
-              TERN<span>UX</span>
-            </>
-          )}
+          Tern<span>ux</span>
         </b>
         <small>
           {lang === "bn"
-            ? "এআরএম৬৪ / ফোনেই লিনাক্স"
-            : "ARM64 / ON-DEVICE LINUX"}
+            ? "মোবাইল লিনাক্স ওয়ার্কস্টেশন"
+            : "MOBILE LINUX WORKSTATION"}
         </small>
       </a>
       <nav
         class="toplinks"
         aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}
       >
-        <a
-          class="install-nav-link"
-          href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#install"}
-        >
-          {lang === "bn" ? "ইনস্টল" : "Install"}
+        <a href={homePath + "#platform"}>
+          {lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
         </a>
-        <a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>
-          {lang === "bn" ? "নথি" : "Docs"}
+        <a href={homePath + "#system-map"}>
+          {lang === "bn" ? "স্থাপত্য" : "Architecture"}
         </a>
-        <a
-          href={baseUrl(
-            lang === "bn"
-              ? "/bn/docs/BENCHMARKS.html"
-              : "/docs/BENCHMARKS.html",
-          )}
-        >
+        <a href={homePath + "#capabilities"}>
+          {lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}
+        </a>
+        <a href={homePath + "#evidence"}>
           {lang === "bn" ? "প্রমাণ" : "Evidence"}
         </a>
-        <a class="portfolio-link" href="https://soobujmiah.github.io/">
-          {lang === "bn" ? "পোর্টফোলিও ↗" : "Portfolio ↗"}
-        </a>
-        <a href="https://github.com/soobujmiah/ternux">
-          {lang === "bn" ? "গিটহাব ↗" : "GitHub ↗"}
-        </a>
+        <a href={docsPath}>{lang === "bn" ? "নথি" : "Docs"}</a>
+        <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
         {altUrl && (
           <a
             class="lang-switch"
             href={baseUrl(altUrl)}
             hreflang={lang === "bn" ? "en" : "bn"}
           >
-            {lang === "bn" ? "ইংরেজি" : "বাংলা"}
+            {lang === "bn" ? "English" : "বাংলা"}
           </a>
         )}
+        <a class="install-nav-link" href={homePath + "#install"}>
+          {lang === "bn" ? "ইনস্টল" : "Get started"}
+        </a>
       </nav>
       <div class="mobile-controls">
         {altUrl && (
@@ -224,7 +207,7 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
             href={baseUrl(altUrl)}
             hreflang={lang === "bn" ? "en" : "bn"}
           >
-            {lang === "bn" ? "ইংরেজি" : "বাংলা"}
+            {lang === "bn" ? "English" : "বাংলা"}
           </a>
         )}
         <details class="mobile-nav">
@@ -235,29 +218,22 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
           <nav
             aria-label={lang === "bn" ? "মোবাইল নেভিগেশন" : "Mobile navigation"}
           >
-            <a href={baseUrl(lang === "bn" ? "/bn/" : "/")}>
-              {lang === "bn" ? "হোম" : "Home"}
+            <a href={homePath + "#platform"}>
+              {lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
             </a>
-            <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#install"}>
-              {lang === "bn" ? "ইনস্টলেশন" : "Install options"}
+            <a href={homePath + "#system-map"}>
+              {lang === "bn" ? "স্থাপত্য" : "Architecture"}
             </a>
-            <a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>
-              {lang === "bn" ? "নথি" : "Docs"}
+            <a href={homePath + "#capabilities"}>
+              {lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}
             </a>
-            <a
-              href={baseUrl(
-                lang === "bn"
-                  ? "/bn/docs/BENCHMARKS.html"
-                  : "/docs/BENCHMARKS.html",
-              )}
-            >
+            <a href={homePath + "#evidence"}>
               {lang === "bn" ? "প্রমাণ" : "Evidence"}
             </a>
-            <a href="https://soobujmiah.github.io/">
-              {lang === "bn" ? "পোর্টফোলিও ↗" : "Portfolio ↗"}
-            </a>
-            <a href="https://github.com/soobujmiah/ternux">
-              {lang === "bn" ? "গিটহাব ↗" : "GitHub ↗"}
+            <a href={docsPath}>{lang === "bn" ? "নথি" : "Docs"}</a>
+            <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
+            <a href={homePath + "#install"}>
+              {lang === "bn" ? "ইনস্টল" : "Get started"}
             </a>
           </nav>
         </details>
@@ -265,55 +241,27 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
     </header>
     <slot />
     <footer class="footer">
-      <span>{lang === "bn" ? "© ২০২৬ সবুজ মিয়া" : "© 2026 Sobuj Miah"}</span>
+      <span>
+        {lang === "bn"
+          ? "© ২০২৬ সবুজ মিয়া · স্বাধীনভাবে নির্মিত"
+          : "© 2026 Sobuj Miah · Independently built"}
+      </span>
       <a
-        class="footer-evidence"
         href={baseUrl(
-          lang === "bn" ? "/bn/docs/BENCHMARKS.html" : "/docs/BENCHMARKS.html",
+          lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html",
         )}
       >
-        {lang === "bn"
-          ? "প্রমাণভিত্তিক লিনাক্স · মাপজোখ ↗"
-          : "Evidence-led Linux · benchmarks ↗"}
+        {lang === "bn" ? "শুরুর গল্প" : "The story behind Ternux"} ↗
       </a>
+      <a href="https://github.com/soobujmiah/ternux">Source on GitHub ↗</a>
     </footer>
     <script>
-      const reducedMotion = matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      document.body.classList.add("js-reveal");
-      const progressBar = document.querySelector(".read-progress");
-      const updateProgress = () => {
-        if (!progressBar) return;
-        const scrollable = document.documentElement.scrollHeight - innerHeight;
-        progressBar.style.transform = `scaleX(${scrollable > 0 ? scrollY / scrollable : 0})`;
-      };
-      addEventListener("scroll", updateProgress, { passive: true });
-      updateProgress();
-      const revealItems = document.querySelectorAll("[data-reveal]");
-      if (reducedMotion || !("IntersectionObserver" in window)) {
-        revealItems.forEach((item) => item.classList.add("visible"));
-      } else {
-        const revealObserver = new IntersectionObserver(
-          (entries, observer) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              entry.target.classList.add("visible");
-              observer.unobserve(entry.target);
-            });
-          },
-          { rootMargin: "0px 0px -48px 0px", threshold: 0.08 },
-        );
-        revealItems.forEach((item) => revealObserver.observe(item));
-      }
-
-      const copyText = async (text) => {
+      const copyText = async (value) => {
         if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-          return;
+          return navigator.clipboard.writeText(value);
         }
         const field = document.createElement("textarea");
-        field.value = text;
+        field.value = value;
         field.setAttribute("readonly", "");
         field.style.position = "fixed";
         field.style.opacity = "0";
@@ -323,60 +271,21 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
         field.remove();
         if (!copied) throw new Error("Clipboard copy unavailable");
       };
-      const isBangla = document.documentElement.lang === "bn";
-      const wireCopy = (button, code, label, subject = "code") => {
+
+      const bangla = document.documentElement.lang === "bn";
+      document.querySelectorAll(".command [data-copy]").forEach((button) => {
+        const code = button.closest(".command")?.querySelector("code");
         if (!code) return;
-        const subjectBn = subject === "command" ? "কমান্ড" : "কোড";
+        const label = button.textContent?.trim() || (bangla ? "কপি" : "COPY");
         button.addEventListener("click", async () => {
           try {
             await copyText(button.dataset.copyValue || code.textContent || "");
-            button.textContent = isBangla ? "কপি হয়েছে" : "COPIED";
-            button.setAttribute(
-              "aria-label",
-              isBangla ? `${subjectBn} কপি হয়েছে` : "Copied to clipboard",
-            );
+            button.textContent = bangla ? "কপি হয়েছে" : "COPIED";
           } catch {
-            button.textContent = isBangla ? "কপি হয়নি" : "COPY FAILED";
-            button.setAttribute(
-              "aria-label",
-              isBangla
-                ? `${subjectBn} কপি হয়নি; নির্দেশনা নির্বাচন করে কপি করুন`
-                : "Copy failed; select the code manually",
-            );
+            button.textContent = bangla ? "কপি হয়নি" : "COPY FAILED";
           }
-          setTimeout(() => {
-            button.textContent = label;
-            button.setAttribute(
-              "aria-label",
-              isBangla ? `${subjectBn} কপি করুন` : "Copy code to clipboard",
-            );
-          }, 1800);
+          setTimeout(() => (button.textContent = label), 1600);
         });
-      };
-      document
-        .querySelectorAll(".command [data-copy]")
-        .forEach((button) =>
-          wireCopy(
-            button,
-            button.closest(".command")?.querySelector("code"),
-            button.textContent?.trim() || (isBangla ? "কপি" : "COPY"),
-            "command",
-          ),
-        );
-      document.querySelectorAll(".article pre").forEach((pre) => {
-        const code = pre.querySelector("code");
-        if (!code || pre.querySelector(".copy-code")) return;
-        const button = document.createElement("button");
-        button.className = "copy-code";
-        button.type = "button";
-        const label = isBangla ? "কপি" : "COPY";
-        button.textContent = label;
-        button.setAttribute(
-          "aria-label",
-          isBangla ? "কোড কপি করুন" : "Copy code to clipboard",
-        );
-        pre.append(button);
-        wireCopy(button, code, label);
       });
 
       document.querySelectorAll("[data-compute-panel]").forEach((group) => {
@@ -397,8 +306,11 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
         tabs.forEach((tab, index) => {
           tab.addEventListener("click", () => activate(tab));
           tab.addEventListener("keydown", (event) => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
+            if (
+              !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+            ) {
               return;
+            }
             event.preventDefault();
             const next =
               event.key === "Home"
@@ -414,22 +326,47 @@ const matrixFallback = (lang === "bn" ? "টার্নাক্স" : "TERNUX"
       });
 
       const mobileNav = document.querySelector(".mobile-nav");
-      mobileNav
-        ?.querySelectorAll("a")
-        .forEach((link) =>
-          link.addEventListener("click", () => (mobileNav.open = false)),
-        );
-      document.addEventListener("pointerdown", (event) => {
-        if (mobileNav?.open && !mobileNav.contains(event.target))
+      mobileNav?.querySelectorAll("a").forEach((link) =>
+        link.addEventListener("click", () => {
           mobileNav.open = false;
+        }),
+      );
+      document.addEventListener("pointerdown", (event) => {
+        if (mobileNav?.open && !mobileNav.contains(event.target)) {
+          mobileNav.open = false;
+        }
       });
-      const mobileSidebar = matchMedia("(max-width: 760px)");
+
+      const mobileSidebar = matchMedia("(max-width: 720px)");
       const setSidebarState = () =>
-        document.querySelectorAll(".sidebar details").forEach((details) => {
-          details.open = !mobileSidebar.matches;
-        });
+        document
+          .querySelectorAll(".docs-sidebar details")
+          .forEach((details) => {
+            details.open = !mobileSidebar.matches;
+          });
       setSidebarState();
       mobileSidebar.addEventListener?.("change", setSidebarState);
+
+      document.body.classList.add("js-reveal");
+      const revealItems = document.querySelectorAll("[data-reveal]");
+      const reducedMotion = matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      if (reducedMotion || !("IntersectionObserver" in window)) {
+        revealItems.forEach((item) => item.classList.add("visible"));
+      } else {
+        const revealObserver = new IntersectionObserver(
+          (entries, observer) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            });
+          },
+          { rootMargin: "0px 0px -48px 0px", threshold: 0.08 },
+        );
+        revealItems.forEach((item) => revealObserver.observe(item));
+      }
     </script>
   </body>
 </html>

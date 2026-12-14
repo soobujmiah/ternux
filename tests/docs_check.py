@@ -354,9 +354,8 @@ for path in site_pages:
         check(required in source, f"{path.relative_to(ROOT)}: missing SEO metadata {required}")
 
 LANDING_SECTIONS = [
-    "supported-guests", "system-map", "install", "project-status", "android-development",
-    "local-inference", "engine-cpu", "engine-gpu", "engine-htp", "benchmarks",
-    "tests-and-evidence",
+    "platform", "capabilities", "how-it-works", "system-map", "compute-evidence",
+    "engine-cpu", "engine-gpu", "engine-htp", "render-evidence", "evidence", "install",
 ]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
@@ -396,8 +395,8 @@ check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "s
       "site-refresh.css: reduced-motion support missing")
 check("data-copy" in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: command copy control missing")
 for source, required in (
-    ("src/pages/index.astro", ("SYSTEM ROUTE / READY", "ONE-COMMAND INSTALL", "FULL REPOSITORY AUDIT")),
-    ("src/pages/bn/index.astro", ("ব্যবস্থাপথ / প্রস্তুত", "এক কমান্ডে ইনস্টল", "সম্পূর্ণ প্রকল্প নিরীক্ষা")),
+    ("src/pages/index.astro", ("ANDROID / ARM64 / LINUX", "ROOTLESS BY DESIGN", "EVIDENCE, NOT PROMISES")),
+    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / লিনাক্স", "রুট ছাড়া · উন্মুক্ত উৎস · প্রমাণভিত্তিক", "প্রতিশ্রুতি নয়, প্রমাণ")),
 ):
     page = read(ROOT / source)
     for phrase in required:
