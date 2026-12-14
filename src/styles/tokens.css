@@ -55,6 +55,8 @@
   --line: #322c35;
   --line-strong: #4a414c;
   --strong: #4a414c;
+  /* Blueprint grid used behind hero and console surfaces. */
+  --grid-line: rgb(255 255 255 / 3.5%);
 
   /* --- Text -------------------------------------------------------------- */
   --text: #f4f3f0;
@@ -104,11 +106,11 @@
   --section-y: clamp(64px, 9vw, 112px);
   --gap: 24px;
 
-  /* --- Shape ------------------------------------------------------------- */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 20px;
-  --r-pill: 999px;
+  /* --- Shape: rectangular, engineered — no rounded-card look ------------- */
+  --r-sm: 2px;
+  --r-md: 3px;
+  --r-lg: 4px;
+  --r-pill: 2px;
 
   /* --- Elevation --------------------------------------------------------- */
   --glow: 0 24px 72px rgb(0 0 0 / 45%);

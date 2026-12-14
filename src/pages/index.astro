@@ -18,14 +18,13 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
   altUrl="/bn/"
 >
   <main id="main" class="home-page">
-    <section class="home-hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
+    <!-- ============================ HERO ============================ -->
+    <section class="ws-hero">
+      <div class="container ws-hero-grid">
+        <div class="ws-hero-text">
           <span class="eyebrow">ANDROID / ARM64 / LINUX</span>
           <h1>
-            <span class="matrix-title">
-              <span class="matrix-title-text">Ternux</span>
-            </span>
+            <span class="ws-title">Ternux</span>
             <em>A workstation, beyond the desktop.</em>
           </h1>
           <p>
@@ -46,61 +45,72 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             ROOTLESS BY DESIGN · OPEN SOURCE · EVIDENCE LED
           </div>
         </div>
-        <div
-          class="hero-art"
-          aria-label="Abstract illustration of a phone running a Linux workstation"
+        <aside
+          class="ws-console"
+          aria-label="Example read-only Ternux status output"
         >
-          <div class="device-orbit">
-            <span class="orbit-label one">ANDROID HOST</span>
-            <span class="orbit-label two">ARM64 / PRoot</span>
-            <span class="orbit-label three">Xfce · X11</span>
-            <span class="orbit-label four">CPU / GPU</span>
-            <div class="device-core">
-              <div class="device-screen">
-                <div class="screen-top">
-                  <span>WORKSPACE 01</span>
-                  <span>● ONLINE</span>
-                </div>
-                <div>
-                  <div class="screen-logo">Ternux.</div>
-                  <div class="screen-lines">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                </div>
-                <div class="screen-footer">
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                </div>
-              </div>
-            </div>
+          <div class="ws-console-bar">
+            <span class="ws-dots" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+            </span>
+            <span class="ws-console-title">tx status --json</span>
+            <span class="ws-console-live">READ-ONLY</span>
           </div>
-        </div>
+          <dl class="ws-readout">
+            <div>
+              <dt>profile</dt>
+              <dd>debian · default</dd>
+            </div>
+            <div>
+              <dt>desktop</dt>
+              <dd>Xfce · Termux:X11</dd>
+            </div>
+            <div>
+              <dt>adreno</dt>
+              <dd>825 · Turnip/Zink</dd>
+            </div>
+            <div>
+              <dt>ai</dt>
+              <dd>llama.cpp · optional</dd>
+            </div>
+            <div>
+              <dt>root</dt>
+              <dd>not required</dd>
+            </div>
+          </dl>
+          <p class="ws-console-foot">
+            local-first · zero cloud
+            <span class="ws-cursor" aria-hidden="true"></span>
+          </p>
+        </aside>
       </div>
     </section>
-    <section class="proof-rail">
-      <div class="container proof-grid">
-        <div class="proof-item">
+
+    <!-- ========================== SPEC BAR ========================== -->
+    <div class="ws-specbar">
+      <div class="container ws-specbar-grid">
+        <div class="ws-spec">
           <b>4 Linux profiles</b>
           <span>Debian · Ubuntu · Kali · Alpine</span>
         </div>
-        <div class="proof-item">
+        <div class="ws-spec">
           <b>No root required</b>
           <span>Termux + PRoot user space</span>
         </div>
-        <div class="proof-item">
+        <div class="ws-spec">
           <b>ARM64 native</b>
           <span>Built around Android hardware</span>
         </div>
-        <div class="proof-item">
+        <div class="ws-spec">
           <b>v3.0.0</b>
           <span>Published as a pre-release</span>
         </div>
       </div>
-    </section>
+    </div>
+
+    <!-- ========================== PLATFORM ========================== -->
     <section class="section" id="platform">
       <div class="container">
         <header class="section-head">
@@ -114,30 +124,62 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="distro-grid">
-          <article class="distro-card recommended">
-            <span class="distro-code">01 / DEFAULT</span>
+        <div class="ws-pgrid">
+          <article class="ws-pmod recommended">
+            <div class="ws-pmod-head">
+              <span>01 / DEFAULT</span>
+              <i class="ws-led ok" aria-hidden="true"></i>
+            </div>
             <h3>Debian</h3>
             <p>Stable foundation · APT · Xfce · Bengali input</p>
-            <span class="status">Recommended default</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>Recommended default</dd>
+              </div>
+            </dl>
           </article>
-          <article class="distro-card">
-            <span class="distro-code">02 / DESKTOP</span>
+          <article class="ws-pmod">
+            <div class="ws-pmod-head">
+              <span>02 / DESKTOP</span>
+              <i class="ws-led" aria-hidden="true"></i>
+            </div>
             <h3>Ubuntu</h3>
             <p>Ubuntu userland · APT · Xfce desktop setup</p>
-            <span class="status">Maintained profile</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>Maintained profile</dd>
+              </div>
+            </dl>
           </article>
-          <article class="distro-card">
-            <span class="distro-code">03 / SECURITY</span>
+          <article class="ws-pmod">
+            <div class="ws-pmod-head">
+              <span>03 / SECURITY</span>
+              <i class="ws-led" aria-hidden="true"></i>
+            </div>
             <h3>Kali Linux</h3>
             <p>Kali rolling · security-focused tool ecosystem</p>
-            <span class="status">Maintained profile</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>Maintained profile</dd>
+              </div>
+            </dl>
           </article>
-          <article class="distro-card">
-            <span class="distro-code">04 / LIGHTWEIGHT</span>
+          <article class="ws-pmod">
+            <div class="ws-pmod-head">
+              <span>04 / LIGHTWEIGHT</span>
+              <i class="ws-led" aria-hidden="true"></i>
+            </div>
             <h3>Alpine</h3>
             <p>Compact userland · APK · IBus Avro setup</p>
-            <span class="status">Maintained profile</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>Maintained profile</dd>
+              </div>
+            </dl>
           </article>
         </div>
         <p class="section-note">
@@ -162,6 +204,8 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ======================== CAPABILITIES ======================== -->
     <section class="section" id="capabilities">
       <div class="container">
         <header class="section-head">
@@ -175,9 +219,12 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="capability-grid">
-          <article class="capability-card">
-            <span class="cap-icon">GUI</span>
+        <div class="ws-mgrid">
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-01</span>
+              <span class="ws-tag">GUI</span>
+            </div>
             <h3>Linux desktop</h3>
             <p>
               Xfce sessions through Termux:X11, phone-sized window handling,
@@ -185,8 +232,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="/ternux/docs/QUICK-START.html">First desktop run ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">DEV</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-02</span>
+              <span class="ws-tag">DEV</span>
+            </div>
             <h3>Development workspace</h3>
             <p>
               Optional Git, Node.js, Python, compiler toolchains, Android
@@ -194,8 +244,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="/ternux/docs/WORKLOADS.html">Explore workloads ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">GPU</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-03</span>
+              <span class="ws-tag">GPU</span>
+            </div>
             <h3>Graphics and 3D</h3>
             <p>
               Guest Mesa graphics with Zink/Turnip or VirGL routes, plus
@@ -206,8 +259,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               Graphics guide ↗
             </a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">AI</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-04</span>
+              <span class="ws-tag">AI</span>
+            </div>
             <h3>Local AI workloads</h3>
             <p>
               Optional llama.cpp CPU/Vulkan inference. Stable Diffusion
@@ -216,8 +272,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="/ternux/docs/WORKLOADS.html">AI workload notes ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">ADB</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-05</span>
+              <span class="ws-tag">ADB</span>
+            </div>
             <h3>Android development</h3>
             <p>
               ADT is a separate ARM64 Android development toolchain that can be
@@ -226,8 +285,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="https://github.com/soobujmiah/adt">Explore ADT ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">SYS</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-06</span>
+              <span class="ws-tag">SYS</span>
+            </div>
             <h3>System management</h3>
             <p>
               Use the Ternux CLI to manage guests, inspect status, verify setup,
@@ -243,70 +305,83 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ======================= HOW IT WORKS ========================= -->
     <section class="section" id="how-it-works">
-      <div class="container flow-layout">
-        <div class="flow-copy">
+      <div class="container">
+        <header class="section-head">
           <span class="section-kicker">03 / UNDER THE HOOD</span>
-          <h2 class="feature-heading">A clear route from Android to Linux.</h2>
-          <p>
-            Ternux works in user space. Android remains the host operating
-            system; Termux supplies the native ARM64 command environment, and
-            PRoot runs the Linux guest without replacing the Android kernel.
-          </p>
+          <div>
+            <h2>A clear route from Android to Linux.</h2>
+            <p>
+              Ternux works in user space. Android remains the host operating
+              system; Termux supplies the native ARM64 command environment, and
+              PRoot runs the Linux guest without replacing the Android kernel.
+            </p>
+          </div>
+        </header>
+        <ol class="ws-pipe">
+          <li>
+            <span class="ws-pipe-no">01</span>
+            <h3>Android host</h3>
+            <p>
+              The phone provides the kernel, CPU, memory, storage, and hardware
+              interfaces Android permits.
+            </p>
+          </li>
+          <li>
+            <span class="ws-pipe-no">02</span>
+            <h3>Termux environment</h3>
+            <p>
+              Native ARM64 packages, the Ternux CLI, installer, and host-side
+              integration.
+            </p>
+          </li>
+          <li>
+            <span class="ws-pipe-no">03</span>
+            <h3>Isolated PRoot guests</h3>
+            <p>
+              Debian, Ubuntu, Kali, and Alpine maintain their own userland and
+              package management.
+            </p>
+          </li>
+          <li>
+            <span class="ws-pipe-no">04</span>
+            <h3>Desktop and graphics</h3>
+            <p>
+              Termux:X11 displays Xfce; audio and graphics use the available
+              host/guest integration paths.
+            </p>
+          </li>
+        </ol>
+        <div class="hero-actions">
           <a class="button" href="/ternux/docs/ARCHITECTURE.html">
             Read architecture ↗
           </a>
         </div>
-        <div class="flow-list">
-          <div class="flow-step">
-            <span class="step-no">01</span>
-            <div>
-              <h3>Android host</h3>
-              <p>
-                The phone provides the kernel, CPU, memory, storage, and
-                hardware interfaces Android permits.
-              </p>
-            </div>
+      </div>
+    </section>
+
+    <!-- ========================= SYSTEM MAP ========================= -->
+    <section class="section" id="system-map">
+      <div class="container">
+        <div class="ws-frame">
+          <div class="ws-frame-bar">
+            <span>SYSTEM MAP / HOST TO GUEST</span>
+            <span>SCHEMATIC · 01</span>
           </div>
-          <div class="flow-step">
-            <span class="step-no">02</span>
-            <div>
-              <h3>Termux environment</h3>
-              <p>
-                Native ARM64 packages, the Ternux CLI, installer, and host-side
-                integration.
-              </p>
-            </div>
-          </div>
-          <div class="flow-step">
-            <span class="step-no">03</span>
-            <div>
-              <h3>Isolated PRoot guests</h3>
-              <p>
-                Debian, Ubuntu, Kali, and Alpine maintain their own userland and
-                package management.
-              </p>
-            </div>
-          </div>
-          <div class="flow-step">
-            <span class="step-no">04</span>
-            <div>
-              <h3>Desktop and graphics</h3>
-              <p>
-                Termux:X11 displays Xfce; audio and graphics use the available
-                host/guest integration paths.
-              </p>
-            </div>
+          <div class="ws-frame-body">
+            <WorkstationDiagram lang="en" />
           </div>
         </div>
+        <p class="ws-frame-caption">
+          <span>host → proot guest → desktop</span>
+          <span>no root · no kernel patch</span>
+        </p>
       </div>
     </section>
-    <section class="section" id="system-map">
-      <div class="container system-diagram">
-        <span class="section-kicker">SYSTEM MAP / HOST TO GUEST</span>
-        <WorkstationDiagram lang="en" />
-      </div>
-    </section>
+
+    <!-- ====================== OPTIONAL COMPUTE ====================== -->
     <section class="section">
       <div class="container">
         <header class="section-head">
@@ -320,24 +395,30 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="split-feature">
-          <article class="feature-panel">
-            <span class="status optional">Optional workloads</span>
+        <div class="ws-rack">
+          <article class="ws-unit">
+            <div class="ws-unit-head">
+              <span class="ws-mod-id">OPT-01</span>
+              <span class="ws-tag">Optional workloads</span>
+            </div>
             <h3>Build, render, create.</h3>
             <p>
               Install developer toolchains, Blender, media utilities, and
               graphics applications as needed. The installer groups workloads so
               the base guest does not have to carry every package.
             </p>
-            <div class="feature-list">
-              <span>Git / Node.js / Python</span>
-              <span>Android SDK / NDK tools</span>
-              <span>Blender / EEVEE</span>
-              <span>GIMP / FFmpeg / Audacity</span>
-            </div>
+            <ul class="ws-chiplist">
+              <li>Git / Node.js / Python</li>
+              <li>Android SDK / NDK tools</li>
+              <li>Blender / EEVEE</li>
+              <li>GIMP / FFmpeg / Audacity</li>
+            </ul>
           </article>
-          <article class="feature-panel ai">
-            <span class="status preview">Preview and experimental</span>
+          <article class="ws-unit">
+            <div class="ws-unit-head">
+              <span class="ws-mod-id">OPT-02</span>
+              <span class="ws-tag">Preview and experimental</span>
+            </div>
             <h3>Explore local AI paths.</h3>
             <p>
               llama.cpp CPU/Vulkan is an optional local inference path. Stable
@@ -345,16 +426,18 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               artifacts remain experimental and device-specific—not general NPU
               support.
             </p>
-            <div class="feature-list">
-              <span>CPU inference</span>
-              <span>Vulkan backend</span>
-              <span>Image-generation preview</span>
-              <span>HTP / QNN experimental</span>
-            </div>
+            <ul class="ws-chiplist">
+              <li>CPU inference</li>
+              <li>Vulkan backend</li>
+              <li>Image-generation preview</li>
+              <li>HTP / QNN experimental</li>
+            </ul>
           </article>
         </div>
       </div>
     </section>
+
+    <!-- ====================== COMPUTE EVIDENCE ====================== -->
     <section class="section" id="compute-evidence">
       <div class="container">
         <header class="section-head">
@@ -379,6 +462,8 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </a>
       </div>
     </section>
+
+    <!-- ======================= RENDER EVIDENCE ====================== -->
     <section class="section" id="render-evidence">
       <div class="container">
         <header class="section-head">
@@ -402,8 +487,10 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </a>
       </div>
     </section>
+
+    <!-- ====================== RELATED PROJECT ======================= -->
     <section class="section">
-      <div class="container related-band">
+      <div class="container ws-band">
         <div>
           <span class="section-kicker">A RELATED PROJECT</span>
           <h3>ADT — Android development on ARM64 Linux.</h3>
@@ -413,13 +500,17 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             separate project, not a bundled Ternux feature.
           </p>
         </div>
-        <a class="button" href="https://github.com/soobujmiah/adt">
-          Visit ADT ↗
-        </a>
+        <div class="hero-actions">
+          <a class="button" href="https://github.com/soobujmiah/adt">
+            Visit ADT ↗
+          </a>
+        </div>
       </div>
     </section>
+
+    <!-- ========================= PROJECT ORIGIN ===================== -->
     <section class="section">
-      <div class="container story-panel">
+      <div class="container ws-band">
         <div>
           <span class="section-kicker">THE PROJECT ORIGIN</span>
           <h2>A workstation shaped by a mobile-only workflow.</h2>
@@ -430,14 +521,18 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             practical on Android.
           </p>
         </div>
-        <a class="button" href="/ternux/docs/ORIGIN.html">
-          Read the origin story ↗
-        </a>
-        <a class="button" href="/ternux/about/">
-          About the project →
-        </a>
+        <div class="hero-actions">
+          <a class="button" href="/ternux/docs/ORIGIN.html">
+            Read the origin story ↗
+          </a>
+          <a class="button" href="/ternux/about/">
+            About the project →
+          </a>
+        </div>
       </div>
     </section>
+
+    <!-- ========================== EVIDENCE ========================== -->
     <section class="section" id="evidence">
       <div class="container">
         <header class="section-head">
@@ -451,30 +546,33 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="evidence-grid">
-          <article class="evidence-card">
+        <div class="ws-claims">
+          <article class="ws-claim">
             <b>Reference-device checks</b>
             <p>
               Four installed desktop profiles and Adreno 825 graphics paths have
               been checked on the documented Redmi Turbo 4 Pro. This is not
               universal Android certification.
             </p>
+            <span class="ws-grade">device-qualified</span>
           </article>
-          <article class="evidence-card">
+          <article class="ws-claim">
             <b>Different evidence depths</b>
             <p>
               Clean CI, source-level tests, installed-device observations, and
               measured benchmarks are distinct. Kali's device evidence does not
               imply the same clean-install CI coverage as other profiles.
             </p>
+            <span class="ws-grade">tiered evidence</span>
           </article>
-          <article class="evidence-card">
+          <article class="ws-claim">
             <b>Limits stay visible</b>
             <p>
               No root, no kernel containers, no universal NPU promise, and no
               continuous Android camera stream into a guest. Android background
               policy can still stop workloads.
             </p>
+            <span class="ws-grade">declared limits</span>
           </article>
         </div>
         <div class="hero-actions">
@@ -493,86 +591,109 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ========================== INSTALL =========================== -->
     <section class="section" id="install">
-      <div class="container install-layout">
-        <div class="install-copy">
+      <div class="container">
+        <header class="section-head">
           <span class="section-kicker">06 / GET STARTED</span>
-          <h2 class="feature-heading">Start with the documented route.</h2>
-          <p>
-            Install Termux and Termux:X11 from compatible sources, then run the
-            pinned source installer. The stable Termux APT package channel is
-            currently unavailable, so <code>pkg install ternux</code> is not a
-            valid route.
-          </p>
-          <p>
-            <a href="https://f-droid.org/packages/com.termux/">
-              Termux on F-Droid
-            </a>{" "}
-            ·{" "}
-            <a href="https://github.com/termux/termux-app/releases">
-              Termux releases
-            </a>{" "}
-            ·{" "}
-            <a href="https://github.com/termux/termux-x11/releases/tag/nightly">
-              Termux:X11
-            </a>
-          </p>
-          <p>
-            <a href="https://f-droid.org/packages/com.termux.api/">
-              Termux:API
-            </a>{" "}
-            ·{" "}
-            <a href="https://f-droid.org/packages/com.termux.boot/">
-              Termux:Boot
-            </a>{" "}
-            ·{" "}
-            <a href="https://f-droid.org/packages/com.termux.styling/">
-              Termux:Styling
-            </a>{" "}
-            · <a href="/ternux/docs/MANUAL.html">Manual install</a> ·{" "}
-            <a href="/ternux/docs/TERMUX-APT.html">APT status</a>
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="/ternux/installation/">
-              Full installation guide →
-            </a>
-            <a class="button" href="/ternux/docs/QUICK-START.html">
-              Read the complete quick start ↗
-            </a>
+          <div>
+            <h2>Start with the documented route.</h2>
+            <p>
+              Install Termux and Termux:X11 from compatible sources, then run
+              the pinned source installer. The stable Termux APT package channel
+              is currently unavailable, so <code>pkg install ternux</code> is
+              not a valid route.
+            </p>
           </div>
-        </div>
-        <div class="install-steps">
-          <article class="install-step">
-            <h3>1. Prepare the Android host</h3>
+        </header>
+        <div class="ws-install">
+          <div class="ws-install-copy">
             <p>
-              Install Termux and Termux:X11 from compatible signing sources.
-              Open Termux:X11 once before starting a desktop.
+              <a href="https://f-droid.org/packages/com.termux/">
+                Termux on F-Droid
+              </a>{" "}
+              ·{" "}
+              <a href="https://github.com/termux/termux-app/releases">
+                Termux releases
+              </a>{" "}
+              ·{" "}
+              <a href="https://github.com/termux/termux-x11/releases/tag/nightly">
+                Termux:X11
+              </a>
             </p>
-          </article>
-          <article class="install-step">
-            <h3>2. Run the pinned installer</h3>
             <p>
-              The source snapshot is pinned so the command is inspectable and
-              reproducible.
+              <a href="https://f-droid.org/packages/com.termux.api/">
+                Termux:API
+              </a>{" "}
+              ·{" "}
+              <a href="https://f-droid.org/packages/com.termux.boot/">
+                Termux:Boot
+              </a>{" "}
+              ·{" "}
+              <a href="https://f-droid.org/packages/com.termux.styling/">
+                Termux:Styling
+              </a>{" "}
+              · <a href="/ternux/docs/MANUAL.html">Manual install</a> ·{" "}
+              <a href="/ternux/docs/TERMUX-APT.html">APT status</a>
             </p>
-            <div class="command">
-              <pre><code>{installCommand}</code></pre>
+            <div class="hero-actions">
+              <a class="button primary" href="/ternux/installation/">
+                Full installation guide →
+              </a>
+              <a class="button" href="/ternux/docs/QUICK-START.html">
+                Read the complete quick start ↗
+              </a>
+            </div>
+          </div>
+          <div class="ws-terminal">
+            <div class="ws-terminal-bar">
+              <span>install · pinned source</span>
+              <span>62c12ec…</span>
               <button type="button" data-copy data-copy-value={installCommand}>
                 COPY COMMAND
               </button>
             </div>
-          </article>
-          <article class="install-step">
-            <h3>3. Start and verify</h3>
-            <p>
-              Run <code>tx start</code>, open Termux:X11, then use{" "}
-              <code>ternux verify</code> and <code>glxinfo -B</code> inside the
-              guest to inspect the active graphics route.
-            </p>
-          </article>
+            <pre data-copy-host><code>{installCommand}</code></pre>
+            <ul class="ws-log">
+              <li>
+                <b>1.</b>
+                <div>
+                  <strong>Prepare the Android host</strong>
+                  <p>
+                    Install Termux and Termux:X11 from compatible signing
+                    sources. Open Termux:X11 once before starting a desktop.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <b>2.</b>
+                <div>
+                  <strong>Run the pinned installer</strong>
+                  <p>
+                    The source snapshot is pinned so the command is inspectable
+                    and reproducible.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <b>3.</b>
+                <div>
+                  <strong>Start and verify</strong>
+                  <p>
+                    Run <code>tx start</code>, open Termux:X11, then use{" "}
+                    <code>ternux verify</code> and <code>glxinfo -B</code>{" "}
+                    inside the guest to inspect the active graphics route.
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- ======================== BOUNDARIES ========================== -->
     <section class="section">
       <div class="container">
         <p class="section-note">
@@ -637,21 +758,25 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ========================== FINAL ============================= -->
     <section class="section">
-      <div class="container final-cta">
-        <span class="section-kicker">EXPLORE THE PROJECT</span>
-        <h2>Understand the system. Then make it yours.</h2>
-        <p>
-          Start with the quick guide, inspect the architecture, or explore the
-          complete source and evidence records.
-        </p>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/docs/">
-            Browse documentation ↗
-          </a>
-          <a class="button" href="https://github.com/soobujmiah/ternux">
-            Explore source ↗
-          </a>
+      <div class="container">
+        <div class="ws-final">
+          <span class="section-kicker">EXPLORE THE PROJECT</span>
+          <h2>Understand the system. Then make it yours.</h2>
+          <p>
+            Start with the quick guide, inspect the architecture, or explore the
+            complete source and evidence records.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="/ternux/docs/">
+              Browse documentation ↗
+            </a>
+            <a class="button" href="https://github.com/soobujmiah/ternux">
+              Explore source ↗
+            </a>
+          </div>
         </div>
       </div>
     </section>

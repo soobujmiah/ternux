@@ -43,11 +43,30 @@ the sitemap count, and the three `hreflang` alternates per URL.
 
 ## Design system
 
+The visual language is "rack & rule": rectangular hairline panels,
+monospace system chrome, numbered modules (`MOD-01`, `OPT-01`), blueprint
+grids, window-chrome title bars, and LED status chips — a Linux-workstation
+console aesthetic, not a marketing gradient site.
+
 - `src/styles/tokens.css` is the single source of truth: fonts, both custom
   property families, type/layout/shape/elevation/gradient/motion/focus
-  tokens, and semantic colors (deep graphite/obsidian surfaces with the
-  crimson accent). `src/styles/site.css` imports it first; layer files
-  (`foundation`, `pages`, `home-refinements`, …) consume the variables.
+  tokens (shape tokens are squared: `--r-sm` 2px … `--r-pill` 2px), the
+  blueprint `--grid-line`, and semantic colors (deep graphite/obsidian
+  surfaces with the crimson accent). `src/styles/site.css` imports it first.
+- CSS cascade order in `SiteLayout.astro` is decisive: legacy layers
+  (`site.css` → `site-refresh` → `site-redesign` → `site-v4` →
+  `reconstruction`) load first, then `pages.css` (interior-only
+  components), then `workstation.css` (the shared surfaces: topbar, footer,
+  buttons, section heads/kickers, code, crumbs, docs shell, tables), and
+  finally `home-console.css` (homepage-only `ws-*` classes: hero console
+  readout, spec bar, profile/capability modules, pipeline, blueprint frame,
+  rack units, bands, claims, install terminal). The last import wins on
+  shared selectors — extend `workstation.css`/`home-console.css` rather
+  than editing legacy layers.
+- The homepages use fresh `ws-*` markup only. Do not reintroduce legacy
+  homepage classes (`home-hero`, `proof-rail`, `matrix-title`,
+  `device-orbit`, `distro-grid`, `capability-grid`, `install-layout`, …);
+  they remain in legacy CSS only for historical layers.
 - Do not add raw hex colors to component or page CSS. Semantic states keep
   their own tokens (`--ok`, `--warn`, `--danger`, `--cyan`, `--amber`).
 - Shared components: `SiteLayout` (shell, nav, footer, copy handler,
