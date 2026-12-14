@@ -178,8 +178,8 @@ jobs:
       - name: Temporary Prettier diagnostic
         if: false
         run: |
-          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro
-          git diff -- src/pages/index.astro src/pages/bn/index.astro
+          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro src/components/MarkdownPage.astro src/layouts/SiteLayout.astro src/data/navigation.ts
+          git diff -- src/pages/index.astro src/pages/bn/index.astro src/components/MarkdownPage.astro src/layouts/SiteLayout.astro src/data/navigation.ts
 
       - name: Check website source formatting
         if: false
