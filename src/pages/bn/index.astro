@@ -19,14 +19,13 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
   altUrl="/"
 >
   <main id="main" class="home-page">
-    <section class="home-hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
+    <!-- ============================ HERO ============================ -->
+    <section class="ws-hero">
+      <div class="container ws-hero-grid">
+        <div class="ws-hero-text">
           <span class="eyebrow">অ্যান্ড্রয়েড / এআরএম৬৪ / লিনাক্স</span>
           <h1>
-            <span class="matrix-title">
-              <span class="matrix-title-text">Ternux</span>
-            </span>
+            <span class="ws-title">Ternux</span>
             <em>ডেস্কটপের বাইরেও একটি ওয়ার্কস্টেশন।</em>
           </h1>
           <p>
@@ -45,61 +44,72 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
           </div>
           <div class="hero-label">রুট ছাড়া · উন্মুক্ত উৎস · প্রমাণভিত্তিক</div>
         </div>
-        <div
-          class="hero-art"
-          aria-label="অ্যান্ড্রয়েড ফোনে লিনাক্স ওয়ার্কস্টেশনের বিমূর্ত চিত্র"
+        <aside
+          class="ws-console"
+          aria-label="নমুনা কেবল-পাঠযোগ্য Ternux status আউটপুট"
         >
-          <div class="device-orbit">
-            <span class="orbit-label one">ANDROID HOST</span>
-            <span class="orbit-label two">ARM64 / PRoot</span>
-            <span class="orbit-label three">Xfce · X11</span>
-            <span class="orbit-label four">CPU / GPU</span>
-            <div class="device-core">
-              <div class="device-screen">
-                <div class="screen-top">
-                  <span>WORKSPACE 01</span>
-                  <span>● ONLINE</span>
-                </div>
-                <div>
-                  <div class="screen-logo">Ternux.</div>
-                  <div class="screen-lines">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                </div>
-                <div class="screen-footer">
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                </div>
-              </div>
-            </div>
+          <div class="ws-console-bar">
+            <span class="ws-dots" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+            </span>
+            <span class="ws-console-title">tx status --json</span>
+            <span class="ws-console-live">READ-ONLY</span>
           </div>
-        </div>
+          <dl class="ws-readout">
+            <div>
+              <dt>profile</dt>
+              <dd>debian · default</dd>
+            </div>
+            <div>
+              <dt>desktop</dt>
+              <dd>Xfce · Termux:X11</dd>
+            </div>
+            <div>
+              <dt>adreno</dt>
+              <dd>825 · Turnip/Zink</dd>
+            </div>
+            <div>
+              <dt>ai</dt>
+              <dd>llama.cpp · optional</dd>
+            </div>
+            <div>
+              <dt>root</dt>
+              <dd>প্রয়োজন নেই</dd>
+            </div>
+          </dl>
+          <p class="ws-console-foot">
+            local-first · zero cloud
+            <span class="ws-cursor" aria-hidden="true"></span>
+          </p>
+        </aside>
       </div>
     </section>
-    <section class="proof-rail">
-      <div class="container proof-grid">
-        <div class="proof-item">
+
+    <!-- ========================== SPEC BAR ========================== -->
+    <div class="ws-specbar">
+      <div class="container ws-specbar-grid">
+        <div class="ws-spec">
           <b>৪টি Linux profile</b>
           <span>Debian · Ubuntu · Kali · Alpine</span>
         </div>
-        <div class="proof-item">
+        <div class="ws-spec">
           <b>রুটের প্রয়োজন নেই</b>
           <span>Termux + PRoot user space</span>
         </div>
-        <div class="proof-item">
+        <div class="ws-spec">
           <b>ARM64 native</b>
           <span>Android hardware-কেন্দ্রিক</span>
         </div>
-        <div class="proof-item">
+        <div class="ws-spec">
           <b>v3.0.0</b>
           <span>Pre-release হিসেবে প্রকাশিত</span>
         </div>
       </div>
-    </section>
+    </div>
+
+    <!-- ========================== PLATFORM ========================== -->
     <section class="section" id="platform">
       <div class="container">
         <header class="section-head">
@@ -113,30 +123,62 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="distro-grid">
-          <article class="distro-card recommended">
-            <span class="distro-code">০১ / DEFAULT</span>
+        <div class="ws-pgrid">
+          <article class="ws-pmod recommended">
+            <div class="ws-pmod-head">
+              <span>০১ / DEFAULT</span>
+              <i class="ws-led ok" aria-hidden="true"></i>
+            </div>
             <h3>Debian</h3>
             <p>স্থিতিশীল ভিত্তি · APT · Xfce · বাংলা ইনপুট</p>
-            <span class="status">প্রস্তাবিত ডিফল্ট</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>প্রস্তাবিত ডিফল্ট</dd>
+              </div>
+            </dl>
           </article>
-          <article class="distro-card">
-            <span class="distro-code">০২ / DESKTOP</span>
+          <article class="ws-pmod">
+            <div class="ws-pmod-head">
+              <span>০২ / DESKTOP</span>
+              <i class="ws-led" aria-hidden="true"></i>
+            </div>
             <h3>Ubuntu</h3>
             <p>Ubuntu userland · APT · Xfce desktop setup</p>
-            <span class="status">রক্ষণাবেক্ষণাধীন</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>রক্ষণাবেক্ষণাধীন</dd>
+              </div>
+            </dl>
           </article>
-          <article class="distro-card">
-            <span class="distro-code">০৩ / SECURITY</span>
+          <article class="ws-pmod">
+            <div class="ws-pmod-head">
+              <span>০৩ / SECURITY</span>
+              <i class="ws-led" aria-hidden="true"></i>
+            </div>
             <h3>Kali Linux</h3>
             <p>Kali rolling · security-focused tools</p>
-            <span class="status">রক্ষণাবেক্ষণাধীন</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>রক্ষণাবেক্ষণাধীন</dd>
+              </div>
+            </dl>
           </article>
-          <article class="distro-card">
-            <span class="distro-code">০৪ / LIGHTWEIGHT</span>
+          <article class="ws-pmod">
+            <div class="ws-pmod-head">
+              <span>০৪ / LIGHTWEIGHT</span>
+              <i class="ws-led" aria-hidden="true"></i>
+            </div>
             <h3>Alpine</h3>
             <p>হালকা userland · APK · IBus Avro setup</p>
-            <span class="status">রক্ষণাবেক্ষণাধীন</span>
+            <dl class="ws-kv">
+              <div>
+                <dt>Status</dt>
+                <dd>রক্ষণাবেক্ষণাধীন</dd>
+              </div>
+            </dl>
           </article>
         </div>
         <p class="section-note">
@@ -160,6 +202,8 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ======================== CAPABILITIES ======================== -->
     <section class="section" id="capabilities">
       <div class="container">
         <header class="section-head">
@@ -173,9 +217,12 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="capability-grid">
-          <article class="capability-card">
-            <span class="cap-icon">GUI</span>
+        <div class="ws-mgrid">
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-01</span>
+              <span class="ws-tag">GUI</span>
+            </div>
             <h3>Linux desktop</h3>
             <p>
               Termux:X11-এ Xfce session, ফোনের পর্দার উপযোগী window handling,
@@ -185,8 +232,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               প্রথম desktop চালু করুন ↗
             </a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">DEV</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-02</span>
+              <span class="ws-tag">DEV</span>
+            </div>
             <h3>Development workspace</h3>
             <p>
               ঐচ্ছিক Git, Node.js, Python, compiler toolchain, Android SDK/NDK
@@ -194,8 +244,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="/ternux/bn/docs/WORKLOADS.html">Workload দেখুন ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">GPU</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-03</span>
+              <span class="ws-tag">GPU</span>
+            </div>
             <h3>Graphics ও 3D</h3>
             <p>
               Guest Mesa graphics, Zink/Turnip বা VirGL route, ঐচ্ছিক Blender
@@ -206,8 +259,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               Graphics নির্দেশিকা ↗
             </a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">AI</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-04</span>
+              <span class="ws-tag">AI</span>
+            </div>
             <h3>Local AI workload</h3>
             <p>
               ঐচ্ছিক llama.cpp CPU/Vulkan inference. Stable Diffusion CPU/Vulkan
@@ -216,8 +272,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="/ternux/bn/docs/WORKLOADS.html">AI workload-এর তথ্য ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">ADB</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-05</span>
+              <span class="ws-tag">ADB</span>
+            </div>
             <h3>Android development</h3>
             <p>
               ADT হলো আলাদা ARM64 Android development toolchain, যা Ternux-এর
@@ -227,8 +286,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
             <a href="https://github.com/soobujmiah/adt">ADT প্রকল্প দেখুন ↗</a>
           </article>
-          <article class="capability-card">
-            <span class="cap-icon">SYS</span>
+          <article class="ws-mod">
+            <div class="ws-mod-head">
+              <span class="ws-mod-id">MOD-06</span>
+              <span class="ws-tag">SYS</span>
+            </div>
             <h3>System management</h3>
             <p>
               Ternux CLI দিয়ে guest পরিচালনা, status দেখা, setup যাচাই, সমস্যা
@@ -244,72 +306,83 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ======================= HOW IT WORKS ========================= -->
     <section class="section" id="how-it-works">
-      <div class="container flow-layout">
-        <div class="flow-copy">
+      <div class="container">
+        <header class="section-head">
           <span class="section-kicker">০৩ / ভেতরের কাঠামো</span>
-          <h2 class="feature-heading">
-            Android থেকে Linux-এ একটি পরিষ্কার পথ।
-          </h2>
-          <p>
-            Ternux user space-এ কাজ করে। Android-ই মূল operating system; Termux
-            native ARM64 command environment দেয়, আর PRoot Android kernel
-            পরিবর্তন না করে Linux guest চালায়।
-          </p>
+          <div>
+            <h2>Android থেকে Linux-এ একটি পরিষ্কার পথ।</h2>
+            <p>
+              Ternux user space-এ কাজ করে। Android-ই মূল operating system;
+              Termux native ARM64 command environment দেয়, আর PRoot Android
+              kernel পরিবর্তন না করে Linux guest চালায়।
+            </p>
+          </div>
+        </header>
+        <ol class="ws-pipe">
+          <li>
+            <span class="ws-pipe-no">০১</span>
+            <h3>Android host</h3>
+            <p>
+              ফোনের kernel, CPU, memory, storage এবং Android অনুমোদিত hardware
+              interface.
+            </p>
+          </li>
+          <li>
+            <span class="ws-pipe-no">০২</span>
+            <h3>Termux environment</h3>
+            <p>
+              Native ARM64 package, Ternux CLI, installer ও host-side
+              integration.
+            </p>
+          </li>
+          <li>
+            <span class="ws-pipe-no">০৩</span>
+            <h3>আলাদা PRoot guest</h3>
+            <p>
+              Debian, Ubuntu, Kali ও Alpine—প্রতিটির userland ও package
+              management আলাদা।
+            </p>
+          </li>
+          <li>
+            <span class="ws-pipe-no">০৪</span>
+            <h3>Desktop ও graphics</h3>
+            <p>
+              Termux:X11 Xfce দেখায়; audio ও graphics উপলভ্য host/guest
+              integration path ব্যবহার করে।
+            </p>
+          </li>
+        </ol>
+        <div class="hero-actions">
           <a class="button" href="/ternux/bn/docs/ARCHITECTURE.html">
             Architecture পড়ুন ↗
           </a>
         </div>
-        <div class="flow-list">
-          <div class="flow-step">
-            <span class="step-no">০১</span>
-            <div>
-              <h3>Android host</h3>
-              <p>
-                ফোনের kernel, CPU, memory, storage এবং Android অনুমোদিত hardware
-                interface.
-              </p>
-            </div>
+      </div>
+    </section>
+
+    <!-- ========================= SYSTEM MAP ========================= -->
+    <section class="section" id="system-map">
+      <div class="container">
+        <div class="ws-frame">
+          <div class="ws-frame-bar">
+            <span>SYSTEM MAP / HOST থেকে GUEST</span>
+            <span>স্কেমাটিক · ০১</span>
           </div>
-          <div class="flow-step">
-            <span class="step-no">০২</span>
-            <div>
-              <h3>Termux environment</h3>
-              <p>
-                Native ARM64 package, Ternux CLI, installer ও host-side
-                integration.
-              </p>
-            </div>
-          </div>
-          <div class="flow-step">
-            <span class="step-no">০৩</span>
-            <div>
-              <h3>আলাদা PRoot guest</h3>
-              <p>
-                Debian, Ubuntu, Kali ও Alpine—প্রতিটির userland ও package
-                management আলাদা।
-              </p>
-            </div>
-          </div>
-          <div class="flow-step">
-            <span class="step-no">০৪</span>
-            <div>
-              <h3>Desktop ও graphics</h3>
-              <p>
-                Termux:X11 Xfce দেখায়; audio ও graphics উপলভ্য host/guest
-                integration path ব্যবহার করে।
-              </p>
-            </div>
+          <div class="ws-frame-body">
+            <WorkstationDiagram lang="bn" />
           </div>
         </div>
+        <p class="ws-frame-caption">
+          <span>হোস্ট → প্রুট গেস্ট → ডেস্কটপ</span>
+          <span>রুট নয় · কার্নেল প্যাচ নয়</span>
+        </p>
       </div>
     </section>
-    <section class="section" id="system-map">
-      <div class="container system-diagram">
-        <span class="section-kicker">SYSTEM MAP / HOST থেকে GUEST</span>
-        <WorkstationDiagram lang="bn" />
-      </div>
-    </section>
+
+    <!-- ====================== OPTIONAL COMPUTE ====================== -->
     <section class="section">
       <div class="container">
         <header class="section-head">
@@ -322,40 +395,48 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="split-feature">
-          <article class="feature-panel">
-            <span class="status optional">ঐচ্ছিক workload</span>
+        <div class="ws-rack">
+          <article class="ws-unit">
+            <div class="ws-unit-head">
+              <span class="ws-mod-id">OPT-01</span>
+              <span class="ws-tag">ঐচ্ছিক workload</span>
+            </div>
             <h3>Build, render, create.</h3>
             <p>
               প্রয়োজন অনুযায়ী developer toolchain, Blender, media utility এবং
               graphics application ইনস্টল করুন। Installer workload-গুলো আলাদা
               রাখে, তাই মূল guest-এ সব package রাখতেই হবে না।
             </p>
-            <div class="feature-list">
-              <span>Git / Node.js / Python</span>
-              <span>Android SDK / NDK tools</span>
-              <span>Blender / EEVEE</span>
-              <span>GIMP / FFmpeg / Audacity</span>
-            </div>
+            <ul class="ws-chiplist">
+              <li>Git / Node.js / Python</li>
+              <li>Android SDK / NDK tools</li>
+              <li>Blender / EEVEE</li>
+              <li>GIMP / FFmpeg / Audacity</li>
+            </ul>
           </article>
-          <article class="feature-panel ai">
-            <span class="status preview">Preview ও experimental</span>
+          <article class="ws-unit">
+            <div class="ws-unit-head">
+              <span class="ws-mod-id">OPT-02</span>
+              <span class="ws-tag">Preview ও experimental</span>
+            </div>
             <h3>Local AI-এর পথ পরীক্ষা করুন।</h3>
             <p>
               llama.cpp CPU/Vulkan ঐচ্ছিক local inference path. Stable Diffusion
               preview extension. Hexagon HTP/HMX ও QNN artifact এখনো পরীক্ষামূলক
               এবং device-specific—সাধারণ NPU support নয়।
             </p>
-            <div class="feature-list">
-              <span>CPU inference</span>
-              <span>Vulkan backend</span>
-              <span>Image generation preview</span>
-              <span>HTP / QNN experimental</span>
-            </div>
+            <ul class="ws-chiplist">
+              <li>CPU inference</li>
+              <li>Vulkan backend</li>
+              <li>Image generation preview</li>
+              <li>HTP / QNN experimental</li>
+            </ul>
           </article>
         </div>
       </div>
     </section>
+
+    <!-- ====================== COMPUTE EVIDENCE ====================== -->
     <section class="section" id="compute-evidence">
       <div class="container">
         <header class="section-head">
@@ -379,6 +460,8 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </a>
       </div>
     </section>
+
+    <!-- ======================= RENDER EVIDENCE ====================== -->
     <section class="section" id="render-evidence">
       <div class="container">
         <header class="section-head">
@@ -401,8 +484,10 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </a>
       </div>
     </section>
+
+    <!-- ====================== RELATED PROJECT ======================= -->
     <section class="section">
-      <div class="container related-band">
+      <div class="container ws-band">
         <div>
           <span class="section-kicker">সম্পর্কিত প্রকল্প</span>
           <h3>ADT — ARM64 Linux-এ Android development.</h3>
@@ -412,13 +497,17 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             প্রকল্প, Ternux-এর bundled feature নয়।
           </p>
         </div>
-        <a class="button" href="https://github.com/soobujmiah/adt">
-          ADT দেখুন ↗
-        </a>
+        <div class="hero-actions">
+          <a class="button" href="https://github.com/soobujmiah/adt">
+            ADT দেখুন ↗
+          </a>
+        </div>
       </div>
     </section>
+
+    <!-- ========================= PROJECT ORIGIN ===================== -->
     <section class="section">
-      <div class="container story-panel">
+      <div class="container ws-band">
         <div>
           <span class="section-kicker">প্রকল্পের শুরু</span>
           <h2>Mobile-only workflow থেকে তৈরি একটি workstation.</h2>
@@ -428,14 +517,18 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             Android-এ আরও বিস্তৃত computing workflow-কে বাস্তবসম্মত করা।
           </p>
         </div>
-        <a class="button" href="/ternux/bn/docs/ORIGIN.html">
-          শুরুর গল্প পড়ুন ↗
-        </a>
-        <a class="button" href="/ternux/bn/about/">
-          সম্পর্কে →
-        </a>
+        <div class="hero-actions">
+          <a class="button" href="/ternux/bn/docs/ORIGIN.html">
+            শুরুর গল্প পড়ুন ↗
+          </a>
+          <a class="button" href="/ternux/bn/about/">
+            সম্পর্কে →
+          </a>
+        </div>
       </div>
     </section>
+
+    <!-- ========================== EVIDENCE ========================== -->
     <section class="section" id="evidence">
       <div class="container">
         <header class="section-head">
@@ -449,30 +542,33 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             </p>
           </div>
         </header>
-        <div class="evidence-grid">
-          <article class="evidence-card">
+        <div class="ws-claims">
+          <article class="ws-claim">
             <b>Reference device পরীক্ষা</b>
             <p>
               চারটি installed desktop profile ও Adreno 825 graphics path
               নথিভুক্ত Redmi Turbo 4 Pro-তে পরীক্ষা করা হয়েছে। এটি সব Android
               device-এর certification নয়।
             </p>
+            <span class="ws-grade">ডিভাইস-যাচাইকৃত</span>
           </article>
-          <article class="evidence-card">
+          <article class="ws-claim">
             <b>প্রমাণের পরিধি আলাদা</b>
             <p>
               Clean CI, source-level test, installed-device observation ও
               measured benchmark এক জিনিস নয়। Kali-এর device evidence অন্য
               profile-এর clean-install CI coverage-এর সমান নয়।
             </p>
+            <span class="ws-grade">স্তরযুক্ত প্রমাণ</span>
           </article>
-          <article class="evidence-card">
+          <article class="ws-claim">
             <b>সীমাবদ্ধতা প্রকাশ্য</b>
             <p>
               Root নয়, kernel container নয়, universal NPU promise নয় এবং
               guest-এ Android camera-এর continuous stream নয়। Android
               background policy workload বন্ধ করতে পারে।
             </p>
+            <span class="ws-grade">ঘোষিত সীমা</span>
           </article>
         </div>
         <div class="hero-actions">
@@ -491,85 +587,109 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ========================== INSTALL =========================== -->
     <section class="section" id="install">
-      <div class="container install-layout">
-        <div class="install-copy">
+      <div class="container">
+        <header class="section-head">
           <span class="section-kicker">০৬ / শুরু করুন</span>
-          <h2 class="feature-heading">নথিভুক্ত পদ্ধতিতে শুরু করুন।</h2>
-          <p>
-            সামঞ্জস্যপূর্ণ উৎস থেকে Termux ও Termux:X11 ইনস্টল করে pinned source
-            installer চালান। Stable Termux APT package channel এখন অপ্রাপ্য; তাই{" "}
-            <code>pkg install ternux</code> কার্যকর ইনস্টল-পদ্ধতি নয়।
-          </p>
-          <p>
-            <a href="https://f-droid.org/packages/com.termux/">
-              Termux F-Droid
-            </a>{" "}
-            ·{" "}
-            <a href="https://github.com/termux/termux-app/releases">
-              Termux releases
-            </a>{" "}
-            ·{" "}
-            <a href="https://github.com/termux/termux-x11/releases/tag/nightly">
-              Termux:X11
-            </a>
-          </p>
-          <p>
-            <a href="https://f-droid.org/packages/com.termux.api/">
-              Termux:API
-            </a>{" "}
-            ·{" "}
-            <a href="https://f-droid.org/packages/com.termux.boot/">
-              Termux:Boot
-            </a>{" "}
-            ·{" "}
-            <a href="https://f-droid.org/packages/com.termux.styling/">
-              Termux:Styling
-            </a>{" "}
-            · <a href="/ternux/docs/MANUAL.html">Manual install</a> ·{" "}
-            <a href="/ternux/docs/TERMUX-APT.html">APT status</a>
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="/ternux/bn/installation/">
-              পূর্ণ ইনস্টলেশন গাইড →
-            </a>
-            <a class="button" href="/ternux/bn/docs/QUICK-START.html">
-              সম্পূর্ণ Quick start পড়ুন ↗
-            </a>
+          <div>
+            <h2>নথিভুক্ত পদ্ধতিতে শুরু করুন।</h2>
+            <p>
+              সামঞ্জস্যপূর্ণ উৎস থেকে Termux ও Termux:X11 ইনস্টল করে pinned
+              source installer চালান। Stable Termux APT package channel এখন
+              অপ্রাপ্য; তাই <code>pkg install ternux</code> কার্যকর
+              ইনস্টল-পদ্ধতি নয়।
+            </p>
           </div>
-        </div>
-        <div class="install-steps">
-          <article class="install-step">
-            <h3>১. Android host প্রস্তুত করুন</h3>
+        </header>
+        <div class="ws-install">
+          <div class="ws-install-copy">
             <p>
-              একই signing source থেকে Termux ও Termux:X11 ইনস্টল করুন। Desktop
-              চালুর আগে Termux:X11 একবার খুলুন।
+              <a href="https://f-droid.org/packages/com.termux/">
+                Termux F-Droid
+              </a>{" "}
+              ·{" "}
+              <a href="https://github.com/termux/termux-app/releases">
+                Termux releases
+              </a>{" "}
+              ·{" "}
+              <a href="https://github.com/termux/termux-x11/releases/tag/nightly">
+                Termux:X11
+              </a>
             </p>
-          </article>
-          <article class="install-step">
-            <h3>২. নির্দিষ্ট সংস্করণের installer চালান</h3>
             <p>
-              Source snapshot নির্দিষ্ট commit-এ pinned, তাই command পর্যালোচনা
-              ও পুনরায় চালানো যায়।
+              <a href="https://f-droid.org/packages/com.termux.api/">
+                Termux:API
+              </a>{" "}
+              ·{" "}
+              <a href="https://f-droid.org/packages/com.termux.boot/">
+                Termux:Boot
+              </a>{" "}
+              ·{" "}
+              <a href="https://f-droid.org/packages/com.termux.styling/">
+                Termux:Styling
+              </a>{" "}
+              · <a href="/ternux/docs/MANUAL.html">Manual install</a> ·{" "}
+              <a href="/ternux/docs/TERMUX-APT.html">APT status</a>
             </p>
-            <div class="command">
-              <pre><code>{installCommand}</code></pre>
+            <div class="hero-actions">
+              <a class="button primary" href="/ternux/bn/installation/">
+                পূর্ণ ইনস্টলেশন গাইড →
+              </a>
+              <a class="button" href="/ternux/bn/docs/QUICK-START.html">
+                সম্পূর্ণ Quick start পড়ুন ↗
+              </a>
+            </div>
+          </div>
+          <div class="ws-terminal">
+            <div class="ws-terminal-bar">
+              <span>install · pinned source</span>
+              <span>62c12ec…</span>
               <button type="button" data-copy data-copy-value={installCommand}>
                 কমান্ড কপি
               </button>
             </div>
-          </article>
-          <article class="install-step">
-            <h3>৩. চালু ও যাচাই করুন</h3>
-            <p>
-              <code>tx start</code> চালিয়ে Termux:X11 খুলুন। তারপর{" "}
-              <code>ternux verify</code> এবং guest-এর ভেতরে{" "}
-              <code>glxinfo -B</code> দিয়ে সক্রিয় graphics route দেখুন।
-            </p>
-          </article>
+            <pre data-copy-host><code>{installCommand}</code></pre>
+            <ul class="ws-log">
+              <li>
+                <b>১.</b>
+                <div>
+                  <strong>Android host প্রস্তুত করুন</strong>
+                  <p>
+                    একই signing source থেকে Termux ও Termux:X11 ইনস্টল করুন।
+                    Desktop চালুর আগে Termux:X11 একবার খুলুন।
+                  </p>
+                </div>
+              </li>
+              <li>
+                <b>২.</b>
+                <div>
+                  <strong>নির্দিষ্ট সংস্করণের installer চালান</strong>
+                  <p>
+                    Source snapshot নির্দিষ্ট commit-এ pinned, তাই command
+                    পর্যালোচনা ও পুনরায় চালানো যায়।
+                  </p>
+                </div>
+              </li>
+              <li>
+                <b>৩.</b>
+                <div>
+                  <strong>চালু ও যাচাই করুন</strong>
+                  <p>
+                    <code>tx start</code> চালিয়ে Termux:X11 খুলুন। তারপর{" "}
+                    <code>ternux verify</code> এবং guest-এর ভেতরে{" "}
+                    <code>glxinfo -B</code> দিয়ে সক্রিয় graphics route দেখুন।
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- ======================== BOUNDARIES ========================== -->
     <section class="section">
       <div class="container">
         <p class="section-note">
@@ -633,21 +753,25 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
         </div>
       </div>
     </section>
+
+    <!-- ========================== FINAL ============================= -->
     <section class="section">
-      <div class="container final-cta">
-        <span class="section-kicker">প্রকল্পটি ঘুরে দেখুন</span>
-        <h2>ব্যবস্থাটি বুঝুন। তারপর নিজের মতো করে সাজান।</h2>
-        <p>
-          Quick guide দিয়ে শুরু করুন, architecture দেখুন অথবা সম্পূর্ণ source ও
-          evidence record ঘুরে দেখুন।
-        </p>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/bn/docs/">
-            নথি দেখুন ↗
-          </a>
-          <a class="button" href="https://github.com/soobujmiah/ternux">
-            Source দেখুন ↗
-          </a>
+      <div class="container">
+        <div class="ws-final">
+          <span class="section-kicker">প্রকল্পটি ঘুরে দেখুন</span>
+          <h2>ব্যবস্থাটি বুঝুন। তারপর নিজের মতো করে সাজান।</h2>
+          <p>
+            Quick guide দিয়ে শুরু করুন, architecture দেখুন অথবা সম্পূর্ণ source
+            ও evidence record ঘুরে দেখুন।
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="/ternux/bn/docs/">
+              নথি দেখুন ↗
+            </a>
+            <a class="button" href="https://github.com/soobujmiah/ternux">
+              Source দেখুন ↗
+            </a>
+          </div>
         </div>
       </div>
     </section>
