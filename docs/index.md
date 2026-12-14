@@ -48,6 +48,12 @@ Ternux documentation is arranged around the questions you need to answer: how to
 <a class="doc-card" href="ANDROID-PHANTOM-PROCESS.html"><span class="doc-card__icon">OS</span><strong>Android background limits</strong><span>Understand vendor scheduling, process lifetime, and foreground behavior.</span></a>
 </div>
 
+<div class="doc-grid">
+<a class="doc-card" href="ORIGIN.html"><span class="doc-card__icon">STORY</span><strong>Origin story</strong><span>The mobile-only workflow that led to Ternux and the separate ADT project.</span></a>
+<a class="doc-card" href="project/PROJECT-ROADMAP.html"><span class="doc-card__icon">PLAN</span><strong>Project roadmap</strong><span>Current implementation status, open work, and the next milestones.</span></a>
+<a class="doc-card" href="project/RELEASE-STATUS.html"><span class="doc-card__icon">REL</span><strong>Release status</strong><span>What is published, what remains pre-release, and the package-channel state.</span></a>
+</div>
+
 ## 05 — Evidence, status, and project history
 
 - [Benchmarks and evidence](BENCHMARKS.html) — measurements, device context, reproduction steps, and caveats.
