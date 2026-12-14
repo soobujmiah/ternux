@@ -36,6 +36,7 @@ const titleText = title + " · " + (lang === "bn" ? "টার্নাক্স
 <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
 <meta property="og:locale" content={lang === "bn" ? "bn_BD" : "en_US"} />
 <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={titleText} /><meta name="twitter:description" content={description} /><meta name="twitter:image" content="https://soobujmiah.github.io/ternux/assets/img/og-card.png" />
+<meta name="twitter:image:alt" content={lang === "bn" ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation" : "Ternux Linux workstation on Android"} />
 <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
 <link rel="icon" type="image/png" sizes="32x32" href={baseUrl("/favicon-32.png")} />
 <link rel="icon" type="image/png" sizes="16x16" href={baseUrl("/favicon-16.png")} />
@@ -83,6 +84,23 @@ const setSidebarState = () => document.querySelectorAll(".docs-sidebar details")
 setSidebarState();
 mobileSidebar.addEventListener?.("change", setSidebarState);
 
+
+document.body.classList.add("js-reveal");
+const revealItems = document.querySelectorAll("[data-reveal]");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reducedMotion || !("IntersectionObserver" in window)) {
+  revealItems.forEach((item) => item.classList.add("visible"));
+} else {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("visible");
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: "0px 0px -48px 0px", threshold: 0.08 });
+  revealItems.forEach((item) => revealObserver.observe(item));
+}
+
 </script>
 </head>
 <body class:list={["lang-" + lang, { "article-page": article }]}>
@@ -94,6 +112,7 @@ mobileSidebar.addEventListener?.("change", setSidebarState);
 </a>
 <nav class="toplinks" aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#platform"}>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</a>
+<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#system-map"}>{lang === "bn" ? "Architecture" : "Architecture"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#capabilities"}>{lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#evidence"}>{lang === "bn" ? "প্রমাণ" : "Evidence"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>{lang === "bn" ? "নথি" : "Docs"}</a>
