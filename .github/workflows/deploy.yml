@@ -1,7 +1,11 @@
 name: Deploy Ternux website
 
 on:
-  # Production Pages deployment is intentionally manual-only; source pushes must not publish.
+  # Publish only after a PR has actually merged into main; never on raw source pushes.
+  pull_request:
+    branches: [main]
+    types: [closed]
+  # Keep an explicit manual deployment path for recovery and content-only reruns.
   workflow_dispatch:
 
 permissions:
@@ -16,6 +20,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,6 +41,7 @@ jobs:
         with:
           path: dist
   deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
