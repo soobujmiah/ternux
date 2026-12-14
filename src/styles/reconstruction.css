@@ -63,7 +63,7 @@ a:hover {
   justify-content: space-between;
   gap: 28px;
   padding: 0 max(24px, calc((100vw - 1180px) / 2));
-  background: #130e0f;
+  background: #0e1310;
   border: 0;
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(18px);
@@ -241,7 +241,7 @@ a:hover {
   position: absolute;
   inset: 0 0 auto 43%;
   height: 100%;
-  background: radial-gradient(ellipse at 60% 36%, #4c383b, transparent 56%);
+  background: radial-gradient(ellipse at 60% 36%, #384c43, transparent 56%);
   pointer-events: none;
 }
 
@@ -418,7 +418,7 @@ a:hover {
   padding: 10px;
   border: 1px solid #b6a78e;
   border-radius: 30px;
-  background: linear-gradient(145deg, #403133, #140e0f 65%);
+  background: linear-gradient(145deg, #314039, #0e1411 65%);
   box-shadow:
     22px 28px 70px #000b,
     inset 0 0 0 2px #ffffff0a;
@@ -434,7 +434,7 @@ a:hover {
   padding: 18px 14px;
   border-radius: 21px;
   background:
-    radial-gradient(circle at 80% 14%, #715b35, transparent 40%), #1f1718;
+    radial-gradient(circle at 80% 14%, #715b35, transparent 40%), #171f1c;
 }
 
 .screen-top {
@@ -495,7 +495,7 @@ a:hover {
   padding: 8px 11px;
   border: 1px solid var(--strong);
   border-radius: 9px;
-  background: #1e1617;
+  background: #161e1b;
   color: var(--muted);
   font:
     700 9px ui-monospace,
@@ -528,7 +528,7 @@ a:hover {
 
 .proof-rail {
   border-block: 1px solid var(--line);
-  background: #191213;
+  background: #121916;
 }
 
 .proof-grid {
@@ -564,7 +564,7 @@ a:hover {
 }
 
 .section:nth-of-type(even) {
-  background: #191213;
+  background: #121916;
 }
 
 .section-head {
@@ -615,7 +615,7 @@ a:hover {
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(155deg, #2c2022, #1e1617 72%);
+  background: linear-gradient(155deg, #202c26, #161e1b 72%);
   transition: 0.2s;
 }
 
@@ -782,7 +782,7 @@ a:hover {
   padding: clamp(24px, 4vw, 42px);
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: linear-gradient(140deg, #2e2224, #1e1617 70%);
+  background: linear-gradient(140deg, #222e28, #161e1b 70%);
 }
 
 .feature-panel.ai {
@@ -826,7 +826,7 @@ a:hover {
   padding: 30px;
   border: 1px solid var(--strong);
   border-radius: 18px;
-  background: #231a1b;
+  background: #1a231f;
 }
 
 .related-band h3 {
@@ -907,7 +907,7 @@ a:hover {
   padding: 18px;
   border: 1px solid var(--strong);
   border-radius: 12px;
-  background: #0f0b0c;
+  background: #0b0f0d;
 }
 
 .command pre {
@@ -1181,14 +1181,14 @@ a:hover {
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #0f0b0c;
+  background: #0b0f0d;
   color: #e8e4dd;
 }
 
 .article code {
   padding: 2px 4px;
   border-radius: 4px;
-  background: #2f2426;
+  background: #242f2a;
   color: #ffd08e;
   font-size: 0.88em;
 }
@@ -1544,7 +1544,7 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 50% 35%, #402f32, transparent 62%), var(--raised);
+    radial-gradient(ellipse at 50% 35%, #2f4038, transparent 62%), var(--raised);
 }
 
 .system-diagram > .section-kicker {
@@ -1557,7 +1557,7 @@ a:hover {
 
 .system-visual .signal-chip {
   border-color: var(--line-strong);
-  background: #1e1617;
+  background: #161e1b;
 }
 
 .system-visual .signal-chip b {
@@ -1569,17 +1569,17 @@ a:hover {
 }
 
 .system-visual .phone-screen {
-  background: linear-gradient(155deg, #2f2224, #151011);
+  background: linear-gradient(155deg, #222f29, #101512);
 }
 
 .system-visual .terminal-window {
   border-color: var(--line-strong);
-  background: #0f0b0c;
+  background: #0b0f0d;
 }
 
 .system-visual .terminal-title {
   border-color: var(--line);
-  background: #271d1f;
+  background: #1d2722;
 }
 
 .system-visual .screen-brand {
@@ -1605,7 +1605,7 @@ a:hover {
 
 .compute-tabs {
   border-color: var(--line);
-  background: #181112;
+  background: #111815;
 }
 
 .compute-tab {
@@ -1650,7 +1650,7 @@ a:hover {
 
 .compute-chart {
   border-color: var(--line);
-  background: #191213;
+  background: #121916;
 }
 
 .compute-chart-head h3,
@@ -1661,7 +1661,7 @@ a:hover {
 
 .speed-chart {
   border-color: var(--line);
-  background: #1e1617;
+  background: #161e1b;
 }
 
 .speed-chart h4 small,
@@ -1675,7 +1675,7 @@ a:hover {
 }
 
 .chart-row > i {
-  background: #3a2c2e;
+  background: #2c3a34;
 }
 
 .chart-row strong {
@@ -1684,7 +1684,7 @@ a:hover {
 
 .matched-bench {
   border-color: var(--line);
-  background: #221a1b;
+  background: #1a221f;
 }
 
 .matched-bench-values {
@@ -1743,7 +1743,7 @@ a:hover {
 
 .render-orb {
   border-color: var(--strong);
-  background: #1e1617;
+  background: #161e1b;
 }
 
 .render-mesh {
@@ -1827,7 +1827,7 @@ a:hover {
   padding: clamp(26px, 4vw, 46px);
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(135deg, #2b2022, #1e1617 72%);
+  background: linear-gradient(135deg, #202b26, #161e1b 72%);
 }
 
 .story-panel h2 {

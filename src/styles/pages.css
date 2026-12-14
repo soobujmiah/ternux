@@ -37,8 +37,8 @@
   display: inline-block;
   margin-bottom: 18px;
   padding: 5px 10px;
-  border: 1px solid rgb(226 66 92 / 45%);
-  background: rgb(226 66 92 / 8%);
+  border: 1px solid rgb(66 226 152 / 45%);
+  background: rgb(66 226 152 / 8%);
 }
 
 .page-hero h1 {
@@ -501,7 +501,7 @@ a.info-card:hover::before,
 .distro-compare a {
   color: var(--accent-strong);
   text-decoration: none;
-  border-bottom: 1px solid rgb(226 66 92 / 40%);
+  border-bottom: 1px solid rgb(66 226 152 / 40%);
 }
 
 .distro-compare a:hover {
@@ -577,7 +577,7 @@ a.info-card:hover::before,
   padding: clamp(26px, 4vw, 42px);
   border: 1px solid var(--line-strong);
   background:
-    linear-gradient(90deg, rgb(226 66 92 / 8%), transparent 60%), var(--panel);
+    linear-gradient(90deg, rgb(66 226 152 / 8%), transparent 60%), var(--panel);
 }
 
 .cta-band .section-kicker {

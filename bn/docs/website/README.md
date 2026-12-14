@@ -23,20 +23,20 @@
 
 ## তথ্য-স্থাপত্য
 
-| অংশ | ইংরেজি | বাংলা |
-| --- | --- | --- |
-| ল্যান্ডিং | `src/pages/index.astro` | `src/pages/bn/index.astro` |
-| প্ল্যাটফর্ম | `src/pages/platform.astro` | `src/pages/bn/platform.astro` |
-| ডিস্ট্রিবিউশন সারসংক্ষেপ | `src/pages/distributions.astro` | `src/pages/bn/distributions.astro` |
-| ডিস্ট্রিবিউশন বিবরণ | `src/pages/distributions/{debian,ubuntu,kali,alpine}.astro` | `src/pages/bn/distributions/*.astro` |
-| সক্ষমতা | `src/pages/capabilities.astro` | `src/pages/bn/capabilities.astro` |
-| স্থাপত্য | `src/pages/architecture.astro` | `src/pages/bn/architecture.astro` |
-| ইনস্টলেশন | `src/pages/installation.astro` | `src/pages/bn/installation.astro` |
-| রিলিজ | `src/pages/releases.astro` | `src/pages/bn/releases.astro` |
-| কমিউনিটি | `src/pages/community.astro` | `src/pages/bn/community.astro` |
-| সম্পর্কে | `src/pages/about.astro` | `src/pages/bn/about.astro` |
-| ডকুমেন্টেশন | `src/pages/docs/**` (`docs/*.md` রেন্ডার) | `src/pages/bn/docs/**` (`bn/docs/*.md` রেন্ডার) |
-| 404 | `src/pages/404.astro` | (সাঝা; সাইটম্যাপ থেকে বাদ) |
+| অংশ                      | ইংরেজি                                                      | বাংলা                                           |
+| ------------------------ | ----------------------------------------------------------- | ----------------------------------------------- |
+| ল্যান্ডিং                | `src/pages/index.astro`                                     | `src/pages/bn/index.astro`                      |
+| প্ল্যাটফর্ম              | `src/pages/platform.astro`                                  | `src/pages/bn/platform.astro`                   |
+| ডিস্ট্রিবিউশন সারসংক্ষেপ | `src/pages/distributions.astro`                             | `src/pages/bn/distributions.astro`              |
+| ডিস্ট্রিবিউশন বিবরণ      | `src/pages/distributions/{debian,ubuntu,kali,alpine}.astro` | `src/pages/bn/distributions/*.astro`            |
+| সক্ষমতা                  | `src/pages/capabilities.astro`                              | `src/pages/bn/capabilities.astro`               |
+| স্থাপত্য                 | `src/pages/architecture.astro`                              | `src/pages/bn/architecture.astro`               |
+| ইনস্টলেশন                | `src/pages/installation.astro`                              | `src/pages/bn/installation.astro`               |
+| রিলিজ                    | `src/pages/releases.astro`                                  | `src/pages/bn/releases.astro`                   |
+| কমিউনিটি                 | `src/pages/community.astro`                                 | `src/pages/bn/community.astro`                  |
+| সম্পর্কে                 | `src/pages/about.astro`                                     | `src/pages/bn/about.astro`                      |
+| ডকুমেন্টেশন              | `src/pages/docs/**` (`docs/*.md` রেন্ডার)                   | `src/pages/bn/docs/**` (`bn/docs/*.md` রেন্ডার) |
+| 404                      | `src/pages/404.astro`                                       | (সাঝা; সাইটম্যাপ থেকে বাদ)                      |
 
 প্রতিটি শীর্ষস্তরের পাতা দুই ভাষায় থাকবে এবং `canonical`/`altUrl`
 প্রস পরস্পরের দিকে যাবে; `tests/docs_check.py` জোড়া, সাইটম্যাপ-সংখ্যা
@@ -52,8 +52,9 @@
 - `src/styles/tokens.css` এক-উৎস সত্য: ফন্ট, দুটি কাস্টম প্রপার্টি
   পরিবার, টাইপ/লেআউট/শেপ/এলিভেশন/গ্রেডিয়েন্ট/মোশন/ফোকাস টোকেন
   (শেপ টোকেন চৌকো: `--r-sm` 2px … `--r-pill` 2px), ব্লুপ্রিন্ট
-  `--grid-line` ও সিমান্টিক কালর (গাঢ় গ্রাফাইট/অবসিডিয়ান সারফেস +
-  ক্রিমসন অ্যাকসেন্ট)। `src/styles/site.css` সবার আগে এটি ইম্পোর্ট করে।
+  `--grid-line` ও সিমান্টিক কালর (গাঢ় সবুজ-টিনটেড গ্রাফাইট সারফেস +
+  পণ্যের Green কালরওয়ে-সহ ফসফর-সবুজ অ্যাকসেন্ট)। `src/styles/site.css`
+  সবার আগে এটি ইম্পোর্ট করে।
 - `SiteLayout.astro`-তে CSS ক্যাস্কেড ক্রম সিদ্ধান্তমূলক: লেগেসি লেয়ার
   (`site.css` → `site-refresh` → `site-redesign` → `site-v4` →
   `reconstruction`) আগে, তারপর `pages.css` (শুধু অভ্যন্তরীণ পাতার

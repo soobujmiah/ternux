@@ -3,10 +3,10 @@
  * identity. Every page, component and style layer must read from this file;
  * no other stylesheet may declare a competing `:root` palette.
  *
- * Brand direction: "graphite & crimson" — obsidian and graphite surfaces,
- * a crimson accent aligned with the product's Crimson desktop colorway
- * (tools/ternux_palette.py), warm metallic neutrals, and a controlled amber
- * highlight used for focus and warm accents.
+ * Brand direction: "graphite & green" — deep green-tinted graphite surfaces
+ * and a phosphor-green accent aligned with the product's Green desktop
+ * colorway (tools/ternux_palette.py PALETTES["green"]), plus a controlled
+ * amber highlight reserved for focus and warm status accents.
  * ========================================================================== */
 
 /* Typefaces are self-hosted with font-display: swap (see assets/fonts). */
@@ -42,34 +42,34 @@
 :root {
   color-scheme: dark;
 
-  /* --- Surfaces: obsidian → graphite → elevated -------------------------- */
-  --bg: #0b0a0c;
-  --bg-deep: #080707;
-  --canvas: #0b0a0c;
-  --panel: #151213;
-  --panel-raised: #1b1718;
-  --surface: #221f1f;
-  --raised: #221f1f;
+  /* --- Surfaces: obsidian-green → graphite → elevated -------------------- */
+  --bg: #101816;
+  --bg-deep: #0c1311;
+  --canvas: #101816;
+  --panel: #17221e;
+  --panel-raised: #202e28;
+  --surface: #202e28;
+  --raised: #202e28;
 
   /* --- Lines ------------------------------------------------------------- */
-  --line: #322c35;
-  --line-strong: #4a414c;
-  --strong: #4a414c;
+  --line: #34483e;
+  --line-strong: #45645a;
+  --strong: #45645a;
   /* Blueprint grid used behind hero and console surfaces. */
   --grid-line: rgb(255 255 255 / 3.5%);
 
   /* --- Text -------------------------------------------------------------- */
-  --text: #f4f3f0;
-  --ink: #f4f3f0;
-  --muted: #b7acb1;
-  --quiet: #8a8086;
+  --text: #e4f3eb;
+  --ink: #e4f3eb;
+  --muted: #a4b8ad;
+  --quiet: #7f988c;
 
-  /* --- Brand crimson (aligned with the product Crimson colorway) ---------- */
-  --accent: #e2425c;
-  --accent-strong: #ff6b7f;
-  --accent-btn: #cf3450;
-  --accent-deep: #a82740;
-  --accent-ink: #170a0d;
+  /* --- Brand green (aligned with the product Green colorway) ------------- */
+  --accent: #39e68c;
+  --accent-strong: #5df0a6;
+  --accent-btn: #2cc97e;
+  --accent-deep: #08784c;
+  --accent-ink: #06130c;
 
   /* --- Warm highlights --------------------------------------------------- */
   --amber: #ffb454;
@@ -77,15 +77,15 @@
   --violet: #e8c9a0;
 
   /* --- Legacy aliases (pre-reconstruction layers) ------------------------- */
-  --cyan: #ff6b7f;
-  --mint: #f7ccd4;
+  --cyan: #57e6a8;
+  --mint: #bdf7da;
 
   /* --- Semantic states --------------------------------------------------- */
   --ok: #6fcf9a;
   --warn: #ffb454;
-  --err: #ff7a7a;
+  --err: #7affd7;
   --green: #6fcf9a;
-  --red: #ff7a7a;
+  --red: #7affd7;
 
   /* --- Typography -------------------------------------------------------- */
   --mono: Jet, ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -118,13 +118,13 @@
   --shadow-2: 0 14px 40px rgb(0 0 0 / 38%);
 
   /* --- Gradients --------------------------------------------------------- */
-  --grad-accent: linear-gradient(120deg, #e2425c, #ff8f6b);
-  --grad-btn: linear-gradient(180deg, #d13550, #a82740);
-  --grad-btn-hover: linear-gradient(180deg, #e2425c, #bf3049);
-  --grad-surface: linear-gradient(180deg, #191519, #110f0f);
+  --grad-accent: linear-gradient(120deg, #39e68c, #7dffc4);
+  --grad-btn: linear-gradient(180deg, #2cc97e, #08784c);
+  --grad-btn-hover: linear-gradient(180deg, #5df0a6, #0f9e63);
+  --grad-surface: linear-gradient(180deg, #18221d, #101815);
   --grad-hero: radial-gradient(
     64% 52% at 50% 0%,
-    rgb(226 66 92 / 16%),
+    rgb(57 230 140 / 16%),
     transparent 72%
   );
 
