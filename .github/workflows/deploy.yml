@@ -1,10 +1,9 @@
 name: Deploy Ternux website
 
 on:
-  # Publish after a merged PR; this also provides a protected one-time Pages recovery path.
-  pull_request:
+  # Deploy from main so GitHub Pages environment branch protection sees the trusted target branch.
+  push:
     branches: [main]
-    types: [closed]
   # Keep an explicit manual deployment path for recovery and content-only reruns.
   workflow_dispatch:
 
@@ -15,12 +14,11 @@ permissions:
 
 concurrency:
   group: pages
-  # Keep signed APT publication and explicitly dispatched website deployment serialized.
+  # Keep signed APT publication and website deployment serialized.
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,7 +39,6 @@ jobs:
         with:
           path: dist
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
