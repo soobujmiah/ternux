@@ -1,0 +1,269 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { baseUrl } from "../../lib/content";
+
+const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "সম্পর্কে" }];
+---
+
+<SiteLayout
+  title="সম্পর্কে"
+  description="Ternux কেন আছে: মোবাইল-শুধু পেশাদার কর্মপদ্ধতি থেকে অ্যান্ড্রয়েডের জন্য রুটহীন লিনাক্স ওয়ার্কস্টেশন পর্যন্ত — দর্শন, প্রমাণ-প্রথম নিয়ম, লাইসেন্স ও পরবর্তী পথ।"
+  lang="bn"
+  canonical="/bn/about/"
+  altUrl="/about/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">সম্পর্কে</span>
+        </nav>
+        <span class="eyebrow">সম্পর্কে / প্রকল্প</span>
+        <h1>একটি মোবাইল-অভ্যাস থেকে তৈরি ওয়ার্কস্টেশন।</h1>
+        <p class="lede">
+          Ternux কোনো পণ্য-আইডিয়া দিয়ে শুরু হয়নি। এটি শুরু হয়েছে একটি
+          কাজ-ধরন দিয়ে: পেশাদার কাজ, পড়াশোনা ও গবেষণা পুরোটাই অ্যান্ড্রয়েড
+          ফোনে চালানো — আর ধীরে ধীরে হারানো অংশগুলো নিজে তৈরি করে সেই সীমার
+          মধ্যেই আসল একটি লিনাক্স ওয়ার্কস্টেশন বসানো।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/bn/docs/ORIGIN.html")}>
+            পূর্ণ উৎস গল্প পড়ুন →
+          </a>
+          <a class="button" href="https://github.com/soobujmiah/ternux">
+            সোর্স GitHub-এ ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / উৎস</span>
+          <div>
+            <h2>বছরের পর বছর মোবাইলে কাজ, তারপর নির্মাণে রূপান্তর।</h2>
+            <p>
+              ২০১৫ সাল থেকে পুরো পেশাদার কর্মপদ্ধতি — পরিকল্পনা, নকশা,
+              ডকুমেন্টেশন, প্রতিবেদন, বিতরণ — মোবাইল ডিভাইসের মাধ্যমেই চলেছে;
+              ফ্রিল্যান্স কাজ, সৌদি আরবের অফিস ভূমিকা এবং বাংলাদেশে বর্তমান কাজ
+              জুড়ে। লিনাক্স ও অপারেটিং সিস্টেম সম্পর্কে পরিচয় তারও আগে থেকেই
+              ছিল; মোবাইল-প্রথম পছন্দ ছিল সীমাবদ্ধতা নয়, অভ্যাস।
+            </p>
+            <p>
+              Termux, লিনাক্স পরিবেশ ও ডেস্কটপ সেশন নিয়ে পরীক্ষা সেই পছন্দকে
+              নির্মাণে বদলেছে। প্রশ্নটা ছিল "ফোন দিয়ে কাজ হয়?" — এখন হয়
+              "সেখানে কতটা আসল কম্পিউটিং পরিবেশ বানানো সম্ভব?" Ternux সেই
+              সঞ্চয়ী উত্তর, ADT আলাদা ARM64 অ্যান্ড্রয়েড ডেভেলপমেন্ট টুলচেইন
+              হিসেবে একই প্রয়োজন থেকে ডাঙানো।
+            </p>
+          </div>
+        </header>
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">দীর্ঘ সংস্করণ</span>
+            <h2>Ternux ও ADT-এর গল্প।</h2>
+            <p>
+              মোবাইল-শুধু কর্মপদ্ধতির ব্যক্তিগত প্রতিবেদন, পরবর্তী পরীক্ষাগুলো
+              এবং একটি সীমা থেকেই কীভাবে দুটি আলাদা প্রকল্প বেরিয়েছে।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/docs/ORIGIN.html")}>
+              উৎস গল্প →
+            </a>
+            <a class="button" href="https://github.com/soobujmiah/adt">
+              ADT প্রকল্প ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০২ / দর্শন</span>
+          <div>
+            <h2>তিনটি নিয়ম যেগুলো প্রকল্প ভাঙে না।</h2>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill accent">০১</span>
+            <h3>দাবির চেয়ে প্রমাণ</h3>
+            <p>
+              ফিচার থাকা আর যাচাই হওয়া এক বিষয় নয়। প্রকল্প ইনস্টলড, শনাক্ত,
+              চালানো ও পরিমাপিত — এই স্তরগুলো আলাদা করে, কোন ফলাফল কোন স্তরে
+              পৌঁছেছে প্রকাশ করে, আর প্রতিটি সংখ্যার পাশে ডিভাইস রাখে।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+              প্রমাণ কীভাবে নথিভুক্ত হয় ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০২</span>
+            <h3>নকশাই রুটহীন</h3>
+            <p>
+              বুটলোডার আনলক নেই, কার্নেল প্যাচ নেই, প্রিভিলেজড chroot নেই।
+              অ্যান্ড্রয়েডের নিয়মের মধ্যে থাকায় ইনস্টল উল্টানো সহজ আর
+              প্রিভিলেজ পৃষ্ঠা ক্ষুদ্র — আর সেই চাহিদার খরচ প্রকল্প লুকায় না,
+              প্রকাশ করে।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/architecture/")}>
+              স্থাপত্যের সীমা ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০৩</span>
+            <h3>প্রভাবের আগে কাজের</h3>
+            <p>
+              ওয়ার্কস্টেশন আগে রোজকারের টুল দিয়ে আসে, তারপর উন্নয়ন, ৩ডি ও AI
+              ওয়ার্কলোড ঐচ্ছিক গোষ্ঠী হিসেবে যোগ হয়। ফিচার তালিকা লম্বা করার
+              জন্য কিছু ব্যাকগ্রাউন্ডে চলে না।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/capabilities/")}>
+              আজ যা কাজ করে ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৩ / দিকনির্দেশ</span>
+          <div>
+            <h2>প্রকল্প এখন কোথায়, পরে কোথায়।</h2>
+            <p>
+              v3.0.0 বর্তমান প্রকাশিত প্ল্যাটফর্ম রিলিজ, GitHub প্রি-রিলিজ
+              হিসেবে। এর বাইরে পরবর্তী সংস্করণের ডিজাইন কাজ সুস্পষ্টভাবে চিহ্নিত
+              প্রস্তাব-এলাকায় থাকে — পরিকল্পনাকে পরিকল্পনাই বলা হয়, চালু ফিচার
+              বলা হয় না।
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>বর্তমান অবস্থা</h3>
+            <ul>
+              <li>ডিভাইস-প্রমাসহ চারটি পরিচালিত ডেস্কটপ প্রোফাইল</li>
+              <li>v3.0.0 প্রি-রিলিজ প্রকাশিত; APT চ্যানেল প্রত্যাহার</li>
+              <li>llama.cpp ও Stable Diffusion-এর এক্সটেনশন প্রিভিউ</li>
+              <li>সৎভাবে গেট করা পরীক্ষামূলক এক্সেলারেটর প্রোব</li>
+            </ul>
+            <a class="card-link" href={baseUrl("/bn/releases/")}>
+              রিলিজের ইতিহাস ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>পরবর্তী সংস্করণ</h3>
+            <ul>
+              <li>নেটিভ ম্যানেজার ও Control Center সম্পূর্ণতা-ট্র্যাক</li>
+              <li>প্রতিটি ফ্রন্টএন্ডের জন্য স্কিমা-সংস্করণযুক্ত JSON চুক্তি</li>
+              <li>সুস্পষ্ট ডিজাইন সীমার মধ্যে স্থাপত্য প্রস্তাব</li>
+            </ul>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/project/PROJECT-ROADMAP.html")}
+            >
+              প্রকল্প রোডম্যাপ ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৪ / কৃতিত্ব ও আইনি</span>
+          <div>
+            <h2>Sobuj Miah-এর হাতে, খোলাভাবে নির্মিত।</h2>
+            <p>
+              Ternux একটি স্বাধীন নির্মিত ওপেন-সোর্স প্রকল্প। সোর্স কোড GNU
+              GPL-3.0-or-later লাইসেন্সে; Ternux নাম ও ব্র্যান্ড মার্কের জন্য
+              আলাদা ব্র্যান্ড নীতি আছে যা সত্যনিষ্ঠ উল্লেখের অনুমতি দেয়, কিন্তু
+              অফিসিয়াল প্রকল্পের ছদ্মাবরণ দেয় না।
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>নির্মাতা</h3>
+            <p>Sobuj Miah (@soobujmiah) — নকশা, বাস্তবায়ন, প্রমাণ।</p>
+            <a class="card-link" href="https://github.com/soobujmiah">
+              GitHub প্রোফাইল ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>লাইসেন্স</h3>
+            <p>
+              সোর্স কোডের জন্য GNU General Public License v3.0 বা তার পরে।
+              পুনরায়-লাইসেন্সের আগে প্রকাশিত রিলিজ মূল শর্ত অক্ষুণ্ণ রাখে।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/LICENSE"
+            >
+              LICENSE ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>ব্র্যান্ড নীতি</h3>
+            <p>
+              সত্যনিষ্ঠ সামঞ্জস্য ও ফর্ক উল্লেখ স্বাগত; পরিবর্তিত বিতরণকে নিজের
+              নাম ও ব্র্যান্ড ব্যবহার করতে হবে।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/TRADEMARKS.md"
+            >
+              ব্র্যান্ড নীতি ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>নিরাপত্তা</h3>
+            <p>
+              ভঙ্গুরতা পাবলিক ইস্যু ট্র্যাকার নয় — নিরাপত্তা নীতির ব্যক্তিগত
+              চ্যানেল হয়ে যায়।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/security/policy"
+            >
+              নিরাপত্তা নীতি ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">যোগ দিন</span>
+            <h2>প্রকল্পটি খোলা — এর ঘাটতিসহ।</h2>
+            <p>
+              রোডম্যাপ পড়ুন, প্রমাণ-সহ ইস্যু খুলুন, বা একটি ডকুমেন্টেশন পাতা
+              উন্নত করুন। প্রতিটি পথ গিটহাবে গিয়ে মিলে।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/community/")}>
+              কমিউনিটি পাতা →
+            </a>
+            <a class="button" href={baseUrl("/bn/installation/")}>
+              Ternux ইনস্টল ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

@@ -388,7 +388,9 @@ for source, required in (
     ("src/pages/index.astro", ("Eleven more named distro recipes", "15 named profiles", "pkg install ternux")),
     ("src/pages/bn/index.astro", ("আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি", "১৫টি প্রোফাইল", "pkg install ternux")),
 ):
-    page = read(ROOT / source)
+    # Prettier reflows long lines, so match against whitespace-normalized
+    # source instead of raw line-broken text.
+    page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
         check(phrase in page, f"{source}: current support/release status missing {phrase}")
 check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site-refresh.css")) is not None,
@@ -398,7 +400,7 @@ for source, required in (
     ("src/pages/index.astro", ("ANDROID / ARM64 / LINUX", "ROOTLESS BY DESIGN", "EVIDENCE, NOT PROMISES")),
     ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / লিনাক্স", "রুট ছাড়া · উন্মুক্ত উৎস · প্রমাণভিত্তিক", "প্রতিশ্রুতি নয়, প্রমাণ")),
 ):
-    page = read(ROOT / source)
+    page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
         check(phrase in page, f"{source}: missing localized landing content {phrase}")
 readme_text = read(ROOT / "README.md")
@@ -836,6 +838,34 @@ try:
     ]
     next_pages = list((ROOT / "docs/next").rglob("*.md"))
     expected_urls += 2 * (len(release_pages) + len(next_pages))
+    # Top-level Astro site pages rendered as directory routes (see
+    # scripts/finalize-site.mjs `directoryRoutes`): each route ships as an
+    # EN/BN pair, so every entry contributes two sitemap URLs. 404.html is
+    # excluded from the sitemap by the finalizer.
+    site_page_pairs = [
+        "platform",
+        "distributions",
+        "distributions/debian",
+        "distributions/ubuntu",
+        "distributions/kali",
+        "distributions/alpine",
+        "capabilities",
+        "architecture",
+        "installation",
+        "releases",
+        "community",
+        "about",
+    ]
+    for slug in site_page_pairs:
+        check(
+            (ROOT / "src/pages" / f"{slug}.astro").exists(),
+            f"src/pages/{slug}.astro: site page listed in the sitemap formula is missing",
+        )
+        check(
+            (ROOT / "src/pages/bn" / f"{slug}.astro").exists(),
+            f"src/pages/bn/{slug}.astro: Bengali sibling listed in the sitemap formula is missing",
+        )
+    expected_urls += 2 * len(site_page_pairs)
     check(len(entries) == expected_urls, f"dist/sitemap.xml: expected {expected_urls} bilingual URLs")
     for entry in entries:
         check(len(entry.findall("x:link", namespace)) == 3, "dist/sitemap.xml: every URL needs en, bn, and x-default alternates")

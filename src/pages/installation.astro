@@ -1,0 +1,576 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Installation" }];
+const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'`;
+const preflight = `uname -m                              # expect: aarch64
+getprop ro.build.version.release      # e.g. 14
+df -h "$HOME"                         # free space
+ls -l /dev/kgsl-3d0 2>&1              # Adreno/KGSL → Zink/Turnip path`;
+const verify = `source ~/.bashrc
+tx start
+ternux doctor
+glxinfo -B                            # inside the desktop: named renderer`;
+---
+
+<SiteLayout
+  title="Installation"
+  description="Install Ternux on an ARM64 Android phone: prerequisites, the pinned one-command installer, first launch, GUI setup, verification, recovery, and uninstall — every command checked against the repository."
+  canonical="/installation/"
+  altUrl="/bn/installation/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Installation</span>
+        </nav>
+        <span class="eyebrow">INSTALLATION / PINNED SOURCE ROUTE</span>
+        <h1>From bare phone to verified desktop.</h1>
+        <p class="lede">
+          Ternux installs from an immutable source snapshot you can inspect.
+          This page is the complete journey — what the installer needs, what it
+          does, how to confirm it worked, and how to recover when it does not.
+          Every command here is checked against the repository.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#command">
+            Jump to the command ↓
+          </a>
+          <a class="button" href="#requirements">
+            Check requirements ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <a href="#outcome">What you get</a>
+          <a href="#requirements">Requirements</a>
+          <a href="#apps">Required apps</a>
+          <a href="#command">The command</a>
+          <a href="#first-run">First run &amp; verify</a>
+          <a href="#more-guests">More guests</a>
+          <a href="#problems">Problems</a>
+          <a href="#uninstall">Uninstall</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="outcome">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / WHAT INSTALLATION DOES</span>
+          <div>
+            <h2>One command, eight phases, a managed workstation.</h2>
+            <p>
+              The installer checks your device, installs the Termux host
+              packages, provisions the selected Linux guest with an Xfce
+              desktop, picks a graphics route, wires audio and fonts, installs
+              the <code>tx</code> CLI, asks for passwords, and verifies the
+              result — recording every phase so an interrupted run can resume
+              instead of starting over.
+            </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>~4–4.6 GB</b>
+            <span>Installed size of a base desktop guest</span>
+          </div>
+          <div class="stat-item">
+            <b>~6 GB free</b>
+            <span>Recommended headroom for a clean base run</span>
+          </div>
+          <div class="stat-item">
+            <b>~14 GB free</b>
+            <span>Headroom when installing every workload (--all)</span>
+          </div>
+          <div class="stat-item">
+            <b>Resumable</b>
+            <span>Every recorded phase survives an interrupted install</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="requirements">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">02 / REQUIREMENTS</span>
+          <div>
+            <h2>Check the device before you download anything.</h2>
+            <p>
+              Installation targets 64-bit ARM Android. The preflight below is
+              read-only — it changes nothing on your phone.
+            </p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table class="distro-compare">
+            <thead>
+              <tr>
+                <th>Requirement</th>
+                <th>Baseline</th>
+                <th>Why it matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Android</td>
+                <td>10 or newer</td>
+                <td>Older builds lack the APIs Termux:X11 relies on</td>
+              </tr>
+              <tr>
+                <td>CPU</td>
+                <td>aarch64 (64-bit ARM)</td>
+                <td>PRoot runs native binaries; 32-bit ARM is unsupported</td>
+              </tr>
+              <tr>
+                <td>Storage</td>
+                <td>~4–4.6 GB installed (base)</td>
+                <td>Keep extra space for downloads, caches, and projects</td>
+              </tr>
+              <tr>
+                <td>RAM</td>
+                <td>4 GB minimum, 6–8 GB preferred</td>
+                <td>
+                  The desktop and Android share memory — less means more killing
+                </td>
+              </tr>
+              <tr>
+                <td>Graphics</td>
+                <td>Any GPU; Adreno gets the Zink route</td>
+                <td>
+                  VirGL covers other GPUs; the renderer is verified after
+                  install
+                </td>
+              </tr>
+              <tr>
+                <td>Apps</td>
+                <td>Termux + Termux:X11</td>
+                <td>Both from compatible sources — never mix signing lines</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="command">
+          <pre><code>{preflight}</code></pre>
+          <button type="button" data-copy data-copy-value={preflight}>
+            COPY
+          </button>
+        </div>
+        <p class="section-note">
+          <code>/dev/kgsl-3d0</code> present means an Adreno GPU with KGSL — the
+          installer will prefer Zink/Turnip. Its absence is not a blocker; VirGL
+          becomes the route.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="apps">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">03 / REQUIRED APPS</span>
+          <div>
+            <h2>Two apps from compatible sources.</h2>
+            <p>
+              Install Termux and Termux:X11 from the same signing line — F-Droid
+              or GitHub releases for Termux, GitHub releases for Termux:X11. The
+              Play Store Termux line is a separate experimental branch; do not
+              mix sources.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill accent">REQUIRED</span>
+            <h3>Termux</h3>
+            <p>
+              The host terminal that runs the installer, the CLI, and every
+              host-side service. Download from F-Droid or GitHub releases.
+            </p>
+            <a
+              class="card-link"
+              href="https://f-droid.org/packages/com.termux/"
+            >
+              Termux on F-Droid ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">REQUIRED</span>
+            <h3>Termux:X11</h3>
+            <p>
+              The Android app that renders the X11 desktop. Open it once before
+              the first start so Android registers it, then leave it running
+              when you launch the desktop.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/termux/termux-x11/releases/tag/nightly"
+            >
+              Termux:X11 nightly ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">OPTIONAL</span>
+            <h3>Companion apps</h3>
+            <p>
+              Termux:API (camera/microphone), Termux:Boot (start scripts after
+              reboot), Termux:Styling (themes and fonts). None is required —
+              keep every Termux app from the same source.
+            </p>
+            <a
+              class="card-link"
+              href="https://f-droid.org/packages/com.termux.api/"
+            >
+              Termux:API ↗
+            </a>
+          </article>
+        </div>
+        <p class="section-note">
+          Better foreground scheduling: GitHub-signed Termux users can install
+          the shared-UID debug APK from the Termux:X11 nightly page so Android
+          throttles the Linux workload less aggressively. F-Droid/Play Termux
+          must use the standard debug APK from the same page.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="command">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">04 / THE ONE COMMAND</span>
+          <div>
+            <h2>Run the pinned installer in Termux.</h2>
+            <p>
+              The command downloads an immutable commit of
+              <code>install.sh</code> (with a wget fallback), runs it, and
+              removes the downloaded script afterwards. Because the pin is a
+              40-character commit, what runs is exactly what you reviewed.
+            </p>
+          </div>
+        </header>
+        <div class="command">
+          <pre><code>{installCommand}</code></pre>
+          <button type="button" data-copy data-copy-value={installCommand}>
+            COPY COMMAND
+          </button>
+        </div>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>Pick your guest profiles</h3>
+              <p>
+                The interactive checklist selects one or more desktop profiles.
+                Debian is the recommended default; Ubuntu, Kali Linux, and
+                Alpine complete the maintained baseline. Arrow keys move, Space
+                toggles, Enter confirms.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Choose optional workloads</h3>
+              <p>
+                The next checklist adds development tools, llama.cpp, network
+                tools, media suites, or Blender. Press Enter for the lean base
+                desktop — everything can be added later. Workloads require an
+                APT guest (Debian, Ubuntu, or Kali).
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Set passwords</h3>
+              <p>
+                The installer asks for a shared shell startup password and one
+                sudo/root password per guest. In non-interactive runs (
+                <code>--yes</code>), export
+                <code>TERNUX_STARTUP_PASSWORD</code> and
+                <code>TERNUX_USER_PASSWORD</code> first or the installer fails
+                fast by design.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Watch the dashboard, keep the log</h3>
+              <p>
+                A single persistent screen shows the device panel, phase
+                progress, and a live log until the final status. Installation
+                logs stay in Termux's temporary log directory for
+                troubleshooting.
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="section-note">
+          Prefer to review everything first? Clone the repository and run
+          <code>bash install.sh</code> locally — reviewing only the bootstrap is
+          incomplete, because library modules are part of the install.
+          <a href={baseUrl("/docs/MANUAL.html")}>Manual installation</a> shows
+          every step by hand.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="first-run">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">05 / FIRST LAUNCH</span>
+          <div>
+            <h2>Start the desktop and look at the renderer.</h2>
+            <p>
+              Open Termux:X11 once and leave it running, then start the
+              workstation from Termux.
+            </p>
+          </div>
+        </header>
+        <div class="command">
+          <pre><code>{verify}</code></pre>
+          <button type="button" data-copy data-copy-value={verify}>
+            COPY
+          </button>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <h3>GUI configuration</h3>
+            <p>
+              The desktop appears inside Termux:X11. Nightly builds open each
+              concurrently running guest in its own Android window (
+              <code>tx start NAME</code>); older builds share one window. Audio
+              arrives through the PulseAudio loopback the installer set up — if
+              it is silent, the troubleshooting guide has the bridge restart
+              sequence.
+            </p>
+            <ul>
+              <li>Keyboard: use the X11 session, not the Termux console</li>
+              <li>Storage: enable Termux storage access to reach /sdcard</li>
+              <li>Scaling: window-fit keeps phone-sized frames usable</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>What good looks like</h3>
+            <p>
+              <code>ternux doctor</code> reports each host dependency without
+              mutating state, <code>tx status</code> shows every service READY,
+              and <code>glxinfo -B</code> inside the desktop names a real
+              renderer — Turnip or Zink GLX on Adreno, virpipe on VirGL.
+              <code>llvmpipe</code> means the GPU route did not engage.
+            </p>
+            <ul>
+              <li>Expected: a named GPU renderer, not "software fallback"</li>
+              <li>
+                If not: run <code>ternux repair</code>, then re-check
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="more-guests">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">06 / MORE DISTRIBUTIONS</span>
+          <div>
+            <h2>Add guests without reinstalling anything.</h2>
+            <p>
+              Each profile lives in its own container. Add them individually or
+              in one pass — the workstation frame around them stays the same.
+            </p>
+          </div>
+        </header>
+        <div class="command">
+          <pre><code
+              >tx distro install ubuntu
+tx distro install kali
+tx distro install alpine
+tx distro list</code
+            ></pre>
+          <button
+            type="button"
+            data-copy
+            data-copy-value={
+              "tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list"
+            }
+          >
+            COPY
+          </button>
+        </div>
+        <p class="section-note">
+          Several at once during install:
+          <code>bash install.sh --distros debian,ubuntu,kali,alpine</code>.
+          Compare profiles on the
+          <a href={baseUrl("/distributions/")}>distributions page</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="problems">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">07 / COMMON PROBLEMS</span>
+          <div>
+            <h2>When the install does not finish.</h2>
+            <p>
+              The installer is built to be re-run. These are the failure modes
+              you are most likely to meet, in the order they usually appear.
+            </p>
+          </div>
+        </header>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>pkg or curl cannot start after an upgrade</h3>
+              <p>
+                A partial Termux upgrade leaves libraries mismatched. Run
+                <code>apt update && apt full-upgrade -y</code> to repair Termux,
+                then retry the installer command — its host-package repair runs
+                through <code>apt-get</code> first.
+              </p>
+              <p class="step-note">
+                Also relevant: the stable Ternux APT channel is withdrawn, so
+                <code>pkg install ternux</code> is not a valid route.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>A required phase stops midway</h3>
+              <p>
+                Run the same command again. It downloads the current installer
+                and resumes the incomplete guest from the failed phase — do not
+                remove the guest first. <code>bash install.sh --resume</code>
+                continues a run you still have context for.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>The desktop starts but the screen stays black</h3>
+              <p>
+                The X11 view can be healthy while the session is not. The
+                troubleshooting guide walks the layers in order: app, host
+                service, socket, launcher, session — with the evidence-first
+                black-screen procedure.
+              </p>
+              <p class="step-note">
+                <a
+                  href={baseUrl(
+                    "/docs/TROUBLESHOOTING.html#black-screen-in-termuxx11",
+                  )}
+                >
+                  Black screen in Termux:X11 ↗
+                </a>
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>You need to back out entirely</h3>
+              <p>
+                <code>ternux uninstall</code> is the preferred interactive
+                removal; it stops sessions, clears ledgers, state, logs, and the
+                selected guest while preserving Termux, other guests, and your
+                Android files. A single guest leaves with
+                <code>tx distro uninstall NAME --yes</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="button" href={baseUrl("/docs/TROUBLESHOOTING.html")}>
+            Full troubleshooting ↗
+          </a>
+          <a class="button" href={baseUrl("/docs/FAQ.html")}>
+            {" "}
+            FAQ ↗{" "}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="uninstall">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">08 / UNINSTALL &amp; RECOVERY</span>
+          <div>
+            <h2>Removal is a first-class operation.</h2>
+            <p>
+              Because guests are plain files and the CLI journals its state,
+              uninstalling and repairing are designed paths — not cleanup hacks.
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>Uninstall</h3>
+            <ul>
+              <li>
+                <code>ternux uninstall</code> — interactive full removal
+              </li>
+              <li>
+                <code>tx distro uninstall ubuntu --yes</code> — one guest
+              </li>
+              <li>
+                Preserves Termux, other guests, Android files, and non-empty
+                capture folders
+              </li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>Recover</h3>
+            <ul>
+              <li>
+                <code>ternux repair</code> — safe repair of managed artifacts
+              </li>
+              <li>
+                <code>bash install.sh --resume</code> — continue an install
+              </li>
+              <li>
+                <code>
+                  proot-distro backup debian --output ~/debian-backup.tar.gz
+                </code>
+                — snapshot before risky changes
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">KEEP GOING</span>
+            <h2>Installed? Make it yours.</h2>
+            <p>
+              The quick start covers the first desktop session, the daily CLI,
+              and the verification steps — then the manual goes line by line.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/docs/QUICK-START.html")}>
+              Quick start →
+            </a>
+            <a class="button" href={baseUrl("/docs/INSTALLATION.html")}>
+              Full installation guide ↗
+            </a>
+            <a class="button" href={baseUrl("/docs/MANUAL.html")}>
+              Manual install ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

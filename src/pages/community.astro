@@ -1,0 +1,274 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Community" }];
+---
+
+<SiteLayout
+  title="Community"
+  description="How to follow, report, and contribute to Ternux: GitHub issues with evidence-first templates, the contributing guide, security policy, code of conduct, and practical ways to help the project."
+  canonical="/community/"
+  altUrl="/bn/community/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Community</span>
+        </nav>
+        <span class="eyebrow">COMMUNITY / OPEN SOURCE</span>
+        <h1>Small project, open process.</h1>
+        <p class="lede">
+          Ternux is built in the open on GitHub. There is no forum to join and
+          no chat to lurk in — the repository is where questions, bug reports,
+          evidence, and contributions happen, in public and on the record.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="https://github.com/soobujmiah/ternux">
+            Open the repository →
+          </a>
+          <a
+            class="button"
+            href="https://github.com/soobujmiah/ternux/issues/new/choose"
+          >
+            File an issue ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / WHERE THINGS HAPPEN</span>
+          <div>
+            <h2>The repository is the venue.</h2>
+            <p>
+              Everything project-facing has a canonical place. Start here rather
+              than guessing — each link goes straight to the right surface.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill">BUGS</span>
+            <h3>Issues with evidence</h3>
+            <p>
+              Templates ask for device model, Android build, profile, renderer,
+              and logs — because a report without evidence cannot be reproduced.
+              Include <code>tx doctor --json</code> output when you can.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/issues/new/choose"
+            >
+              Open an issue ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">DOCS</span>
+            <h3>Documentation fixes</h3>
+            <p>
+              A wrong command, a stale screenshot, a missing caveat — pull
+              requests against the documentation are the easiest first
+              contribution, and bilingual corrections are especially welcome.
+            </p>
+            <a class="card-link" href={baseUrl("/CONTRIBUTING.html")}>
+              Contributing guide ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">EVIDENCE</span>
+            <h3>Device verification reports</h3>
+            <p>
+              Ran a profile on hardware nobody has checked yet? The feature
+              matrix grows by exactly this kind of report: what device, which
+              profile, which renderer, what happened.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/DEVICE-VERIFICATION.md"
+            >
+              Device verification record ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">FEATURES</span>
+            <h3>Feature requests</h3>
+            <p>
+              Proposals live next to the roadmap and the next-version design
+              notes. Read the boundaries first — requests that require root or
+              kernel changes are outside the project's scope by design.
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/docs/project/PROJECT-ROADMAP.html")}
+            >
+              Project roadmap ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">SECURITY</span>
+            <h3>Private security reports</h3>
+            <p>
+              Do not open a public issue for a vulnerability. The security
+              policy describes the private reporting channel and the project's
+              response expectations.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/security/policy"
+            >
+              Security policy ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">CONDUCT</span>
+            <h3>Code of conduct</h3>
+            <p>
+              Participation is governed by a standard code of conduct. Be
+              specific, be respectful, and keep the evidence first — that rule
+              applies to maintainers too.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/CODE_OF_CONDUCT.md"
+            >
+              Code of conduct ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">02 / WAYS TO CONTRIBUTE</span>
+          <div>
+            <h2>Useful work comes in many sizes.</h2>
+            <p>
+              You do not need to write shell code to move the project forward.
+              The most valuable contributions so far have been precise ones.
+            </p>
+          </div>
+        </header>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>Reproduce and report</h3>
+              <p>
+                Confirm a documented behaviour on your own device, or capture a
+                failure with logs. Clean, reproducible reports are the raw
+                material of every fix in the changelog.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Improve the documentation</h3>
+              <p>
+                Clarify a step, translate a page, or add the caveat you wish you
+                had known. The English and Bengali trees are checked for
+                structural parity in CI, so both sides stay honest.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Test release candidates</h3>
+              <p>
+                Pre-releases exist to be exercised. Installing an extension
+                prerelease on your device and reporting the exact result —
+                including failures — is a first-class contribution.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Contribute code</h3>
+              <p>
+                Read <code>CONTRIBUTING.md</code> first: the repository runs
+                shellcheck, Bats, documentation parity checks, and pin-policy
+                tests in CI. A pull request that keeps those green has already
+                done half the work.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="button" href={baseUrl("/CONTRIBUTING.html")}>
+            Read the contributing guide ↗
+          </a>
+          <a class="button" href="https://github.com/soobujmiah/ternux/actions">
+            CI and workflows ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">03 / RELATED PROJECTS</span>
+          <div>
+            <h2>Two projects, one workflow.</h2>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>ADT — Android development on ARM64</h3>
+            <p>
+              ADT is a separate toolchain project grown from the same need:
+              build, sign, install, inspect, and debug Android apps inside an
+              ARM64 Linux environment. It is not bundled with Ternux.
+            </p>
+            <a class="card-link" href="https://github.com/soobujmiah/adt">
+              Visit ADT ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>Ternux itself</h3>
+            <p>
+              The workstation: rootless Linux profiles, Xfce, graphics routes,
+              and the CLI core — documented end to end on this site.
+            </p>
+            <a class="card-link" href={baseUrl("/about/")}>
+              About Ternux ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">START SOMEWHERE</span>
+            <h2>Read the quick start, then tell us what happened.</h2>
+            <p>
+              The best first interaction with the project is a working desktop —
+              and, if something broke, a precise report about it.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/docs/QUICK-START.html")}>
+              Quick start →
+            </a>
+            <a
+              class="button"
+              href="https://github.com/soobujmiah/ternux/issues/new/choose"
+            >
+              File an issue ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

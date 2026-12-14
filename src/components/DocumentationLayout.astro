@@ -9,6 +9,17 @@ const groups = nav[isBengali ? "bn" : "en"];
 const indexPath = baseUrl(isBengali ? "/bn/docs/" : "/docs/");
 const homePath = baseUrl(isBengali ? "/bn/" : "/");
 const currentPath = baseUrl(canonical);
+
+// Prev/next reading order follows the documentation sidebar exactly: the
+// flattened navigation groups, in order. Pages outside the sidebar (nested
+// audit/release trees, for example) simply get no adjacent navigation.
+const readingOrder = groups.flatMap((group) => group.items);
+const orderIndex = readingOrder.findIndex(([, href]) => href === canonical);
+const previousPage = orderIndex > 0 ? readingOrder[orderIndex - 1] : null;
+const nextPage =
+  orderIndex >= 0 && orderIndex < readingOrder.length - 1
+    ? readingOrder[orderIndex + 1]
+    : null;
 ---
 
 <SiteLayout
@@ -93,6 +104,35 @@ const currentPath = baseUrl(canonical);
         <p class="description">{page.description}</p>
       </div>
       <article set:html={page.html} />
+      {orderIndex >= 0 && (
+        <nav
+          class="adjacent-nav"
+          aria-label={
+            isBengali ? "আগের ও পরবর্তী নথি" : "Previous and next pages"
+          }
+        >
+          {previousPage ? (
+            <a href={baseUrl(previousPage[1])} rel="prev">
+              <span>{isBengali ? "আগের নথি" : "Previous"}</span>
+              <strong>{previousPage[0]}</strong>
+            </a>
+          ) : (
+            <a aria-disabled="true" tabindex="-1">
+              <span aria-hidden="true">&nbsp;</span>
+            </a>
+          )}
+          {nextPage ? (
+            <a class="next" href={baseUrl(nextPage[1])} rel="next">
+              <span>{isBengali ? "পরবর্তী নথি" : "Next"}</span>
+              <strong>{nextPage[0]}</strong>
+            </a>
+          ) : (
+            <a class="next" aria-disabled="true" tabindex="-1">
+              <span aria-hidden="true">&nbsp;</span>
+            </a>
+          )}
+        </nav>
+      )}
       <nav
         class="article-pagination"
         aria-label={isBengali ? "নথি সহায়তা" : "Documentation help"}

@@ -1,0 +1,276 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { baseUrl } from "../../lib/content";
+
+const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "কমিউনিটি" }];
+---
+
+<SiteLayout
+  title="কমিউনিটি"
+  description="Ternux কীভাবে অনুসরণ, রিপোর্ট ও অবদান রাখা যায়: প্রমাণ-প্রথম টেমপ্লেটসহ GitHub ইস্যু, অবদানকর্তা নির্দেশিকা, নিরাপত্তা নীতি, আচরণবিধি এবং প্রকল্পকে সাহায্যের বাস্তব উপায়।"
+  lang="bn"
+  canonical="/bn/community/"
+  altUrl="/community/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">কমিউনিটি</span>
+        </nav>
+        <span class="eyebrow">কমিউনিটি / ওপেন সোর্স</span>
+        <h1>ছোট প্রকল্প, খোলা প্রক্রিয়া।</h1>
+        <p class="lede">
+          Ternux গিটহাবে খোলাভাবে তৈরি হয়। যোগ দেওয়ার কোনো ফোরাম নেই,
+          ঘুরে-বেড়ানোর কোনো চ্যাট নেই — প্রশ্ন, বাগ রিপোর্ট, প্রমাণ ও অবদান সবই
+          রিপোসিটরিতে হয়, প্রকাশ্য ও নথিবদ্ধ।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="https://github.com/soobujmiah/ternux">
+            রিপোসিটরি খুলুন →
+          </a>
+          <a
+            class="button"
+            href="https://github.com/soobujmiah/ternux/issues/new/choose"
+          >
+            ইস্যু খুলুন ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / কোথায় কী হয়</span>
+          <div>
+            <h2>রিপোসিটরিই আসল জায়গা।</h2>
+            <p>
+              প্রকল্প-সম্পর্কিত সবকিছুর একটি নির্ধারিত ঠিকানা আছে। ধরে নিয়ে
+              বেড়াবেন না — প্রতিটি লিংক সরাসরি সঠিক সারফেসে যায়।
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill">বাগ</span>
+            <h3>প্রমাণসহ ইস্যু</h3>
+            <p>
+              টেমপ্লেটে ডিভাইস মডেল, অ্যান্ড্রয়েড বিল্ড, প্রোফাইল, রেন্ডারার ও
+              লগ চাওয়া হয় — কারণ প্রমাণহীন রিপোর্ট পুনরায় তৈরি করা যায় না।
+              সম্ভব হলে <code>tx doctor --json</code>-এর আউটপুট দিন।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/issues/new/choose"
+            >
+              ইস্যু খুলুন ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">ডক</span>
+            <h3>ডকুমেন্টেশন সংশোধন</h3>
+            <p>
+              ভুল কমান্ড, পুরনো স্ক্রিনশট, অনুপস্থিত সতর্কতা — ডকুমেন্টেশনে পুল
+              রিকোয়েস্ট সবচেয়ে সহজ প্রথম অবদান, আর দ্বিভাষিক সংশোধন বিশেষভাবে
+              স্বাগত।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/CONTRIBUTING.html")}>
+              অবদানকর্তা নির্দেশিকা ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">প্রমাণ</span>
+            <h3>ডিভাইস যাচাইয়ের প্রতিবেদন</h3>
+            <p>
+              এমন হার্ডওয়্যারে কোনো প্রোফাইল চালিয়েছেন যেখানে এখনো কেউ দেখেনি?
+              ফিচার ম্যাট্রিক্স ঠিক এই ধরনের প্রতিবেদন দিয়েই বাড়ে: কোন ডিভাইস,
+              কোন প্রোফাইল, কোন রেন্ডারার, কী হয়েছে।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/DEVICE-VERIFICATION.md"
+            >
+              ডিভাইস যাচাই রেকর্ড ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">ফিচার</span>
+            <h3>ফিচার অনুরোধ</h3>
+            <p>
+              প্রস্তাব রোডম্যাপ ও পরবর্তী-সংস্করণ ডিজাইন নোটের পাশেই থাকে। আগে
+              সীমাগুলো পড়ুন — রুট বা কার্নেল পরিবর্তন চাওয়া অনুরোধ
+              ইচ্ছাকৃতভাবেই প্রকল্পের পরিধির বাইরে।
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/project/PROJECT-ROADMAP.html")}
+            >
+              প্রকল্প রোডম্যাপ ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">নিরাপত্তা</span>
+            <h3>প্রাইভেট নিরাপত্তা রিপোর্ট</h3>
+            <p>
+              ভঙ্গুরতার জন্য প্রকাশ্য ইস্যু খুলবেন না। নিরাপত্তা নীতি প্রাইভেট
+              রিপোর্টিং চ্যানেল ও প্রকল্পের সাড়া-প্রত্যাশা বর্ণনা করে।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/security/policy"
+            >
+              নিরাপত্তা নীতি ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">আচরণ</span>
+            <h3>আচরণবিধি</h3>
+            <p>
+              অংশগ্রহণ একটি আদর্শ আচরণবিধি দ্বারা নিয়ন্ত্রিত। সুনির্দিষ্ট
+              থাকুন, শিষ্ট থাকুন, প্রমাণকে সামনে রাখুন — সেই নিয়ম
+              রক্ষণাবেক্ষকদের ক্ষেত্রেও প্রযোজ্য।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/CODE_OF_CONDUCT.md"
+            >
+              আচরণবিধি ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০২ / অবদানের উপায়</span>
+          <div>
+            <h2>কাজ বিভিন্ন আকারে আসে।</h2>
+            <p>
+              প্রকল্প এগোতে শেল কোড লিখতে হবে এমন নয়। এখন পর্যন্ত সবচেয়ে
+              মূল্যবান অবদানগুলো ছিল সুনির্দিষ্ট অবদান।
+            </p>
+          </div>
+        </header>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>পুনরাবৃত্তি করে রিপোর্ট করুন</h3>
+              <p>
+                নিজের ডিভাইসে নথিভুক্ত আচরণ নিশ্চিত করুন, বা লগসহ একটি ব্যর্থতা
+                ধরুন। পরিচ্ছন্ন, পুনরাবৃত্তিযোগ্য রিপোর্টই চেঞ্জলগের প্রতিটি
+                ফিক্সের কাঁচামাল।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>ডকুমেন্টেশন উন্নত করুন</h3>
+              <p>
+                একটি ধাপ স্পষ্ট করুন, একটি পাতা অনুবাদ করুন, বা যে সতর্কতা আগে
+                জানতে চাইতেন সেটি যোগ করুন। ইংরেজি ও বাংলা গাছ সিআই-তে কাঠামোগত
+                মিল পরীক্ষা হয় — তাই দুইপাশই সৎ থাকে।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>রিলিজ ক্যান্ডিডেট পরীক্ষা করুন</h3>
+              <p>
+                প্রি-রিলিজ চালানোর জন্যই থাকে। নিজের ডিভাইসে একটি এক্সটেনশন
+                প্রিভিউ ইনস্টল করে সুনির্দিষ্ট ফলাফল রিপোর্ট করা — ব্যর্থতাসহ —
+                প্রথম-সারির অবদান।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>কোডে অবদান রাখুন</h3>
+              <p>
+                আগে <code>CONTRIBUTING.md</code> পড়ুন: রিপোসিটরি সিআই-তে
+                shellcheck, Bats, ডকুমেন্টেশন প্যারিটি চেক ও পিন-নীতি পরীক্ষা
+                চালায়। সব সবুজ রাখা পুল রিকোয়েস্ট অর্ধেক কাজ আগেই করে ফেলেছে।
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="button" href={baseUrl("/bn/CONTRIBUTING.html")}>
+            অবদানকর্তা নির্দেশিকা পড়ুন ↗
+          </a>
+          <a class="button" href="https://github.com/soobujmiah/ternux/actions">
+            CI ও ওয়ার্কফ্লো ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৩ / সম্পর্কিত প্রকল্প</span>
+          <div>
+            <h2>দুটি প্রকল্প, একটি কর্মপদ্ধতি।</h2>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>ADT — ARM64-তে অ্যান্ড্রয়েড ডেভেলপমেন্ট</h3>
+            <p>
+              ADT একটি আলাদা টুলচেইন প্রকল্প, একই প্রয়োজন থেকে ডাঙানো: ARM64
+              লিনাক্স পরিবেশের ভেতরে অ্যান্ড্রয়েড অ্যাপ বিল্ড, স্বাক্ষর,
+              ইনস্টল, নিরীক্ষণ ও ডিবাগ। Ternux-এর সঙ্গে এটি বান্ডেল হয় না।
+            </p>
+            <a class="card-link" href="https://github.com/soobujmiah/adt">
+              ADT দেখুন ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>Ternux নিজেই</h3>
+            <p>
+              ওয়ার্কস্টেশন: রুটহীন লিনাক্স প্রোফাইল, Xfce, গ্রাফিক্স রুট ও CLI
+              কোর — এই সাইটে শুরু থেকে শেষ পর্যন্ত নথিভুক্ত।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/about/")}>
+              Ternux সম্পর্কে ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">যেকোনো জায়গা থেকে শুরু</span>
+            <h2>দ্রুত শুরু পড়ুন, তারপর বলুন কী হয়েছে।</h2>
+            <p>
+              প্রকল্পের সঙ্গে সবচেয়ে ভালো প্রথম পরিচয় হলো একটি কাজ-করা ডেস্কটপ
+              — আর কিছু ভাঙলে, সেটি সম্পর্কে একটি সুনির্দিষ্ট রিপোর্ট।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a
+              class="button primary"
+              href={baseUrl("/bn/docs/QUICK-START.html")}
+            >
+              দ্রুত শুরু →
+            </a>
+            <a
+              class="button"
+              href="https://github.com/soobujmiah/ternux/issues/new/choose"
+            >
+              ইস্যু খুলুন ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

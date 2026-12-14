@@ -1,0 +1,313 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Releases" }];
+const releases = [
+  {
+    tag: "v3.0.0",
+    date: "2026-11-30",
+    kind: "pill warm",
+    kindLabel: "PRE-RELEASE",
+    title: "Ternux v3.0.0",
+    summary:
+      "The next-generation platform release: live desktop theming, a wallpaper gallery, real installer download progress, an advanced log viewer, a native Welcome Center, a refreshed brand identity, and a CLI design-token foundation. Debian, Ubuntu, Kali Linux, and Alpine remain the four verified desktop profiles — no new distro support shipped in this release.",
+    bullets: [
+      "Live-switchable Green and Crimson desktop themes with per-guest selection (ternux theme show|list|set)",
+      "Wallpaper Generator, Apply Manager, and Gallery: 15 named concepts in both colorways",
+      "Real APT download/install progress wired into the installer dashboard",
+      "Advanced Log Viewer with live follow, search, paging, and export (ternux logs view)",
+      "Native GTK Welcome Center opened on first successful GUI launch",
+      "Canonical Green/Crimson color-token table shared by theme and wallpaper generators",
+    ],
+    links: [
+      {
+        href: "https://github.com/soobujmiah/ternux/releases/tag/v3.0.0",
+        label: "Release notes on GitHub ↗",
+      },
+      {
+        href: "/docs/project/RELEASE-STATUS.html",
+        label: "Release status",
+      },
+    ],
+  },
+  {
+    tag: "stable-diffusion-vulkan",
+    date: "2026-11-06",
+    kind: "pill accent",
+    kindLabel: "PRERELEASE · EXTENSION",
+    title: "Stable Diffusion CPU + Vulkan (ARM64)",
+    summary:
+      "A checksum-verified extension build of stable-diffusion.cpp (master-1053) with CPU and Vulkan backends, produced on a native Linux ARM64 runner. No model weights, Vulkan drivers, or vendor runtimes are bundled.",
+    bullets: [
+      "Installed via ternux extension install stable-diffusion",
+      "Device workload: one 512×512, 10-step image in 92.91 s on SM8735/Adreno 825 with VAE tiling",
+      "A single fixed-seed target-device sample — not a speed or quality guarantee",
+      "CPU image quality remains unqualified; treat CPU as diagnostic",
+    ],
+    links: [
+      {
+        href: "https://github.com/soobujmiah/ternux/releases/tag/ternux-stable-diffusion-vulkan-linux-arm64-master-1053",
+        label: "Release notes on GitHub ↗",
+      },
+      { href: "/docs/BENCHMARKS.html", label: "Benchmark records" },
+    ],
+  },
+  {
+    tag: "qnn-native-probe",
+    date: "2026-10-14",
+    kind: "pill accent",
+    kindLabel: "PRERELEASE · EXPERIMENTAL",
+    title: "QNN native probe — SM8735 ARM64",
+    summary:
+      "Reproducibility artifact: Android/Bionic ARM64 helpers for the standalone QNN runtime-discovery and bounded probe workflow, built by GitHub Actions with NDK 28.2.13676358. It is not an installable Ternux extension and establishes no tensor correctness.",
+    bullets: [
+      "All helpers are ELF64 AArch64 depending only on Android system libraries",
+      "Release archive SHA-256 published with the release",
+      "No model archives, Qualcomm runtimes, firmware, or broker included",
+    ],
+    links: [
+      {
+        href: "https://github.com/soobujmiah/ternux/releases/tag/ternux-qnn-native-probe-sm8735-2026-10-14",
+        label: "Release notes on GitHub ↗",
+      },
+      {
+        href: "/docs/ACCELERATOR-RELEASE-PLAN.html",
+        label: "Accelerator status",
+      },
+    ],
+  },
+  {
+    tag: "llama-vulkan-b11582",
+    date: "2026-10-13",
+    kind: "pill warm",
+    kindLabel: "PRERELEASE · EXTENSION",
+    title: "llama.cpp CPU + Vulkan (ARM64, b11582)",
+    summary:
+      "A llama.cpp b11582 build with CPU and Vulkan backends on a native Linux ARM64 runner, without bundled models or vendor runtimes. Device validation on the reference phone passed after ternux extension install llama-vulkan.",
+    bullets: [
+      "Qwen2.5 1.5B Q4_0 returned the same answer on CPU and Vulkan",
+      "Verbose Vulkan output identified Adreno 825 with all 29/29 layers offloaded",
+      "Optional prerelease artifact, not a stable Ternux version release",
+    ],
+    links: [
+      {
+        href: "https://github.com/soobujmiah/ternux/releases/tag/ternux-llama-vulkan-linux-arm64-b11582",
+        label: "Release notes on GitHub ↗",
+      },
+      { href: "/docs/WORKLOADS.html", label: "Workload guide" },
+    ],
+  },
+  {
+    tag: "llama-htp-b11582",
+    date: "2026-10-13",
+    kind: "pill accent",
+    kindLabel: "PRERELEASE · EXPERIMENTAL",
+    title: "llama.cpp HTP V73 for SM8735 (b11582)",
+    summary:
+      "An experimental Hexagon V73 backend package built with Qualcomm's Snapdragon Linux toolchain image. Model loading and HTP execution succeeded, but known-output HTP inference failed — the same prompt produced malformed text while the CPU backend answered correctly.",
+    bullets: [
+      "Not evidence of correct HTP inference or of any general performance claim",
+      "One short 135M diagnostic run: CPU 44.32 vs HTP 28.63 tokens/s (not a benchmark)",
+      "Requires the separately established Binder/FastRPC broker path",
+    ],
+    links: [
+      {
+        href: "https://github.com/soobujmiah/ternux/releases/tag/ternux-llama-htp-sm8735-b11582",
+        label: "Release notes on GitHub ↗",
+      },
+      {
+        href: "/docs/ACCELERATOR-RELEASE-PLAN.html",
+        label: "Accelerator status",
+      },
+    ],
+  },
+  {
+    tag: "v1.4.0",
+    date: "2026-09-18",
+    kind: "pill ok",
+    kindLabel: "FULL RELEASE",
+    title: "Ternux v1.4.0",
+    summary:
+      "The first GitHub release — cutting the 1.4.0 series with the animated installer dashboard: a live device panel, fixed step progress bar, framed scrolling log, and resize-proof borders. It also carried the bilingual documentation experience, the evidence-led README rebuild, and installer hardening with mirror fallback.",
+    bullets: [
+      "Persistent installer dashboard with device panel and live log",
+      "--ui auto|dashboard|plain|off and reproducible transcript variables",
+      "Benchmarks archive preserving all 66 measured GL/ES scene results",
+      "Historical release: install via the dedicated v1.4.0 installation guide",
+    ],
+    links: [
+      {
+        href: "https://github.com/soobujmiah/ternux/releases/tag/v1.4.0",
+        label: "Release notes on GitHub ↗",
+      },
+      {
+        href: "/docs/release/pages/v1.4.0-INSTALLATION.html",
+        label: "v1.4.0 installation guide",
+      },
+    ],
+  },
+];
+---
+
+<SiteLayout
+  title="Releases"
+  description="Verified Ternux release history from GitHub: v3.0.0 platform release, extension prereleases for llama.cpp and Stable Diffusion, experimental accelerator probes, and v1.4.0 — with published status and dates."
+  canonical="/releases/"
+  altUrl="/bn/releases/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Releases</span>
+        </nav>
+        <span class="eyebrow">RELEASES / PUBLISHED HISTORY</span>
+        <h1>What has actually shipped.</h1>
+        <p class="lede">
+          Every entry below corresponds to a published GitHub release with a
+          fixed date and immutable tag. Platform releases, extension
+          prereleases, and experimental probes are labelled separately — because
+          they are not the same kind of promise.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#history">
+            Browse the history →
+          </a>
+          <a
+            class="button"
+            href="https://github.com/soobujmiah/ternux/releases"
+          >
+            All releases on GitHub ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">STATUS NOW</span>
+          <div>
+            <h2>The current release picture, stated plainly.</h2>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>v3.0.0 is a pre-release</h3>
+            <p>
+              The platform release is published as a pre-release on GitHub. The
+              source tree and documentation describe the current implementation;
+              the stable Termux APT channel remains withdrawn, so{" "}
+              <code>pkg install ternux</code> is not a supported route — the
+              pinned source installer is.
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/docs/project/RELEASE-STATUS.html")}
+            >
+              Release status details ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>History stays visible</h3>
+            <p>
+              v2.0.0 was withdrawn on 2026-11-14 and its replacement v2.0.1 was
+              withdrawn too — both source tags remain for provenance only. The
+              earlier signed APT channels no longer serve stable paths. Existing
+              installs remain intact; releases already published keep their
+              original licence terms.
+            </p>
+            <a class="card-link" href={baseUrl("/CHANGELOG.html")}>
+              Full changelog ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="history">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / RELEASE HISTORY</span>
+          <div>
+            <h2>Six published releases, newest first.</h2>
+            <p>
+              Dates are the GitHub publication timestamps. Summaries are
+              condensed from the official release notes — the linked notes
+              remain the source of truth.
+            </p>
+          </div>
+        </header>
+        <div class="release-list">
+          {releases.map((release) => (
+            <article class="release-card">
+              <div class="release-head">
+                <h2>{release.title}</h2>
+                <time datetime={release.date}>{release.date}</time>
+                <span class={release.kind}>{release.kindLabel}</span>
+              </div>
+              <p>{release.summary}</p>
+              <ul>
+                {release.bullets.map((bullet) => (
+                  <li>{bullet}</li>
+                ))}
+              </ul>
+              <div class="release-links">
+                {release.links.map((link) => (
+                  <a
+                    href={
+                      link.href.startsWith("http")
+                        ? link.href
+                        : baseUrl(link.href)
+                    }
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+        <p class="section-note">
+          Artifact releases (extensions and probes) carry their own SHA-256
+          checksums and build manifests inside the archive. They are installed
+          through <code>ternux extension install</code>, not through the base
+          installer.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">FOLLOW THE PROJECT</span>
+            <h2>Watch releases, read the changelog.</h2>
+            <p>
+              GitHub releases carry the immutable tags; the changelog carries
+              the day-to-day history of the source tree.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a
+              class="button primary"
+              href="https://github.com/soobujmiah/ternux/releases"
+            >
+              Watch on GitHub →
+            </a>
+            <a class="button" href={baseUrl("/CHANGELOG.html")}>
+              Changelog ↗
+            </a>
+            <a class="button" href={baseUrl("/community/")}>
+              Contribute ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

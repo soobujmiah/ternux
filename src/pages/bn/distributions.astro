@@ -1,0 +1,213 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { baseUrl } from "../../lib/content";
+import { distros } from "../../data/distributions";
+
+const breadcrumbs = [
+  { label: "হোম", path: "/bn/" },
+  { label: "ডিস্ট্রিবিউশন" },
+];
+---
+
+<SiteLayout
+  title="লিনাক্স ডিস্ট্রিবিউশন"
+  description="Ternux-এর চারটি পরিচালিত ডেস্কটপ প্রোফাইল — Debian, Ubuntu, Kali Linux ও Alpine — তাদের প্রমাণ-গভীরতা, প্যাকেজ পরিবার, GPU রুট ও ওয়ার্কলোড সমর্থনসহ তুলনা।"
+  lang="bn"
+  canonical="/bn/distributions/"
+  altUrl="/distributions/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">ডিস্ট্রিবিউশন</span>
+        </nav>
+        <span class="eyebrow">ডিস্ট্রিবিউশন / চারটি পরিচালিত প্রোফাইল</span>
+        <h1>কাজের সঙ্গে মানানসই লিনাক্স ইউজারল্যান্ড বেছে নিন।</h1>
+        <p class="lede">
+          প্রতিটি Ternux গেস্ট স্বাধীন একটি PRoot কনটেইনার — নিজস্ব প্যাকেজ ও
+          ডেস্কটপ রেসিপিসহ। চারটি প্রোফাইল পরিচালিত ভিত্তি গঠন করে — Debian,
+          Ubuntu, Kali Linux ও Alpine — প্রতিটি নথিভুক্ত রেফারেন্স ডিভাইসে
+          পরীক্ষিত, এবং প্রমাণের গভীরতা প্রোফাইলভেদে সৎভাবে ভিন্ন।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#compare">
+            চারটি তুলনা →
+          </a>
+          <a
+            class="button"
+            href={baseUrl("/bn/docs/INSTALLATION.html#গেস্ট-ডিস্ট্রো-বাছাই")}
+          >
+            ইনস্টলার বিবরণ ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>৪</b>
+            <span>ডিভাইস-প্রমাসহ পরিচালিত ডেস্কটপ প্রোফাইল</span>
+          </div>
+          <div class="stat-item">
+            <b>১৫</b>
+            <span>মোট নামযুক্ত প্রোফাইল (১১টি অতিরিক্ত রেসিপি)</span>
+          </div>
+          <div class="stat-item">
+            <b>৬</b>
+            <span>প্যাকেজ পরিবার: APT, APK, pacman, DNF, Zypper, XBPS</span>
+          </div>
+          <div class="stat-item">
+            <b>যেকোনো</b>
+            <span>OCI ইমেজ — তবে কেবল শেল গেস্ট হিসেবে</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / পাশাপাশি</span>
+          <div>
+            <h2>চারটি প্রোফাইল, একটি কাজ-পদ্ধতি, ভিন্ন প্রমাণ।</h2>
+            <p>
+              ডেস্কটপ, CLI আর গ্রাফিক্স রুট সবার জন্য এক। পার্থক্য প্যাকেজ
+              পরিবারে এবং যাচাই কত গভীর — সাধারণীকরণের আগে প্রমাণ-কলামটি পড়ুন।
+            </p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table class="distro-compare">
+            <thead>
+              <tr>
+                <th>প্রোফাইল</th>
+                <th>প্যাকেজ</th>
+                <th>প্রমাণ</th>
+                <th>GPU রুট</th>
+                <th>ওয়ার্কলোড</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <a href={baseUrl("/bn/distributions/debian/")}>Debian</a> —
+                  ডিফল্ট
+                </td>
+                <td>APT</td>
+                <td>পরিষ্কার CI + ইনস্টলড ডিভাইস</td>
+                <td>যাচাইকৃত Turnip পেলোড (Trixie)</td>
+                <td>সমর্থিত</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={baseUrl("/bn/distributions/ubuntu/")}>Ubuntu</a>
+                </td>
+                <td>APT</td>
+                <td>পরিষ্কার CI + ইনস্টলড ডিভাইস</td>
+                <td>ডিস্ট্রো-নেটিভ Mesa/Freedreno</td>
+                <td>সমর্থিত</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={baseUrl("/bn/distributions/kali/")}>Kali Linux</a>
+                </td>
+                <td>APT (rolling)</td>
+                <td>কেবল ইনস্টলড ডিভাইস</td>
+                <td>পিনড Mesa/Turnip অ্যাসেট</td>
+                <td>সমর্থিত</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={baseUrl("/bn/distributions/alpine/")}>Alpine</a>
+                </td>
+                <td>APK</td>
+                <td>পরিষ্কার CI + ইনস্টলড ডিভাইস</td>
+                <td>পিনড Zink অ্যাসেট; VirGL ঘাটতি</td>
+                <td>সমর্থিত নয়</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-note">
+          পরিষ্কার ব্রাউজার CI Debian, Ubuntu ও Alpine কভার করে। Kali-এর
+          বিস্তারিত ইনস্টলড-ডিভাইস ডেস্কটপ পরীক্ষা আছে, কিন্তু সেই ম্যাট্রিক্সে
+          পরিষ্কার-ইনস্টল সারি নেই। ঐচ্ছিক সফটওয়্যার ওয়ার্কলোডের জন্য বর্তমানে
+          APT গেস্ট লাগে — তাই Alpine-এ সেগুলো আজ চলে না।
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০২ / প্রোফাইল পাতা</span>
+          <div>
+            <h2>পূর্ণ চিত্রের জন্য একটি প্রোফাইল খুলুন।</h2>
+            <p>
+              প্রতিটি পাতায় ইচ্ছিত ব্যবহার, ইনস্টল, কনফিগারেশন, গ্রাফিক্স আচরণ
+              এবং ঐ প্রোফাইল-নির্দিষ্ট সীমাবদ্ধতা থাকে।
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          {distros.map((distro, index) => (
+            <a
+              class="info-card"
+              href={baseUrl(`/bn/distributions/${distro.slug}/`)}
+            >
+              <span class="pill">
+                {String(index + 1).padStart(2, "0")} · {distro.code}
+              </span>
+              <h3>{distro.bnName}</h3>
+              <p>{distro.tagline.bn}</p>
+              <span class="card-link">{distro.status.bn} ↗</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৩ / চারটির বাইরে</span>
+          <div>
+            <h2>আরও এগারোটি রেসিপি — সঙ্গে একটি সতর্কতা-লেবেল।</h2>
+            <p>
+              Deepin, Pardus, Adélie, Chimera, Arch Linux, Artix, Manjaro,
+              Fedora, Rocky Linux, openSUSE ও Void-এর ইনস্টলারে পরিবার-মিলিত
+              রেসিপি আছে। সেগুলো চেষ্টা করা যায়, কিন্তু পরিচালিত ভিত্তির
+              যোগ্যতা-অবস্থা তাদের নেই। যেকোনো PRoot-Distro OCI ইমেজ শেল গেস্ট
+              হিসেবে ইনস্টল হয় — স্বয়ংক্রিয় ডেস্কটপ রেসিপি ছাড়া।
+            </p>
+          </div>
+        </header>
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">যেকোনো প্রোফাইল ইনস্টল</span>
+            <h2>Debian দিয়ে শুরু করুন, তারপর ছড়িয়ে দিন।</h2>
+            <p>
+              ইনস্টলেশন নির্দেশিকা প্রোফাইল নির্বাচন, মাল্টি-প্রোফাইল
+              <code>--distros</code> অপশন এবং পরে <code>tx distro install</code>
+              দিয়ে গেস্ট যোগ করার পদ্ধতি দেখায়।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/installation/")}>
+              ইনস্টলেশন নির্দেশিকা →
+            </a>
+            <a class="button" href={baseUrl("/bn/docs/CLI.html#tx-distro")}>
+              tx distro কমান্ড ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

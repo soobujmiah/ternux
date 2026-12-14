@@ -1,0 +1,214 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+import { distros } from "../data/distributions";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Distributions" }];
+---
+
+<SiteLayout
+  title="Linux distributions"
+  description="Compare the four maintained Ternux desktop profiles — Debian, Ubuntu, Kali Linux, and Alpine — with their evidence depth, package families, GPU routes, and workload support."
+  canonical="/distributions/"
+  altUrl="/bn/distributions/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Distributions</span>
+        </nav>
+        <span class="eyebrow">DISTRIBUTIONS / FOUR MAINTAINED PROFILES</span>
+        <h1>Choose the Linux userland that fits the work.</h1>
+        <p class="lede">
+          Every Ternux guest is an independent PRoot container with its own
+          packages and desktop recipe. Four profiles form the maintained
+          baseline — Debian, Ubuntu, Kali Linux, and Alpine — each checked on
+          the documented reference device, with evidence depth that differs
+          honestly from profile to profile.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#compare">
+            Compare the four →
+          </a>
+          <a
+            class="button"
+            href={baseUrl(
+              "/docs/INSTALLATION.html#choosing-a-guest-distribution",
+            )}
+          >
+            Installer details ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>4</b>
+            <span>Maintained desktop profiles with device evidence</span>
+          </div>
+          <div class="stat-item">
+            <b>15</b>
+            <span>Named profiles in total (11 additional recipes)</span>
+          </div>
+          <div class="stat-item">
+            <b>6</b>
+            <span>Package families: APT, APK, pacman, DNF, Zypper, XBPS</span>
+          </div>
+          <div class="stat-item">
+            <b>∞</b>
+            <span>Arbitrary OCI images — as shell guests only</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / SIDE BY SIDE</span>
+          <div>
+            <h2>Four profiles, one workflow, different evidence.</h2>
+            <p>
+              The desktop, the CLI, and the graphics routes are shared. What
+              differs is the package family and how deep the verification goes —
+              read the evidence column before generalising.
+            </p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table class="distro-compare">
+            <thead>
+              <tr>
+                <th>Profile</th>
+                <th>Packages</th>
+                <th>Evidence</th>
+                <th>GPU route</th>
+                <th>Workloads</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <a href={baseUrl("/distributions/debian/")}>Debian</a> —
+                  default
+                </td>
+                <td>APT</td>
+                <td>Clean CI + installed device</td>
+                <td>Validated Turnip payload (Trixie)</td>
+                <td>Supported</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={baseUrl("/distributions/ubuntu/")}>Ubuntu</a>
+                </td>
+                <td>APT</td>
+                <td>Clean CI + installed device</td>
+                <td>Distro-native Mesa/Freedreno</td>
+                <td>Supported</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={baseUrl("/distributions/kali/")}>Kali Linux</a>
+                </td>
+                <td>APT (rolling)</td>
+                <td>Installed device only</td>
+                <td>Pinned Mesa/Turnip assets</td>
+                <td>Supported</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={baseUrl("/distributions/alpine/")}>Alpine</a>
+                </td>
+                <td>APK</td>
+                <td>Clean CI + installed device</td>
+                <td>Pinned Zink assets; VirGL gaps</td>
+                <td>Not supported</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-note">
+          Clean browser CI covers Debian, Ubuntu, and Alpine. Kali has a
+          detailed installed-device desktop check but no clean-install row in
+          that matrix. Optional software workloads currently require an APT
+          guest, which is why Alpine cannot run them today.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">02 / PROFILE PAGES</span>
+          <div>
+            <h2>Open a profile for the full picture.</h2>
+            <p>
+              Each page covers intended use, installation, configuration,
+              graphics behaviour, and the limitations specific to that profile.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          {distros.map((distro, index) => (
+            <a
+              class="info-card"
+              href={baseUrl(`/distributions/${distro.slug}/`)}
+            >
+              <span class="pill">
+                {String(index + 1).padStart(2, "0")} · {distro.code}
+              </span>
+              <h3>{distro.name}</h3>
+              <p>{distro.tagline.en}</p>
+              <span class="card-link">{distro.status.en} ↗</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">03 / BEYOND THE FOUR</span>
+          <div>
+            <h2>Eleven more recipes — and a warning label.</h2>
+            <p>
+              Deepin, Pardus, Adélie, Chimera, Arch Linux, Artix, Manjaro,
+              Fedora, Rocky Linux, openSUSE, and Void have family-matched
+              recipes in the installer. They are available to try, but they do
+              not share the maintained baseline's qualification status.
+              Arbitrary PRoot-Distro OCI images install as shell guests with no
+              automatic desktop recipe.
+            </p>
+          </div>
+        </header>
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">INSTALL ANY PROFILE</span>
+            <h2>Start with Debian, then branch out.</h2>
+            <p>
+              The installation guide walks through profile selection, the
+              multi-profile <code>--distros</code> option, and how to add guests
+              later with <code>tx distro install</code>.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Installation guide →
+            </a>
+            <a class="button" href={baseUrl("/docs/CLI.html#tx-distro")}>
+              tx distro commands ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>
