@@ -113,7 +113,9 @@ English and Bengali lists in the same order with matching destinations. Content
 sources live in `docs/`, `bn/docs/`, and the paired root changelog/contribution
 files. Homepages are `src/pages/index.astro` and `src/pages/bn/index.astro`.
 Repository-only technical guides live in `guides/` and `bn/guides/`; keep them out
-of the site build and link them from the appropriate web guide.
+of the site build and link them from the appropriate web guide. The site
+architecture, page inventory, design-token rules, and the steps for adding a
+top-level page are documented in `docs/website/README.md`.
 
 When changing a user-facing behavior:
 

@@ -1,0 +1,382 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import WorkstationDiagram from "../../components/WorkstationDiagram.astro";
+import { baseUrl } from "../../lib/content";
+
+const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল্যাটফর্ম" }];
+---
+
+<SiteLayout
+  title="প্ল্যাটফর্ম"
+  description="Ternux প্ল্যাটফর্ম যেভাবে গঠিত: Termux হোস্ট, PRoot লিনাক্স গেস্ট, ডিস্ট্রিবিউশন ব্যবস্থাপনা, স্টোরেজ, ডিসপ্লে, GPU রুট এবং সবকিছু যুক্ত রাখা CLI।"
+  lang="bn"
+  canonical="/bn/platform/"
+  altUrl="/platform/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">প্ল্যাটফর্ম</span>
+        </nav>
+        <span class="eyebrow">প্ল্যাটফর্ম / হোস্ট থেকে গেস্ট</span>
+        <h1>অ্যান্ড্রয়েডের নিয়মের মধ্যে কাজ করা ওয়ার্কস্টেশন স্তূপ।</h1>
+        <p class="lede">
+          Ternux অ্যান্ড্রয়েড প্রতিস্থাপন করে না, বুটলোডার আনলক করে না, কিংবা
+          রুট চায় না। এটি অ্যান্ড্রয়েড ইতিমধ্যে যেসব উপায় অনুমোদন করে সেগুলো
+          দিয়েই একটি লিনাক্স ওয়ার্কস্টেশন সাজায়: একটি স্বদেশীয় ARM64 হোস্ট
+          পরিবেশ, বিচ্ছিন্ন ইউজার-স্পেস গেস্ট, একটি ডিসপ্লে সার্ভার, অডিও ব্রিজ,
+          এবং সবকিছু পরিচালনা করা একটি CLI।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/bn/architecture/")}>
+            স্থাপত্য দেখুন →
+          </a>
+          <a class="button" href={baseUrl("/bn/installation/")}>
+            Ternux ইনস্টল ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <a href="#core">কোর পরিবেশ</a>
+          <a href="#guests">লিনাক্স গেস্ট</a>
+          <a href="#display">ডিসপ্লে ও অডিও</a>
+          <a href="#graphics">গ্রাফিক্স</a>
+          <a href="#storage">স্টোরেজ</a>
+          <a href="#cli">CLI</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="core">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / কোর পরিবেশ</span>
+          <div>
+            <h2>Termux হোস্ট। গেস্ট থাকে ইউজার-স্পেসে।</h2>
+            <p>
+              Termux সেই স্বদেশীয় ARM64 কমান্ড পরিবেশ সরবরাহ করে যেখানে Ternux
+              CLI, ইনস্টলার এবং গেস্টের বাইরে থাকতে হওয়া সার্ভিসগুলো চলে —
+              ডিসপ্লে, অডিও ও PRoot সুপারভাইজার। প্রতিটি লিনাক্স ডিস্ট্রিবিউশন
+              একটি PRoot কনটেইনার হিসেবে চলে: ডিস্কে ফাইল এবং একটি ইউজার-স্পেস
+              সিস্টেম-কল শিম — কোনো প্রিভিলেজড chroot নয়, কোনো পরিবর্তিত
+              কার্নেল নয়।
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>অ্যান্ড্রয়েডই চলতে থাকে</h3>
+            <p>
+              কার্নেল, ড্রাইভার, পাওয়ার নীতি ও প্রসেস সীমা অ্যান্ড্রয়েডের
+              হাতে। Ternux কখনো সেগুলো ভাঙে না — তাই ইনস্টল উল্টে ফেলা সহজ এবং
+              বুটলোডারের কোনো ঝুঁকি নেই; কিন্তু অ্যান্ড্রয়েডের ব্যাকগ্রাউন্ড
+              নীতি দীর্ঘ ওয়ার্কলোড থামাতে পারে — সেটাও সত্য।
+            </p>
+            <ul>
+              <li>রুট নেই, কার্নেল মডিউল নেই, সিস্টেম পার্টিশনে লেখা নেই</li>
+              <li>সবকিছু Termux অ্যাপ স্যান্ডবক্সের মধ্যেই</li>
+              <li>আনইনস্টল মানে ফাইল মুছে যাওয়া, ফার্মওয়্যার নয়</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>একটিমাত্র শেয়ারড CLI কোর</h3>
+            <p>
+              <code>tx</code> আর <code>ternux</code> একই ডিসপ্যাটচার ও কমান্ড
+              লাইব্রেরি দিয়ে যায় — লাইফসাইকেল, যাচাই, স্টেট ও রিকভারি যেকোনো
+              প্রবেশপথে হোক একইভাবে কাজ করে। Control Center নিজে আলাদা করে কিছু
+              পুনর্লেখ করে না, বরং একই কোরে স্থির CLI আর্গুমেন্ট পাঠায়।
+            </p>
+            <ul>
+              <li>প্রয়োজন হলে পঠন-মাত্র স্টেট, লগ ও ডায়াগনস্টিক</li>
+              <li>
+                টুলিংয়ের জন্য <code>--json</code> আউটপুট
+              </li>
+              <li>
+                <code>tx repair</code>, resume — রিকভারি পথ বিল্ট-ইন
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guests">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০২ / ডিস্ট্রিবিউশন ব্যবস্থাপনা</span>
+          <div>
+            <h2>একটি স্থির কনটেইনার নয় — পরিচালিত প্রোফাইল।</h2>
+            <p>
+              Ternux প্যাকেজ-পরিবারভেদে কনফিগার করা নামযুক্ত ডেস্কটপ রেসিপি
+              সরবরাহ করে। চারটি প্রোফাইল পরিচালিত ভিত্তি — Debian, Ubuntu, Kali
+              Linux ও Alpine — আর পরীক্ষার জন্য আরও এগারোটি নামযুক্ত রেসিপি আছে।
+              যেকোনো OCI ইমেজ শেল গেস্ট হিসেবে যোগ করা যায়, কিন্তু তার
+              স্বয়ংক্রিয় ডেস্কটপ রেসিপি নেই।
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>ইনস্টল ও অদলবদল</h3>
+            <p>
+              <code>tx distro install NAME</code> একটি গেস্ট তৈরি করে;
+              <code>--distros</code> দিয়ে একসঙ্গে একাধিক প্রোফাইল ইনস্টল করা
+              যায়। প্রতিটি গেস্টের নিজের ডিসপ্লে, স্টেট ও ওয়ার্কস্পেস থাকে।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/distributions/")}>
+              ডিস্ট্রিবিউশন তুলনা ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>স্বতন্ত্র লাইফসাইকেল</h3>
+            <p>
+              গেস্ট আলাদাভাবে ইনস্টল, আপডেট ও আনইনস্টল হয়। একটি গেস্ট মুছে
+              ফেললে তার সেশন, লেজার ও ওয়ার্কস্পেস যায় — অন্যগুলো বা Termux
+              হোস্ট নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/CLI.html")}>
+              CLI নির্দেশিকা ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>প্রমাণ-সচেতন নির্বাচন</h3>
+            <p>
+              ডিভাইস-প্রমাণ নেই এমন প্রোফাইল ইনস্টলের সময় সতর্কতা দেয়। নিজের
+              ফোনে না মাপা পর্যন্ত ফলাফলকে অযাচাই ধরবেন না।
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
+            >
+              ফিচার ম্যাট্রিক্স ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="display">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৩ / ডিসপ্লে, অডিও, ইনপুট</span>
+          <div>
+            <h2>ডেস্কটপ টানা হয় Termux:X11-তে।</h2>
+            <p>
+              Termux:X11 একটি অ্যান্ড্রয়েড অ্যাপ যা X11 সেশন রেন্ডার করে — এটা
+              ডেস্কটপ নয়। Xfce গেস্টের ভেতরে চলে, Termux হোস্ট থেকে আসা X11
+              ডিসপ্লেতে আঁকে, আর অডিও Termux-এর PulseAudio লুপব্যাক সেতু দিয়ে
+              অ্যান্ড্রয়েডে পৌঁছায়। ফোন-আকার উইন্ডো ব্যবস্থাপনা, অন-স্ক্রিন
+              কীবোর্ড এবং (ঐচ্ছিকভাবে) Termux:API মাইক্রোফোন একত্রে পুরো লুপটি
+              সম্পন্ন করে।
+            </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>Xfce 4</b>
+            <span>প্রতিটি পরিচালিত গেস্টের ডেস্কটপ পরিবেশ</span>
+          </div>
+          <div class="stat-item">
+            <b>Termux:X11</b>
+            <span>সেশন রেন্ডার করে; নাইটলি বিল্ডে গেস্টভেদে আলাদা উইন্ডো</span>
+          </div>
+          <div class="stat-item">
+            <b>PulseAudio</b>
+            <span>লুপব্যাক সেতু গেস্টের অডিও অ্যান্ড্রয়েডে পাঠায়</span>
+          </div>
+          <div class="stat-item">
+            <b>Termux:API</b>
+            <span>ঐচ্ছিক ক্যামেরা ও মাইক্রোফোন ইন্টিগ্রেশন</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="graphics">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৪ / GPU এক্সেলারেশন</span>
+          <div>
+            <h2>ডিভাইস অনুযায়ী বাছাই হয় দুটি গ্রাফিক্স রুট।</h2>
+            <p>
+              <code>/dev/kgsl-3d0</code> সহ Adreno হার্ডওয়্যারে Ternux গেস্টের
+              নিজস্ব Mesa Zink/Freedreno পথকে প্রাধান্য দেয় — Debian Trixie-তে
+              যাচাইকৃত Turnip পেলোড থাকে। বাকি সব জায়গায় VirGL হোস্টের মধ্য
+              দিয়ে সামঞ্জস্যের পথ সরবরাহ করে। সক্রিয় রেন্ডারার সবসময় আপনার
+              ডিভাইস ও প্যাকেজ সেটের উপর নির্ভর করে, তাই
+              <code>glxinfo -B</code> দিয়ে যাচাই করা কাজের অংশ, পরে ভাবা বিষয়
+              নয়।
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>Zink / Turnip (Adreno)</h3>
+            <p>
+              OpenGL গেস্টের Vulkan ড্রাইভারের উপর দাঁড়ায়। এই রুটে Mesa
+              প্যাকেজ ইচ্ছাকৃতভাবে hold করা থাকে — অরক্ষিত
+              <code>apt upgrade</code> নীরবে আপনাকে সফটওয়্যার রেন্ডারিংয়ে
+              ফিরিয়ে দিতে পারে।
+            </p>
+            <ul>
+              <li>
+                KGSL ছাড়া <code>zink</code> জোর করলে স্পষ্ট ব্যর্থতা
+              </li>
+              <li>ড্রাইভার স্থায়িত্ব ধাপে ধাপে নথিভুক্ত</li>
+            </ul>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/GRAPHICS-PERSISTENCE.html")}
+            >
+              গ্রাফিক্স স্থায়িত্ব নির্দেশিকা ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>VirGL (সামঞ্জস্য)</h3>
+            <p>
+              শেয়ারড হোস্ট VirGL রেন্ডারার ও গেস্ট <code>virpipe</code> Mesa।
+              এটি আরও বেশি ডিভাইসে চলে, কিন্তু অতিরিক্ত অনুবাদ স্তর দিয়ে
+              রেন্ডার করে, আর সফটওয়্যার ফলব্যাক পথ প্রতিটি প্রোফাইলে যাচাই করা
+              নেই।
+            </p>
+            <ul>
+              <li>Preflight শুধু যেখানে নিশ্চিত সেখানেই llvmpipe বেছে নেয়</li>
+              <li>রেন্ডারার সবসময় glxinfo দিয়ে দেখা যায়</li>
+            </ul>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}
+            >
+              রেন্ডারার সমস্যা সমাধান ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="storage">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৫ / স্টোরেজ স্থাপত্য</span>
+          <div>
+            <h2>গেস্ট মানে শুধু ফাইল — তাই নিরাপদে ব্যবস্থাপনা করা যায়।</h2>
+            <p>
+              PRoot কনটেইনার সাধারণ ডিরেক্টরি-ট্রি হওয়ায় ব্যাকআপ মানে একটি
+              আর্কাইভ অপারেশন, আনইনস্টল মানে ডিলিট। Termux স্টোরেজ অ্যাক্সেস
+              চালু থাকলে অ্যান্ড্রয়েড শেয়ারড স্টোরেজ গেস্ট থেকে পড়া যায় —
+              মডেল, প্রজেক্ট ও মিডিয়া গেস্টের বাইরে থেকেও ব্যবহার করা যায়।
+            </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>~4–4.6 GB</b>
+            <span>বেস ডেস্কটপ গেস্টের ইনস্টলড আয়তন</span>
+          </div>
+          <div class="stat-item">
+            <b>~10.5–12.5 GB</b>
+            <span>
+              সব ঐচ্ছিক ওয়ার্কলোডসহ (<code>--all</code>)
+            </span>
+          </div>
+          <div class="stat-item">
+            <b>tar ব্যাকআপ</b>
+            <span>
+              <code>proot-distro backup</code> পুরো গেস্টের স্ন্যাপশট
+            </span>
+          </div>
+          <div class="stat-item">
+            <b>শেয়ারড স্টোরেজ</b>
+            <span>/sdcard-এর প্রজেক্ট ও মডেল গেস্ট থেকে পড়া যায়</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cli">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৬ / ব্যবস্থাপনা ইন্টারফেস</span>
+          <div>
+            <h2>গুরুত্বপূর্ণ প্রতিটি কাজের একটি কমান্ড আছে।</h2>
+            <p>
+              ডেস্কটপ চালু-বন্ধ, গেস্ট অদলবদল, স্টেট পরীক্ষা, ডায়াগনস্টিক, লগ
+              পাঠ, গ্রাফিক্স ব্যাকএন্ড নির্বাচন, পাসওয়ার্ড, ব্যাকআপ ও এক্সটেনশন
+              — প্রতিটি নথিভুক্ত CLI অপারেশন, সামঞ্জস্যপূর্ণ এক্সিট-ব্যবহারসহ,
+              যেখানে দরকার সেখানে JSON আউটপুটসহ।
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>দৈনন্দিন নিয়ন্ত্রণ</h3>
+            <p>
+              <code>tx start</code>, <code>tx stop</code>,<code>tx status</code>
+              , <code>tx logs</code> — ওয়ার্কস্টেশনের স্থায়ী ইন্টারফেস।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/USAGE.html")}>
+              দৈনন্দিন ব্যবহার ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>ডায়াগনস্টিক</h3>
+            <p>
+              <code>tx doctor</code>, <code>tx verify</code> আর
+              <code>tx repair</code> — "ইনস্টলড" আর "কাজ করছে" আলাদা করে, আর যা
+              নিরাপদে ঠিক করা যায় তা ঠিক করে।
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}
+            >
+              সমস্যা সমাধান ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>এক্সটেনশন</h3>
+            <p>
+              ঐচ্ছিক রানটাইম — llama.cpp CPU/Vulkan, Stable Diffusion CPU/Vulkan
+              — চেকসাম-যাচাইকৃত এক্সটেনশন প্যাকেজ হিসেবে ইনস্টল হয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/WORKLOADS.html")}>
+              ওয়ার্কলোড তালিকা ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container system-diagram">
+        <span class="section-kicker">সিস্টেম ম্যাপ / হোস্ট থেকে গেস্ট</span>
+        <WorkstationDiagram lang="bn" />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">পরবর্তী ধাপ</span>
+            <h2>স্থাপত্য পড়ুন, তারপর ইনস্টল করুন।</h2>
+            <p>
+              স্থাপত্য পাতাটি সীমা ও ব্যর্থতার ধরন ব্যাখ্যা করে; ইনস্টলেশন
+              পাতাটি খালি ফোন থেকে যাচাইকৃত ডেস্কটপ পর্যন্ত নিয়ে যায়।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/installation/")}>
+              ইনস্টলেশন নির্দেশিকা →
+            </a>
+            <a class="button" href={baseUrl("/bn/architecture/")}>
+              স্থাপত্য ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

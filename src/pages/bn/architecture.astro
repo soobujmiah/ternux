@@ -1,0 +1,321 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import WorkstationDiagram from "../../components/WorkstationDiagram.astro";
+import { baseUrl } from "../../lib/content";
+
+const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থাপত্য" }];
+---
+
+<SiteLayout
+  title="স্থাপত্য"
+  description="কীভাবে Ternux কাজ করে: Termux হোস্ট, PRoot গেস্ট, ডিসপ্লে সার্ভার, মেশ-শাসিত CLI, রানটাইম স্তর এবং প্রতিটি সীমার উল্লেখসহ।"
+  lang="bn"
+  canonical="/bn/architecture/"
+  altUrl="/architecture/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">স্থাপত্য</span>
+        </nav>
+        <span class="eyebrow">স্থাপত্য / ভাঙা না</span>
+        <h1>যে কাঠামো অ্যান্ড্রয়েডের কাছে ঋণ নেয়।</h1>
+        <p class="lede">
+          Ternux যে পাতালঘর বানায় সেটা অ্যান্ড্রয়েডের উপর আরোপ করা নয় — বরং
+          অ্যান্ড্রয়েড যেভাবে ইতিমধ্যেই কাজ করে সেটার উপর রাখা। Termux হোস্ট;
+          লিনাক্স ইউজারল্যান্ড ইউজার-স্পেস কনটেইনারে চলে; ডিসপ্লে Termux:X11
+          সেশনে আঁকা হয়; সবকিছুর স্থায়ী ইন্টারফেস একটি CLI। এখানে সেই কাঠামো ও
+          এর সীমাগুলো সংক্ষেপে দেওয়া হলো।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#stack">
+            স্তূপ দেখুন →
+          </a>
+          <a class="button" href={baseUrl("/bn/docs/ARCHITECTURE.html")}>
+            পূর্ণ স্থাপত্য নথি ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <a href="#stack">স্তূপ</a>
+          <a href="#boundaries">সীমার মানচিত্র</a>
+          <a href="#control">নিয়ন্ত্রণ প্লেন</a>
+          <a href="#lifecycle">লাইফসাইকেল</a>
+          <a href="#failure">ব্যর্থতার ধরন</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="stack">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / স্তূপ</span>
+          <div>
+            <h2>ছয়টি স্তর, একটি দায়িত্বভার।</h2>
+            <p>
+              প্রতিটি স্তর সুনির্দিষ্ট কাজ করে এবং সুনির্দিষ্ট জায়গায় থামে।
+              কোনো স্তর তার সীমা পার হয়ে যায় না — অ্যান্ড্রয়েড যা দেয় তার
+              উপরই নির্ভর করে।
+            </p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>স্তর</th>
+                <th>যা করে</th>
+                <th>সীমা</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <b>Termux হোস্ট</b>
+                </td>
+                <td>
+                  স্বদেশীয় ARM64 প্রক্রিয়া, নেটওয়ার্ক, ফাইল ও Termux
+                  অ্যাক্সেস সরবরাহ করে
+                </td>
+                <td>স্বয়ংসম্পূর্ণ লিনাক্স সিস্টেম কল নয়</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>PRoot গেস্ট</b>
+                </td>
+                <td>ইউজার-স্পেস পাথ অনুবাদের মাধ্যমে সংযুক্ত Linux পরিবেশ</td>
+                <td>কোনো কার্নেল কনটেইনার বা সিস্টেম-কল ট্যামপারিং নয়</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>ডিসপ্লে সার্ভার</b>
+                </td>
+                <td>
+                  Termux থেকে X11 রেন্ডারিং; ডিসপ্লে, অডিও ও ইনপুট যুক্ত করা
+                </td>
+                <td>অ্যান্ড্রয়েড সার্ভার-অ্যাক্সেসের উপর নির্ভরশীল</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>সেশন</b>
+                </td>
+                <td>প্রতি-গেস্ট Xfce ডেস্কটপ চালু ও সংরক্ষণ</td>
+                <td>ফোন-আকার উইন্ডো স্কেলিং ও অনুমোদনের মধ্যে সীমাবদ্ধ</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>GPU স্তর</b>
+                </td>
+                <td>Adreno-তে Zink/Turnip, নইলে VirGL — Mesa ড্রাইভার</td>
+                <td>হার্ডওয়্যার ও প্যাকেজ সেটভেদে পরিবর্তিত</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>CLI / Control Center</b>
+                </td>
+                <td>লাইফসাইকেল, যাচাই, রিকভারি ও সেশন প্রবেশপথ</td>
+                <td>প্রতিটি কাজ মাইক্রোসার্ভিস হয়ে যায় না — ইচ্ছাকৃত</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="system-diagram">
+          <span class="section-kicker">সিস্টেম ম্যাপ / হোস্ট থেকে গেস্ট</span>
+          <WorkstationDiagram lang="bn" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="boundaries">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০২ / সীমার মানচিত্র</span>
+          <div>
+            <h2>সীমা সংক্ষিপ্ত করলেও অদৃশ্য হয় না।</h2>
+            <p>
+              Ternux অ্যান্ড্রয়েডকে বাধা দেয় না, প্রতিস্থাপন করে না বা অতিক্রম
+              করে না — তাই অ্যান্ড্রয়েড যা অনুমোদন করে সেটাই এখানে সীমা।
+            </p>
+          </div>
+        </header>
+        <div class="limit-grid">
+          <div class="limit-item">
+            <b>০১</b>
+            <span>
+              PRoot ইউজার-স্পেসে পাথ অনুবাদ করে; কার্নেল কনটেইনার নয়, সিস্টেম
+              কল ট্যামপারিং নয়।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০২</b>
+            <span>
+              Termux:X11 ডিসপ্লে সার্ভার; ডেস্কটপ নয় এবং অ্যান্ড্রয়েড
+              অ্যাক্সেসের উপর নির্ভরশীল।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৩</b>
+            <span>
+              GPU রুট ডিভাইস ও প্যাকেজ সেটভেদে বদলায়; প্রতিটি সেশনে glxinfo -B
+              দিয়ে যাচাই করুন।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৪</b>
+            <span>
+              অ্যান্ড্রয়েড ব্যাকগ্রাউন্ড নীতি দীর্ঘ সেশন ও ব্যাটারি আচরণ
+              নিয়ন্ত্রণ করতে পারে।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৫</b>
+            <span>
+              NPU স্ট্যাক ডিভাইস-নির্ভর এবং পরীক্ষামূলক; সার্বজনীন HTP/QNN
+              সমর্থন নয়।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৬</b>
+            <span>
+              ওয়ার্কলোড ও এক্সটেনশন APT গেস্ট ও ইনস্টলার-স্তর নির্ভর — প্রতিটি
+              প্রোফাইলে নয়।
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="control">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৩ / নিয়ন্ত্রণ প্লেন</span>
+          <div>
+            <h2>একটি কমান্ড লাইব্রেরি, দুটি প্রবেশপথ।</h2>
+            <p>
+              CLI স্থায়ী ইন্টারফেস — <code>tx</code> আর
+              <code>ternux</code> একই ডিসপ্যাটচার, প্যাকেজ-সেকেলে ও
+              স্টেট-সংগ্রাহক দিয়ে যায়। Control Center সিস্টেম থেকে শুধু
+              নিষ্কাশিত স্থায়ী JSON পড়ে আর একই CLI-তে যা টার্মিনালে লেখা যায়
+              তা-ই পাঠায় — ইচ্ছাকৃতভাবে অল্প উপরিভাগ, দায়িত্বহীন দ্বিতীয় কোর
+              নয়।
+            </p>
+            <ul>
+              <li>পাশাপাশি থাকা নেটিভ ম্যানেজারের জন্য সুপারভাইজড সংক্রমণ</li>
+              <li>CLI, অ্যাপ আর UI-কে একই নির্দেশ পাঠানো যায়</li>
+              <li>প্রতিটি অপারেশন লগযুক্ত; যাচাইযোগ্য ফলাফল স্টেট-সংগ্রাহকে</li>
+            </ul>
+          </div>
+        </header>
+      </div>
+    </section>
+
+    <section class="section" id="lifecycle">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৪ / লাইফসাইকেল</span>
+          <div>
+            <h2>প্রথম ইনস্টল থেকে পুনরুদ্ধার — একটি চক্র।</h2>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill accent">০১</span>
+            <h3>পূর্বশর্ত ও প্রোফাইল</h3>
+            <p>
+              সংস্করণ, আর্কিটেকচার, ডিস্ক ও GPU যাচাই; তারপর Debian বা অন্য
+              পরিচালিত প্রোফাইলের জন্য একটি গেস্ট নির্বাচন।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০২</span>
+            <h3>ইনস্টল ও সেশন</h3>
+            <p>
+              PRoot ইউজারল্যান্ড, ডিসপ্লে ব্রিজ, অডিও, GPU ব্যাকএন্ড ও ডেস্কটপ
+              লঞ্চ — যাচাই যেতে যেতে পুরো সেতু গড়া হয়।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০৩</span>
+            <h3>আপডেট ও মেরামত</h3>
+            <p>
+              জার্নালড CLI আপডেটার, পিনড গ্রাফিক্স পেলোড, নিরাপদ মেরামত পথ আর
+              স্পষ্ট রোলব্যাক — সবই কমান্ড-নির্ভর।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০৪</span>
+            <h3>ব্যাকআপ ও আনইনস্টল</h3>
+            <p>
+              tar ব্যাকআপ, পুরো-গেস্ট সরানো, সাইড-কার মুছে ফেলা — সব উল্টে ফেলার
+              পথ নথিভুক্ত ও অটোমেটেড।
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="failure">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৫ / ব্যর্থতার ধরন</span>
+          <div>
+            <h2>সবচেয়ে ঘন ঘন সমস্যাগুলো আগেই পরিকল্পনা করা।</h2>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>সেশন স্তর</h3>
+            <ul>
+              <li>Termux:X11 যা ইনস্টল করা হয়নি বা সংস্করণ মেলে না</li>
+              <li>ডিসপ্লে সার্ভার বা অডিও ব্রিজ শুরু হয়নি</li>
+              <li>ফোন-আকার উইন্ডো ও অন-স্ক্রিন কীবোর্ড সীমাবদ্ধতা</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>ওয়ার্কলোড স্তর</h3>
+            <ul>
+              <li>APT গেস্ট ছাড়া ঐচ্ছিক ওয়ার্কলোডের অনুপস্থিতি</li>
+              <li>প্যাকেজ মিলে যাওয়া বা ভাঙা Mesa/Turnip পেলোড</li>
+              <li>সময়সীমা পার হওয়া ব্যাকগ্রাউন্ড নীতি</li>
+            </ul>
+          </article>
+        </div>
+        <p class="section-note">
+          প্রতিটি সমস্যার জন্য নথিভুক্ত ডায়াগনস্টিক ও রিকভারি পথ আছে —
+          troubleshooting নির্দেশিকা ও <code>tx repair</code> দেখুন।
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">নিশ্চিত হয়ে নিন</span>
+            <h2>সীমা জেনে ইনস্টল করুন।</h2>
+            <p>
+              ইনস্টলেশন নির্দেশিকা পূর্বশর্ত ও সমস্যা-সমাধান দুটোই কভার করে,
+              যাতে প্রথম লঞ্চেই কোনো বাস্তবায়ন-নথি ভাঙতে না হয়।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/installation/")}>
+              ইনস্টলেশন নির্দেশিকা →
+            </a>
+            <a class="button" href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}>
+              সমস্যা সমাধান ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

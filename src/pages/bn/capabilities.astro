@@ -1,0 +1,262 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { baseUrl } from "../../lib/content";
+
+const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "সক্ষমতা" }];
+const capabilities = [
+  {
+    tag: "যাচাইকৃত",
+    kind: "pill ok",
+    title: "রুটহীন লিনাক্স ওয়ার্কস্টেশন",
+    body: "পূর্ণ ARM64 লিনাক্স ইউজারল্যান্ড PRoot-এ চলে — রুট, বুটলোডার পরিবর্তন বা কার্নেল প্যাচ ছাড়াই; যেকোনো অ্যাপের মতো ইনস্টল ও সরানো যায়।",
+    href: "/bn/docs/FAQ.html",
+    link: "রুট-সম্পর্কিত প্রশ্নের উত্তর ↗",
+  },
+  {
+    tag: "যাচাইকৃত",
+    kind: "pill ok",
+    title: "চারটি পরিচালিত ডিস্ট্রিবিউশন",
+    body: "Debian, Ubuntu, Kali Linux ও Alpine পরিচালিত ডেস্কটপ প্রোফাইল হিসেবে — প্রতিটির নিজস্ব প্যাকেজ, স্টেট ও লাইফসাইকেল।",
+    href: "/bn/distributions/",
+    link: "প্রোফাইল তুলনা ↗",
+  },
+  {
+    tag: "যাচাইকৃত",
+    kind: "pill ok",
+    title: "ফোনের ডিসপ্লেতে Xfce ডেস্কটপ",
+    body: "Termux:X11-এর মাধ্যমে Xfce সেশন, ফোন-আকার উইন্ডো ব্যবস্থাপনা, অডিও রুটিং, ব্রাউজার, ডকুমেন্ট ও মিডিয়া টুলসহ।",
+    href: "/bn/docs/QUICK-START.html",
+    link: "প্রথম ডেস্কটপ রান ↗",
+  },
+  {
+    tag: "যাচাইকৃত",
+    kind: "pill ok",
+    title: "GPU-এক্সেলারেটেড গ্রাফিক্স",
+    body: "Adreno-তে গেস্টের Mesa স্ট্যাকে Zink/Turnip, সামঞ্জস্যের জন্য VirGL — glxinfo -B দিয়ে সবসময় যাচাইযোগ্য।",
+    href: "/bn/docs/GRAPHICS-PERSISTENCE.html",
+    link: "গ্রাফিক্স রুট ↗",
+  },
+  {
+    tag: "পরিমাপিত",
+    kind: "pill warm",
+    title: "৩ডি মডেলিং ও রেন্ডারিং",
+    body: "হেডলেস EEVEE ওয়ার্কফ্লোসহ Blender — ডেস্কটপ থেকে বা নথিভুক্ত MCP পথ দিয়ে চালানো যায়, রেফারেন্স ডিভাইসে সময়-মাপা ফলসহ।",
+    href: "/bn/docs/BENCHMARKS.html",
+    link: "রেন্ডারিং প্রমাণ ↗",
+  },
+  {
+    tag: "ঐচ্ছিক",
+    kind: "pill",
+    title: "লোকাল AI ইনফারেন্স",
+    body: "CPU ও Vulkan ব্যাকএন্ডসহ llama.cpp চেকসাম-যাচাইকৃত এক্সটেনশন হিসেবে ইনস্টল হয়; Stable Diffusion CPU/Vulkan প্রকাশিত ডিভাইস-ফলসহ একটি সংকীর্ণ প্রিভিউ।",
+    href: "/bn/docs/WORKLOADS.html",
+    link: "AI ওয়ার্কলোড নোট ↗",
+  },
+  {
+    tag: "পরীক্ষামূলক",
+    kind: "pill accent",
+    title: "NPU এক্সেলারেশন (HTP/QNN)",
+    body: "Hexagon HTP ও QNN আর্টিফ্যাক্ট একটি Snapdragon ডিভাইসের জন্য আছে এবং আজ নমুনা-সঠিকতা গেটে ব্যর্থ হয়। এগুলো পুনরাবৃত্তি-যাচাইয়ের প্রোব, সাধারণ NPU সমর্থন নয়।",
+    href: "/bn/docs/ACCELERATOR-RELEASE-PLAN.html",
+    link: "অ্যাকসেলারেটর অবস্থা ↗",
+  },
+  {
+    tag: "ঐচ্ছিক",
+    kind: "pill",
+    title: "ডেভেলপমেন্ট পরিবেশ",
+    body: "Git, Node.js, Python, কম্পাইলার আর Android SDK/NDK ইউটিলিটি গোষ্ঠীভুক্ত ওয়ার্কলোড হিসেবে আসে — বেস গেস্ট হালকা থাকে।",
+    href: "/bn/docs/WORKLOADS.html",
+    link: "ওয়ার্কলোড তালিকা ↗",
+  },
+  {
+    tag: "ঐচ্ছিক",
+    kind: "pill",
+    title: "মিডিয়া ও সৃজনশীল টুল",
+    body: "FFmpeg, GIMP, Audacity, ImageMagick ও Blender ঐচ্ছিক গোষ্ঠী হিসেবে আসে — কাজ দরকার হলেই ইনস্টল হয়, ডিফল্টে নয়।",
+    href: "/bn/docs/WORKLOADS.html",
+    link: "মিডিয়া ওয়ার্কলোড ↗",
+  },
+  {
+    tag: "যাচাইকৃত",
+    kind: "pill ok",
+    title: "অ্যান্ড্রয়েড ইন্টিগ্রেশন",
+    body: "Termux-এর মাধ্যমে চাহিদা-নির্ভর মাইক্রোফোন ক্যাপচার, Termux:API দিয়ে ক্যামেরা, শেয়ারড-স্টোরেজ অ্যাক্সেস এবং Android কী-জন্য টার্মিনাল শর্টকাট।",
+    href: "/bn/docs/USAGE.html",
+    link: "দৈনন্দিন ব্যবহার ↗",
+  },
+  {
+    tag: "ঐচ্ছিক",
+    kind: "pill",
+    title: "নেটওয়ার্কিং ল্যাব",
+    body: "অনুমোদিত পরীক্ষার জন্য নেটওয়ার্ক ওয়ার্কলোডেসহ nmap ও tmux — স্ক্যান করার আগে অনুমতি আছে বলেই প্রকল্পটি ধরে নেয়।",
+    href: "/bn/docs/WORKLOADS.html",
+    link: "নেটওয়ার্ক ওয়ার্কলোড ↗",
+  },
+  {
+    tag: "যাচাইকৃত",
+    kind: "pill ok",
+    title: "ব্যাকআপ, মেরামত ও SSH ডায়াগনস্টিক",
+    body: "পুরো-গেস্ট tar ব্যাকআপ, জার্নালড CLI আপডেটার, নিরাপদ মেরামত পথ এবং tx manager ssh-র পঠন-মাত্র OpenSSH স্টেট ডায়াগনস্টিক।",
+    href: "/bn/docs/CLI.html",
+    link: "CLI নির্দেশিকা ↗",
+  },
+];
+---
+
+<SiteLayout
+  title="সক্ষমতা"
+  description="Ternux আজ যা করে — রুটহীন লিনাক্স প্রোফাইল, Xfce ডেস্কটপ, GPU রুট, পরিমাপিত ৩ডি ওয়ার্কফ্লো, ঐচ্ছিক লোকাল AI, ডেভেলপমেন্ট ওয়ার্কলোড ও অ্যান্ড্রয়েড ইন্টিগ্রেশন — প্রতিটি প্রমাণ-স্থিতিসহ।"
+  lang="bn"
+  canonical="/bn/capabilities/"
+  altUrl="/capabilities/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">সক্ষমতা</span>
+        </nav>
+        <span class="eyebrow">সক্ষমতা / প্রমাণ-লেবেলসহ</span>
+        <h1>আজ যা কাজ করে — এবং কতটা জানা আছে।</h1>
+        <p class="lede">
+          নিচের প্রতিটি সক্ষমতার সঙ্গে তার প্রমাণ-অবস্থা লেখা। Ternux কোনো
+          ফিচারের "আছে" এবং "সঠিকভাবে কাজ করে বা পরিমাপ হয়েছে" — এ দুটিকে আলাদা
+          করে, যাতে কিছু ইনস্টল করার আগেই কোনটিকে নির্ভরযোগ্য ধরবেন ঠিক করতে
+          পারেন।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#catalog">
+            সক্ষমতা দেখুন →
+          </a>
+          <a
+            class="button"
+            href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
+          >
+            পূর্ণ ফিচার ম্যাট্রিক্স ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <span class="pill ok">যাচাইকৃত</span>
+          <span class="pill warm">পরিমাপিত</span>
+          <span class="pill">ঐচ্ছিক</span>
+          <span class="pill accent">পরীক্ষামূলক</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="catalog">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / তালিকা</span>
+          <div>
+            <h2>বারোটি সক্ষমতা, সৎ লেবেলসহ।</h2>
+            <p>
+              অবস্থা-লেবেল প্রকল্পের নিজস্ব রীতি অনুসরণ করে: যাচাইকৃত মানে
+              বাস্তবায়িত ও পরীক্ষিত; পরিমাপিত মানে নামযুক্ত ডিভাইসে সময় ধার
+              করা হয়েছে; ঐচ্ছিক মানে আলাদাভাবে ইনস্টল হয়; পরীক্ষামূলক মানে গেট
+              এখনো খোলা।
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          {capabilities.map((item) => (
+            <article class="info-card">
+              <span class={item.kind}>{item.tag}</span>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <a class="card-link" href={baseUrl(item.href)}>
+                {item.link}
+              </a>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০২ / সীমা</span>
+          <div>
+            <h2>Ternux যা নয়।</h2>
+            <p>
+              একই সৎতা উল্টো দিকেও প্রযোজ্য। বর্তমান বাস্তবায়ন ও নিজেই
+              অ্যান্ড্রয়েডের এই স্থায়ী সীমাগুলো — ক্ষুদ্র অক্ষরে লুকানো শর্ত
+              নয়।
+            </p>
+          </div>
+        </header>
+        <div class="limit-grid">
+          <div class="limit-item">
+            <b>০১</b>
+            <span>
+              রুট নয়, কার্নেল কনটেইনারও নয় — PRoot ইউজার-স্পেসে পাথ পুনর্লিখন
+              করে, অ্যান্ড্রয়েড যা বাধা দেয় তা কোনোটাই দেয় না।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০২</b>
+            <span>
+              সার্বজনীন NPU স্ট্যাক নয় — HTP/QNN সমর্থন ডিভাইস-নির্ভর এবং
+              বর্তমানে নমুনা-সঠিকতা গেটে ব্যর্থ হয়।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৩</b>
+            <span>
+              ক্রমাগত ওয়েবক্যাম নয় — Termux:API-তে চাহিদা-নির্ভর স্থির ছবি
+              ক্যাপচার, গেস্টে লাইভ ভিডিও স্ট্রিম নয়।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৪</b>
+            <span>
+              Windows বা macOS সামঞ্জস্য স্তর নয় — লিনাক্স সফটওয়্যারই চলে, যা
+              তার প্যাকেজ সরবরাহ করে।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৫</b>
+            <span>
+              অ্যান্ড্রয়েড নীতির কাছে অপ্রতিরক্ষিত নয় — ব্যাকগ্রাউন্ড সীমা,
+              ব্যাটারি অপ্টিমাইজেশন ও ভেন্ডর থ্রটলিং দীর্ঘ সেশনেও প্রযোজ্য।
+            </span>
+          </div>
+          <div class="limit-item">
+            <b>০৬</b>
+            <span>
+              পারফরম্যান্স গ্যারান্টি নয় — এখানে প্রকাশিত প্রতিটি সংখ্যা একটি
+              নামযুক্ত রেফারেন্স ডিভাইস থেকে এসেছে।
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">চালু হয়ে দেখুন</span>
+            <h2>সক্ষমতা থেকে কাজ-করা ডেস্কটপ — একটি গাইডে।</h2>
+            <p>
+              ইনস্টলেশন যাত্রা পূর্বশর্ত, পিনড ইনস্টলার, প্রথম লঞ্চ ও যাচাই কভার
+              করে — প্রতিটি ধাপে প্রত্যাশিত আউটপুটসহ।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/installation/")}>
+              ইনস্টল শুরু করুন →
+            </a>
+            <a class="button" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+              প্রমাণ পড়ুন ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

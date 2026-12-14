@@ -1,0 +1,266 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+import { distros, type Distro } from "../data/distributions";
+
+const { slug, lang = "en" } = Astro.props as {
+  slug: Distro["slug"];
+  lang?: "en" | "bn";
+};
+const distro = distros.find((item) => item.slug === slug);
+if (!distro) throw new Error(`Unknown distribution: ${slug}`);
+
+const isBengali = lang === "bn";
+const t = (value: { en: string; bn: string }) =>
+  isBengali ? value.bn : value.en;
+const name = isBengali ? distro.bnName : distro.name;
+const base = isBengali ? "/bn" : "";
+const canonical = `${base}/distributions/${slug}/`;
+const altUrl = isBengali
+  ? `/distributions/${slug}/`
+  : `/bn/distributions/${slug}/`;
+const homeLabel = isBengali ? "হোম" : "Home";
+const distrosLabel = isBengali
+  ? "লিনাক্স ডিস্ট্রিবিউশন"
+  : "Linux distributions";
+const breadcrumbs = [
+  { label: homeLabel, path: isBengali ? "/bn/" : "/" },
+  { label: distrosLabel, path: `${base}/distributions/` },
+  { label: name },
+];
+const installLabel = isBengali ? "কপি করুন" : "COPY";
+const statusClass =
+  distro.statusKind === "recommended" ? "pill accent" : "pill";
+---
+
+<SiteLayout
+  title={`${name} on Android`}
+  description={t(distro.lede)}
+  lang={lang}
+  canonical={canonical}
+  altUrl={altUrl}
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl(isBengali ? "/bn/" : "/")}>{homeLabel}</a>
+          <span aria-hidden="true">/</span>
+          <a href={baseUrl(`${base}/distributions/`)}>{distrosLabel}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{name}</span>
+        </nav>
+        <div class="hero-meta">
+          <span class="distro-badge" aria-hidden="true">
+            {distro.code}
+          </span>
+          <span class={statusClass}>{t(distro.status)}</span>
+          <span class="pill">
+            {isBengali ? "PRoot · ARM64" : "PRoot · ARM64"}
+          </span>
+        </div>
+        <h1>{name} on Android</h1>
+        <p class="lede">
+          {t(distro.tagline)} {t(distro.lede)}
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#install">
+            {isBengali ? "ইনস্টল করুন →" : "Install this profile →"}
+          </a>
+          <a class="button" href={baseUrl(`${base}/installation/`)}>
+            {isBengali
+              ? "সম্পূর্ণ ইনস্টল যাত্রা ↗"
+              : "Full installation journey ↗"}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">
+            {isBengali ? "০১ / ওভারভিউ" : "01 / OVERVIEW"}
+          </span>
+          <div>
+            <h2>{t(distro.tagline)}</h2>
+            {distro.overview.map((paragraph) => (
+              <p>{t(paragraph)}</p>
+            ))}
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>{isBengali ? "কোন কাজের জন্য ভালো" : "Best suited for"}</h3>
+            <p>{t(distro.bestFor)}</p>
+          </article>
+          <article class="panel">
+            <h3>{isBengali ? "গ্রাফিক্স" : "Graphics"}</h3>
+            <p>{t(distro.graphics)}</p>
+          </article>
+        </div>
+        <dl class="spec-grid">
+          {distro.specs.map((spec) => (
+            <div class="spec-cell">
+              <dt>{t(spec.label)}</dt>
+              <dd>
+                {t(spec.value)}
+                {spec.note && <small>{t(spec.note)}</small>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">
+            {isBengali ? "০২ / ইনস্টল" : "02 / INSTALL"}
+          </span>
+          <div>
+            <h2>{t(distro.installTitle)}</h2>
+            <p>{t(distro.installNote)}</p>
+          </div>
+        </header>
+        <div class="command">
+          <pre><code>{distro.installCommand}</code></pre>
+          <button
+            type="button"
+            data-copy
+            data-copy-value={distro.installCommand}
+          >
+            {installLabel}
+          </button>
+        </div>
+        <p class="section-note">
+          {isBengali
+            ? "এই কমান্ডটি ইনস্টলার সোর্স স্ন্যাপশট থেকে চলে। সম্পূর্ণ পদ্ধতি, পূর্বশর্ত ও যাচাই দেখুন:"
+            : "This command runs the pinned installer source snapshot. For the full method, prerequisites, and verification, see:"}
+          <a
+            href={baseUrl(
+              isBengali
+                ? "/bn/docs/INSTALLATION.html"
+                : "/docs/INSTALLATION.html",
+            )}
+          >
+            {isBengali ? "ইনস্টল নির্দেশিকা" : "Installation guide"}
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">
+            {isBengali ? "০৩ / কনফিগারেশন" : "03 / CONFIGURATION"}
+          </span>
+          <div>
+            <h2>
+              {isBengali
+                ? "ইনস্টলের পরে যা মনে রাখবেন"
+                : "What to keep in mind after install"}
+            </h2>
+          </div>
+        </header>
+        <div class="card-grid">
+          {distro.configuration.map((item, index) => (
+            <article class="info-card">
+              <span class="pill">{String(index + 1).padStart(2, "0")}</span>
+              <p>{t(item)}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">
+            {isBengali ? "০৪ / সীমাবদ্ধতা" : "04 / LIMITATIONS"}
+          </span>
+          <div>
+            <h2>
+              {isBengali ? "সীমা যা লুকানো নেই" : "Limits that stay visible"}
+            </h2>
+            <p>
+              {isBengali
+                ? "প্রতিটি প্রোফাইলের প্রমাণ ও সমস্যাগুলো স্পষ্ট রাখা হয় — প্রতিশ্রুতি নয়, অবস্থা।"
+                : "Every profile keeps its evidence and its problems in the open — status, not promises."}
+            </p>
+          </div>
+        </header>
+        <div class="limit-grid">
+          {distro.limitations.map((item, index) => (
+            <div class="limit-item">
+              <b>{String(index + 1).padStart(2, "0")}</b>
+              <span>{t(item)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">
+            {isBengali ? "০৫ / সম্পর্কিত নথি" : "05 / RELATED DOCUMENTATION"}
+          </span>
+          <div>
+            <h2>{isBengali ? "পরবর্তী পড়া" : "Read next"}</h2>
+          </div>
+        </header>
+        <div class="card-grid">
+          {distro.docs.map((doc) => (
+            <a
+              class="info-card"
+              href={doc.href.startsWith("http") ? doc.href : baseUrl(doc.href)}
+            >
+              <h3>{isBengali ? doc.bn : doc.en} ↗</h3>
+              <p>
+                {isBengali
+                  ? "টার্নাক্স নথি থেকে বিস্তারিত নির্দেশনা।"
+                  : "Detailed instructions from the Ternux documentation."}
+              </p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">
+              {isBengali ? "সব ডিস্ট্রিবিউশন" : "ALL DISTRIBUTIONS"}
+            </span>
+            <h2>
+              {isBengali
+                ? "চারটি পরিচালিত প্রোফাইল তুলনা করুন।"
+                : "Compare all four maintained profiles."}
+            </h2>
+            <p>
+              {isBengali
+                ? "সাক্ষ্য-গভীরতা, প্যাকেজ পরিবার ও ওয়ার্কলোড সমর্থন এক জায়গায়।"
+                : "Evidence depth, package family, and workload support side by side."}
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl(`${base}/distributions/`)}>
+              {isBengali ? "তুলনা পাতা →" : "Comparison page →"}
+            </a>
+            <a class="button" href={baseUrl(`${base}/capabilities/`)}>
+              {isBengali ? "সক্ষমতা ↗" : "Capabilities ↗"}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

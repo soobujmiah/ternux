@@ -1,0 +1,384 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import WorkstationDiagram from "../components/WorkstationDiagram.astro";
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
+---
+
+<SiteLayout
+  title="Platform"
+  description="What the Ternux platform is made of: the Termux host, PRoot Linux guests, distribution management, storage, display, GPU routes, and the CLI that ties them together."
+  canonical="/platform/"
+  altUrl="/bn/platform/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Platform</span>
+        </nav>
+        <span class="eyebrow">PLATFORM / HOST TO GUEST</span>
+        <h1>A workstation stack that works inside Android's rules.</h1>
+        <p class="lede">
+          Ternux does not replace Android, unlock a bootloader, or ask for root.
+          It assembles a Linux workstation from parts Android already permits: a
+          native ARM64 host environment, isolated user-space guests, a display
+          server, an audio bridge, and a single CLI that manages all of it.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/architecture/")}>
+            See the architecture →
+          </a>
+          <a class="button" href={baseUrl("/installation/")}>
+            Install Ternux ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <a href="#core">Core environment</a>
+          <a href="#guests">Linux guests</a>
+          <a href="#display">Display &amp; audio</a>
+          <a href="#graphics">Graphics</a>
+          <a href="#storage">Storage</a>
+          <a href="#cli">CLI</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="core">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / CORE ENVIRONMENT</span>
+          <div>
+            <h2>Termux is the host. Guests stay in user space.</h2>
+            <p>
+              Termux provides the native ARM64 command environment that runs the
+              Ternux CLI, the installer, and the services that must live outside
+              the guest — display, audio, and the PRoot supervisor. Each Linux
+              distribution runs as a PRoot container: files on disk plus a
+              user-space syscall shim, never a privileged chroot and never a
+              modified kernel.
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>Android stays in charge</h3>
+            <p>
+              Android owns the kernel, drivers, power policy, and process
+              limits. Ternux never bypasses them, which is why installation is
+              reversible and carries no bootloader risk — and also why Android
+              background policy can still stop a long-running workload.
+            </p>
+            <ul>
+              <li>No root, no kernel modules, no system partition writes</li>
+              <li>Everything lives inside the Termux app sandbox</li>
+              <li>Uninstalling removes files, not firmware</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>One shared CLI core</h3>
+            <p>
+              <code>tx</code> and <code>ternux</code> enter the same dispatcher
+              and command libraries, so lifecycle, validation, state, and
+              recovery behave identically no matter which entry point you use.
+              The Control Center submits fixed CLI arguments through the same
+              core rather than reimplementing it.
+            </p>
+            <ul>
+              <li>Read-only status, logs, and diagnostics on demand</li>
+              <li>
+                Machine-readable <code>--json</code> output for tooling
+              </li>
+              <li>
+                Recovery paths (<code>tx repair</code>, resume) built in
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guests">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">02 / DISTRIBUTION MANAGEMENT</span>
+          <div>
+            <h2>Managed profiles, not one fixed container.</h2>
+            <p>
+              Ternux ships named desktop recipes with package-family-specific
+              configuration. Four profiles form the maintained baseline —
+              Debian, Ubuntu, Kali Linux, and Alpine — and eleven more named
+              recipes exist for experimentation. Arbitrary OCI images can be
+              added as shell guests, but they receive no automatic desktop
+              recipe.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>Install and switch</h3>
+            <p>
+              <code>tx distro install NAME</code> provisions a guest; several
+              profiles can be installed in one pass with
+              <code>--distros</code>. Each guest keeps its own display, state,
+              and workspace record.
+            </p>
+            <a class="card-link" href={baseUrl("/distributions/")}>
+              Compare the distributions ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Independent lifecycles</h3>
+            <p>
+              Guests install, update, and uninstall separately. Removing one
+              guest clears its session, ledger, and workspace without touching
+              the others or the Termux host.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/CLI.html")}>
+              CLI reference ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Evidence-aware selection</h3>
+            <p>
+              A profile without device evidence prints a warning during
+              installation. Treat the result as unverified until you measure it
+              on your own phone.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
+            >
+              Feature matrix ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="display">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">03 / DISPLAY, AUDIO, INPUT</span>
+          <div>
+            <h2>The desktop renders through Termux:X11.</h2>
+            <p>
+              Termux:X11 is an Android app that displays the X11 session — it is
+              not the desktop itself. Xfce runs inside the guest, draws into the
+              X11 display served from the Termux host, and audio reaches Android
+              through a PulseAudio loopback bridge. Phone-sized window handling,
+              on-screen keyboard input, and (optionally) Termux:API microphone
+              capture complete the loop.
+            </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>Xfce 4</b>
+            <span>Desktop environment inside each managed guest</span>
+          </div>
+          <div class="stat-item">
+            <b>Termux:X11</b>
+            <span>
+              Renders the session; nightly builds open per-guest windows
+            </span>
+          </div>
+          <div class="stat-item">
+            <b>PulseAudio</b>
+            <span>Loopback bridge carries guest audio to Android</span>
+          </div>
+          <div class="stat-item">
+            <b>Termux:API</b>
+            <span>Optional camera and microphone integration</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="graphics">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">04 / GPU ACCELERATION</span>
+          <div>
+            <h2>Two graphics routes, chosen per device.</h2>
+            <p>
+              On Adreno hardware with <code>/dev/kgsl-3d0</code>, Ternux prefers
+              the guest's own Mesa Zink/Freedreno path — Debian Trixie carries a
+              validated Turnip payload. Everywhere else, VirGL provides a
+              compatibility route through the host. The active renderer always
+              depends on your device and package set, so verification with{" "}
+              <code>glxinfo -B</code> is part of the workflow, not an
+              afterthought.
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>Zink / Turnip (Adreno)</h3>
+            <p>
+              OpenGL runs on top of the guest's Vulkan driver. Mesa packages are
+              held on purpose on this route — an unguarded
+              <code>apt upgrade</code> can silently switch you back to software
+              rendering.
+            </p>
+            <ul>
+              <li>
+                Forcing <code>zink</code> without KGSL fails loudly
+              </li>
+              <li>Driver persistence documented step by step</li>
+            </ul>
+            <a
+              class="card-link"
+              href={baseUrl("/docs/GRAPHICS-PERSISTENCE.html")}
+            >
+              Graphics persistence guide ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>VirGL (compatibility)</h3>
+            <p>
+              A shared host VirGL renderer with guest <code>virpipe</code>
+              Mesa. It works across more devices but renders through an extra
+              translation layer, and the software fallback path is not verified
+              on every profile.
+            </p>
+            <ul>
+              <li>Preflight selects llvmpipe only where it is known to hold</li>
+              <li>Renderer output is always inspectable with glxinfo</li>
+            </ul>
+            <a class="card-link" href={baseUrl("/docs/TROUBLESHOOTING.html")}>
+              Renderer troubleshooting ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="storage">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">05 / STORAGE ARCHITECTURE</span>
+          <div>
+            <h2>A guest is just files — which makes it safe to manage.</h2>
+            <p>
+              Because PRoot containers are plain directory trees, backup is an
+              archive operation and uninstall is a delete operation. Android
+              shared storage stays reachable when Termux storage access is
+              enabled, so models, projects, and media can live outside the guest
+              and still be read from inside it.
+            </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>~4–4.6 GB</b>
+            <span>Installed footprint of a base desktop guest</span>
+          </div>
+          <div class="stat-item">
+            <b>~10.5–12.5 GB</b>
+            <span>
+              With every optional workload (<code>--all</code>)
+            </span>
+          </div>
+          <div class="stat-item">
+            <b>tar backup</b>
+            <span>
+              <code>proot-distro backup</code> snapshots a whole guest
+            </span>
+          </div>
+          <div class="stat-item">
+            <b>Shared storage</b>
+            <span>/sdcard projects and models readable from the guest</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cli">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">06 / MANAGEMENT SURFACE</span>
+          <div>
+            <h2>Everything important has a command.</h2>
+            <p>
+              Starting and stopping desktops, switching guests, inspecting
+              status, running diagnostics, reading logs, choosing graphics
+              backends, managing passwords, backups, and extensions — each is a
+              documented CLI operation with consistent exit behavior and, where
+              it matters, JSON output.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>Daily controls</h3>
+            <p>
+              <code>tx start</code>, <code>tx stop</code>,<code>tx status</code>
+              , <code>tx logs</code> — the permanent interface to the
+              workstation.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/USAGE.html")}>
+              Daily use guide ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Diagnostics</h3>
+            <p>
+              <code>tx doctor</code>, <code>tx verify</code>, and
+              <code>tx repair</code> separate "installed" from "working" and fix
+              what can be fixed safely.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/TROUBLESHOOTING.html")}>
+              Troubleshooting ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Extensions</h3>
+            <p>
+              Optional runtimes — llama.cpp CPU/Vulkan, Stable Diffusion
+              CPU/Vulkan — install as checksum-verified extension packages.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/WORKLOADS.html")}>
+              Workload catalog ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container system-diagram">
+        <span class="section-kicker">SYSTEM MAP / HOST TO GUEST</span>
+        <WorkstationDiagram lang="en" />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">NEXT STEPS</span>
+            <h2>Read the architecture, then install.</h2>
+            <p>
+              The architecture page explains the boundaries and failure modes;
+              the installation page takes you from a bare phone to a verified
+              desktop.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Installation guide →
+            </a>
+            <a class="button" href={baseUrl("/architecture/")}>
+              Architecture ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

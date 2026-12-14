@@ -1,0 +1,273 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "About" }];
+---
+
+<SiteLayout
+  title="About"
+  description="Why Ternux exists: a mobile-only professional workflow that grew into a rootless Linux workstation for Android — its philosophy, its evidence-first rules, its licence, and where it is heading."
+  canonical="/about/"
+  altUrl="/bn/about/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">About</span>
+        </nav>
+        <span class="eyebrow">ABOUT / THE PROJECT</span>
+        <h1>A workstation built from a mobile-only habit.</h1>
+        <p class="lede">
+          Ternux did not start as a product idea. It started as a working
+          pattern: doing professional work, study, and research entirely on
+          Android phones — and gradually building the missing pieces until a
+          real Linux workstation fit inside that constraint.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/docs/ORIGIN.html")}>
+            Read the full origin story →
+          </a>
+          <a class="button" href="https://github.com/soobujmiah/ternux">
+            Source on GitHub ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / ORIGIN</span>
+          <div>
+            <h2>Years of mobile work, then the jump to building.</h2>
+            <p>
+              Since 2015 the entire professional workflow — planning, design,
+              documentation, reporting, delivery — has run through mobile
+              devices, across freelance work, office roles in Saudi Arabia, and
+              current work in Bangladesh. Familiarity with Linux and operating
+              systems predates that; the mobile-first choice was a preference,
+              not a limitation to complain about.
+            </p>
+            <p>
+              Experimentation with Termux, Linux environments, and desktop
+              sessions turned preference into construction. The question stopped
+              being "can I use a phone for work?" and became "how much of a real
+              computing environment can I build here?" Ternux is the accumulated
+              answer — alongside ADT, the separate ARM64 Android development
+              toolchain that grew from the same needs.
+            </p>
+          </div>
+        </header>
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">THE LONG VERSION</span>
+            <h2>The story behind Ternux and ADT.</h2>
+            <p>
+              A personal account of the mobile-only workflow, the experiments
+              that followed, and how two separate projects emerged from one
+              constraint.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/docs/ORIGIN.html")}>
+              Origin story →
+            </a>
+            <a class="button" href="https://github.com/soobujmiah/adt">
+              ADT project ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">02 / PHILOSOPHY</span>
+          <div>
+            <h2>Three rules the project refuses to bend.</h2>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill accent">01</span>
+            <h3>Evidence over claims</h3>
+            <p>
+              A feature being present is not the same as it being verified. The
+              project separates installed, detected, executed, and measured —
+              publishes which level each result reached — and keeps the device
+              next to every number.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/BENCHMARKS.html")}>
+              How evidence is recorded ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">02</span>
+            <h3>Rootless by design</h3>
+            <p>
+              No bootloader unlocks, no kernel patches, no privileged chroot.
+              Staying inside Android's rules keeps installation reversible and
+              the privilege surface small — and the project documents the costs
+              of that choice instead of hiding them.
+            </p>
+            <a class="card-link" href={baseUrl("/architecture/")}>
+              Architecture boundaries ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">03</span>
+            <h3>Useful before impressive</h3>
+            <p>
+              The workstation ships with everyday tools that work, then adds
+              development, 3D, and AI workloads as optional groups. Nothing runs
+              in the background just to make a feature list longer.
+            </p>
+            <a class="card-link" href={baseUrl("/capabilities/")}>
+              What works today ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">03 / DIRECTION</span>
+          <div>
+            <h2>Where the project stands, and what comes next.</h2>
+            <p>
+              v3.0.0 is the current published platform release, shipped as a
+              GitHub pre-release. Beyond it, design work for the next version
+              lives in a clearly marked proposal area — plans are labelled as
+              plans, never as shipped functionality.
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>Current state</h3>
+            <ul>
+              <li>Four maintained desktop profiles with device evidence</li>
+              <li>v3.0.0 pre-release published; APT channel withdrawn</li>
+              <li>Extension prereleases for llama.cpp and Stable Diffusion</li>
+              <li>Experimental accelerator probes, honestly gated</li>
+            </ul>
+            <a class="card-link" href={baseUrl("/releases/")}>
+              Release history ↗
+            </a>
+          </article>
+          <article class="panel">
+            <h3>Next version</h3>
+            <ul>
+              <li>Native manager and Control Center completion tracks</li>
+              <li>Schema-versioned JSON contracts for every frontend</li>
+              <li>Architecture proposals under an explicit design boundary</li>
+            </ul>
+            <a
+              class="card-link"
+              href={baseUrl("/docs/project/PROJECT-ROADMAP.html")}
+            >
+              Project roadmap ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">04 / CREDITS &amp; LEGAL</span>
+          <div>
+            <h2>Built by Sobuj Miah, in the open.</h2>
+            <p>
+              Ternux is an independently built open-source project. The source
+              code is licensed GNU GPL-3.0-or-later; the Ternux name and brand
+              marks are covered by a separate brand policy that permits truthful
+              references but not impersonation of the official project.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>Author</h3>
+            <p>Sobuj Miah (@soobujmiah) — design, implementation, evidence.</p>
+            <a class="card-link" href="https://github.com/soobujmiah">
+              GitHub profile ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Licence</h3>
+            <p>
+              GNU General Public License v3.0 or later for the software source.
+              Releases published before the relicensing keep their original
+              terms.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/LICENSE"
+            >
+              LICENSE ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Brand policy</h3>
+            <p>
+              Truthful compatibility and fork references are welcome; modified
+              distributions must use their own name and branding.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/blob/main/TRADEMARKS.md"
+            >
+              Brand policy ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Security</h3>
+            <p>
+              Vulnerabilities follow the private reporting channel in the
+              security policy — not the public issue tracker.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/soobujmiah/ternux/security/policy"
+            >
+              Security policy ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">GET INVOLVED</span>
+            <h2>The project is open — including its gaps.</h2>
+            <p>
+              Read the roadmap, file evidence-backed issues, or improve a
+              documentation page. Every path leads through GitHub.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/community/")}>
+              Community page →
+            </a>
+            <a class="button" href={baseUrl("/installation/")}>
+              Install Ternux ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

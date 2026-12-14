@@ -1,0 +1,401 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import WorkstationDiagram from "../components/WorkstationDiagram.astro";
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
+---
+
+<SiteLayout
+  title="Architecture"
+  description="How Android, Termux, PRoot guests, Termux:X11, Mesa graphics, and the shared Ternux CLI core fit together — including the boundaries and failure modes that shape the design."
+  canonical="/architecture/"
+  altUrl="/bn/architecture/"
+  breadcrumbs={breadcrumbs}
+>
+  <main id="main" class="interior-page">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/")}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Architecture</span>
+        </nav>
+        <span class="eyebrow">ARCHITECTURE / BOUNDARIES FIRST</span>
+        <h1>Four layers, one rule: never fight the host.</h1>
+        <p class="lede">
+          Ternux is a composition, not a fork. Android keeps the kernel, Termux
+          keeps the host services, PRoot keeps the guests in user space, and the
+          Ternux CLI keeps every operation inside one shared core. Understanding
+          those boundaries explains almost every behaviour — and every failure —
+          you will see.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#stack">
+            Walk the stack →
+          </a>
+          <a class="button" href={baseUrl("/docs/ARCHITECTURE.html")}>
+            Full architecture document ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <a href="#stack">The stack</a>
+          <a href="#boundaries">Boundaries</a>
+          <a href="#control">Control plane</a>
+          <a href="#flow">Session flow</a>
+          <a href="#failures">Failure modes</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="stack">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">01 / THE STACK</span>
+          <div>
+            <h2>Host, services, guests, display.</h2>
+            <p>
+              Each layer only talks to the layer beneath it through interfaces
+              Android already exposes. Nothing crosses a layer to reach around
+              the host.
+            </p>
+          </div>
+        </header>
+        <div class="flow-list">
+          <div class="flow-step">
+            <span class="step-no">01</span>
+            <div>
+              <h3>Android host</h3>
+              <p>
+                Kernel, hardware drivers, app sandbox, power policy, process
+                limits. Ternux never replaces Android, unlocks the bootloader,
+                or asks for root — which reduces privileged-system risk without
+                pretending downloaded code is harmless.
+              </p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <span class="step-no">02</span>
+            <div>
+              <h3>Termux services</h3>
+              <p>
+                The native ARM64 environment hosting the CLI, the installer, the
+                PRoot supervisor, and the services that must live outside the
+                container: the X11 display bridge, the PulseAudio loopback, and
+                the optional VirGL service. Force-stopping Termux ends the
+                desktop even if the X11 window stays visible.
+              </p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <span class="step-no">03</span>
+            <div>
+              <h3>PRoot guests</h3>
+              <p>
+                Debian, Ubuntu, Kali, Alpine (and eleven other recipes) as
+                directory trees with a user-space syscall shim. The emulated
+                root identity never crosses the Termux sandbox, there is no real
+                init system inside, and the container is simply files: backup is
+                an archive, uninstall is a delete.
+              </p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <span class="step-no">04</span>
+            <div>
+              <h3>Desktop and graphics</h3>
+              <p>
+                Xfce runs inside the guest and draws through X11 into
+                Termux:X11. OpenGL stands on the guest's Vulkan driver on the
+                Zink route (Turnip on Adreno) or on host VirGL as the
+                compatibility path, with Mesa packages held in place so upgrades
+                cannot silently downgrade the route.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container system-diagram">
+        <span class="section-kicker">SYSTEM MAP / HOST TO GUEST</span>
+        <WorkstationDiagram lang="en" />
+      </div>
+    </section>
+
+    <section class="section" id="boundaries">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">02 / BOUNDARIES</span>
+          <div>
+            <h2>What the design deliberately refuses to do.</h2>
+            <p>
+              Constraints are part of the architecture. They keep the install
+              reversible and the privilege surface small — and they explain why
+              certain requests can never succeed.
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>PRoot is not a security boundary</h3>
+            <p>
+              It rewrites paths and selected system calls in user space. Its
+              root identity is emulated, Termux-accessible paths remain
+              reachable, and PRoot grants no capability Android does not already
+              expose. Isolation here is organisational, not adversarial.
+            </p>
+            <ul>
+              <li>No systemd, kernel modules, or privileged mounts</li>
+              <li>Guest data lives where Termux storage can reach it</li>
+              <li>Trust boundaries come from Android's sandbox, not PRoot</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>Android policy still wins</h3>
+            <p>
+              Background execution, phantom-process killing, battery
+              optimisation, and vendor throttling are controlled by the host.
+              Ternux documents workarounds (wakelocks, shared-UID X11 builds)
+              but cannot override a vendor that has decided your process should
+              sleep.
+            </p>
+            <ul>
+              <li>Long renders and inference need foreground awareness</li>
+              <li>Screen-off behaviour varies by device and vendor</li>
+              <li>Background limits are documented, not bypassed</li>
+            </ul>
+            <a
+              class="card-link"
+              href={baseUrl("/docs/ANDROID-PHANTOM-PROCESS.html")}
+            >
+              Android background limits ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="control">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">03 / CONTROL PLANE</span>
+          <div>
+            <h2>One core, several frontends.</h2>
+            <p>
+              <code>tx</code> and <code>ternux</code> enter the same dispatcher.
+              Lifecycle, guest selection, validation, state, and recovery live
+              in shared libraries so a second interface cannot quietly implement
+              different behaviour.
+            </p>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill">CLI</span>
+            <h3>Command core</h3>
+            <p>
+              Every mutating operation validates state, confirms destructive
+              actions, and leaves a journal. Read-only commands expose
+              <code>--json</code> for tooling.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/CLI.html")}>
+              CLI reference ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">SERVICE</span>
+            <h3>Manager socket</h3>
+            <p>
+              A foreground Unix-socket service exposes read-only status
+              snapshots, staged display migration, backup/restore helpers, and
+              SSH diagnostics through schema-checked requests.
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/docs/project/SERVICE-ARCHITECTURE.html")}
+            >
+              Service architecture ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">UI</span>
+            <h3>Control Center</h3>
+            <p>
+              A loopback browser dashboard that submits fixed CLI arguments with
+              confirmation for start and stop — a frontend over the core, never
+              a second implementation of it.
+            </p>
+            <a class="card-link" href={baseUrl("/docs/CLI.html#tx-control")}>
+              tx control ↗
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">04 / SESSION FLOW</span>
+          <div>
+            <h2>
+              What happens when you run <code>tx start</code>.
+            </h2>
+            <p>
+              The same sequence runs every time, which is why troubleshooting
+              can be stepwise instead of speculative.
+            </p>
+          </div>
+        </header>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>State and preflight</h3>
+              <p>
+                The CLI reads the install ledger, checks that the guest
+                container exists, verifies host packages, and selects the
+                recorded graphics backend for this profile.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Host services up</h3>
+              <p>
+                Display and audio bridges start on the Termux side; the X11
+                socket and PulseAudio loopback come alive before the guest is
+                touched.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Guest session</h3>
+              <p>
+                PRoot launches the guest with its launcher environment — locale,
+                backend variables, held Mesa packages — and starts Xfce on the
+                recorded display number.
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Verification on demand</h3>
+              <p>
+                <code>tx status</code> reports readiness per service,
+                <code>tx verify</code> re-checks the install, and
+                <code>glxinfo -B</code> inside the desktop names the renderer
+                actually in use.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="failures">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">05 / FAILURE MODES</span>
+          <div>
+            <h2>The usual ways it breaks — and where each is documented.</h2>
+          </div>
+        </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <h3>Black or frozen display</h3>
+            <p>
+              The X11 view can be healthy while the host service, socket, or
+              Xfce session is not. Evidence-first diagnosis steps exist for each
+              layer.
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl(
+                "/docs/TROUBLESHOOTING.html#black-screen-in-termuxx11",
+              )}
+            >
+              Black screen guide ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Software renderer</h3>
+            <p>
+              <code>llvmpipe</code> in glxinfo means the GPU route did not
+              engage — backend selection, held packages, and repair steps are
+              documented per cause.
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl(
+                "/docs/TROUBLESHOOTING.html#renderer-says-llvmpipe",
+              )}
+            >
+              Renderer diagnostics ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <h3>Session dies in background</h3>
+            <p>
+              Vendor process limits and battery policy end workloads
+              unexpectedly. The causes, the phantom-process mechanics, and the
+              practical mitigations are written down.
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl(
+                "/docs/TROUBLESHOOTING.html#the-desktop-dies-silently",
+              )}
+            >
+              Desktop lifetime ↗
+            </a>
+          </article>
+        </div>
+        <p class="section-note">
+          For component-level detail — audio bridge, storage layout, graphics
+          persistence, and the shared CLI core — read the full architecture
+          document.
+        </p>
+        <div class="hero-actions">
+          <a class="button" href={baseUrl("/docs/ARCHITECTURE.html")}>
+            Full architecture ↗
+          </a>
+          <a
+            class="button"
+            href={baseUrl("/docs/project/SYSTEM-ARCHITECTURE.html")}
+          >
+            System architecture notes ↗
+          </a>
+          <a class="button" href={baseUrl("/docs/V3-ARCHITECTURE.html")}>
+            Next-version design ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">PUT IT TOGETHER</span>
+            <h2>Now build the stack on your own phone.</h2>
+            <p>
+              The installation page turns this design into a running desktop —
+              prerequisites, installer, first launch, verification.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Installation guide →
+            </a>
+            <a class="button" href={baseUrl("/platform/")}>
+              Platform overview ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

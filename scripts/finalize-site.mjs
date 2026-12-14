@@ -10,7 +10,44 @@ const copy = (from, to) =>
   });
 copy("assets/fonts", "assets/fonts");
 copy("assets/img", "assets/img");
-// Preserve the established directory URLs for the two documentation indexes.
+// Preserve the established directory URLs for the documentation indexes and
+// every top-level marketing route (e.g. platform.html -> platform/index.html),
+// so internal links can use clean trailing-slash URLs on GitHub Pages.
+const directoryRoutes = [
+  "platform",
+  "distributions",
+  "capabilities",
+  "architecture",
+  "installation",
+  "releases",
+  "community",
+  "about",
+  "distributions/debian",
+  "distributions/ubuntu",
+  "distributions/kali",
+  "distributions/alpine",
+  "bn/platform",
+  "bn/distributions",
+  "bn/capabilities",
+  "bn/architecture",
+  "bn/installation",
+  "bn/releases",
+  "bn/community",
+  "bn/about",
+  "bn/distributions/debian",
+  "bn/distributions/ubuntu",
+  "bn/distributions/kali",
+  "bn/distributions/alpine",
+];
+for (const route of directoryRoutes) {
+  const source = path.join(dist, `${route}.html`);
+  const target = path.join(dist, route, "index.html");
+  if (fs.existsSync(source)) {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(source, target);
+    fs.rmSync(source);
+  }
+}
 for (const [from, to] of [
   ["docs.html", "docs/index.html"],
   ["bn/docs.html", "bn/docs/index.html"],
@@ -33,6 +70,7 @@ function walk(dir) {
       const rel = path.relative(dist, file).split(path.sep).join("/");
       const html = fs.readFileSync(file, "utf8");
       if (
+        rel === "404.html" ||
         rel.includes("/SEO.") ||
         rel.includes("/ACCELERATOR-RELEASE-PLAN.") ||
         ["docs.html", "bn.html", "bn/docs.html"].includes(rel) ||

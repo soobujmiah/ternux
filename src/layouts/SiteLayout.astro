@@ -4,6 +4,7 @@ import "../styles/site-refresh.css";
 import "../styles/site-redesign.css";
 import "../../assets/site-v4.css";
 import "../styles/reconstruction.css";
+import "../styles/pages.css";
 import { baseUrl } from "../lib/content";
 
 const {
@@ -14,7 +15,30 @@ const {
   altUrl,
   article = false,
   noIndex = false,
+  breadcrumbs,
 } = Astro.props;
+
+type Crumb = { label: string; path?: string };
+
+const primaryNav: { path: string; en: string; bn: string }[] = [
+  { path: "/platform/", en: "Platform", bn: "প্ল্যাটফর্ম" },
+  { path: "/distributions/", en: "Distributions", bn: "ডিস্ট্রিবিউশন" },
+  { path: "/capabilities/", en: "Capabilities", bn: "কাজের ক্ষেত্র" },
+  { path: "/architecture/", en: "Architecture", bn: "স্থাপত্য" },
+  { path: "/docs/", en: "Docs", bn: "নথি" },
+];
+const normalizedCanonical = canonical.endsWith("index.html")
+  ? canonical.slice(0, -"index.html".length)
+  : canonical;
+const navLinks = primaryNav.map((item) => ({
+  ...item,
+  href: baseUrl(item.path),
+  label: lang === "bn" ? item.bn : item.en,
+  active:
+    normalizedCanonical === item.path ||
+    normalizedCanonical === item.path.replace(/\/$/, "") ||
+    (item.path === "/docs/" && normalizedCanonical.startsWith("/docs/")),
+}));
 
 const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
   .href;
@@ -41,7 +65,7 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0b1016" />
+    <meta name="theme-color" content="#0b0a0c" />
     <meta name="color-scheme" content="dark" />
     <title>{titleText}</title>
     <meta name="description" content={description} />
@@ -150,6 +174,28 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
         license: "https://www.gnu.org/licenses/gpl-3.0.html",
       })}
     ></script>
+    {breadcrumbs && breadcrumbs.length > 1 && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: breadcrumbs.map((crumb: Crumb, index: number) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: crumb.label,
+            ...(crumb.path
+              ? {
+                  item: new URL(
+                    baseUrl(crumb.path),
+                    "https://soobujmiah.github.io",
+                  ).href,
+                }
+              : {}),
+          })),
+        })}
+      />
+    )}
   </head>
   <body class:list={["lang-" + lang, { "article-page": article }]}>
     <a class="skip" href="#main">
@@ -173,19 +219,11 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
         class="toplinks"
         aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}
       >
-        <a href={homePath + "#platform"}>
-          {lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
-        </a>
-        <a href={homePath + "#system-map"}>
-          {lang === "bn" ? "স্থাপত্য" : "Architecture"}
-        </a>
-        <a href={homePath + "#capabilities"}>
-          {lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}
-        </a>
-        <a href={homePath + "#evidence"}>
-          {lang === "bn" ? "প্রমাণ" : "Evidence"}
-        </a>
-        <a href={docsPath}>{lang === "bn" ? "নথি" : "Docs"}</a>
+        {navLinks.map((item) => (
+          <a href={item.href} aria-current={item.active ? "page" : undefined}>
+            {item.label}
+          </a>
+        ))}
         <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
         {altUrl && (
           <a
@@ -196,7 +234,10 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
             {lang === "bn" ? "English" : "বাংলা"}
           </a>
         )}
-        <a class="install-nav-link" href={homePath + "#install"}>
+        <a
+          class="install-nav-link"
+          href={baseUrl(lang === "bn" ? "/bn/installation/" : "/installation/")}
+        >
           {lang === "bn" ? "ইনস্টল" : "Get started"}
         </a>
       </nav>
@@ -218,21 +259,20 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
           <nav
             aria-label={lang === "bn" ? "মোবাইল নেভিগেশন" : "Mobile navigation"}
           >
-            <a href={homePath + "#platform"}>
-              {lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
-            </a>
-            <a href={homePath + "#system-map"}>
-              {lang === "bn" ? "স্থাপত্য" : "Architecture"}
-            </a>
-            <a href={homePath + "#capabilities"}>
-              {lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}
-            </a>
-            <a href={homePath + "#evidence"}>
-              {lang === "bn" ? "প্রমাণ" : "Evidence"}
-            </a>
-            <a href={docsPath}>{lang === "bn" ? "নথি" : "Docs"}</a>
+            {navLinks.map((item) => (
+              <a
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
             <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
-            <a href={homePath + "#install"}>
+            <a
+              href={baseUrl(
+                lang === "bn" ? "/bn/installation/" : "/installation/",
+              )}
+            >
               {lang === "bn" ? "ইনস্টল" : "Get started"}
             </a>
           </nav>
@@ -240,20 +280,142 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
       </div>
     </header>
     <slot />
-    <footer class="footer">
-      <span>
-        {lang === "bn"
-          ? "© ২০২৬ সবুজ মিয়া · স্বাধীনভাবে নির্মিত"
-          : "© 2026 Sobuj Miah · Independently built"}
-      </span>
-      <a
-        href={baseUrl(
-          lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html",
+    <footer class="footer footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href={homePath} aria-label="Ternux home">
+          <span class="brand-mark" aria-hidden="true">
+            >_
+          </span>
+          <b>
+            Tern<span>ux</span>
+          </b>
+        </a>
+        <p>
+          {lang === "bn"
+            ? "অ্যান্ড্রয়েড ফোনে রুট ছাড়াই চলা লিনাক্স ওয়ার্কস্টেশন।"
+            : "A rootless Linux workstation that runs on your Android phone."}
+        </p>
+        <p class="footer-note">
+          {lang === "bn"
+            ? "GPL-3.0-or-later · © ২০২৬ সবুজ মিয়া"
+            : "GPL-3.0-or-later · © 2026 Sobuj Miah"}
+        </p>
+        {altUrl && (
+          <a
+            class="lang-switch"
+            href={baseUrl(altUrl)}
+            hreflang={lang === "bn" ? "en" : "bn"}
+          >
+            {lang === "bn" ? "English" : "বাংলা"}
+          </a>
         )}
+      </div>
+      <nav
+        class="footer-col"
+        aria-label={lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
       >
-        {lang === "bn" ? "শুরুর গল্প" : "The story behind Ternux"} ↗
-      </a>
-      <a href="https://github.com/soobujmiah/ternux">Source on GitHub ↗</a>
+        <b>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</b>
+        <a href={baseUrl("/platform/")}>
+          {lang === "bn" ? "প্ল্যাটফর্ম ওভারভিউ" : "Platform overview"}
+        </a>
+        <a href={baseUrl("/distributions/")}>
+          {lang === "bn" ? "লিনাক্স ডিস্ট্রিবিউশন" : "Linux distributions"}
+        </a>
+        <a href={baseUrl("/capabilities/")}>
+          {lang === "bn" ? "সক্ষমতা" : "Capabilities"}
+        </a>
+        <a href={baseUrl("/architecture/")}>
+          {lang === "bn" ? "সিস্টেম স্থাপত্য" : "System architecture"}
+        </a>
+        <a href={baseUrl("/installation/")}>
+          {lang === "bn" ? "ইনস্টলেশন" : "Installation"}
+        </a>
+        <a href={baseUrl("/releases/")}>
+          {lang === "bn" ? "রিলিজ" : "Releases"}
+        </a>
+      </nav>
+      <nav
+        class="footer-col"
+        aria-label={lang === "bn" ? "নথি" : "Documentation"}
+      >
+        <b>{lang === "bn" ? "নথি" : "Documentation"}</b>
+        <a href={docsPath}>{lang === "bn" ? "নথির মূল পাতা" : "Docs home"}</a>
+        <a
+          href={baseUrl(
+            lang === "bn"
+              ? "/bn/docs/QUICK-START.html"
+              : "/docs/QUICK-START.html",
+          )}
+        >
+          {lang === "bn" ? "দ্রুত শুরু" : "Quick start"}
+        </a>
+        <a
+          href={baseUrl(
+            lang === "bn"
+              ? "/bn/docs/INSTALLATION.html"
+              : "/docs/INSTALLATION.html",
+          )}
+        >
+          {lang === "bn" ? "ইনস্টল নির্দেশিকা" : "Installation guide"}
+        </a>
+        <a
+          href={baseUrl(lang === "bn" ? "/bn/docs/CLI.html" : "/docs/CLI.html")}
+        >
+          {lang === "bn" ? "CLI নির্দেশিকা" : "CLI reference"}
+        </a>
+        <a
+          href={baseUrl(
+            lang === "bn"
+              ? "/bn/docs/TROUBLESHOOTING.html"
+              : "/docs/TROUBLESHOOTING.html",
+          )}
+        >
+          {lang === "bn" ? "সমস্যা সমাধান" : "Troubleshooting"}
+        </a>
+        <a
+          href={baseUrl(
+            lang === "bn"
+              ? "/bn/docs/BENCHMARKS.html"
+              : "/docs/BENCHMARKS.html",
+          )}
+        >
+          {lang === "bn" ? "বেঞ্চমার্ক" : "Benchmarks"}
+        </a>
+      </nav>
+      <nav
+        class="footer-col"
+        aria-label={lang === "bn" ? "প্রকল্প" : "Project"}
+      >
+        <b>{lang === "bn" ? "প্রকল্প" : "Project"}</b>
+        <a href={baseUrl(lang === "bn" ? "/bn/about/" : "/about/")}>
+          {lang === "bn" ? "টার্নাক্স সম্পর্কে" : "About Ternux"}
+        </a>
+        <a href={baseUrl(lang === "bn" ? "/bn/community/" : "/community/")}>
+          {lang === "bn" ? "কমিউনিটি" : "Community"}
+        </a>
+        <a
+          href={baseUrl(
+            lang === "bn" ? "/bn/CHANGELOG.html" : "/CHANGELOG.html",
+          )}
+        >
+          {lang === "bn" ? "চেঞ্জলগ" : "Changelog"}
+        </a>
+        <a
+          href={baseUrl(
+            lang === "bn" ? "/bn/CONTRIBUTING.html" : "/CONTRIBUTING.html",
+          )}
+        >
+          {lang === "bn" ? "অবদান" : "Contributing"}
+        </a>
+        <a
+          href={baseUrl(
+            lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html",
+          )}
+        >
+          {lang === "bn" ? "শুরুর গল্প" : "Origin story"}
+        </a>
+        <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
+      </nav>
     </footer>
     <script>
       const copyText = async (value) => {
@@ -273,19 +435,49 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
       };
 
       const bangla = document.documentElement.lang === "bn";
-      document.querySelectorAll(".command [data-copy]").forEach((button) => {
-        const code = button.closest(".command")?.querySelector("code");
-        if (!code) return;
-        const label = button.textContent?.trim() || (bangla ? "কপি" : "COPY");
-        button.addEventListener("click", async () => {
-          try {
-            await copyText(button.dataset.copyValue || code.textContent || "");
-            button.textContent = bangla ? "কপি হয়েছে" : "COPIED";
-          } catch {
-            button.textContent = bangla ? "কপি হয়নি" : "COPY FAILED";
-          }
-          setTimeout(() => (button.textContent = label), 1600);
+      // Every code block on the site gets a copy control, including
+      // documentation blocks rendered from Markdown.
+      document
+        .querySelectorAll(
+          ".article pre, .command pre, pre:not([data-copy-host])",
+        )
+        .forEach((pre) => {
+          if (pre.querySelector("[data-copy]")) return;
+          if (pre.closest(".command")?.querySelector("[data-copy]")) return;
+          pre.setAttribute("data-copy-host", "");
+          const wrapper = document.createElement("div");
+          wrapper.className = "code-block";
+          pre.replaceWith(wrapper);
+          wrapper.append(pre);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.setAttribute("data-copy", "");
+          button.textContent = bangla ? "কপি" : "COPY";
+          wrapper.append(button);
         });
+      document.addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const button = target.closest("[data-copy]");
+        if (!button) return;
+        const host = button.closest(".command, .code-block");
+        const code = host?.querySelector("code");
+        const value =
+          button.getAttribute("data-copy-value") || code?.textContent || "";
+        const label =
+          button.dataset.copyLabel ||
+          button.textContent.trim() ||
+          (bangla ? "কপি" : "COPY");
+        button.dataset.copyLabel = label;
+        try {
+          await copyText(value);
+          button.textContent = bangla ? "কপি হয়েছে" : "COPIED";
+        } catch {
+          button.textContent = bangla ? "কপি হয়নি" : "COPY FAILED";
+        }
+        setTimeout(() => {
+          button.textContent = label;
+        }, 1600);
       });
 
       document.querySelectorAll("[data-compute-panel]").forEach((group) => {

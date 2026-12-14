@@ -1,0 +1,35 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+---
+
+<SiteLayout
+  title="Page not found"
+  description="The requested Ternux page does not exist. Return to the homepage or open the documentation index."
+  canonical="/404.html"
+  noIndex
+>
+  <main id="main" class="error-page container">
+    <div>
+      <span class="error-code" aria-hidden="true">
+        404
+      </span>
+      <h1>This route does not exist.</h1>
+      <p>
+        The page you asked for is not part of the Ternux site. Use the
+        navigation above, or jump back to a known-good starting point.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href={baseUrl("/")}>
+          Back to home →
+        </a>
+        <a class="button" href={baseUrl("/docs/")}>
+          Documentation ↗
+        </a>
+        <a class="button" href={baseUrl("/installation/")}>
+          Installation guide ↗
+        </a>
+      </div>
+    </div>
+  </main>
+</SiteLayout>

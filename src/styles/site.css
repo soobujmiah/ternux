@@ -1,4 +1,5 @@
-/* Ordered style layers: preserve the established cascade, then apply the current design system. */
+/* Ordered style layers: tokens first, then the established cascade. */
+@import "./tokens.css";
 @import "./foundation.css";
 @import "./evidence-components.css";
 @import "./home-story.css";

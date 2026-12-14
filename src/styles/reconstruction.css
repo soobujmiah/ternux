@@ -1,27 +1,5 @@
 /* Full Ternux site reconstruction: new layout, hierarchy, components and responsive system. */
 
-:root {
-  color-scheme: dark;
-  --canvas: #0b1016;
-  --raised: #111923;
-  --surface: #1a2632;
-  --ink: #f2f5f7;
-  --muted: #a7b3bf;
-  --quiet: #71808d;
-  --line: #2a3946;
-  --strong: #405363;
-  --accent: #ffb454;
-  --blue: #82b9ff;
-  --green: #83d6b1;
-  --red: #ff8e82;
-  --line-strong: #405363;
-  --accent-ink: #21170b;
-  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --page: min(1180px, calc(100% - 48px));
-  --display: "Space Grotesk", "Noto Sans", system-ui, sans-serif;
-  --body: "Inter", "Noto Sans", system-ui, sans-serif;
-}
-
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
@@ -85,7 +63,7 @@ a:hover {
   justify-content: space-between;
   gap: 28px;
   padding: 0 max(24px, calc((100vw - 1180px) / 2));
-  background: #0b1016ed;
+  background: #130e0f;
   border: 0;
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(18px);
@@ -263,7 +241,7 @@ a:hover {
   position: absolute;
   inset: 0 0 auto 43%;
   height: 100%;
-  background: radial-gradient(ellipse at 60% 36%, #29425b88, transparent 56%);
+  background: radial-gradient(ellipse at 60% 36%, #4c383b, transparent 56%);
   pointer-events: none;
 }
 
@@ -421,7 +399,7 @@ a:hover {
   position: absolute;
   width: 82%;
   aspect-ratio: 1;
-  border: 1px solid #506a7d66;
+  border: 1px solid #7b6c52;
   border-radius: 50%;
   transform: rotateX(68deg) rotateZ(-24deg);
 }
@@ -438,9 +416,9 @@ a:hover {
   width: 57%;
   aspect-ratio: 0.62;
   padding: 10px;
-  border: 1px solid #8ca5b8;
+  border: 1px solid #b6a78e;
   border-radius: 30px;
-  background: linear-gradient(145deg, #2a3947, #0a1118 65%);
+  background: linear-gradient(145deg, #403133, #140e0f 65%);
   box-shadow:
     22px 28px 70px #000b,
     inset 0 0 0 2px #ffffff0a;
@@ -456,13 +434,13 @@ a:hover {
   padding: 18px 14px;
   border-radius: 21px;
   background:
-    radial-gradient(circle at 80% 14%, #32547488, transparent 40%), #101b26;
+    radial-gradient(circle at 80% 14%, #715b35, transparent 40%), #1f1718;
 }
 
 .screen-top {
   display: flex;
   justify-content: space-between;
-  color: #a8bdcd;
+  color: #cbbfaa;
   font:
     9px ui-monospace,
     monospace;
@@ -483,7 +461,7 @@ a:hover {
 .screen-lines span {
   height: 5px;
   border-radius: 9px;
-  background: #a7c1d322;
+  background: #d1c2a9;
 }
 
 .screen-lines span:nth-child(1) {
@@ -517,7 +495,7 @@ a:hover {
   padding: 8px 11px;
   border: 1px solid var(--strong);
   border-radius: 9px;
-  background: #111a23ef;
+  background: #1e1617;
   color: var(--muted);
   font:
     700 9px ui-monospace,
@@ -550,7 +528,7 @@ a:hover {
 
 .proof-rail {
   border-block: 1px solid var(--line);
-  background: #0e151d;
+  background: #191213;
 }
 
 .proof-grid {
@@ -586,7 +564,7 @@ a:hover {
 }
 
 .section:nth-of-type(even) {
-  background: #0e151d;
+  background: #191213;
 }
 
 .section-head {
@@ -637,7 +615,7 @@ a:hover {
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(155deg, #1a2732, #111923 72%);
+  background: linear-gradient(155deg, #2c2022, #1e1617 72%);
   transition: 0.2s;
 }
 
@@ -804,7 +782,7 @@ a:hover {
   padding: clamp(24px, 4vw, 42px);
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: linear-gradient(140deg, #1b2935, #111923 70%);
+  background: linear-gradient(140deg, #2e2224, #1e1617 70%);
 }
 
 .feature-panel.ai {
@@ -848,7 +826,7 @@ a:hover {
   padding: 30px;
   border: 1px solid var(--strong);
   border-radius: 18px;
-  background: #141f29;
+  background: #231a1b;
 }
 
 .related-band h3 {
@@ -929,7 +907,7 @@ a:hover {
   padding: 18px;
   border: 1px solid var(--strong);
   border-radius: 12px;
-  background: #080d12;
+  background: #0f0b0c;
 }
 
 .command pre {
@@ -940,7 +918,7 @@ a:hover {
 }
 
 .command code {
-  color: #d9e4ec;
+  color: #e8e4dd;
   font:
     11px/1.7 ui-monospace,
     monospace;
@@ -1203,14 +1181,14 @@ a:hover {
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #080d12;
-  color: #d9e4ec;
+  background: #0f0b0c;
+  color: #e8e4dd;
 }
 
 .article code {
   padding: 2px 4px;
   border-radius: 4px;
-  background: #202a33;
+  background: #2f2426;
   color: #ffd08e;
   font-size: 0.88em;
 }
@@ -1566,8 +1544,7 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 50% 35%, #25394a88, transparent 62%),
-    var(--raised);
+    radial-gradient(ellipse at 50% 35%, #402f32, transparent 62%), var(--raised);
 }
 
 .system-diagram > .section-kicker {
@@ -1580,7 +1557,7 @@ a:hover {
 
 .system-visual .signal-chip {
   border-color: var(--line-strong);
-  background: #111923ee;
+  background: #1e1617;
 }
 
 .system-visual .signal-chip b {
@@ -1592,17 +1569,17 @@ a:hover {
 }
 
 .system-visual .phone-screen {
-  background: linear-gradient(155deg, #192938, #0b121a);
+  background: linear-gradient(155deg, #2f2224, #151011);
 }
 
 .system-visual .terminal-window {
   border-color: var(--line-strong);
-  background: #080d12;
+  background: #0f0b0c;
 }
 
 .system-visual .terminal-title {
   border-color: var(--line);
-  background: #17222d;
+  background: #271d1f;
 }
 
 .system-visual .screen-brand {
@@ -1628,7 +1605,7 @@ a:hover {
 
 .compute-tabs {
   border-color: var(--line);
-  background: #0d141c;
+  background: #181112;
 }
 
 .compute-tab {
@@ -1673,7 +1650,7 @@ a:hover {
 
 .compute-chart {
   border-color: var(--line);
-  background: #0e151d;
+  background: #191213;
 }
 
 .compute-chart-head h3,
@@ -1684,7 +1661,7 @@ a:hover {
 
 .speed-chart {
   border-color: var(--line);
-  background: #111923;
+  background: #1e1617;
 }
 
 .speed-chart h4 small,
@@ -1698,7 +1675,7 @@ a:hover {
 }
 
 .chart-row > i {
-  background: #263440;
+  background: #3a2c2e;
 }
 
 .chart-row strong {
@@ -1707,7 +1684,7 @@ a:hover {
 
 .matched-bench {
   border-color: var(--line);
-  background: #141e28;
+  background: #221a1b;
 }
 
 .matched-bench-values {
@@ -1766,12 +1743,12 @@ a:hover {
 
 .render-orb {
   border-color: var(--strong);
-  background: #111923;
+  background: #1e1617;
 }
 
 .render-mesh {
   color: var(--blue);
-  filter: drop-shadow(0 0 7px #82b9ff55);
+  filter: drop-shadow(0 0 7px #d6c8ab);
 }
 
 @media (max-width: 900px) {
@@ -1850,7 +1827,7 @@ a:hover {
   padding: clamp(26px, 4vw, 46px);
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(135deg, #182633, #111923 72%);
+  background: linear-gradient(135deg, #2b2022, #1e1617 72%);
 }
 
 .story-panel h2 {
