@@ -16,10 +16,8 @@ const {
   noIndex = false,
 } = Astro.props;
 
-const canonicalUrl = new URL(
-  baseUrl(canonical),
-  "https://soobujmiah.github.io",
-).href;
+const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
+  .href;
 const englishUrl =
   lang === "bn"
     ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href
@@ -47,13 +45,12 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
     <meta name="color-scheme" content="dark" />
     <title>{titleText}</title>
     <meta name="description" content={description} />
-    <meta
-      name="author"
-      content={lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"}
-    />
+    <meta name="author" content={lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"} />
     <meta
       name="robots"
-      content={noIndex ? "noindex,follow" : "index,follow,max-image-preview:large"}
+      content={
+        noIndex ? "noindex,follow" : "index,follow,max-image-preview:large"
+      }
     />
     <link rel="canonical" href={canonicalUrl} />
     {englishUrl && <link rel="alternate" hreflang="en" href={englishUrl} />}
@@ -160,8 +157,12 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
     </a>
     <header class="topbar">
       <a class="brand" href={homePath} aria-label="Ternux home">
-        <span class="brand-mark" aria-hidden="true">&gt;_</span>
-        <b>Tern<span>ux</span></b>
+        <span class="brand-mark" aria-hidden="true">
+          &gt;_
+        </span>
+        <b>
+          Tern<span>ux</span>
+        </b>
         <small>
           {lang === "bn"
             ? "মোবাইল লিনাক্স ওয়ার্কস্টেশন"
@@ -245,7 +246,11 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
           ? "© ২০২৬ সবুজ মিয়া · স্বাধীনভাবে নির্মিত"
           : "© 2026 Sobuj Miah · Independently built"}
       </span>
-      <a href={baseUrl(lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html")}>
+      <a
+        href={baseUrl(
+          lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html",
+        )}
+      >
         {lang === "bn" ? "শুরুর গল্প" : "The story behind Ternux"} ↗
       </a>
       <a href="https://github.com/soobujmiah/ternux">Source on GitHub ↗</a>
@@ -301,7 +306,9 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
         tabs.forEach((tab, index) => {
           tab.addEventListener("click", () => activate(tab));
           tab.addEventListener("keydown", (event) => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+            if (
+              !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+            ) {
               return;
             }
             event.preventDefault();
@@ -332,9 +339,11 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
 
       const mobileSidebar = matchMedia("(max-width: 720px)");
       const setSidebarState = () =>
-        document.querySelectorAll(".docs-sidebar details").forEach((details) => {
-          details.open = !mobileSidebar.matches;
-        });
+        document
+          .querySelectorAll(".docs-sidebar details")
+          .forEach((details) => {
+            details.open = !mobileSidebar.matches;
+          });
       setSidebarState();
       mobileSidebar.addEventListener?.("change", setSidebarState);
 
