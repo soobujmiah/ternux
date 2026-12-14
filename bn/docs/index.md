@@ -7,7 +7,7 @@ alt_url: "/docs/"
 
 Ternux-এর নথি ব্যবহারকারীর প্রয়োজন অনুযায়ী সাজানো: কীভাবে শুরু করবেন, কীভাবে workstation ব্যবহার করবেন, কী যোগ করা যায়, platform কীভাবে কাজ করে এবং পরীক্ষার প্রমাণ আসলে কী প্রতিষ্ঠা করে।
 
-> **বর্তমান ইনস্টল-পদ্ধতি:** stable Termux APT channel অপ্রাপ্য। `pkg install ternux` ব্যবহার করবেন না। [দ্রুত শুরু](QUICK-START.html) অথবা [ইনস্টল নির্দেশিকা](INSTALLATION.html)-এর নির্দিষ্ট commit-এ pinned source installer ব্যবহার করুন। Ternux v3.0.0 pre-release হিসেবে প্রকাশিত; [release status](project/RELEASE-STATUS.html) দেখুন।
+> **বর্তমান ইনস্টল-পদ্ধতি:** stable Termux APT channel অপ্রাপ্য। `pkg install ternux` কোনো সমর্থিত ইনস্টল-পদ্ধতি নয়। [দ্রুত শুরু](QUICK-START.html) অথবা [ইনস্টল নির্দেশিকা](INSTALLATION.html)-এর নির্দিষ্ট commit-এ pinned source installer ব্যবহার করুন। Ternux v3.0.0 pre-release হিসেবে প্রকাশিত; [release status](project/RELEASE-STATUS.html) দেখুন।
 
 ## ০১ — Workstation চালু করুন
 
