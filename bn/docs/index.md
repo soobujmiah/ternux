@@ -19,7 +19,7 @@ Ternux-এর নথি ব্যবহারকারীর প্রয়ো�
 | পূর্বশর্ত, সামঞ্জস্য ও সাধারণ প্রশ্ন | [সাধারণ প্রশ্ন](FAQ.html) |
 | Package channel কেন অপ্রাপ্য তা জানা | [Termux package status](TERMUX-APT.html) |
 
-**রক্ষণাবেক্ষণ করা desktop profile:** Debian (প্রস্তাবিত), Ubuntu, Kali Linux এবং Alpine। এগুলোর Ternux desktop recipe ও reference-device check রয়েছে। প্রতিটি profile-এর প্রমাণের গভীরতা এক নয়; [feature ও qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md) দেখুন। অন্য named recipe বা সাধারণ OCI guest-কে এই চারটি maintained profile-এর সমান ধরে নেবেন না।
+**রক্ষণাবেক্ষণ করা desktop profile:** ডেবিয়ান, উবুন্টু, কালি লিনাক্স, আল্পাইন। শুরু করার জন্য Debian প্রস্তাবিত। Repository-তে আরও ১১টি named profile/recipe রয়েছে; সব মিলিয়ে ১৫টি named profile, তবে এই অতিরিক্ত recipe-গুলো চারটি maintained desktop profile-এর অংশ নয় এবং একই qualification status-ও নেই। [Feature ও qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md) দেখুন।
 
 ## ০২ — ব্যবহার ও পরিচালনা
 
