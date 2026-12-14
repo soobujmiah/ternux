@@ -112,7 +112,7 @@ if (reducedMotion || !("IntersectionObserver" in window)) {
 </a>
 <nav class="toplinks" aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#platform"}>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#system-map"}>{lang === "bn" ? "Architecture" : "Architecture"}</a>
+<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#system-map"}>{lang === "bn" ? "স্থাপত্য" : "Architecture"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#capabilities"}>{lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#evidence"}>{lang === "bn" ? "প্রমাণ" : "Evidence"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>{lang === "bn" ? "নথি" : "Docs"}</a>
@@ -124,6 +124,7 @@ if (reducedMotion || !("IntersectionObserver" in window)) {
 {altUrl && <a class="mobile-language" href={baseUrl(altUrl)} hreflang={lang === "bn" ? "en" : "bn"}>{lang === "bn" ? "English" : "বাংলা"}</a>}
 <details class="mobile-nav"><summary>{lang === "bn" ? "মেনু" : "MENU"} <span aria-hidden="true">+</span></summary><nav aria-label={lang === "bn" ? "মোবাইল নেভিগেশন" : "Mobile navigation"}>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#platform"}>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</a>
+<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#system-map"}>{lang === "bn" ? "স্থাপত্য" : "Architecture"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#capabilities"}>{lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#evidence"}>{lang === "bn" ? "প্রমাণ" : "Evidence"}</a>
 <a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>{lang === "bn" ? "নথি" : "Docs"}</a>
