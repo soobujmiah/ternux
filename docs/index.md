@@ -7,7 +7,7 @@ alt_url: "/bn/docs/"
 
 Ternux documentation is arranged around the questions you need to answer: how to get started, how to use the workstation, what you can add, how the platform works, and what the evidence actually establishes.
 
-> **Current distribution route:** the stable Termux APT channel is unavailable. Do not use \`pkg install ternux\`. Follow the pinned source installer in the [Quick start](QUICK-START.html) or [Installation guide](INSTALLATION.html). Ternux v3.0.0 is published as a pre-release; see [release status](project/RELEASE-STATUS.html).
+> **Current distribution route:** the stable Termux APT channel is unavailable. Do not use `pkg install ternux`. Follow the pinned source installer in the [Quick start](QUICK-START.html) or [Installation guide](INSTALLATION.html). Ternux v3.0.0 is published as a pre-release; see [release status](project/RELEASE-STATUS.html).
 
 ## 01 — Start with the workstation
 
