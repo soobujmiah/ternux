@@ -14,7 +14,7 @@
   --blue: #82b9ff;
   --green: #83d6b1;
   --red: #ff8e82;
-  --page: min(1180px,calc(100% - 48px));
+  --page: min(1180px, calc(100% - 48px));
   --display: "Space Grotesk","Noto Sans",system-ui,sans-serif;
   --body: "Inter","Noto Sans",system-ui,sans-serif
 }
@@ -33,7 +33,7 @@ body {
 }
 
 body:before {
-  display: none!important
+  display: none !important
 }
 
 a {
@@ -1325,7 +1325,7 @@ a:hover {
   margin: 6px 0
 }
 
-@media (max-width:980px) {
+@media (max-width: 980px) {
   .docs-shell {
     grid-template-columns: 210px minmax(0,1fr)
   }
@@ -1341,7 +1341,7 @@ a:hover {
   }
 }
 
-@media (max-width:720px) {
+@media (max-width: 720px) {
   :root {
     --page: min(100% - 32px,560px)
   }
@@ -1477,7 +1477,7 @@ a:hover {
   }
 }
 
-@media (max-width:420px) {
+@media (max-width: 420px) {
   .distro-grid,
   .path-chooser,
   .doc-grid,
@@ -1720,7 +1720,7 @@ a:hover {
   filter: drop-shadow(0 0 7px #82b9ff55);
 }
 
-@media (max-width: 900px) {
+@media (max-width:  900px) {
   .render-timeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1732,7 +1732,7 @@ a:hover {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width:  560px) {
   .system-diagram {
     padding: 14px;
   }
@@ -1817,7 +1817,7 @@ a:hover {
   color: #49351e;
 }
 
-@media (max-width: 720px) {
+@media (max-width:  720px) {
   .story-panel {
     grid-template-columns: 1fr;
   }
