@@ -47,7 +47,43 @@ const titleText = title + " · " + (lang === "bn" ? "টার্নাক্স
 isPartOf:{"@type":"WebSite",name:lang === "bn" ? "টার্নাক্স" : "Ternux",url:"https://soobujmiah.github.io/ternux/"},
 author:{"@type":"Person",name:lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah",url:"https://soobujmiah.github.io/"},
 codeRepository:"https://github.com/soobujmiah/ternux",license:"https://www.gnu.org/licenses/gpl-3.0.html"
-})}></script>
+})}>
+document.querySelectorAll("[data-compute-panel]").forEach((group) => {
+  const tabs = [...group.querySelectorAll("[data-engine-tab]")];
+  const panels = [...group.querySelectorAll("[data-engine-panel]")];
+  const activate = (tab, focus = false) => {
+    tabs.forEach((item) => {
+      const active = item === tab;
+      item.classList.toggle("is-active", active);
+      item.setAttribute("aria-selected", String(active));
+      item.tabIndex = active ? 0 : -1;
+    });
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.enginePanel !== tab.dataset.engineTab;
+    });
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activate(tab));
+    tab.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+      activate(tabs[next], true);
+    });
+  });
+});
+const mobileNav = document.querySelector(".mobile-nav");
+mobileNav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => { mobileNav.open = false; }));
+document.addEventListener("pointerdown", (event) => {
+  if (mobileNav?.open && !mobileNav.contains(event.target)) mobileNav.open = false;
+});
+const mobileSidebar = matchMedia("(max-width: 720px)");
+const setSidebarState = () => document.querySelectorAll(".docs-sidebar details").forEach((details) => { details.open = !mobileSidebar.matches; });
+setSidebarState();
+mobileSidebar.addEventListener?.("change", setSidebarState);
+
+</script>
 </head>
 <body class:list={["lang-" + lang, { "article-page": article }]}>
 <a class="skip" href="#main">{lang === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to content"}</a>
