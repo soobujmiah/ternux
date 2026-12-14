@@ -42,6 +42,11 @@ jobs:
           npm ci
           npm run build
 
+      - name: Temporary reconstruction stylesheet formatter capture
+        run: |
+          npx prettier --plugin prettier-plugin-astro --write src/styles/reconstruction.css
+          cat src/styles/reconstruction.css
+
       - name: Install Bats
         timeout-minutes: 5
         run: |
@@ -141,8 +146,8 @@ jobs:
 
       - name: Temporary Prettier diagnostic
         run: |
-          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro src/layouts/SiteLayout.astro src/components/MarkdownPage.astro src/data/navigation.ts src/styles/reconstruction.css
-          cat src/styles/reconstruction.css
+          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro
+          git diff -- src/pages/index.astro src/pages/bn/index.astro
 
       - name: Check website source formatting
         run: npm run format:check
