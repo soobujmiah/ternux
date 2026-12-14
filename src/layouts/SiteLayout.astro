@@ -5,153 +5,359 @@ import "../styles/site-redesign.css";
 import "../../assets/site-v4.css";
 import "../styles/reconstruction.css";
 import { baseUrl } from "../lib/content";
-const { title, description, lang = "en", canonical = "/", altUrl, article = false, noIndex = false } = Astro.props;
-const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io").href;
-const englishUrl = lang === "bn" ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href : canonicalUrl;
-const bengaliUrl = lang === "bn" ? canonicalUrl : altUrl ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href : "";
+
+const {
+  title,
+  description,
+  lang = "en",
+  canonical = "/",
+  altUrl,
+  article = false,
+  noIndex = false,
+} = Astro.props;
+
+const canonicalUrl = new URL(
+  baseUrl(canonical),
+  "https://soobujmiah.github.io",
+).href;
+const englishUrl =
+  lang === "bn"
+    ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href
+    : canonicalUrl;
+const bengaliUrl =
+  lang === "bn"
+    ? canonicalUrl
+    : altUrl
+      ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
+      : "";
 const titleText = title + " · " + (lang === "bn" ? "টার্নাক্স" : "Ternux");
+const homePath = baseUrl(lang === "bn" ? "/bn/" : "/");
+const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
 ---
+
 <!doctype html>
 <html lang={lang}>
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<meta name="theme-color" content="#0b1016" />
-<meta name="color-scheme" content="dark" />
-<title>{titleText}</title>
-<meta name="description" content={description} />
-<meta name="author" content={lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"} />
-<meta name="robots" content={noIndex ? "noindex,follow" : "index,follow,max-image-preview:large"} />
-<link rel="canonical" href={canonicalUrl} />
-{englishUrl && <link rel="alternate" hreflang="en" href={englishUrl} />}
-{bengaliUrl && <link rel="alternate" hreflang="bn" href={bengaliUrl} />}
-{englishUrl && <link rel="alternate" hreflang="x-default" href={englishUrl} />}
-<meta property="og:type" content={article ? "article" : "website"} />
-<meta property="og:site_name" content={lang === "bn" ? "টার্নাক্স" : "Ternux"} />
-<meta property="og:title" content={titleText} />
-<meta property="og:description" content={description} />
-<meta property="og:url" content={canonicalUrl} />
-<meta property="og:image" content="https://soobujmiah.github.io/ternux/assets/img/og-card.png" />
-<meta property="og:image:alt" content={lang === "bn" ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation" : "Ternux Linux workstation on Android"} />
-<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
-<meta property="og:locale" content={lang === "bn" ? "bn_BD" : "en_US"} />
-<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={titleText} /><meta name="twitter:description" content={description} /><meta name="twitter:image" content="https://soobujmiah.github.io/ternux/assets/img/og-card.png" />
-<meta name="twitter:image:alt" content={lang === "bn" ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation" : "Ternux Linux workstation on Android"} />
-<link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
-<link rel="icon" type="image/png" sizes="32x32" href={baseUrl("/favicon-32.png")} />
-<link rel="icon" type="image/png" sizes="16x16" href={baseUrl("/favicon-16.png")} />
-<link rel="apple-touch-icon" sizes="180x180" href={baseUrl("/apple-touch-icon.png")} />
-<link rel="icon" type="image/png" sizes="192x192" href={baseUrl("/android-chrome-192x192.png")} />
-<link rel="icon" type="image/png" sizes="512x512" href={baseUrl("/android-chrome-512x512.png")} />
-<script type="application/ld+json" set:html={JSON.stringify({
-"@context":"https://schema.org","@type":article ? "TechArticle" : "SoftwareApplication",name:title,headline:title,description,inLanguage:lang,url:canonicalUrl,
-isPartOf:{"@type":"WebSite",name:lang === "bn" ? "টার্নাক্স" : "Ternux",url:"https://soobujmiah.github.io/ternux/"},
-author:{"@type":"Person",name:lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah",url:"https://soobujmiah.github.io/"},
-codeRepository:"https://github.com/soobujmiah/ternux",license:"https://www.gnu.org/licenses/gpl-3.0.html"
-})}>
-document.querySelectorAll("[data-compute-panel]").forEach((group) => {
-  const tabs = [...group.querySelectorAll("[data-engine-tab]")];
-  const panels = [...group.querySelectorAll("[data-engine-panel]")];
-  const activate = (tab, focus = false) => {
-    tabs.forEach((item) => {
-      const active = item === tab;
-      item.classList.toggle("is-active", active);
-      item.setAttribute("aria-selected", String(active));
-      item.tabIndex = active ? 0 : -1;
-    });
-    panels.forEach((panel) => {
-      panel.hidden = panel.dataset.enginePanel !== tab.dataset.engineTab;
-    });
-    if (focus) tab.focus();
-  };
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activate(tab));
-    tab.addEventListener("keydown", (event) => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
-      activate(tabs[next], true);
-    });
-  });
-});
-const mobileNav = document.querySelector(".mobile-nav");
-mobileNav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => { mobileNav.open = false; }));
-document.addEventListener("pointerdown", (event) => {
-  if (mobileNav?.open && !mobileNav.contains(event.target)) mobileNav.open = false;
-});
-const mobileSidebar = matchMedia("(max-width: 720px)");
-const setSidebarState = () => document.querySelectorAll(".docs-sidebar details").forEach((details) => { details.open = !mobileSidebar.matches; });
-setSidebarState();
-mobileSidebar.addEventListener?.("change", setSidebarState);
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1016" />
+    <meta name="color-scheme" content="dark" />
+    <title>{titleText}</title>
+    <meta name="description" content={description} />
+    <meta
+      name="author"
+      content={lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"}
+    />
+    <meta
+      name="robots"
+      content={noIndex ? "noindex,follow" : "index,follow,max-image-preview:large"}
+    />
+    <link rel="canonical" href={canonicalUrl} />
+    {englishUrl && <link rel="alternate" hreflang="en" href={englishUrl} />}
+    {bengaliUrl && <link rel="alternate" hreflang="bn" href={bengaliUrl} />}
+    {englishUrl && (
+      <link rel="alternate" hreflang="x-default" href={englishUrl} />
+    )}
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta
+      property="og:site_name"
+      content={lang === "bn" ? "টার্নাক্স" : "Ternux"}
+    />
+    <meta property="og:title" content={titleText} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta
+      property="og:image"
+      content="https://soobujmiah.github.io/ternux/assets/img/og-card.png"
+    />
+    <meta
+      property="og:image:alt"
+      content={
+        lang === "bn"
+          ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation"
+          : "Ternux Linux workstation on Android"
+      }
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === "bn" ? "bn_BD" : "en_US"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={titleText} />
+    <meta name="twitter:description" content={description} />
+    <meta
+      name="twitter:image"
+      content="https://soobujmiah.github.io/ternux/assets/img/og-card.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content={
+        lang === "bn"
+          ? "অ্যান্ড্রয়েড ফোনে চলা Ternux Linux workstation"
+          : "Ternux Linux workstation on Android"
+      }
+    />
+    <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href={baseUrl("/favicon-32.png")}
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href={baseUrl("/favicon-16.png")}
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href={baseUrl("/apple-touch-icon.png")}
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href={baseUrl("/android-chrome-192x192.png")}
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="512x512"
+      href={baseUrl("/android-chrome-512x512.png")}
+    />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": article ? "TechArticle" : "SoftwareApplication",
+        name: title,
+        headline: title,
+        description,
+        inLanguage: lang,
+        url: canonicalUrl,
+        isPartOf: {
+          "@type": "WebSite",
+          name: lang === "bn" ? "টার্নাক্স" : "Ternux",
+          url: "https://soobujmiah.github.io/ternux/",
+        },
+        author: {
+          "@type": "Person",
+          name: lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah",
+          url: "https://soobujmiah.github.io/",
+        },
+        codeRepository: "https://github.com/soobujmiah/ternux",
+        license: "https://www.gnu.org/licenses/gpl-3.0.html",
+      })}
+    ></script>
+  </head>
+  <body class:list={["lang-" + lang, { "article-page": article }]}>
+    <a class="skip" href="#main">
+      {lang === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to content"}
+    </a>
+    <header class="topbar">
+      <a class="brand" href={homePath} aria-label="Ternux home">
+        <span class="brand-mark" aria-hidden="true">&gt;_</span>
+        <b>Tern<span>ux</span></b>
+        <small>
+          {lang === "bn"
+            ? "মোবাইল লিনাক্স ওয়ার্কস্টেশন"
+            : "MOBILE LINUX WORKSTATION"}
+        </small>
+      </a>
+      <nav
+        class="toplinks"
+        aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}
+      >
+        <a href={homePath + "#platform"}>
+          {lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
+        </a>
+        <a href={homePath + "#system-map"}>
+          {lang === "bn" ? "স্থাপত্য" : "Architecture"}
+        </a>
+        <a href={homePath + "#capabilities"}>
+          {lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}
+        </a>
+        <a href={homePath + "#evidence"}>
+          {lang === "bn" ? "প্রমাণ" : "Evidence"}
+        </a>
+        <a href={docsPath}>{lang === "bn" ? "নথি" : "Docs"}</a>
+        <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
+        {altUrl && (
+          <a
+            class="lang-switch"
+            href={baseUrl(altUrl)}
+            hreflang={lang === "bn" ? "en" : "bn"}
+          >
+            {lang === "bn" ? "English" : "বাংলা"}
+          </a>
+        )}
+        <a class="install-nav-link" href={homePath + "#install"}>
+          {lang === "bn" ? "ইনস্টল" : "Get started"}
+        </a>
+      </nav>
+      <div class="mobile-controls">
+        {altUrl && (
+          <a
+            class="mobile-language"
+            href={baseUrl(altUrl)}
+            hreflang={lang === "bn" ? "en" : "bn"}
+          >
+            {lang === "bn" ? "English" : "বাংলা"}
+          </a>
+        )}
+        <details class="mobile-nav">
+          <summary>
+            {lang === "bn" ? "মেনু" : "MENU"}
+            <span aria-hidden="true">+</span>
+          </summary>
+          <nav
+            aria-label={lang === "bn" ? "মোবাইল নেভিগেশন" : "Mobile navigation"}
+          >
+            <a href={homePath + "#platform"}>
+              {lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
+            </a>
+            <a href={homePath + "#system-map"}>
+              {lang === "bn" ? "স্থাপত্য" : "Architecture"}
+            </a>
+            <a href={homePath + "#capabilities"}>
+              {lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}
+            </a>
+            <a href={homePath + "#evidence"}>
+              {lang === "bn" ? "প্রমাণ" : "Evidence"}
+            </a>
+            <a href={docsPath}>{lang === "bn" ? "নথি" : "Docs"}</a>
+            <a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
+            <a href={homePath + "#install"}>
+              {lang === "bn" ? "ইনস্টল" : "Get started"}
+            </a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <slot />
+    <footer class="footer">
+      <span>
+        {lang === "bn"
+          ? "© ২০২৬ সবুজ মিয়া · স্বাধীনভাবে নির্মিত"
+          : "© 2026 Sobuj Miah · Independently built"}
+      </span>
+      <a href={baseUrl(lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html")}>
+        {lang === "bn" ? "শুরুর গল্প" : "The story behind Ternux"} ↗
+      </a>
+      <a href="https://github.com/soobujmiah/ternux">Source on GitHub ↗</a>
+    </footer>
+    <script>
+      const copyText = async (value) => {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(value);
+        }
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard copy unavailable");
+      };
 
+      const bangla = document.documentElement.lang === "bn";
+      document.querySelectorAll(".command [data-copy]").forEach((button) => {
+        const code = button.closest(".command")?.querySelector("code");
+        if (!code) return;
+        const label = button.textContent?.trim() || (bangla ? "কপি" : "COPY");
+        button.addEventListener("click", async () => {
+          try {
+            await copyText(button.dataset.copyValue || code.textContent || "");
+            button.textContent = bangla ? "কপি হয়েছে" : "COPIED";
+          } catch {
+            button.textContent = bangla ? "কপি হয়নি" : "COPY FAILED";
+          }
+          setTimeout(() => (button.textContent = label), 1600);
+        });
+      });
 
-document.body.classList.add("js-reveal");
-const revealItems = document.querySelectorAll("[data-reveal]");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-if (reducedMotion || !("IntersectionObserver" in window)) {
-  revealItems.forEach((item) => item.classList.add("visible"));
-} else {
-  const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("visible");
-      observer.unobserve(entry.target);
-    });
-  }, { rootMargin: "0px 0px -48px 0px", threshold: 0.08 });
-  revealItems.forEach((item) => revealObserver.observe(item));
-}
+      document.querySelectorAll("[data-compute-panel]").forEach((group) => {
+        const tabs = [...group.querySelectorAll("[data-engine-tab]")];
+        const panels = [...group.querySelectorAll("[data-engine-panel]")];
+        const activate = (tab, focus = false) => {
+          tabs.forEach((item) => {
+            const active = item === tab;
+            item.classList.toggle("is-active", active);
+            item.setAttribute("aria-selected", String(active));
+            item.tabIndex = active ? 0 : -1;
+          });
+          panels.forEach((panel) => {
+            panel.hidden = panel.dataset.enginePanel !== tab.dataset.engineTab;
+          });
+          if (focus) tab.focus();
+        };
+        tabs.forEach((tab, index) => {
+          tab.addEventListener("click", () => activate(tab));
+          tab.addEventListener("keydown", (event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+              return;
+            }
+            event.preventDefault();
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? tabs.length - 1
+                  : (index +
+                      (event.key === "ArrowRight" ? 1 : tabs.length - 1)) %
+                    tabs.length;
+            activate(tabs[next], true);
+          });
+        });
+      });
 
-</script>
-</head>
-<body class:list={["lang-" + lang, { "article-page": article }]}>
-<a class="skip" href="#main">{lang === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to content"}</a>
-<header class="topbar">
-<a class="brand" href={baseUrl(lang === "bn" ? "/bn/" : "/")} aria-label="Ternux home">
-<span class="brand-mark" aria-hidden="true">&gt;_</span><b>Tern<span>ux</span></b>
-<small>{lang === "bn" ? "মোবাইল লিনাক্স ওয়ার্কস্টেশন" : "MOBILE LINUX WORKSTATION"}</small>
-</a>
-<nav class="toplinks" aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#platform"}>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#system-map"}>{lang === "bn" ? "স্থাপত্য" : "Architecture"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#capabilities"}>{lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#evidence"}>{lang === "bn" ? "প্রমাণ" : "Evidence"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>{lang === "bn" ? "নথি" : "Docs"}</a>
-<a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
-{altUrl && <a class="lang-switch" href={baseUrl(altUrl)} hreflang={lang === "bn" ? "en" : "bn"}>{lang === "bn" ? "English" : "বাংলা"}</a>}
-<a class="install-nav-link" href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#install"}>{lang === "bn" ? "ইনস্টল" : "Get started"}</a>
-</nav>
-<div class="mobile-controls">
-{altUrl && <a class="mobile-language" href={baseUrl(altUrl)} hreflang={lang === "bn" ? "en" : "bn"}>{lang === "bn" ? "English" : "বাংলা"}</a>}
-<details class="mobile-nav"><summary>{lang === "bn" ? "মেনু" : "MENU"} <span aria-hidden="true">+</span></summary><nav aria-label={lang === "bn" ? "মোবাইল নেভিগেশন" : "Mobile navigation"}>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#platform"}>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#system-map"}>{lang === "bn" ? "স্থাপত্য" : "Architecture"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#capabilities"}>{lang === "bn" ? "কাজের ক্ষেত্র" : "Capabilities"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#evidence"}>{lang === "bn" ? "প্রমাণ" : "Evidence"}</a>
-<a href={baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/")}>{lang === "bn" ? "নথি" : "Docs"}</a>
-<a href="https://github.com/soobujmiah/ternux">GitHub ↗</a>
-<a href={baseUrl(lang === "bn" ? "/bn/" : "/") + "#install"}>{lang === "bn" ? "ইনস্টল" : "Get started"}</a>
-</nav></details>
-</div>
-</header>
-<slot />
-<footer class="footer">
-<span>{lang === "bn" ? "© ২০২৬ সবুজ মিয়া · স্বাধীনভাবে নির্মিত" : "© 2026 Sobuj Miah · Independently built"}</span>
-<a href={baseUrl(lang === "bn" ? "/bn/docs/ORIGIN.html" : "/docs/ORIGIN.html")}>{lang === "bn" ? "শুরুর গল্প" : "The story behind Ternux"} ↗</a>
-<a href="https://github.com/soobujmiah/ternux">Source on GitHub ↗</a>
-</footer>
-<script>
-const copyText = async (value) => {
-if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value);
-const field = document.createElement("textarea"); field.value = value; field.setAttribute("readonly","");
-field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();
-const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Clipboard copy unavailable");
-};
-const bangla=document.documentElement.lang==="bn";
-document.querySelectorAll(".command [data-copy]").forEach((button)=>{
-const code=button.closest(".command")?.querySelector("code");if(!code)return;
-const label=button.textContent?.trim()||(bangla?"কপি":"COPY");
-button.addEventListener("click",async()=>{try{await copyText(button.dataset.copyValue||code.textContent||"");button.textContent=bangla?"কপি হয়েছে":"COPIED";}catch{button.textContent=bangla?"কপি হয়নি":"COPY FAILED";}setTimeout(()=>button.textContent=label,1600);});
-});
-</script>
-</body>
+      const mobileNav = document.querySelector(".mobile-nav");
+      mobileNav?.querySelectorAll("a").forEach((link) =>
+        link.addEventListener("click", () => {
+          mobileNav.open = false;
+        }),
+      );
+      document.addEventListener("pointerdown", (event) => {
+        if (mobileNav?.open && !mobileNav.contains(event.target)) {
+          mobileNav.open = false;
+        }
+      });
+
+      const mobileSidebar = matchMedia("(max-width: 720px)");
+      const setSidebarState = () =>
+        document.querySelectorAll(".docs-sidebar details").forEach((details) => {
+          details.open = !mobileSidebar.matches;
+        });
+      setSidebarState();
+      mobileSidebar.addEventListener?.("change", setSidebarState);
+
+      document.body.classList.add("js-reveal");
+      const revealItems = document.querySelectorAll("[data-reveal]");
+      const reducedMotion = matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      if (reducedMotion || !("IntersectionObserver" in window)) {
+        revealItems.forEach((item) => item.classList.add("visible"));
+      } else {
+        const revealObserver = new IntersectionObserver(
+          (entries, observer) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            });
+          },
+          { rootMargin: "0px 0px -48px 0px", threshold: 0.08 },
+        );
+        revealItems.forEach((item) => revealObserver.observe(item));
+      }
+    </script>
+  </body>
 </html>
