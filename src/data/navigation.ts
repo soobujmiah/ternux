@@ -75,7 +75,10 @@ export const nav = {
       items: [
         ["গ্রাফিক্স স্থায়িত্ব", "/bn/docs/GRAPHICS-PERSISTENCE.html"],
         ["Blender GPU MCP", "/bn/docs/BLENDER-MCP.html"],
-        ["Accelerator প্রকাশনা পরিকল্পনা", "/bn/docs/ACCELERATOR-RELEASE-PLAN.html"],
+        [
+          "Accelerator প্রকাশনা পরিকল্পনা",
+          "/bn/docs/ACCELERATOR-RELEASE-PLAN.html",
+        ],
         ["Benchmark ও প্রমাণ", "/bn/docs/BENCHMARKS.html"],
       ],
     },
