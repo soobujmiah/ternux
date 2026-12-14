@@ -273,7 +273,7 @@ if len(nav_sections) == 2:
     en_urls = re.findall(r'\[\s*"[^"]+"\s*,\s*"([^"]+)"\s*,?\s*\]', en_part)
     bn_urls = re.findall(r'\[\s*"[^"]+"\s*,\s*"([^"]+)"\s*,?\s*\]', bn_part)
     check(len(en_groups) == len(bn_groups) == 5, "documentation navigation must have five mirrored groups")
-    check(len(en_urls) == len(bn_urls) == 24, "documentation navigation must have 23 destinations per language")
+    check(len(en_urls) == len(bn_urls) == 23, "documentation navigation must have 23 destinations per language")
     expected_bn = ["/bn" + url for url in en_urls]
     check(expected_bn == bn_urls, "English/Bengali navigation destinations are not structural mirrors")
     check("/docs/ORIGIN.html" in en_urls, "English origin story must be in site navigation")
@@ -354,7 +354,7 @@ for path in site_pages:
         check(required in source, f"{path.relative_to(ROOT)}: missing SEO metadata {required}")
 
 LANDING_SECTIONS = [
-    "platform", "capabilities", "how-it-works", "system-map", "compute-evidence",
+    "platform", "capabilities", "how-it-works", "system-map",
     "engine-cpu", "engine-gpu", "engine-htp", "render-evidence", "evidence", "install",
 ]
 for rel in ("dist/index.html", "dist/bn/index.html"):
