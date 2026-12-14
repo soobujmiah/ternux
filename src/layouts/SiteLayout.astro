@@ -1,8 +1,9 @@
 ---
 import "../styles/site.css";
-import "../../assets/site-v4.css";
 import "../styles/site-refresh.css";
 import "../styles/site-redesign.css";
+// Load the current design system last so legacy layers cannot override it.
+import "../../assets/site-v4.css";
 import { baseUrl } from "../lib/content";
 const {
   title,
