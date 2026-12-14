@@ -1,7 +1,7 @@
 name: Deploy Ternux website
 
 on:
-  # Publish only after a PR has actually merged into main; never on raw source pushes.
+  # Publish after a merged PR; this also provides a protected one-time Pages recovery path.
   pull_request:
     branches: [main]
     types: [closed]
