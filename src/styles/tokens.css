@@ -83,9 +83,9 @@
   /* --- Semantic states --------------------------------------------------- */
   --ok: #6fcf9a;
   --warn: #ffb454;
-  --err: #7affd7;
+  --err: #ff7a7a;
   --green: #6fcf9a;
-  --red: #7affd7;
+  --red: #ff7a7a;
 
   /* --- Typography -------------------------------------------------------- */
   --mono: Jet, ui-monospace, SFMono-Regular, Menlo, monospace;

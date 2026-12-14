@@ -312,7 +312,7 @@ a.info-card:hover::before,
 .limit-item b {
   font: 700 12px/1.7 var(--mono);
   letter-spacing: 0.1em;
-  color: var(--accent-strong);
+  color: var(--red);
 }
 
 .limit-item span {
@@ -620,7 +620,7 @@ a.info-card:hover::before,
 .error-code {
   font: 700 clamp(4.5rem, 14vw, 8rem) / 1 var(--mono);
   letter-spacing: -0.04em;
-  color: var(--accent);
+  color: var(--err);
   text-shadow: none;
 }
 
