@@ -29,12 +29,12 @@
 </g>
 <g transform="translate(570,22) rotate(-2)">
 <path d="M4,14 L36,10 L58,46 L80,8 L112,4 L78,62 L116,126 L82,130 L58,88 L34,132 L2,136 L42,70 Z" fill="#0c0a08" stroke="#0c0a08" stroke-width="12" stroke-linejoin="round"/>
-<path d="M4,14 L36,10 L58,46 L80,8 L112,4 L78,62 L116,126 L82,130 L58,88 L34,132 L2,136 L42,70 Z" fill="#e2425c" stroke="#c23350" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M4,14 L36,10 L58,46 L80,8 L112,4 L78,62 L116,126 L82,130 L58,88 L34,132 L2,136 L42,70 Z" fill="#39e68c" stroke="#08784c" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd"/>
 </g>
 </g>
 <g filter="url(#tnx-spray)">
 <path d="M65,146 C62,160 57,170 49,178 C59,176 67,166 68,154 Z" fill="#39e68c" stroke="#08784c" stroke-width="2"/>
 <path d="M512,151 C509,165 504,175 496,183 C506,181 514,171 515,159 Z" fill="#39e68c" stroke="#08784c" stroke-width="2"/>
-<path d="M630,152 C627,166 622,176 614,184 C624,182 632,172 633,160 Z" fill="#e2425c" stroke="#c23350" stroke-width="2"/>
+<path d="M630,152 C627,166 622,176 614,184 C624,182 632,172 633,160 Z" fill="#39e68c" stroke="#08784c" stroke-width="2"/>
 </g>
 </svg>

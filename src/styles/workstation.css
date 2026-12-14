@@ -200,7 +200,7 @@ a.button,
 a.button:hover,
 .button:hover {
   border-color: var(--accent);
-  background: rgb(226 66 92 / 10%);
+  background: rgb(66 226 152 / 10%);
   color: var(--text);
 }
 
@@ -265,9 +265,9 @@ a.button.primary:hover,
 }
 
 .pill.accent {
-  border-color: rgb(226 66 92 / 55%);
+  border-color: rgb(66 226 152 / 55%);
   color: var(--accent-strong);
-  background: rgb(226 66 92 / 10%);
+  background: rgb(66 226 152 / 10%);
 }
 
 /* --- Code surfaces --------------------------------------------------------- */
@@ -427,8 +427,8 @@ pre code {
 
 .toplinks a[aria-current="page"] {
   color: var(--accent-strong);
-  border-color: rgb(226 66 92 / 45%);
-  background: rgb(226 66 92 / 8%);
+  border-color: rgb(66 226 152 / 45%);
+  background: rgb(66 226 152 / 8%);
 }
 
 .toplinks .lang-switch {
@@ -513,7 +513,7 @@ a.install-nav-link:hover {
 .mobile-nav nav a:hover,
 .mobile-nav nav a[aria-current="page"] {
   color: var(--accent-strong);
-  background: rgb(226 66 92 / 8%);
+  background: rgb(66 226 152 / 8%);
 }
 
 /* --- Footer ---------------------------------------------------------------- */
@@ -765,7 +765,7 @@ a.install-nav-link:hover {
 
 .docs-nav a[aria-current="page"] {
   color: var(--accent-strong);
-  background: rgb(226 66 92 / 8%);
+  background: rgb(66 226 152 / 8%);
   border-left-color: var(--accent);
 }
 
@@ -833,7 +833,7 @@ a.install-nav-link:hover {
 .article a {
   color: var(--accent-strong);
   text-decoration: underline;
-  text-decoration-color: rgb(226 66 92 / 40%);
+  text-decoration-color: rgb(66 226 152 / 40%);
   text-underline-offset: 3px;
 }
 
@@ -1064,7 +1064,7 @@ a.install-nav-link:hover {
 .compute-tab.is-active {
   color: var(--accent-strong);
   border-bottom-color: var(--accent);
-  background: rgb(226 66 92 / 8%);
+  background: rgb(66 226 152 / 8%);
 }
 
 .compute-readout,

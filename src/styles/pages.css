@@ -37,8 +37,8 @@
   display: inline-block;
   margin-bottom: 18px;
   padding: 5px 10px;
-  border: 1px solid rgb(226 66 92 / 45%);
-  background: rgb(226 66 92 / 8%);
+  border: 1px solid rgb(66 226 152 / 45%);
+  background: rgb(66 226 152 / 8%);
 }
 
 .page-hero h1 {
@@ -312,7 +312,7 @@ a.info-card:hover::before,
 .limit-item b {
   font: 700 12px/1.7 var(--mono);
   letter-spacing: 0.1em;
-  color: var(--accent-strong);
+  color: var(--red);
 }
 
 .limit-item span {
@@ -501,7 +501,7 @@ a.info-card:hover::before,
 .distro-compare a {
   color: var(--accent-strong);
   text-decoration: none;
-  border-bottom: 1px solid rgb(226 66 92 / 40%);
+  border-bottom: 1px solid rgb(66 226 152 / 40%);
 }
 
 .distro-compare a:hover {
@@ -577,7 +577,7 @@ a.info-card:hover::before,
   padding: clamp(26px, 4vw, 42px);
   border: 1px solid var(--line-strong);
   background:
-    linear-gradient(90deg, rgb(226 66 92 / 8%), transparent 60%), var(--panel);
+    linear-gradient(90deg, rgb(66 226 152 / 8%), transparent 60%), var(--panel);
 }
 
 .cta-band .section-kicker {
@@ -620,7 +620,7 @@ a.info-card:hover::before,
 .error-code {
   font: 700 clamp(4.5rem, 14vw, 8rem) / 1 var(--mono);
   letter-spacing: -0.04em;
-  color: var(--accent);
+  color: var(--err);
   text-shadow: none;
 }
 

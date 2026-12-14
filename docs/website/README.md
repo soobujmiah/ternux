@@ -22,20 +22,20 @@ documentation; it is not part of the published site.
 
 ## Information architecture
 
-| Area | English | Bengali |
-| --- | --- | --- |
-| Landing | `src/pages/index.astro` | `src/pages/bn/index.astro` |
-| Platform | `src/pages/platform.astro` | `src/pages/bn/platform.astro` |
-| Distributions overview | `src/pages/distributions.astro` | `src/pages/bn/distributions.astro` |
-| Distribution detail | `src/pages/distributions/{debian,ubuntu,kali,alpine}.astro` | `src/pages/bn/distributions/*.astro` |
-| Capabilities | `src/pages/capabilities.astro` | `src/pages/bn/capabilities.astro` |
-| Architecture | `src/pages/architecture.astro` | `src/pages/bn/architecture.astro` |
-| Installation | `src/pages/installation.astro` | `src/pages/bn/installation.astro` |
-| Releases | `src/pages/releases.astro` | `src/pages/bn/releases.astro` |
-| Community | `src/pages/community.astro` | `src/pages/bn/community.astro` |
-| About | `src/pages/about.astro` | `src/pages/bn/about.astro` |
-| Documentation | `src/pages/docs/**` (renders `docs/*.md`) | `src/pages/bn/docs/**` (renders `bn/docs/*.md`) |
-| 404 | `src/pages/404.astro` | (shared, excluded from the sitemap) |
+| Area                   | English                                                     | Bengali                                         |
+| ---------------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| Landing                | `src/pages/index.astro`                                     | `src/pages/bn/index.astro`                      |
+| Platform               | `src/pages/platform.astro`                                  | `src/pages/bn/platform.astro`                   |
+| Distributions overview | `src/pages/distributions.astro`                             | `src/pages/bn/distributions.astro`              |
+| Distribution detail    | `src/pages/distributions/{debian,ubuntu,kali,alpine}.astro` | `src/pages/bn/distributions/*.astro`            |
+| Capabilities           | `src/pages/capabilities.astro`                              | `src/pages/bn/capabilities.astro`               |
+| Architecture           | `src/pages/architecture.astro`                              | `src/pages/bn/architecture.astro`               |
+| Installation           | `src/pages/installation.astro`                              | `src/pages/bn/installation.astro`               |
+| Releases               | `src/pages/releases.astro`                                  | `src/pages/bn/releases.astro`                   |
+| Community              | `src/pages/community.astro`                                 | `src/pages/bn/community.astro`                  |
+| About                  | `src/pages/about.astro`                                     | `src/pages/bn/about.astro`                      |
+| Documentation          | `src/pages/docs/**` (renders `docs/*.md`)                   | `src/pages/bn/docs/**` (renders `bn/docs/*.md`) |
+| 404                    | `src/pages/404.astro`                                       | (shared, excluded from the sitemap)             |
 
 Every top-level page must exist in both languages with reciprocal
 `canonical`/`altUrl` props; `tests/docs_check.py` enforces the pairing,
@@ -51,8 +51,9 @@ console aesthetic, not a marketing gradient site.
 - `src/styles/tokens.css` is the single source of truth: fonts, both custom
   property families, type/layout/shape/elevation/gradient/motion/focus
   tokens (shape tokens are squared: `--r-sm` 2px … `--r-pill` 2px), the
-  blueprint `--grid-line`, and semantic colors (deep graphite/obsidian
-  surfaces with the crimson accent). `src/styles/site.css` imports it first.
+  blueprint `--grid-line`, and semantic colors (deep green-tinted graphite
+  surfaces with the phosphor-green accent of the product's Green colorway).
+  `src/styles/site.css` imports it first.
 - CSS cascade order in `SiteLayout.astro` is decisive: legacy layers
   (`site.css` → `site-refresh` → `site-redesign` → `site-v4` →
   `reconstruction`) load first, then `pages.css` (interior-only

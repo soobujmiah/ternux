@@ -271,7 +271,7 @@
 .ws-pmod.recommended {
   border-top-color: var(--accent);
   background:
-    linear-gradient(180deg, rgb(226 66 92 / 7%), transparent 42%), var(--panel);
+    linear-gradient(180deg, rgb(66 226 152 / 7%), transparent 42%), var(--panel);
 }
 
 .ws-pmod-head {
@@ -613,7 +613,7 @@
   padding: clamp(26px, 4vw, 40px);
   border: 1px solid var(--line);
   background:
-    linear-gradient(90deg, rgb(226 66 92 / 7%), transparent 55%), var(--panel);
+    linear-gradient(90deg, rgb(66 226 152 / 7%), transparent 55%), var(--panel);
 }
 
 .ws-band .section-kicker {
@@ -803,7 +803,7 @@
   padding: clamp(36px, 6vw, 64px) clamp(20px, 4vw, 48px);
   border: 1px solid var(--line-strong);
   background:
-    radial-gradient(70% 90% at 50% 0%, rgb(226 66 92 / 10%), transparent 70%),
+    radial-gradient(70% 90% at 50% 0%, rgb(66 226 152 / 10%), transparent 70%),
     var(--panel);
 }
 
