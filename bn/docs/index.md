@@ -48,6 +48,12 @@ Ternux-এর নথি ব্যবহারকারীর প্রয়ো�
 <a class="doc-card" href="ANDROID-PHANTOM-PROCESS.html"><span class="doc-card__icon">OS</span><strong>Android background সীমা</strong><span>Vendor scheduling, process lifetime ও foreground behavior বুঝুন।</span></a>
 </div>
 
+<div class="doc-grid">
+<a class="doc-card" href="ORIGIN.html"><span class="doc-card__icon">STORY</span><strong>শুরুর গল্প</strong><span>Ternux ও আলাদা ADT প্রকল্পের পেছনের mobile-only workflow.</span></a>
+<a class="doc-card" href="project/PROJECT-ROADMAP.html"><span class="doc-card__icon">PLAN</span><strong>Project roadmap</strong><span>বর্তমান বাস্তবায়নের অবস্থা, বাকি কাজ ও পরবর্তী milestone.</span></a>
+<a class="doc-card" href="project/RELEASE-STATUS.html"><span class="doc-card__icon">REL</span><strong>Release status</strong><span>কী প্রকাশিত, কী pre-release এবং package channel-এর বর্তমান অবস্থা।</span></a>
+</div>
+
 ## ০৫ — প্রমাণ, অবস্থা ও প্রকল্পের ইতিহাস
 
 - [Benchmark ও evidence](BENCHMARKS.html) — মাপজোখ, device context, পুনরাবৃত্তির ধাপ ও সতর্কতা।
