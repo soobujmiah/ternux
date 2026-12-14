@@ -3,14 +3,12 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import ComputeBench from "../components/ComputeBench.astro";
 import RenderBench from "../components/RenderBench.astro";
 import WorkstationDiagram from "../components/WorkstationDiagram.astro";
-const installCommand = [
-"pkg update -y && pkg upgrade -y",
-"pkg install -y curl wget",
-"bash -c 's=$(mktemp) && \\",
-"  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh -o \"$s\" || \\",
-"   wget -qO \"$s\" https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh) && \\",
-"  bash \"$s\"; r=$?; rm -f \"$s\"; exit \"$r\"'"
-].join("\n");
+const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
+  s=$(mktemp) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh) &&
+  bash "$s"; r=$?; rm -f "$s"; exit "$r"
+'`;
 ---
 <SiteLayout title="Ternux — A Linux workstation that lives on your Android phone" description="A no-root ARM64 Linux workstation for Android: four maintained desktop profiles, Xfce, GPU graphics, developer tools, optional local AI, and evidence-led device support." canonical="/" altUrl="/bn/">
 <main id="main" class="home-page">
@@ -36,6 +34,7 @@ const installCommand = [
 <article class="distro-card"><span class="distro-code">04 / LIGHTWEIGHT</span><h3>Alpine</h3><p>Compact userland · APK · IBus Avro setup</p><span class="status">Maintained profile</span></article>
 </div>
 <p class="section-note">The four profiles have been checked on the documented Redmi Turbo 4 Pro / Adreno 825 reference device. Clean browser CI and physical-device evidence have different coverage; see the feature matrix before generalising compatibility.</p>
+<p class="section-note">Four profiles form the maintained desktop baseline. Eleven more named distro recipes bring the project to 15 named profiles in total; those additional recipes do not share the same maintenance or device-qualification status.</p>
 </div></section>
 <section class="section" id="capabilities"><div class="container">
 <header class="section-head"><span class="section-kicker">02 / WHAT YOU CAN DO</span><div><h2>Not just a shell. A working environment.</h2><p>Ternux combines the everyday pieces of a desktop with optional tools for development, media, graphics, and local computing. Install only the workloads you need.</p></div></header>
@@ -55,7 +54,7 @@ const installCommand = [
 <div class="flow-step"><span class="step-no">03</span><div><h3>Isolated PRoot guests</h3><p>Debian, Ubuntu, Kali, and Alpine maintain their own userland and package management.</p></div></div>
 <div class="flow-step"><span class="step-no">04</span><div><h3>Desktop and graphics</h3><p>Termux:X11 displays Xfce; audio and graphics use the available host/guest integration paths.</p></div></div>
 </div></div></section>
-<section class="section"><div class="container system-diagram"><span class="section-kicker">SYSTEM MAP / HOST TO GUEST</span><WorkstationDiagram lang="en" /></div></section>
+<section class="section" id="system-map"><div class="container system-diagram"><span class="section-kicker">SYSTEM MAP / HOST TO GUEST</span><WorkstationDiagram lang="en" /></div></section>
 <section class="section"><div class="container">
 <header class="section-head"><span class="section-kicker">04 / OPTIONAL COMPUTE</span><div><h2>Add compute when the task needs it.</h2><p>The base workstation stays focused. Development tools, 3D software, and AI runtimes are optional additions rather than mandatory background services.</p></div></header>
 <div class="split-feature">
@@ -75,12 +74,14 @@ const installCommand = [
 </div><div class="hero-actions"><a class="button" href="/ternux/docs/BENCHMARKS.html">Read benchmarks ↗</a><a class="button" href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md">Open feature matrix ↗</a></div>
 </div></section>
 <section class="section" id="install"><div class="container install-layout">
-<div class="install-copy"><span class="section-kicker">06 / GET STARTED</span><h2 class="feature-heading">Start with the documented route.</h2><p>Install Termux and Termux:X11 from compatible sources, then run the pinned source installer. The stable Termux APT package channel is currently unavailable, so <code>pkg install ternux</code> is not a valid route.</p><p><a href="https://f-droid.org/packages/com.termux/">Termux on F-Droid</a> · <a href="https://github.com/termux/termux-app/releases">Termux releases</a> · <a href="https://github.com/termux/termux-x11/releases/tag/nightly">Termux:X11</a></p><a class="button" href="/ternux/docs/QUICK-START.html">Read the complete quick start ↗</a></div>
+<div class="install-copy"><span class="section-kicker">06 / GET STARTED</span><h2 class="feature-heading">Start with the documented route.</h2><p>Install Termux and Termux:X11 from compatible sources, then run the pinned source installer. The stable Termux APT package channel is currently unavailable, so <code>pkg install ternux</code> is not a valid route.</p><p><a href="https://f-droid.org/packages/com.termux/">Termux on F-Droid</a> · <a href="https://github.com/termux/termux-app/releases">Termux releases</a> · <a href="https://github.com/termux/termux-x11/releases/tag/nightly">Termux:X11</a></p>
+<p><a href="https://f-droid.org/packages/com.termux.api/">Termux:API</a> · <a href="https://f-droid.org/packages/com.termux.boot/">Termux:Boot</a> · <a href="https://f-droid.org/packages/com.termux.styling/">Termux:Styling</a> · <a href="/ternux/docs/MANUAL.html">Manual install</a> · <a href="/ternux/docs/TERMUX-APT.html">APT status</a></p><a class="button" href="/ternux/docs/QUICK-START.html">Read the complete quick start ↗</a></div>
 <div class="install-steps"><article class="install-step"><h3>1. Prepare the Android host</h3><p>Install Termux and Termux:X11 from compatible signing sources. Open Termux:X11 once before starting a desktop.</p></article>
-<article class="install-step"><h3>2. Run the pinned installer</h3><p>The source snapshot is pinned so the command is inspectable and reproducible.</p><div class="command"><pre><code>{installCommand}</code></pre><button type="button" data-copy>COPY COMMAND</button></div></article>
+<article class="install-step"><h3>2. Run the pinned installer</h3><p>The source snapshot is pinned so the command is inspectable and reproducible.</p><div class="command"><pre><code>{installCommand}</code></pre><button type="button" data-copy data-copy-value={installCommand}>COPY COMMAND</button></div></article>
 <article class="install-step"><h3>3. Start and verify</h3><p>Run <code>tx start</code>, open Termux:X11, then use <code>ternux verify</code> and <code>glxinfo -B</code> inside the guest to inspect the active graphics route.</p></article></div>
 </div></section>
 <section class="section"><div class="container">
+<p class="section-note">The current source includes four read-only manager CLI commands; this does not mean the complete native Android manager has shipped. The command <code>pkg install ternux</code> is not a supported installation route.</p>
 <header class="section-head"><span class="section-kicker">07 / IMPORTANT BOUNDARIES</span><div><h2>Designed to be useful, not to overclaim.</h2><p>These are real constraints of the current implementation and Android platform—not fine print to hide below the fold.</p></div></header>
 <div class="limit-grid">
 <div class="limit-item"><b>01</b><span>PRoot is a user-space Linux environment, not root access or kernel-level container isolation.</span></div>
