@@ -70,6 +70,7 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/README.md` | PUBLISHED_SOURCE | `docs/README.md` |
 | `bn/docs/SEO.md` | PUBLISHED_SOURCE | `docs/SEO.md` |
 | `bn/docs/TERMUX-APT.md` | HISTORICAL_RELEASE | `docs/TERMUX-APT.md` |
+| `bn/docs/website/README.md` | SHARED_REFERENCE | `docs/website/README.md` |
 | `bn/docs/TROUBLESHOOTING.md` | PUBLISHED_SOURCE | `docs/TROUBLESHOOTING.md` |
 | `bn/docs/USAGE.md` | PUBLISHED_SOURCE | `docs/USAGE.md` |
 | `bn/docs/V2-RELEASE-READINESS.md` | SHARED_REFERENCE | `docs/V2-RELEASE-READINESS.md` |
@@ -139,6 +140,7 @@ refresh it only through its supported synchronization workflow.
 | `docs/README.md` | PUBLISHED_SOURCE | `bn/docs/README.md` |
 | `docs/SEO.md` | PUBLISHED_SOURCE | `bn/docs/SEO.md` |
 | `docs/TERMUX-APT.md` | HISTORICAL_RELEASE | `bn/docs/TERMUX-APT.md` |
+| `docs/website/README.md` | SHARED_REFERENCE | `bn/docs/website/README.md` |
 | `docs/TROUBLESHOOTING.md` | PUBLISHED_SOURCE | `bn/docs/TROUBLESHOOTING.md` |
 | `docs/USAGE.md` | PUBLISHED_SOURCE | `bn/docs/USAGE.md` |
 | `docs/V2-RELEASE-READINESS.md` | SHARED_REFERENCE | `bn/docs/V2-RELEASE-READINESS.md` |
@@ -227,16 +229,41 @@ refresh it only through its supported synchronization workflow.
 | `tools/llama-htp/README.md` | SHARED_REFERENCE | Shared / no translation required |
 | `tools/repo_knowledge/README.md` | SHARED_REFERENCE | Shared / no translation required |
 | `src/data/navigation.ts` | PUBLISHED_SOURCE | Navigation has EN/BN labels |
+| `src/pages/404.astro` | PUBLISHED_SOURCE | English only; no Bengali sibling |
 | `src/pages/CHANGELOG.astro` | PUBLISHED_SOURCE | `src/pages/bn/CHANGELOG.astro` |
 | `src/pages/CONTRIBUTING.astro` | PUBLISHED_SOURCE | `src/pages/bn/CONTRIBUTING.astro` |
+| `src/pages/about.astro` | PUBLISHED_SOURCE | `src/pages/bn/about.astro` |
+| `src/pages/architecture.astro` | PUBLISHED_SOURCE | `src/pages/bn/architecture.astro` |
 | `src/pages/bn/CHANGELOG.astro` | PUBLISHED_SOURCE | `src/pages/CHANGELOG.astro` |
 | `src/pages/bn/CONTRIBUTING.astro` | PUBLISHED_SOURCE | `src/pages/CONTRIBUTING.astro` |
+| `src/pages/bn/about.astro` | PUBLISHED_SOURCE | `src/pages/about.astro` |
+| `src/pages/bn/architecture.astro` | PUBLISHED_SOURCE | `src/pages/architecture.astro` |
+| `src/pages/bn/capabilities.astro` | PUBLISHED_SOURCE | `src/pages/capabilities.astro` |
+| `src/pages/bn/community.astro` | PUBLISHED_SOURCE | `src/pages/community.astro` |
+| `src/pages/bn/distributions.astro` | PUBLISHED_SOURCE | `src/pages/distributions.astro` |
+| `src/pages/bn/distributions/alpine.astro` | PUBLISHED_SOURCE | `src/pages/distributions/alpine.astro` |
+| `src/pages/bn/distributions/debian.astro` | PUBLISHED_SOURCE | `src/pages/distributions/debian.astro` |
+| `src/pages/bn/distributions/kali.astro` | PUBLISHED_SOURCE | `src/pages/distributions/kali.astro` |
+| `src/pages/bn/distributions/ubuntu.astro` | PUBLISHED_SOURCE | `src/pages/distributions/ubuntu.astro` |
 | `src/pages/bn/docs/[...slug].astro` | PUBLISHED_SOURCE | `src/pages/docs/[...slug].astro` |
 | `src/pages/bn/docs/index.astro` | PUBLISHED_SOURCE | `src/pages/docs/index.astro` |
 | `src/pages/bn/index.astro` | PUBLISHED_SOURCE | `src/pages/index.astro` |
+| `src/pages/bn/installation.astro` | PUBLISHED_SOURCE | `src/pages/installation.astro` |
+| `src/pages/bn/platform.astro` | PUBLISHED_SOURCE | `src/pages/platform.astro` |
+| `src/pages/bn/releases.astro` | PUBLISHED_SOURCE | `src/pages/releases.astro` |
+| `src/pages/capabilities.astro` | PUBLISHED_SOURCE | `src/pages/bn/capabilities.astro` |
+| `src/pages/community.astro` | PUBLISHED_SOURCE | `src/pages/bn/community.astro` |
+| `src/pages/distributions.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions.astro` |
+| `src/pages/distributions/alpine.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions/alpine.astro` |
+| `src/pages/distributions/debian.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions/debian.astro` |
+| `src/pages/distributions/kali.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions/kali.astro` |
+| `src/pages/distributions/ubuntu.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions/ubuntu.astro` |
 | `src/pages/docs/[...slug].astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/[...slug].astro` |
 | `src/pages/docs/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/index.astro` |
 | `src/pages/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/index.astro` |
+| `src/pages/installation.astro` | PUBLISHED_SOURCE | `src/pages/bn/installation.astro` |
+| `src/pages/platform.astro` | PUBLISHED_SOURCE | `src/pages/bn/platform.astro` |
+| `src/pages/releases.astro` | PUBLISHED_SOURCE | `src/pages/bn/releases.astro` |
 | `bn/docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `docs/NEXT-ARCHITECTURE.md` |
 | `bn/docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `docs/NEXT-PROPOSALS.md` |
 | `bn/docs/ORIGIN.md` | SHARED_REFERENCE | `docs/ORIGIN.md` |
