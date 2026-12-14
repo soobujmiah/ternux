@@ -354,7 +354,7 @@ for path in site_pages:
         check(required in source, f"{path.relative_to(ROOT)}: missing SEO metadata {required}")
 
 LANDING_SECTIONS = [
-    "platform", "capabilities", "how-it-works", "system-map",
+    "platform", "capabilities", "how-it-works", "system-map", "compute-evidence",
     "engine-cpu", "engine-gpu", "engine-htp", "render-evidence", "evidence", "install",
 ]
 for rel in ("dist/index.html", "dist/bn/index.html"):
