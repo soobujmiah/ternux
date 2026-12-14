@@ -19,7 +19,7 @@ Ternux documentation is arranged around the questions you need to answer: how to
 | Check prerequisites, compatibility, and common questions | [FAQ](FAQ.html) |
 | Understand why the package channel is unavailable | [Termux package status](TERMUX-APT.html) |
 
-**Maintained desktop profiles:** Debian (recommended), Ubuntu, Kali Linux, and Alpine. These have Ternux desktop recipes and reference-device checks. Evidence depth differs by profile; consult the [feature and qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md). Other named recipes and generic OCI guests must not be confused with this four-profile maintained baseline.
+**Maintained desktop profiles:** Debian, Ubuntu, Kali Linux, Alpine. Debian is the recommended starting point. The repository also contains 11 additional profiles/recipes, bringing the inventory to 15 named profiles; these additional recipes are not part of the four-profile maintained desktop baseline and do not share the same qualification status. Consult the [feature and qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md).
 
 ## 02 — Use and manage your environment
 
