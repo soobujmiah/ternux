@@ -37,7 +37,7 @@ return <li data-doc-item><a href={target} aria-current={active ? "page" : undefi
 </aside>
 <main class="article docs-article" id="main">
 <div class="crumb"><a href={homePath}>{isBengali ? "হোম" : "Home"}</a><span aria-hidden="true">/</span><a href={indexPath}>{isBengali ? "নথি" : "Docs"}</a><span aria-hidden="true">/</span><span aria-current="page">{page.title}</span></div>
-<header class="article-heading"><span class="eyebrow">{isBengali ? "TERNux · নথি" : "TERNUX · DOCUMENTATION"}</span><h1>{page.title}</h1><p class="description">{page.description}</p></header>
+<header class="article-heading"><span class="eyebrow">{isBengali ? "Ternux · নথি" : "TERNUX · DOCUMENTATION"}</span><h1>{page.title}</h1><p class="description">{page.description}</p></header>
 <article set:html={page.html} />
 <nav class="article-pagination" aria-label={isBengali ? "নথি সহায়তা" : "Documentation help"}>
 <a href={indexPath}><span>{isBengali ? "নথির সূচি" : "Browse all documentation"}</span><strong>{isBengali ? "সব গাইড দেখুন" : "Return to the guide index"} →</strong></a>
