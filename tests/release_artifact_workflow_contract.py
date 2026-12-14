@@ -47,7 +47,8 @@ assert "retention-days: 90" in package_artifact, "unsigned Termux package artifa
 deploy = (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
 deploy_triggers = deploy.split("permissions:", 1)[0]
 assert "workflow_dispatch:" in deploy_triggers
-assert "push:" not in deploy_triggers, "production Pages deployment must not run on source pushes"
+assert "push:\n    branches: [main]" in deploy_triggers, "production Pages deployment must run from main after merge"
+assert "pull_request:" not in deploy_triggers, "Pages deployment must not run in a pull-request head context"
 assert "uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5" in deploy
 
 hmx = (ROOT / ".github/workflows/llama-htp-hmx-probe.yml").read_text(encoding="utf-8")
@@ -60,4 +61,4 @@ assert "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8"
 assert "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7" in hmx
 assert "retention-days: 90" in hmx
 
-print("release artifact workflow contract passed: prior-run reuse, provenance, 90-day retention, manual-only heavy builds and production Pages deploy with reuse")
+print("release artifact workflow contract passed: prior-run reuse, provenance, 90-day retention, manual-only heavy builds and main-only Pages deployment")
