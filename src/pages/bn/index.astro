@@ -6,8 +6,8 @@ import RenderBench from "../../components/RenderBench.astro";
 
 const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28ba49d584c15484d6e48aa9ece3bc1be18bf776/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28ba49d584c15484d6e48aa9ece3bc1be18bf776/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '`;
 ---
@@ -80,11 +80,11 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
       <div class="container">
         <div class="device-panel profile-panel">
           <div class="device-copy">
-            <span class="eyebrow">০১ / v2-তে সমর্থিত ডেস্কটপ পরিবেশ</span>
+            <span class="eyebrow">০১ / যাচাইকৃত ডেস্কটপ পরিবেশ</span>
             <h2>পছন্দের লিনাক্স পরিবেশ বেছে নিন।</h2>
             <p>
-              এই চারটি পরিবেশ v2-তে যাচাইকৃত। Debian প্রস্তাবিত; বাকি ১১টি
-              রেসিপি ব্যবহারযোগ্য হলেও যাচাইকৃত পরিধিতে নেই।
+              এই চারটি পরিবেশই যাচাইকৃত ডেস্কটপ ভিত্তি। Debian প্রস্তাবিত ডিফল্ট;
+              আরও ১১টি ডিস্ট্রো রেসিপি নথিভুক্ত আছে, তবে যাচাইকৃত ভিত্তির অংশ নয়।
             </p>
           </div>
           <div class="profile-grid">
@@ -251,7 +251,10 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
                 ইনস্টলেশন নির্দেশিকা
               </a>{" "}
               দেখুন। পূর্ণ পরিষেবা-তদারকি, ড্যাশবোর্ডের বাকি অংশ এবং নতুন v3
-              কাঠামো ভবিষ্যৎ কাজ; স্থিতিশীল APT এখনো বন্ধ।
+              কাঠামো ভবিষ্যৎ কাজ; ১০ ডিসেম্বরের পর বর্তমান উৎসে ADB, ব্যাকআপ, SSH ও cron ব্যবস্থাপনার
+              কাজও একীভূত হয়েছে। পূর্ণাঙ্গ পরিষেবা তত্ত্বাবধান এবং ড্যাশবোর্ডের
+              আরও বিস্তৃত কার্যক্রম ভবিষ্যৎ কাজ হিসেবে রয়েছে। স্থিতিশীল APT
+              এখনো বন্ধ।
             </p>
           </div>
           <div class="command">
@@ -283,7 +286,7 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
       <div class="container">
         <div class="device-panel profile-panel status-panel">
           <div class="device-copy">
-            <span class="eyebrow">প্রকল্পের অবস্থা · ৩০ নভেম্বর ২০২৬</span>
+            <span class="eyebrow">বর্তমান উৎস · ১৪ ডিসেম্বর ২০২৬</span>
             <h2>
               v3.0.0 প্রকাশিত: Green ও Crimson থিম, ওয়ালপেপার গ্যালারি, আর একটি
               উন্নত লগ ভিউয়ার।
@@ -370,8 +373,8 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               টার্নাক্সে লিনাক্স চলে। এডিটি দিয়ে অ্যান্ড্রয়েড অ্যাপ তৈরি হয়।
             </h2>
             <p>
-              Ternux v2-তে Debian, Ubuntu, Kali Linux ও Alpine ডেস্কটপ পরিবেশ
-              সমর্থিত; Debian প্রস্তাবিত ডিফল্ট। আরও ১১টি নামযুক্ত ডিস্ট্রো
+              Ternux-এর যাচাইকৃত ডেস্কটপ ভিত্তিতে Debian, Ubuntu, Kali Linux ও Alpine
+              রয়েছে; Debian প্রস্তাবিত ডিফল্ট। আরও ১১টি নামযুক্ত ডিস্ট্রো
               রেসিপি নথিভুক্ত আছে, তবে সেগুলো যাচাইকৃত নয়। Ubuntu-র জন্য
               snap-সহনীয় বিন্যাসও আছে। ADT ওই পরিবেশে Android SDK
               নির্মাণ-সরঞ্জাম, platform-tools, অ্যাপ-স্বাক্ষর, ADB, Flutter/Dart

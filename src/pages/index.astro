@@ -6,8 +6,8 @@ import RenderBench from "../components/RenderBench.astro";
 
 const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/28ba49d584c15484d6e48aa9ece3bc1be18bf776/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/28ba49d584c15484d6e48aa9ece3bc1be18bf776/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/62c12ecad942bca07de6d5e02298d99f21f6141d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '`;
 ---
@@ -78,11 +78,12 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
       <div class="container">
         <div class="device-panel profile-panel">
           <div class="device-copy">
-            <span class="eyebrow">01 / V2 SUPPORTED DESKTOP GUESTS</span>
+            <span class="eyebrow">01 / VERIFIED DESKTOP PROFILES</span>
             <h2>Choose your Linux guest.</h2>
             <p>
-              These four profiles form the v2 verified baseline. Debian is the
-              default; eleven more recipes are available but not qualified.
+              These four profiles form the verified desktop baseline. Debian is the
+              recommended default; eleven additional recipes are documented,
+              but are not part of the verified baseline.
             </p>
           </div>
           <div class="profile-grid">
@@ -266,7 +267,7 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
       <div class="container">
         <div class="device-panel profile-panel status-panel">
           <div class="device-copy">
-            <span class="eyebrow">PROJECT STATUS · 30 NOV 2026</span>
+            <span class="eyebrow">CURRENT SOURCE · 14 DEC 2026</span>
             <h2>
               v3.0.0 published: Green and Crimson themes, a wallpaper gallery,
               and an advanced log viewer.
@@ -286,8 +287,10 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
               follow), a native GTK Welcome Center, a graffiti-style brand
               identity, a refreshed native Terfetch identity with a dense
               three-line layout for narrow terminals, and an installer dashboard
-              that now shows live per-package download progress. Full service
-              supervision and broader dashboard coverage remain future work.
+              that now shows live per-package download progress. The current source also
+              consolidates ADB, backup, SSH and cron management operations.
+              Full service supervision and broader dashboard coverage remain
+              future work.
               Stable APT remains withdrawn.
             </p>
           </div>
@@ -351,10 +354,9 @@ const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl w
             <span class="eyebrow">04 / ANDROID DEVELOPMENT</span>
             <h2>Ternux runs Linux. ADT develops Android.</h2>
             <p>
-              Ternux v2 verifies Debian, Ubuntu, Kali Linux and Alpine desktop
-              guests; Debian is the recommended default. Eleven more named
-              distro recipes are documented, but are not in the v2 verified
-              baseline. Ubuntu has its own snap-safe setup. ADT adds Android SDK
+              Ternux's verified desktop baseline includes Debian, Ubuntu, Kali Linux and
+              Alpine; Debian is the recommended default. Eleven additional named
+              distro recipes are documented, but are not qualified. Ubuntu has its own snap-safe setup. ADT adds Android SDK
               build-tools, platform-tools, signing, ADB, Flutter/Dart and native
               build tools inside the guest. ADT's Android development workflow
               is documented separately.
