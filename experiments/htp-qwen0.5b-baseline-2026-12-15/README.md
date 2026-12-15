@@ -1,10 +1,18 @@
-# Experimental Hexagon HTP baseline — Qwen2.5 0.5B Q4_0 (2026-12-15)
+# Experimental Hexagon HTP baseline — Qwen2.5 0.5B-named Q4_0 (2026-12-15)
 
 **Status:** Measured, one device, 3 short runs. Experimental NPU path — not
 qualified for correctness beyond this exact model/config. Companion result to
 [`experiments/sustained-vulkan-inference/`](../sustained-vulkan-inference/README.md),
 run back-to-back on the same device the same day; not a sustained/thermal
 test.
+
+**Model-size caveat:** this GGUF's filename and `general.name` say
+`qwen2.5-0.5b-instruct`, but llama.cpp's own runtime load reports `model type
+= 1B` and `model params = 630.17 M` (confirmed independently in this run's
+own verbose logs, matching the existing caveat at
+`guides/device-benchmark-evidence.md:899-903`). Until that discrepancy is
+explained against the upstream model source, treat every tok/s figure below
+as a result for this exact file, not a verified 0.5B-class comparison.
 
 ## Why this exists
 
@@ -119,6 +127,15 @@ for why these numbers should not be treated as repeats of each other).
   the artifact a normal user would get from `tx extension install`.
 - **Single device, single session**, 3 short runs — not a statistically
   powered study.
+- **Background app activity was not controlled or logged.** The operator
+  reports that the Android native YouTube app, Chrome, and a floating
+  Termux:X11 GUI window were in concurrent use on this device during both
+  this run and the companion Vulkan sustained test, rather than an isolated
+  benchmark session. This is a self-reported condition, not something this
+  entry independently measured or ruled out. These three short runs are
+  fast enough (~1-2 s each) that transient contention is less likely to
+  dominate the median, but it was not checked, and it should be treated as
+  an open confound rather than assumed negligible.
 
 ## Telemetry snapshot (native Termux, after the 3 runs)
 

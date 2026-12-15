@@ -34,7 +34,7 @@ evidence_through: "2026-12-15"
   <article class="ai-report-card" data-status="experimental">
     <div class="ai-report-card__top"><span>২০২৬-১২-১৫ · LLAMA.CPP</span><span class="ai-report-card__status">Experimental HTP</span></div>
     <h3>Hexagon HTP baseline বনাম একই দিনের Vulkan</h3>
-    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B Q4_0</span><span>প্রতি পথে ৩ রান</span></div>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>প্রতি পথে ৩ রান</span></div>
     <strong class="ai-report-card__result">মধ্যক generation: HTP ৫১.৩ tok/s · Vulkan ৩৫.৭ tok/s</strong>
     <p>Managed <code>llama-htp-experimental</code> install বন্ধ আছে (public release-এ broker/launcher নেই); এই repo-র নিজের <code>tools/llama-htp/</code> source থেকে package স্থানীয়ভাবে তৈরি করা হয়েছে, root বা permission পরিবর্তন ছাড়াই Android-এর আগে থেকে উন্মুক্ত DSP Binder service ব্যবহার করে FastRPC access নিয়ে। HTP0-এ ২৫/২৫ layer, পরিষ্কার broker session, সব রানে বাইট-অভিন্ন সুসংগত output। sustained/thermal test নয়, এই নির্দিষ্ট config-এর বাইরে qualified নয়। বিস্তারিত <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">পূর্ণ রিপোর্ট</a>।</p>
   </article>

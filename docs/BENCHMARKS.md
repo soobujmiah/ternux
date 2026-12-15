@@ -34,7 +34,7 @@ These reports use one summary format so model, backend, result and qualification
   <article class="ai-report-card" data-status="experimental">
     <div class="ai-report-card__top"><span>2026-12-15 · LLAMA.CPP</span><span class="ai-report-card__status">Experimental HTP</span></div>
     <h3>Hexagon HTP baseline vs. same-day Vulkan</h3>
-    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B Q4_0</span><span>3 runs each backend</span></div>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>3 runs each backend</span></div>
     <strong class="ai-report-card__result">Median generation: HTP 51.3 tok/s · Vulkan 35.7 tok/s</strong>
     <p>The managed <code>llama-htp-experimental</code> install is disabled (public release lacks the broker/launcher); the package was assembled locally from this repo's own <code>tools/llama-htp/</code> source, using Android's exposed DSP Binder service for FastRPC access with no root and no permission changes. 25/25 layers on HTP0, clean broker sessions, byte-identical coherent output across runs. Not a sustained/thermal test, not qualified beyond this exact config. See the <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">full report</a>.</p>
   </article>

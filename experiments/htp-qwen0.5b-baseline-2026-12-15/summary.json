@@ -17,7 +17,11 @@
   },
   "model": {
     "file": "/sdcard/Llms/qwen2.5-0.5b-instruct-q4_0.gguf",
-    "sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed"
+    "sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+    "filename_label": "0.5B",
+    "llamacpp_runtime_model_type": "1B",
+    "llamacpp_runtime_params": "630.17 M",
+    "size_caveat": "Filename/general.name says 0.5B but llama.cpp's own runtime load reports model type 1B and 630.17M params (confirmed in this run's own verbose logs, matching guides/device-benchmark-evidence.md:899-903). Treat all figures as results for this exact file, not a verified 0.5B-class comparison."
   },
   "known_answer_check": {
     "prompt": "What is 2 + 2? Reply with only the number.",
@@ -50,6 +54,7 @@
     "No sustained/thermal test was run for HTP -- short baseline only",
     "Known unresolved HTP correctness issues exist for other operators/configs per guides/llama-htp-experimental.md",
     "Not the artifact a normal user gets from tx extension install (that path is currently disabled)",
-    "Single device, single session, 3 short runs"
+    "Single device, single session, 3 short runs",
+    "Background app activity (native YouTube, Chrome, floating Termux:X11 window) was concurrently in use per operator report, self-reported not independently measured or controlled for"
   ]
 }
