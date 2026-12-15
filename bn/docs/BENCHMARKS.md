@@ -33,10 +33,10 @@ evidence_through: "2026-12-15"
   </article>
   <article class="ai-report-card" data-status="experimental">
     <div class="ai-report-card__top"><span>২০২৬-১২-১৫ · LLAMA.CPP</span><span class="ai-report-card__status">Experimental HTP</span></div>
-    <h3>Hexagon HTP baseline বনাম একই দিনের Vulkan</h3>
-    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>প্রতি পথে ৩ রান</span></div>
-    <strong class="ai-report-card__result">মধ্যক generation: HTP ৫১.৩ tok/s · Vulkan ৩৫.৭ tok/s</strong>
-    <p>Managed <code>llama-htp-experimental</code> install বন্ধ আছে (public release-এ broker/launcher নেই); এই repo-র নিজের <code>tools/llama-htp/</code> source থেকে package স্থানীয়ভাবে তৈরি করা হয়েছে, root বা permission পরিবর্তন ছাড়াই Android-এর আগে থেকে উন্মুক্ত DSP Binder service ব্যবহার করে FastRPC access নিয়ে। HTP0-এ ২৫/২৫ layer, পরিষ্কার broker session, সব রানে বাইট-অভিন্ন সুসংগত output। sustained/thermal test নয়, এই নির্দিষ্ট config-এর বাইরে qualified নয়। বিস্তারিত <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">পূর্ণ রিপোর্ট</a>।</p>
+    <h3>Hexagon HTP baseline, ১০-মিনিট sustained ও recovery</h3>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>৩৭৯ batch · ৬০০s + ৩-রান baseline/recovery</span></div>
+    <strong class="ai-report-card__result">Baseline ৫১.৩ tok/s · sustained গড় ৫০.৫ (শেষ ৫-মিনিট ৪৮.৯) · recovered ৫১.৪ (১০০.২%)</strong>
+    <p>Managed <code>llama-htp-experimental</code> install বন্ধ আছে (public release-এ broker/launcher নেই); এই repo-র নিজের <code>tools/llama-htp/</code> source থেকে package স্থানীয়ভাবে তৈরি করা হয়েছে, root ছাড়াই Android-এর উন্মুক্ত DSP Binder service ব্যবহার করে। Vulkan test-এর থেকে ভিন্ন, এখানে Hexagon HVX/HMX zone ৬৫-৭৩°C পর্যন্ত পৌঁছানোর সাথে সাথে একটি real step-wise decline দেখা গেছে, যা <strong>probable thermal throttling</strong> হিসেবে classify করা হয়েছে — কিন্তু confirmed নয়, কারণ পুরো সময় Android native YouTube, Chrome, ও একটি floating Termux:X11 window একসাথে ব্যবহার হচ্ছিল (operator-reported, uncontrolled confound) এবং কোনো HTP0 frequency telemetry পাওয়া যায়নি। বিস্তারিত <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">পূর্ণ রিপোর্ট</a>।</p>
   </article>
   <article class="ai-report-card" data-status="measured">
     <div class="ai-report-card__top"><span>২০২৬-১১-১০ · LLAMA.CPP</span><span class="ai-report-card__status">মাপা</span></div>

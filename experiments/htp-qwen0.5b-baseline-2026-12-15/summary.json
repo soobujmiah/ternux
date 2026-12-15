@@ -50,11 +50,49 @@
     "hexagon_hvx_zones_c": {"nsphvx_0": 57.4, "nsphvx_1": 58.2},
     "hexagon_hmx_zones_c": {"nsphmx_0": 53.5, "nsphmx_1": 53.5}
   },
+  "sustained_10min": {
+    "duration_s": 600,
+    "batches": 379,
+    "total_generated_tokens": 24256,
+    "first_batch_tps": 54.21,
+    "final_batch_tps": 48.73,
+    "first_minute_avg_tps": 55.44,
+    "first_5min_avg_tps": 52.01,
+    "last_5min_avg_tps": 48.93,
+    "overall_avg_tps": 50.53,
+    "overall_median_tps": 49.84,
+    "min_tps": 40.44,
+    "max_tps": 56.70,
+    "stdev_tps": 2.79,
+    "degradation_vs_baseline_median_pct": 1.51,
+    "degradation_vs_first_minute_avg_pct": 8.87,
+    "note": "Two distinct step-down transitions (not a flat line like the Vulkan test): ~54-56 tok/s drifting to ~53 over the first 165s, then a sharp drop to a ~48-50 tok/s plateau for most of the remaining window, with a further partial step down to 45-49 tok/s in the final ~2 minutes. Last-5-min average is genuinely lower than first-5-min average (~6% slower) -- the opposite pattern from the Vulkan sustained test."
+  },
+  "thermal_sustained": {
+    "battery_temp_start_c": 37.1,
+    "battery_temp_end_c": 41.1,
+    "hexagon_hvx_avg_start_c": 51.5,
+    "hexagon_hvx_avg_peak_c": 73.1,
+    "hexagon_hmx_avg_start_c": 48.3,
+    "hexagon_hmx_avg_peak_c": 66.4,
+    "note": "HVX/HMX zones jump from ~50C to ~65-70C within the first 30s (much faster than the Vulkan test's GPU-zone rise), then fluctuate 60-73C with peaks around 155s and 500-565s roughly preceding the two throughput step-downs. No HTP0 frequency/governor telemetry was accessible."
+  },
+  "recovery": {
+    "cooldown_duration_s": 300,
+    "cooldown_hvx_avg_end_c": 49.5,
+    "cooldown_hmx_avg_end_c": 46.7,
+    "cooldown_battery_temp_end_c": 36.2,
+    "recovery_runs_tokens_per_sec": [50.1, 51.4, 51.9],
+    "recovery_median_tps": 51.4,
+    "recovery_pct_of_baseline": 100.2
+  },
+  "throttling_classification": "Probable thermal throttling",
+  "throttling_rationale": "Unlike the companion Vulkan sustained test, this run shows a genuine, step-wise sustained decline (last-5-min avg 48.93 vs first-5-min avg 52.01 tok/s) that correlates with Hexagon HVX/HMX thermal zones rising faster and higher (50C to 65-73C) than the GPU zones did in the Vulkan test, and throughput fully recovered (100.2% of baseline) after a 5-minute cooldown -- consistent with a thermally-reversible mechanism. This is not classified as confirmed because no HTP0 frequency/governor telemetry or Android thermal-severity indicator was accessible, and critically because of a disclosed, uncontrolled confound: the operator reports concurrent Android native YouTube, Chrome, and floating Termux:X11 usage throughout this entire entry and the companion Vulkan test. Background video decode/compositing and browser activity compete for the same CPU resources the HTP broker and host-side llama.cpp code depend on, so some or all of the observed slowdown could reflect resource contention rather than, or in addition to, genuine Hexagon DSP throttling.",
   "limitations": [
-    "No sustained/thermal test was run for HTP -- short baseline only",
     "Known unresolved HTP correctness issues exist for other operators/configs per guides/llama-htp-experimental.md",
     "Not the artifact a normal user gets from tx extension install (that path is currently disabled)",
-    "Single device, single session, 3 short runs",
-    "Background app activity (native YouTube, Chrome, floating Termux:X11 window) was concurrently in use per operator report, self-reported not independently measured or controlled for"
+    "Single device, single session: 3 baseline runs, one 10-minute sustained run, one cooldown, 3 recovery runs",
+    "Background app activity (native YouTube, Chrome, floating Termux:X11 window) was concurrently in use throughout this entire entry per operator report, self-reported not independently measured or controlled for -- an active, unresolved confound for the sustained-test throttling classification, not just a background note",
+    "No HTP0 frequency/governor telemetry or Android thermal-severity API was accessible without root"
   ]
 }
