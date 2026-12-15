@@ -171,8 +171,16 @@ later, around 300–400s), it does not line up with the run's hottest period
 and is more consistent with a one-time warm-up cost (e.g. Vulkan/Turnip
 shader-pipeline compilation or cache population on the first sustained burst
 of requests against a freshly-started `llama-server`) than with thermal
-throttling. This is a plausible explanation, not a confirmed one — GPU
-frequency telemetry was not accessible to verify it directly.
+throttling. **This warm-up explanation is weaker than originally written
+here**: the operator has since disclosed that the Android native YouTube
+app, Chrome, and a floating Termux:X11 GUI window were concurrently in use
+throughout this entire experiment, not an isolated benchmark session. This
+was not independently measured or controlled for in real time, so background
+video decode/compositing and browser CPU activity are at least as plausible
+a cause of this transient as a one-time driver warm-up — the two were not,
+and could not be, distinguished with the evidence collected here. GPU
+frequency telemetry was also not accessible to verify either explanation
+directly.
 
 Excluding that first 59 s transient, the remaining ~540 s of the run shows
 only normal batch-to-batch variability, and the last-5-minute average
@@ -242,9 +250,11 @@ recovery, with no residual degradation.
   batches averaging 32.2 tok/s. This happened early, while GPU thermal zones
   were still well below their eventual peak (~46→58°C at this point vs. a
   64.5°C peak reached ~300–400 s later), so it does not correlate with the
-  run's hottest period — it is more consistent with a one-time GPU/driver
-  warm-up cost than with thermal throttling, though this was not directly
-  confirmed (see "Reading the shape of the data" above).
+  run's hottest period. A one-time GPU/driver warm-up cost is one plausible
+  explanation, but concurrent background app activity (disclosed by the
+  operator — see "Reading the shape of the data" above) is an equally
+  plausible, undistinguished alternative; this was not directly confirmed
+  either way.
 - Outside that first ~59 s window, throughput stayed within normal
   batch-to-batch variability (σ = 1.42 tok/s) for the remaining ~540 s, with
   no monotonic decline correlated with the ~18°C GPU-zone temperature rise
@@ -291,6 +301,14 @@ two numbers must not be conflated as the same measurement repeated.
   this checkout (see "Execution architecture" above) and was not fixed as
   part of this experiment — only worked around via the documented manual
   route.
+- **Background app activity was not controlled or logged.** The operator
+  reports that the Android native YouTube app, Chrome, and a floating
+  Termux:X11 GUI window were in concurrent use throughout this entire
+  experiment (baseline, sustained, and recovery), rather than an isolated
+  benchmark session. This is a self-reported condition, not something this
+  experiment independently measured or ruled out, and it is an active,
+  unresolved confound for the ~22–81 s transient discussed above — see
+  "Reading the shape of the data."
 
 ## Reproducing this experiment
 

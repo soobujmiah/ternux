@@ -77,7 +77,7 @@
     "degradation_vs_baseline_median_pct": 1.64,
     "degradation_vs_first_minute_avg_pct": -4.84,
     "final_vs_baseline_pct": -0.14,
-    "note": "One sustained slowdown occurred early: batches at elapsed 22-81s (24 consecutive, ~59s, mean 32.2 tok/s, min 30.75) ran well below baseline, before GPU thermal zones reached their later peak -- more consistent with a one-time GPU/driver warm-up cost than thermal throttling, though not directly confirmed. After 81s, only shorter dips recurred (5-17s each, at roughly 120/150/185/220/255s), none exceeding 7 consecutive batches. Last-5-minute average is higher than first-5-minute average (which still includes the 22-81s transient). Not consistent with progressive thermal throttling.",
+    "note": "One sustained slowdown occurred early: batches at elapsed 22-81s (24 consecutive, ~59s, mean 32.2 tok/s, min 30.75) ran well below baseline, before GPU thermal zones reached their later peak. A one-time GPU/driver warm-up cost is one plausible explanation, but the operator disclosed that concurrent background app activity (native YouTube, Chrome, floating Termux:X11 window) was present throughout this experiment and was not controlled for or measured in real time -- an equally plausible, undistinguished alternative explanation for this transient. After 81s, only shorter dips recurred (5-17s each, at roughly 120/150/185/220/255s), none exceeding 7 consecutive batches. Last-5-minute average is higher than first-5-minute average (which still includes the 22-81s transient). Not consistent with progressive thermal throttling.",
     "first_sustained_decline": {"onset_elapsed_s": 22, "end_elapsed_s": 81, "duration_s": 59, "batches": 24, "mean_tps": 32.24, "min_tps": 30.75}
   },
   "thermal": {
@@ -119,5 +119,12 @@
     "vulkan_gpu_median_tps": 24.8,
     "hexagon_htp_experimental_median_tps": 46.2,
     "note": "From an earlier differently-scoped experiment (2026-11-07, guides/device-benchmark-evidence.md). Not re-measured here; presented for context only, not as a new result. This experiment's own measured baseline (35.7 tok/s) differs because of a different qualifying run/build, and must not be conflated with the historical figure."
-  }
+  },
+  "limitations": [
+    "Single device, single session, no statistical replication beyond 3 baseline / 3 recovery runs and one 10-minute sustained run",
+    "GPU frequency/utilization and the Android thermal-severity API were not accessible without root",
+    "/proc/stat-based CPU utilization was unavailable; only the top aggregate summary line was used",
+    "The host-side tx extension install automatic path is broken in this checkout and was worked around via the manual route, not fixed",
+    "Background app activity (native YouTube, Chrome, floating Termux:X11 window) was concurrently in use throughout this entire experiment per operator report, self-reported not independently measured or controlled for -- an active, unresolved confound for the 22-81s transient, not just a background note"
+  ]
 }
