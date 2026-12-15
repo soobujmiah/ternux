@@ -208,6 +208,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `experiments/cartoon-pipeline/README.md` | NEEDS_REVIEW | Shared / no translation required |
 | `experiments/htp-integer-hmx-candidate/README.md` | NEEDS_REVIEW | Shared / no translation required |
 | `experiments/qnn-native/README.md` | NEEDS_REVIEW | Shared / no translation required |
+| `experiments/sustained-vulkan-inference/README.md` | NEEDS_REVIEW | Shared / no translation required |
+| `experiments/sustained-vulkan-inference/environment.md` | NEEDS_REVIEW | Shared / no translation required |
 | `guides/device-benchmark-evidence.md` | SHARED_REFERENCE | `bn/guides/device-benchmark-evidence.md` |
 | `guides/llama-htp-experimental.md` | SHARED_REFERENCE | `bn/guides/llama-htp-experimental.md` |
 | `guides/llama-vulkan-extension.md` | SHARED_REFERENCE | `bn/guides/llama-vulkan-extension.md` |
