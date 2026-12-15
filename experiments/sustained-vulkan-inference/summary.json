@@ -1,0 +1,123 @@
+{
+  "experiment": "10-minute sustained Vulkan inference & thermal performance",
+  "date_utc": "2026-12-15",
+  "device": {
+    "marketing_name": "Redmi Turbo 4 Pro",
+    "model": "25053RT47C",
+    "soc": "Qualcomm Snapdragon 8s Gen 4",
+    "gpu": "Qualcomm Adreno 825",
+    "ram_gb": 11,
+    "android_version": "16",
+    "android_sdk": "36",
+    "architecture": "aarch64"
+  },
+  "execution_architecture": {
+    "agent_layer": "Native Android Termux (Claude Code 2.1.220), coordinating via `tx`/`ternux` CLI v3.1.0",
+    "inference_layer": "Ternux-managed Debian 13 (trixie) PRoot guest, /root as workspace",
+    "note": "The host CLI's automatic `tx extension install` path failed (missing lib/workload-registry.sh wiring in this checkout); Route B manual install from the published release was used instead, with SHA-256 verified before extraction."
+  },
+  "release_artifact": {
+    "repo": "https://github.com/soobujmiah/ternux",
+    "tag": "ternux-llama-vulkan-linux-arm64-b11582",
+    "asset": "ternux-llama-vulkan-linux-arm64-b11582.tar.gz",
+    "sha256": "bf5e80362620c52e43837949953c00aee6d80be5d87fc45f44911d8624cc3871",
+    "sha256_verified": true,
+    "install_path": "/root/.local/opt/ternux-extensions/llama-vulkan-b11582",
+    "llama_cpp_version": "0.6.0-dev (build 1, commit af50f2f248b475d9760f8e67503d01c0f194f5f4)"
+  },
+  "model": {
+    "name": "qwen2.5-0.5b-instruct",
+    "file": "/sdcard/Llms/qwen2.5-0.5b-instruct-q4_0.gguf",
+    "sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+    "size_bytes": 428730208,
+    "architecture": "qwen2",
+    "quantization": "Q4_0",
+    "block_count": 24,
+    "context_length_trained": 32768,
+    "embedding_length": 896,
+    "tokenizer": "gpt2 (BPE)",
+    "chat_template": "ChatML (<|im_start|>/<|im_end|>)"
+  },
+  "vulkan_verification": {
+    "device": "Vulkan0: Adreno (TM) 825",
+    "layers_offloaded": "25/25 (24 repeating + output layer)",
+    "cpu_fallback_layers": 0,
+    "device_memory_breakdown_MiB": {
+      "vulkan0_total": 8425,
+      "model": 330.17,
+      "host_model_buffer": 73.03
+    }
+  },
+  "baseline": {
+    "runs_tokens_per_sec": [
+      34.6,
+      35.8,
+      35.7
+    ],
+    "median_tokens_per_sec": 35.7,
+    "config": "-dev Vulkan0 -ngl 99 -c 4096, temp 0, seed 1234, n_predict 100, single-turn",
+    "pre_run_battery_temp_c": 35.4,
+    "pre_run_battery_pct": 90,
+    "pre_run_charging_status": "DISCHARGING/UNPLUGGED"
+  },
+  "sustained_10min": {
+    "duration_s": 600,
+    "batches": 276,
+    "total_generated_tokens": 17664,
+    "first_batch_tps": 35.43,
+    "final_batch_tps": 35.75,
+    "first_minute_avg_tps": 33.49,
+    "first_5min_avg_tps": 34.62,
+    "last_5min_avg_tps": 35.59,
+    "overall_avg_tps": 35.11,
+    "overall_median_tps": 35.49,
+    "min_tps": 30.75,
+    "max_tps": 37.0,
+    "stdev_tps": 1.42,
+    "degradation_vs_baseline_median_pct": 1.64,
+    "degradation_vs_first_minute_avg_pct": -4.84,
+    "final_vs_baseline_pct": -0.14,
+    "note": "One sustained slowdown occurred early: batches at elapsed 22-81s (24 consecutive, ~59s, mean 32.2 tok/s, min 30.75) ran well below baseline, before GPU thermal zones reached their later peak -- more consistent with a one-time GPU/driver warm-up cost than thermal throttling, though not directly confirmed. After 81s, only shorter dips recurred (5-17s each, at roughly 120/150/185/220/255s), none exceeding 7 consecutive batches. Last-5-minute average is higher than first-5-minute average (which still includes the 22-81s transient). Not consistent with progressive thermal throttling.",
+    "first_sustained_decline": {"onset_elapsed_s": 22, "end_elapsed_s": 81, "duration_s": 59, "batches": 24, "mean_tps": 32.24, "min_tps": 30.75}
+  },
+  "thermal": {
+    "battery_temp_start_c": 36.3,
+    "battery_temp_end_c": 38.2,
+    "battery_temp_delta_c": 1.9,
+    "gpu_zone_avg_start_c": 46.3,
+    "gpu_zone_avg_peak_c": 64.5,
+    "gpu_zone_avg_end_c": 58.1,
+    "gpu_zone_avg_post_600s_cooldown_c": 46.0,
+    "sensors_available": {
+      "battery_temperature": "available via termux-battery-status (Termux:API)",
+      "gpu_thermal_zones": "available: /sys/class/thermal/thermal_zone{24-29}, types gpu-0..gpu-5, millidegree C, non-root",
+      "cpu_thermal_zones": "available: multiple cpu-* zones, non-root",
+      "cpu_frequency": "available per-core via /sys/devices/system/cpu/cpuN/cpufreq/scaling_cur_freq",
+      "gpu_frequency_or_utilization": "UNAVAILABLE: /sys/class/kgsl/kgsl-3d0/* denied (Permission denied), no root",
+      "android_thermal_severity_api": "UNAVAILABLE: dumpsys not present in Termux PATH, no root/privileged access",
+      "cpu_utilization_proc_stat": "UNAVAILABLE in native Termux (/proc/stat Permission denied on this Android 16 build); top -bn1 aggregate line used instead"
+    },
+    "sampling_interval_s": 30,
+    "sampling_source": "Native Android Termux host, correlated by UTC timestamp with Debian-side inference log"
+  },
+  "recovery": {
+    "cooldown_duration_s": 300,
+    "cooldown_gpu_zone_avg_end_c": 42.3,
+    "cooldown_battery_temp_end_c": 35.9,
+    "recovery_runs_tokens_per_sec": [
+      36.7,
+      36.4,
+      36.7
+    ],
+    "recovery_median_tps": 36.7,
+    "recovery_pct_of_baseline": 102.8
+  },
+  "throttling_classification": "No measurable thermal throttling",
+  "throttling_rationale": "Generation speed showed only normal batch-to-batch variability (stdev 1.42 tok/s) across the 10-minute window despite GPU thermal-zone average rising ~18C (46.3C to a 64.5C peak). The last-5-minute average (35.59 tok/s) was not lower than the first-5-minute average (34.62 tok/s). Post-test recovery performance (36.7 tok/s median) was 102.8% of the original baseline, showing no lasting degradation. No Android thermal-severity indicator or GPU frequency telemetry was accessible without root to directly confirm or rule out a frequency cap, so this classification rests on throughput and the available thermal-zone/battery evidence, not on a direct frequency-scaling signal.",
+  "historical_reference_only": {
+    "cpu_median_tps": 8.0,
+    "vulkan_gpu_median_tps": 24.8,
+    "hexagon_htp_experimental_median_tps": 46.2,
+    "note": "From an earlier differently-scoped experiment (2026-11-07, guides/device-benchmark-evidence.md). Not re-measured here; presented for context only, not as a new result. This experiment's own measured baseline (35.7 tok/s) differs because of a different qualifying run/build, and must not be conflated with the historical figure."
+  }
+}
