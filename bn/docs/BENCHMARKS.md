@@ -3,7 +3,7 @@ title: "বেঞ্চমার্ক ও ডিভাইস প্রমাণ
 description: "Ternux graphics ও accelerator workload-এর পরিমাপ করা সংক্ষিপ্ত ফল এবং স্পষ্ট evidence boundary।"
 lang: "bn"
 alt_url: "/docs/BENCHMARKS.html"
-evidence_through: "2026-11-10"
+evidence_through: "2026-12-15"
 ---
 
 এই পৃষ্ঠায় একটি configured Redmi Turbo 4 Pro / SM8735 / Adreno 825 device-এর
@@ -24,6 +24,13 @@ evidence_through: "2026-11-10"
 মডেল, গণনাপথ, ফল ও qualification সীমা সহজে তুলনা করতে সব AI ফল একই summary format-এ সাজানো। বিস্তারিত command ও পুরোনো record নিচে আছে।
 
 <div class="ai-report-grid">
+  <article class="ai-report-card" data-status="measured">
+    <div class="ai-report-card__top"><span>২০২৬-১২-১৫ · LLAMA.CPP</span><span class="ai-report-card__status">মাপা</span></div>
+    <h3>১০-মিনিট sustained Vulkan inference ও thermal</h3>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B Q4_0</span><span>২৭৬ batch · ৬০০ সেকেন্ড</span></div>
+    <strong class="ai-report-card__result">গড় ৩৫.১ tok/s · baseline ৩৫.৭ · recovery ৩৬.৭ (১০২.৮%)</strong>
+    <p>পুরো সময় Adreno 825 Vulkan-এ ২৫/২৫ layer চলেছে। GPU thermal zone প্রায় ১৮°C বেড়েছে (৪৬→৬৪.৫°C peak), তবু measurable throttling পাওয়া যায়নি: শেষ ৫ মিনিটের গড় প্রথম ৫ মিনিটের চেয়ে বেশি, এবং cooldown-এর পর performance পুরোপুরি recover করেছে। root ছাড়া GPU frequency ও Android thermal-severity API পাওয়া যায়নি। বিস্তারিত <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md">পূর্ণ রিপোর্ট</a>।</p>
+  </article>
   <article class="ai-report-card" data-status="measured">
     <div class="ai-report-card__top"><span>২০২৬-১১-১০ · LLAMA.CPP</span><span class="ai-report-card__status">মাপা</span></div>
     <h3>CPU ও Adreno Vulkan · চারটি GGUF মডেল</h3>
@@ -229,6 +236,8 @@ correctness এখনো যাচাই হয়নি; QNN runner managed ext
 3–5 second target পূরণ হয়নি। [প্রতি-run device record](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md#2026-11-07-qnn-batch-setup-reuse-repeat)।
 
 ## বিস্তারিত রেকর্ড
+
+- [১০-মিনিট sustained Vulkan inference ও thermal রিপোর্ট, raw data, chart](https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md) — শুধু repository-তে।
 
 - [সম্পূর্ণ device benchmark evidence, পুনরুৎপাদন ধাপ ও dated measurement](https://github.com/soobujmiah/ternux/blob/main/bn/guides/device-benchmark-evidence.md) — শুধু repository-তে।
 - [EEVEE GPU-offload render পদ্ধতি](https://github.com/soobujmiah/ternux/blob/main/experiments/cartoon-pipeline/README.md) — repository workflow ও পরীক্ষিত headless command।

@@ -1,0 +1,41 @@
+=== pre-experiment native telemetry snapshot 2026-12-15T08:16:24Z ===
+{
+  "present": true,
+  "technology": "Li-poly",
+  "health": "GOOD",
+  "plugged": "UNPLUGGED",
+  "status": "DISCHARGING",
+  "temperature": 35.4,
+  "voltage": 4163,
+  "current": 1016000,
+  "percentage": 90,
+  "level": 90,
+  "scale": 100,
+  "charge_counter": 5131000,
+  "cycle": 430
+}
+--- thermal zones (key) ---
+gpu-0: 42800
+gpu-1: 42400
+gpu-2: 44000
+gpu-3: 44400
+gpu-4: 44000
+gpu-5: 43600
+cpu-0-0-0: 56100
+cpu-2-0-1: 50800
+battery: 35400
+sys-therm-0: 38503
+charger_therm: 39919
+--- cpu freq ---
+cpu0: 2016000
+cpu1: 1900800
+cpu2: 1056000
+cpu3: 1056000
+cpu4: 2323200
+cpu5: 1056000
+cpu6: 1056000
+cpu7: 2284800
+--- mem ---
+               total        used        free      shared  buff/cache   available
+Mem:           11233        7779         401          41        1985        3454
+Swap:          12287        5806        6481

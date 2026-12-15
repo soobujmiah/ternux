@@ -3,7 +3,7 @@ title: "Benchmarks and device evidence"
 description: "A concise, measured snapshot of Ternux graphics and accelerator workloads, with explicit evidence boundaries."
 lang: "en"
 alt_url: "/bn/docs/BENCHMARKS.html"
-evidence_through: "2026-11-10"
+evidence_through: "2026-12-15"
 ---
 
 This page summarizes measured workloads and their limits on one configured
@@ -24,6 +24,13 @@ performance guarantee for other devices.
 These reports use one summary format so model, backend, result and qualification boundary are easy to compare. Full commands and historical notes remain below.
 
 <div class="ai-report-grid">
+  <article class="ai-report-card" data-status="measured">
+    <div class="ai-report-card__top"><span>2026-12-15 · LLAMA.CPP</span><span class="ai-report-card__status">Measured</span></div>
+    <h3>10-min sustained Vulkan inference &amp; thermal</h3>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B Q4_0</span><span>276 batches · 600s</span></div>
+    <strong class="ai-report-card__result">35.1 tok/s avg · baseline 35.7 · recovered 36.7 (102.8%)</strong>
+    <p>25/25 layers on Adreno 825 Vulkan throughout. GPU thermal zones rose ~18°C (46→64.5°C peak) with no measurable throttling: last-5-min average exceeded first-5-min average, and post-cooldown performance fully recovered. GPU frequency and Android thermal-severity APIs were not accessible without root. See the <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md">full report</a>.</p>
+  </article>
   <article class="ai-report-card" data-status="measured">
     <div class="ai-report-card__top"><span>2026-11-10 · LLAMA.CPP</span><span class="ai-report-card__status">Measured</span></div>
     <h3>CPU and Adreno Vulkan · four GGUF models</h3>
@@ -240,6 +247,7 @@ a managed extension, and the owner's 3–5 second target remains unmet. See the
 
 ## Detailed records
 
+- [10-minute sustained Vulkan inference & thermal report, raw data, and charts](https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md) — repository-only.
 - [Full device benchmark evidence, reproduction steps, and dated measurements](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md) — repository-only.
 - [EEVEE GPU-offload render procedure](https://github.com/soobujmiah/ternux/blob/main/experiments/cartoon-pipeline/README.md) — repository workflow and tested headless command.
 - [MPFB2 character-build measurements](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md#mpfb2-human-character-build) — one device-side character build and render run.
