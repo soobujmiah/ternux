@@ -1,0 +1,60 @@
+{
+  "experiment": "Experimental Hexagon HTP (NPU) baseline, matched against the same-day Vulkan baseline",
+  "date_utc": "2026-12-15",
+  "device": {
+    "marketing_name": "Redmi Turbo 4 Pro",
+    "model": "25053RT47C",
+    "soc": "Qualcomm Snapdragon 8s Gen 4",
+    "dsp": "Hexagon V73 (HTP0)"
+  },
+  "status": "experimental, not qualified beyond this exact model/config",
+  "install_note": "Public tx extension install llama-htp-experimental is disabled by Ternux's own installer (missing broker/launcher in the published release artifact). This run assembled the package locally from tools/llama-htp/ in this checkout: htp-run, htp-broker.py, and a gcc-compiled libternux-htp-broker.so, combined with the downloaded llama.cpp+Hexagon binaries from the public release archive.",
+  "release_archive_used_for_binaries": {
+    "tag": "ternux-llama-htp-sm8735-b11582",
+    "asset": "ternux-llama-htp-sm8735-b11582.tar.gz",
+    "sha256": "dffcf83fa969f3ccfad238217b4ca7f3d47040e5e5b2fa834ebd3f123d144ea5",
+    "sha256_verified": true
+  },
+  "model": {
+    "file": "/sdcard/Llms/qwen2.5-0.5b-instruct-q4_0.gguf",
+    "sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+    "filename_label": "0.5B",
+    "llamacpp_runtime_model_type": "1B",
+    "llamacpp_runtime_params": "630.17 M",
+    "size_caveat": "Filename/general.name says 0.5B but llama.cpp's own runtime load reports model type 1B and 630.17M params (confirmed in this run's own verbose logs, matching guides/device-benchmark-evidence.md:899-903). Treat all figures as results for this exact file, not a verified 0.5B-class comparison."
+  },
+  "known_answer_check": {
+    "prompt": "What is 2 + 2? Reply with only the number.",
+    "result": "4",
+    "broker_session": "clean: service_lookup status=0, descriptor_received=true, exit_status=0, closeSession=[0,0]"
+  },
+  "baseline_htp": {
+    "config": "htp-run -c 4096 -n 100 --temp 0 --seed 1234 --single-turn (launcher forces -dev HTP0 -ngl 99 -fa off, GGML_HEXAGON_MM_SELECT=1)",
+    "runs_generation_tps": [51.9, 50.1, 51.3],
+    "median_generation_tps": 51.3,
+    "runs_prompt_tps": [147.1, 148.8, 146.5],
+    "median_prompt_tps": 147.1,
+    "layers_offloaded": "25/25 to HTP0",
+    "output_consistency": "byte-identical coherent text across all 3 runs (deterministic sampling)"
+  },
+  "comparison": {
+    "same_day_vulkan_median_tps": 35.7,
+    "htp_vs_vulkan_pct_faster": 43.7,
+    "historical_reference_2026_11_07": {"cpu": 8.0, "vulkan": 24.8, "htp": 46.2, "note": "not re-measured here, context only"}
+  },
+  "telemetry_post_run": {
+    "battery_temp_c": 39.1,
+    "battery_pct": 71,
+    "charging_status": "DISCHARGING/UNPLUGGED",
+    "gpu_zone_avg_c": 50.7,
+    "hexagon_hvx_zones_c": {"nsphvx_0": 57.4, "nsphvx_1": 58.2},
+    "hexagon_hmx_zones_c": {"nsphmx_0": 53.5, "nsphmx_1": 53.5}
+  },
+  "limitations": [
+    "No sustained/thermal test was run for HTP -- short baseline only",
+    "Known unresolved HTP correctness issues exist for other operators/configs per guides/llama-htp-experimental.md",
+    "Not the artifact a normal user gets from tx extension install (that path is currently disabled)",
+    "Single device, single session, 3 short runs",
+    "Background app activity (native YouTube, Chrome, floating Termux:X11 window) was concurrently in use per operator report, self-reported not independently measured or controlled for"
+  ]
+}

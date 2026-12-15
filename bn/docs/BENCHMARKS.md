@@ -31,6 +31,13 @@ evidence_through: "2026-12-15"
     <strong class="ai-report-card__result">গড় ৩৫.১ tok/s · baseline ৩৫.৭ · recovery ৩৬.৭ (১০২.৮%)</strong>
     <p>পুরো সময় Adreno 825 Vulkan-এ ২৫/২৫ layer চলেছে। GPU thermal zone প্রায় ১৮°C বেড়েছে (৪৬→৬৪.৫°C peak), তবু measurable throttling পাওয়া যায়নি: শেষ ৫ মিনিটের গড় প্রথম ৫ মিনিটের চেয়ে বেশি, এবং cooldown-এর পর performance পুরোপুরি recover করেছে। root ছাড়া GPU frequency ও Android thermal-severity API পাওয়া যায়নি। বিস্তারিত <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md">পূর্ণ রিপোর্ট</a>।</p>
   </article>
+  <article class="ai-report-card" data-status="experimental">
+    <div class="ai-report-card__top"><span>২০২৬-১২-১৫ · LLAMA.CPP</span><span class="ai-report-card__status">Experimental HTP</span></div>
+    <h3>Hexagon HTP baseline বনাম একই দিনের Vulkan</h3>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>প্রতি পথে ৩ রান</span></div>
+    <strong class="ai-report-card__result">মধ্যক generation: HTP ৫১.৩ tok/s · Vulkan ৩৫.৭ tok/s</strong>
+    <p>Managed <code>llama-htp-experimental</code> install বন্ধ আছে (public release-এ broker/launcher নেই); এই repo-র নিজের <code>tools/llama-htp/</code> source থেকে package স্থানীয়ভাবে তৈরি করা হয়েছে, root বা permission পরিবর্তন ছাড়াই Android-এর আগে থেকে উন্মুক্ত DSP Binder service ব্যবহার করে FastRPC access নিয়ে। HTP0-এ ২৫/২৫ layer, পরিষ্কার broker session, সব রানে বাইট-অভিন্ন সুসংগত output। sustained/thermal test নয়, এই নির্দিষ্ট config-এর বাইরে qualified নয়। বিস্তারিত <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">পূর্ণ রিপোর্ট</a>।</p>
+  </article>
   <article class="ai-report-card" data-status="measured">
     <div class="ai-report-card__top"><span>২০২৬-১১-১০ · LLAMA.CPP</span><span class="ai-report-card__status">মাপা</span></div>
     <h3>CPU ও Adreno Vulkan · চারটি GGUF মডেল</h3>
@@ -238,6 +245,7 @@ correctness এখনো যাচাই হয়নি; QNN runner managed ext
 ## বিস্তারিত রেকর্ড
 
 - [১০-মিনিট sustained Vulkan inference ও thermal রিপোর্ট, raw data, chart](https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md) — শুধু repository-তে।
+- [Experimental Hexagon HTP baseline বনাম একই দিনের Vulkan](https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md) — শুধু repository-তে।
 
 - [সম্পূর্ণ device benchmark evidence, পুনরুৎপাদন ধাপ ও dated measurement](https://github.com/soobujmiah/ternux/blob/main/bn/guides/device-benchmark-evidence.md) — শুধু repository-তে।
 - [EEVEE GPU-offload render পদ্ধতি](https://github.com/soobujmiah/ternux/blob/main/experiments/cartoon-pipeline/README.md) — repository workflow ও পরীক্ষিত headless command।

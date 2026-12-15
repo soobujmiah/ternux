@@ -211,6 +211,7 @@ refresh it only through its supported synchronization workflow.
 | `experiments/cartoon-pipeline/README.md` | NEEDS_REVIEW | Shared / no translation required |
 | `experiments/htp-integer-hmx-candidate/README.md` | NEEDS_REVIEW | Shared / no translation required |
 | `experiments/qnn-native/README.md` | NEEDS_REVIEW | Shared / no translation required |
+| `experiments/htp-qwen0.5b-baseline-2026-12-15/README.md` | NEEDS_REVIEW | Shared / no translation required |
 | `experiments/sustained-vulkan-inference/README.md` | NEEDS_REVIEW | Shared / no translation required |
 | `experiments/sustained-vulkan-inference/environment.md` | NEEDS_REVIEW | Shared / no translation required |
 | `guides/device-benchmark-evidence.md` | SHARED_REFERENCE | `bn/guides/device-benchmark-evidence.md` |
