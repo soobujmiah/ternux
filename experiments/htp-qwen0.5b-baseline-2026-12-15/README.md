@@ -1,10 +1,14 @@
-# Experimental Hexagon HTP baseline — Qwen2.5 0.5B-named Q4_0 (2026-12-15)
+# Experimental Hexagon HTP baseline & 10-minute sustained test — Qwen2.5 0.5B-named Q4_0 (2026-12-15)
 
-**Status:** Measured, one device, 3 short runs. Experimental NPU path — not
-qualified for correctness beyond this exact model/config. Companion result to
+**Status:** Measured, one device: 3 baseline runs, one 10-minute sustained
+run, a cooldown, and 3 recovery runs. Experimental NPU path — not qualified
+for correctness beyond this exact model/config. Companion result to
 [`experiments/sustained-vulkan-inference/`](../sustained-vulkan-inference/README.md),
-run back-to-back on the same device the same day; not a sustained/thermal
-test.
+run back-to-back on the same device the same day. Unlike that Vulkan report,
+the sustained run here shows a real, probable-thermal degradation pattern —
+see "Reading the shape of this run" below — and both this entry and the
+Vulkan one share an important disclosed confound (concurrent background app
+usage) that was not controlled for; see "What this does not establish."
 
 **Model-size caveat:** this GGUF's filename and `general.name` say
 `qwen2.5-0.5b-instruct`, but llama.cpp's own runtime load reports `model type
@@ -110,11 +114,121 @@ numbers differ from that older session (different qualifying build/run, not
 a contradiction — see the Vulkan report's own "historical reference" section
 for why these numbers should not be treated as repeats of each other).
 
+## 10-minute sustained test (added after the initial baseline)
+
+Following the same methodology as the Vulkan sustained report: `htp-server-run`
+(a server-mode launcher wrapping `llama-server` through the same broker) was
+started once, kept the model resident on HTP0 for the full window, and a
+driver loop sent back-to-back `/completion` requests (same fixed prompt,
+`n_predict=64`, `cache_prompt=true`) for exactly 600 s. Native telemetry
+(battery + the Hexagon `nsphvx-0/1` and `nsphmx-0/1` thermal zones) was
+sampled independently every ~31 s.
+
+**379 batches, 24,256 tokens generated, 0 failed requests.** The broker ended
+cleanly (`exit_status=0`, `closeSession=[0, 0]`).
+
+| Metric | Value |
+|---|---:|
+| First batch | 54.21 tok/s |
+| Final batch | 48.73 tok/s |
+| First-minute average | 55.44 tok/s |
+| First-5-minute average | 52.01 tok/s |
+| Last-5-minute average | 48.93 tok/s |
+| Overall average | 50.53 tok/s |
+| Overall median | 49.84 tok/s |
+| Min / Max | 40.44 / 56.70 tok/s |
+| Std. deviation | 2.79 tok/s |
+| Degradation vs. baseline median | +1.51% |
+| Degradation vs. first-minute average | **+8.87%** (i.e. got slower) |
+
+Timeline (nearest batch / nearest telemetry sample to each 30 s mark):
+
+| Elapsed | Gen tok/s | Battery °C | HVX avg °C | HMX avg °C |
+|---|---:|---:|---:|---:|
+| 0:00 | 54.2 | 37.1 | 51.5 | 48.3 |
+| 0:30 | 56.5 | 37.1 | 68.7 | 60.8 |
+| 1:00 | 55.6 | 38.1 | 70.1 | 61.8 |
+| 1:30 | 53.6 | 38.1 | 65.4 | 60.8 |
+| 2:00 | 52.3 | 38.7 | 65.6 | 61.4 |
+| 2:30 | 53.2 | 38.7 | 72.7 | 65.0 |
+| 3:00 | 49.8 | 38.7 | 68.7 | 62.6 |
+| 3:30 | 48.9 | 40.0 | 69.1 | 61.4 |
+| 4:00 | 48.8 | 40.1 | 64.2 | 62.6 |
+| 4:30 | 48.2 | 40.1 | 63.6 | 60.0 |
+| 5:00 | 50.3 | 40.1 | 67.8 | 62.0 |
+| 5:30 | 49.2 | 40.1 | 62.4 | 59.8 |
+| 6:00 | 50.0 | 40.1 | 62.4 | 59.8 |
+| 6:30 | 47.8 | 41.4 | 67.0 | 61.4 |
+| 7:00 | 50.0 | 41.4 | 69.3 | 63.2 |
+| 7:30 | 49.9 | 41.4 | 67.2 | 61.8 |
+| 8:00 | 50.7 | 41.4 | 62.2 | 59.2 |
+| 8:30 | 49.0 | 41.1 | 73.1 | 66.4 |
+| 9:00 | 48.3 | 41.1 | 65.0 | 61.6 |
+| 9:30 | 46.2 | 41.1 | 72.3 | 64.6 |
+| 10:00 | 48.7 | 41.1 | 64.8 | 59.2 |
+
+Full raw data: `sustained_results.csv`, `sustained_thermal.csv`. Charts:
+`charts/generation-speed.png`, `charts/temperature-timeline.png`,
+`charts/performance-degradation.png`, `charts/recovery-comparison.png`.
+
+### Reading the shape of this run — unlike the Vulkan result
+
+This is **not** the same "no measurable throttling" pattern found in the
+Vulkan sustained test. The generation-speed chart shows two distinct
+step-down transitions rather than a flat line with brief recoveries:
+throughput starts at 54-56 tok/s, drifts down to ~53 tok/s over the first
+~165 s, then drops sharply to a ~48-50 tok/s plateau that holds for most of
+the remaining window, with a further partial step down toward 45-49 tok/s in
+the final ~2 minutes. The last-5-minute average (48.93 tok/s) is genuinely
+lower than the first-5-minute average (52.01 tok/s) — about 6% slower, and
+degradation vs. the first-minute average is +8.87% (slower), the opposite
+direction from the Vulkan result.
+
+The Hexagon `nsphvx`/`nsphmx` thermal zones support a thermal explanation:
+they jump from ~50°C to ~65-70°C within the first 30 seconds (much faster
+and higher than the Vulkan test's GPU-zone rise) and continue fluctuating
+in the 60-73°C range for the rest of the run, with peaks around 155 s and
+500-565 s that roughly precede the two throughput step-downs. One isolated
+batch dropped to 40.44 tok/s at ~225 s with no truncation or cache-miss
+(prompt_tokens=1, predicted_tokens=64, HTTP 200) — treated as within normal
+single-batch noise on this plateau, not a separate incident.
+
+**This pattern is classified as probable thermal throttling, not confirmed**,
+and critically, **it is not isolated from a disclosed confound**: the
+operator reports that the Android native YouTube app, Chrome, and a floating
+Termux:X11 GUI window were in concurrent use throughout this test (and the
+companion baseline/Vulkan tests), rather than an isolated benchmark session.
+This was not independently measured, logged in real time, or controlled for.
+Background video decode/compositing and browser activity compete for the
+same CPU cores and memory bandwidth the HTP broker and llama.cpp host-side
+code depend on, so some or all of the observed slowdown could reflect
+resource contention rather than (or in addition to) thermal throttling of
+the Hexagon DSP itself. No HTP0 frequency/governor telemetry was accessible
+to distinguish these causes, and the Android thermal-severity API remained
+inaccessible without root, same as in the Vulkan test.
+
+## Thermal recovery
+
+After the sustained test, the device cooled for 300 s under the same
+conditions (unplugged, discharging), sampled every ~31 s
+(`cooldown_telemetry.csv`):
+
+| | Immediately after test | After 300s cooldown |
+|---|---:|---:|
+| Hexagon HVX average | 64.8°C (last in-test sample) | ~49.5°C |
+| Hexagon HMX average | 59.2°C (last in-test sample) | ~46.7-56.1°C (noisy near baseline) |
+| Battery temperature | 41.1°C | 36.2°C |
+
+Three repeat baseline runs (same config as the original baseline) then
+measured **50.1, 51.4, 51.9 tok/s (median 51.4)** — **100.2% of the original
+baseline median (51.3 tok/s)**, i.e. full recovery with no residual
+degradation. Full recovery after cooldown is consistent with a
+thermally-reversible mechanism, but does not by itself rule out the
+background-app-contention explanation above, since that confound was also
+not controlled for during the recovery runs.
+
 ## What this does not establish
 
-- **No sustained/thermal test.** This is a short-run baseline only, matching
-  the Vulkan baseline's methodology, not the 10-minute sustained workload.
-  HTP thermal/throttling behavior is unqualified by this entry.
 - **No broad correctness qualification.** `guides/llama-htp-experimental.md`
   documents real, unresolved numerical failures (`inf` results under HMX
   matmul, 7 failing `FLASH_ATTN_EXT` cases even with HVX selected) for other
@@ -125,19 +239,21 @@ for why these numbers should not be treated as repeats of each other).
   installer pending a published broker/launcher artifact; this run used a
   locally-assembled package built directly from this checkout's source, not
   the artifact a normal user would get from `tx extension install`.
-- **Single device, single session**, 3 short runs — not a statistically
+- **Single device, single session** — 3 baseline runs, one 10-minute
+  sustained run, one cooldown, 3 recovery runs — not a statistically
   powered study.
 - **Background app activity was not controlled or logged.** The operator
   reports that the Android native YouTube app, Chrome, and a floating
-  Termux:X11 GUI window were in concurrent use on this device during both
-  this run and the companion Vulkan sustained test, rather than an isolated
-  benchmark session. This is a self-reported condition, not something this
-  entry independently measured or ruled out. These three short runs are
-  fast enough (~1-2 s each) that transient contention is less likely to
-  dominate the median, but it was not checked, and it should be treated as
-  an open confound rather than assumed negligible.
+  Termux:X11 GUI window were in concurrent use on this device throughout
+  this entire entry (baseline, sustained, and recovery runs) and the
+  companion Vulkan sustained test, rather than an isolated benchmark
+  session. This is a self-reported condition, not something independently
+  measured or ruled out in real time, and it is a live, unresolved
+  confound for the sustained-test degradation discussed above — see
+  "Reading the shape of this run" for why it cannot be separated from a
+  thermal explanation with the evidence collected here.
 
-## Telemetry snapshot (native Termux, after the 3 runs)
+## Telemetry snapshot (native Termux, after the 3 baseline runs)
 
 | | Value |
 |---|---|

@@ -33,10 +33,10 @@ These reports use one summary format so model, backend, result and qualification
   </article>
   <article class="ai-report-card" data-status="experimental">
     <div class="ai-report-card__top"><span>2026-12-15 · LLAMA.CPP</span><span class="ai-report-card__status">Experimental HTP</span></div>
-    <h3>Hexagon HTP baseline vs. same-day Vulkan</h3>
-    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>3 runs each backend</span></div>
-    <strong class="ai-report-card__result">Median generation: HTP 51.3 tok/s · Vulkan 35.7 tok/s</strong>
-    <p>The managed <code>llama-htp-experimental</code> install is disabled (public release lacks the broker/launcher); the package was assembled locally from this repo's own <code>tools/llama-htp/</code> source, using Android's exposed DSP Binder service for FastRPC access with no root and no permission changes. 25/25 layers on HTP0, clean broker sessions, byte-identical coherent output across runs. Not a sustained/thermal test, not qualified beyond this exact config. See the <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">full report</a>.</p>
+    <h3>Hexagon HTP baseline, 10-min sustained &amp; recovery</h3>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B-named Q4_0</span><span>379 batches · 600s + 3-run baseline/recovery</span></div>
+    <strong class="ai-report-card__result">Baseline 51.3 tok/s · sustained avg 50.5 (last-5-min 48.9) · recovered 51.4 (100.2%)</strong>
+    <p>The managed <code>llama-htp-experimental</code> install is disabled (public release lacks the broker/launcher); the package was assembled locally from this repo's own <code>tools/llama-htp/</code> source using Android's exposed DSP Binder service, no root. Unlike the Vulkan test, this run shows a real step-wise decline correlating with Hexagon HVX/HMX zones reaching 65-73°C, classified as <strong>probable thermal throttling</strong> -- but not confirmed, since Android native YouTube, Chrome, and a floating Termux:X11 window were concurrently in use throughout (operator-reported, uncontrolled confound) and no HTP0 frequency telemetry was accessible. See the <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">full report</a>.</p>
   </article>
   <article class="ai-report-card" data-status="measured">
     <div class="ai-report-card__top"><span>2026-11-10 · LLAMA.CPP</span><span class="ai-report-card__status">Measured</span></div>
