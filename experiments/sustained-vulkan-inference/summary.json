@@ -77,7 +77,8 @@
     "degradation_vs_baseline_median_pct": 1.64,
     "degradation_vs_first_minute_avg_pct": -4.84,
     "final_vs_baseline_pct": -0.14,
-    "note": "Periodic dips to ~31-33 tok/s recur roughly every 70-90s throughout the run (not a monotonic trend) and recover fully within 1-2 batches; last-5-minute average is higher than first-5-minute average. Not consistent with progressive thermal throttling."
+    "note": "One sustained slowdown occurred early: batches at elapsed 22-81s (24 consecutive, ~59s, mean 32.2 tok/s, min 30.75) ran well below baseline, before GPU thermal zones reached their later peak -- more consistent with a one-time GPU/driver warm-up cost than thermal throttling, though not directly confirmed. After 81s, only shorter dips recurred (5-17s each, at roughly 120/150/185/220/255s), none exceeding 7 consecutive batches. Last-5-minute average is higher than first-5-minute average (which still includes the 22-81s transient). Not consistent with progressive thermal throttling.",
+    "first_sustained_decline": {"onset_elapsed_s": 22, "end_elapsed_s": 81, "duration_s": 59, "batches": 24, "mean_tps": 32.24, "min_tps": 30.75}
   },
   "thermal": {
     "battery_temp_start_c": 36.3,

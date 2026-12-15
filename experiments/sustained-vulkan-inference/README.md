@@ -154,14 +154,32 @@ Charts: `charts/generation-speed.png`, `charts/temperature-timeline.png`,
 
 ### Reading the shape of the data
 
-Generation speed shows a recurring pattern of dips to ~31–33 tok/s roughly
-every 70–90 s, each recovering within 1–2 batches, rather than a progressive
-decline. The last-5-minute average (35.59 tok/s) is higher, not lower, than
-the first-5-minute average (34.62 tok/s). This is treated as normal
-batch-to-batch variability (consistent with the small ±1.42 tok/s standard
-deviation over 276 samples), not as evidence of a sustained performance
-decline — no interval of 3+ consecutive batches shows a monotonic downward
-trend correlated with rising temperature.
+The first ~22–81 s of the run contains one genuinely **sustained** slowdown:
+24 consecutive batches (~59 s) averaging 32.2 tok/s (min 30.75), clearly
+below the 35.7 tok/s baseline. This is the first measurable decline
+(onset ~22 s) and the first *sustained* decline (3+ consecutive
+sub-threshold batches from ~22 s). It is not a 1–2 batch blip — it is the
+single longest and deepest trough in the entire run. After it ends at ~81 s,
+throughput returns to 35–37 tok/s and stays there, with only shorter,
+shallower dips recurring later (5–17 s each, at roughly 120 s, 150 s, 185 s,
+220 s, and 255 s — see `results.csv` for exact batch-level values). No dip
+after the first one exceeds 17 s or 7 consecutive batches.
+
+Because this first dip happens in the first 90 seconds, while GPU thermal
+zones were still only ~46→58°C (well below the eventual 64.5°C peak reached
+later, around 300–400s), it does not line up with the run's hottest period
+and is more consistent with a one-time warm-up cost (e.g. Vulkan/Turnip
+shader-pipeline compilation or cache population on the first sustained burst
+of requests against a freshly-started `llama-server`) than with thermal
+throttling. This is a plausible explanation, not a confirmed one — GPU
+frequency telemetry was not accessible to verify it directly.
+
+Excluding that first 59 s transient, the remaining ~540 s of the run shows
+only normal batch-to-batch variability, and the last-5-minute average
+(35.59 tok/s) is higher, not lower, than the first-5-minute average
+(34.62 tok/s) specifically because the first 5 minutes still includes this
+transient. No interval of 3+ consecutive batches after ~81 s shows a
+monotonic downward trend correlated with rising temperature.
 
 ## Thermal observations
 
@@ -220,11 +238,19 @@ recovery, with no residual degradation.
 ## Throttling classification: No measurable thermal throttling
 
 **Evidence:**
-- Generation throughput over the 600 s window stayed within normal
-  batch-to-batch variability (σ = 1.42 tok/s); there is no monotonic decline
-  correlated with the ~18°C GPU-zone temperature rise.
+- The run does contain one real, sustained slowdown: ~22–81 s, 24 consecutive
+  batches averaging 32.2 tok/s. This happened early, while GPU thermal zones
+  were still well below their eventual peak (~46→58°C at this point vs. a
+  64.5°C peak reached ~300–400 s later), so it does not correlate with the
+  run's hottest period — it is more consistent with a one-time GPU/driver
+  warm-up cost than with thermal throttling, though this was not directly
+  confirmed (see "Reading the shape of the data" above).
+- Outside that first ~59 s window, throughput stayed within normal
+  batch-to-batch variability (σ = 1.42 tok/s) for the remaining ~540 s, with
+  no monotonic decline correlated with the ~18°C GPU-zone temperature rise
+  that continued after the dip ended.
 - The final 5-minute average throughput was *higher* than the first 5-minute
-  average.
+  average, including the transient.
 - Post-cooldown recovery performance (102.8% of baseline) shows no lasting
   effect from the sustained run.
 - No GPU frequency telemetry or Android thermal-severity indicator was
