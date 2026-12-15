@@ -31,6 +31,13 @@ These reports use one summary format so model, backend, result and qualification
     <strong class="ai-report-card__result">35.1 tok/s avg · baseline 35.7 · recovered 36.7 (102.8%)</strong>
     <p>25/25 layers on Adreno 825 Vulkan throughout. GPU thermal zones rose ~18°C (46→64.5°C peak) with no measurable throttling: last-5-min average exceeded first-5-min average, and post-cooldown performance fully recovered. GPU frequency and Android thermal-severity APIs were not accessible without root. See the <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md">full report</a>.</p>
   </article>
+  <article class="ai-report-card" data-status="experimental">
+    <div class="ai-report-card__top"><span>2026-12-15 · LLAMA.CPP</span><span class="ai-report-card__status">Experimental HTP</span></div>
+    <h3>Hexagon HTP baseline vs. same-day Vulkan</h3>
+    <div class="ai-report-card__meta"><span>Redmi Turbo 4 Pro · Qwen2.5 0.5B Q4_0</span><span>3 runs each backend</span></div>
+    <strong class="ai-report-card__result">Median generation: HTP 51.3 tok/s · Vulkan 35.7 tok/s</strong>
+    <p>The managed <code>llama-htp-experimental</code> install is disabled (public release lacks the broker/launcher); the package was assembled locally from this repo's own <code>tools/llama-htp/</code> source, using Android's exposed DSP Binder service for FastRPC access with no root and no permission changes. 25/25 layers on HTP0, clean broker sessions, byte-identical coherent output across runs. Not a sustained/thermal test, not qualified beyond this exact config. See the <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">full report</a>.</p>
+  </article>
   <article class="ai-report-card" data-status="measured">
     <div class="ai-report-card__top"><span>2026-11-10 · LLAMA.CPP</span><span class="ai-report-card__status">Measured</span></div>
     <h3>CPU and Adreno Vulkan · four GGUF models</h3>
@@ -248,6 +255,7 @@ a managed extension, and the owner's 3–5 second target remains unmet. See the
 ## Detailed records
 
 - [10-minute sustained Vulkan inference & thermal report, raw data, and charts](https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md) — repository-only.
+- [Experimental Hexagon HTP baseline vs. same-day Vulkan](https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md) — repository-only.
 - [Full device benchmark evidence, reproduction steps, and dated measurements](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md) — repository-only.
 - [EEVEE GPU-offload render procedure](https://github.com/soobujmiah/ternux/blob/main/experiments/cartoon-pipeline/README.md) — repository workflow and tested headless command.
 - [MPFB2 character-build measurements](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md#mpfb2-human-character-build) — one device-side character build and render run.
