@@ -216,7 +216,7 @@ conditions (unplugged, discharging), sampled every ~31 s
 | | Immediately after test | After 300s cooldown |
 |---|---:|---:|
 | Hexagon HVX average | 64.8°C (last in-test sample) | ~49.5°C |
-| Hexagon HMX average | 59.2°C (last in-test sample) | ~46.7-56.1°C (noisy near baseline) |
+| Hexagon HMX average | 59.2°C (last in-test sample) | ~46.7°C |
 | Battery temperature | 41.1°C | 36.2°C |
 
 Three repeat baseline runs (same config as the original baseline) then

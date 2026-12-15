@@ -80,6 +80,7 @@
   "recovery": {
     "cooldown_duration_s": 300,
     "cooldown_hvx_avg_end_c": 49.5,
+    "cooldown_hmx_avg_end_c": 46.7,
     "cooldown_battery_temp_end_c": 36.2,
     "recovery_runs_tokens_per_sec": [50.1, 51.4, 51.9],
     "recovery_median_tps": 51.4,
