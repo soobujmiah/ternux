@@ -12,6 +12,9 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## Unreleased
 
+- Consolidate ternuxx into ternux: native, read-only-first `tx manager adb/backup/ssh/cron` diagnostics, with mutating follow-ons for backup create/restore and SSH/cron enable-disable, each hardened against the security defects an owner review found in the source branch (PR #397).
+- Add experimental Hexagon HTP and sustained Vulkan inference benchmark reports, including a 10-minute sustained-load thermal/throttling test and documented caveats about background-app confounds (PRs #412-#415).
+- Rebuild the Ternux website from the information architecture up and redesign it as a rack-and-rule Linux workstation console UI, then rebrand to the product Green colorway (PRs #407-#411).
 - Relicense Ternux's own source from Apache License 2.0 to GPL-3.0-or-later, keeping the core free and open source. Releases already published before this change remain under Apache-2.0; this applies going forward. See `docs/project/REQUIREMENTS-TRACKER.md` for the decision record and the closed proposal this supersedes (PR #35).
 - Keep the installer wordmark stationary while its colors transition faster; center the full Ternux name in the completion screen.
 - Bound the guest X11 readiness wait and add evidence-first black-screen guidance; the reported already-ready black screen remains under investigation.
