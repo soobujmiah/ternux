@@ -20,7 +20,7 @@ alt_url: "/bn/docs/project/NEXT-ACTIONS.html"
    after documentation edits.
 6. v3.0.0 shipped as a pre-release without the full v2.0.0-style 20-gate
    physical-device qualification (`docs/release-gates.json`). The owner
-   decided 2026-12-17 that v3 does not need an equivalent 20-gate record of
+   decided 2026-12-16 that v3 does not need an equivalent 20-gate record of
    its own; see `docs/project/REQUIREMENTS-TRACKER.md`'s resolved-questions
    entry. Remaining work carried forward from the deleted V3 handoff record:
    - Fresh physical-device installs across all four profiles (Debian,
@@ -29,11 +29,11 @@ alt_url: "/bn/docs/project/NEXT-ACTIONS.html"
    - Sustained-use device testing: desktop lifecycle (start/stop/crash
      recovery), audio, storage under real multi-hour use — **done**, owner
      self-report (DEVICE-002).
-   - APT-channel republication for v3.0.0 — **owner decided 2026-12-17 to
+   - APT-channel republication for v3.0.0 — **owner decided 2026-12-16 to
      republish**; the channel itself is not live yet (RELEASE-001,
      `IN_PROGRESS`). Do not advertise `pkg install ternux` until it is.
    - ~~`tests/update_transaction.sh`-style update-transaction verification
-     against a real v2.0.1-to-v3.0.0 upgrade~~ — **owner decided 2026-12-17
+     against a real v2.0.1-to-v3.0.0 upgrade~~ — **owner decided 2026-12-16
      this is not needed**; new installs go straight to v3 (DEVICE-003,
      `DEFERRED`). The local fixture test itself remains as mechanism
      coverage.
