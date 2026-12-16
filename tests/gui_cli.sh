@@ -8,8 +8,8 @@ set -uo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-export TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home"
-mkdir -p "$HOME" "$TERNUX_STATE_DIR"
+export TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home" PREFIX="$TMP/prefix"
+mkdir -p "$HOME" "$TERNUX_STATE_DIR" "$PREFIX"
 . "$ROOT/lib/manager.sh"
 
 fail() { echo "FAIL: $1" >&2; printf '%s\n' "$2" >&2; exit 1; }
@@ -76,4 +76,31 @@ out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-terminal" tnx_cmd_gui 2>&1)"; 
 python3 -c "import ast; ast.parse(open('$ROOT/lib/ternux-gui.py').read())" ||
   fail "lib/ternux-gui.py failed to parse as valid Python" ""
 
+# `tx gui stop` with nothing tracked must report cleanly, not error.
+out="$(_TNX_LIB_DIR="$ROOT/lib" tnx_cmd_gui stop 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||
+  fail "tx gui stop with nothing tracked did not report cleanly" "$out"
+
+# An identity-tracked process must actually be signalled, and the pidfile
+# removed either way. Real process-group kill/wait timing is inherently
+# fragile across sandboxes/CI (this repo's own distro_multi_guest.sh mocks
+# tnx_cmd_stop entirely for the same reason), so this uses this test
+# script's own PID (guaranteed alive, with a real, stable start identity)
+# and mocks tnx_signal_process_group to confirm it's called with TERM and
+# the right PID, without depending on real signal-delivery timing.
+control_dir="$(_tnx_manager_control_dir)"
+mkdir -p "$control_dir"
+stub_pid=$$
+stub_start="$(tnx_process_start_identity "$stub_pid")"
+printf '%s\n' "$stub_pid" > "$control_dir/gui.pid"
+printf '%s %s %s\n' "$stub_pid" "$stub_start" "$stub_pid" > "$control_dir/gui.pid.identity"
+signal_calls="$TMP/signal-calls" mock_dead=0
+tnx_signal_process_group() { printf '%s %s\n' "$1" "$2" >> "$signal_calls"; mock_dead=1; }
+tnx_process_is_live() { [ "$mock_dead" -eq 0 ]; }
+tnx_cmd_gui_stop >/dev/null 2>&1
+[ "$(cat "$signal_calls" 2>/dev/null)" = "TERM $stub_pid" ] ||
+  fail "tx gui stop did not signal the tracked GUI process with TERM" "$(cat "$signal_calls" 2>/dev/null)"
+[ ! -e "$control_dir/gui.pid" ] || fail "tx gui stop left a stale pidfile behind" ""
+
 echo "tx gui dependency checks (script, Python 3, GTK3 bindings, Termux:X11 client, native XFCE session, terminal app) and usage validation passed"
+echo "tx gui stop signals a tracked process and reports cleanly when nothing is running"

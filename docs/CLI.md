@@ -278,6 +278,18 @@ desktops are unaffected and keep using `xfce4-terminal` as before. The panel's
 application menu also gets a "Ternux Manager" entry (running `tx gui` again),
 so closing the Manager window doesn't strand you at a terminal to reopen it.
 
+```bash
+tx gui stop
+```
+
+Stops the native desktop entirely: the Manager window, the native XFCE
+session (`:0`), the VirGL render server (if that backend was used), and the
+Termux:X11 display itself, in that order — each tracked by its own
+identity-verified pidfile, the same discipline `tx manager ssh stop` uses, so
+it never signals a stale or reused PID. `tx stop`/`tx distro stop` only
+manage guest desktops (`:1`-`:4`); they do not touch the native `:0` session,
+so `tx gui stop` is the only way to close it from the CLI.
+
 ### `tx control`
 
 Open the mobile-first Control Center in a browser on this device. It shows
@@ -398,20 +410,40 @@ tx start ub db kali alp            # same, using short names
 
 Interactive stop lists running guests and displays, then lets you choose one or
 more by number or name. Separate choices with spaces or commas; enter `0` to
-cancel. Use `--all` to close every managed Ternux desktop. Each stop targets
-only that guest's launcher and tagged X11 window.
+cancel. Use `--all` to close every managed Ternux desktop, including the
+native one (`:0`) if `tx gui` has it open. Each stop targets only that
+guest's launcher and tagged X11 window.
 
 ```bash
 tx stop                      # choose one/many running sessions
-tx stop --all               # stop every managed guest desktop
+tx stop --all               # stop every managed desktop, guest and native
 tx stop db                   # stop Debian only
 tx stop ub                   # stop Ubuntu only
 tx stop alp                  # stop Alpine only
+tx stop native                # stop the native desktop (:0) -- same as tx gui stop
 ```
 
 The stop operation signals only the selected guest's verified launcher process
 group and removes that guest's state markers. Other displays and shared audio
-services remain available.
+services remain available. `tx stop native` is identical to `tx gui stop`
+(see `tx gui` above) -- it's offered here too because `tx stop`/`tx stop
+--all` are the commands that already manage every other desktop session, and
+the native one deserves the same treatment rather than needing a separate
+command to remember. If a guest desktop is currently running, `tx stop
+native`/`tx gui stop` leave the VirGL render server running rather than
+stopping it, since a VirGL-backed guest launcher binds that same shared
+server with no reference count of its own -- killing it would disrupt the
+guest even though only the native session was asked to stop. `--json`
+reports this as `"native_virgl":"skipped_shared_with_guest"` (alongside
+`"stopped"`/`"not_running"` otherwise, and boolean `gui_stopped`/
+`native_xfce_stopped`/`native_x11_stopped`). If a native-desktop piece has
+no tracked pidfile at all -- started by a ternux version from before this
+tracking existed, or a termux-x11/XFCE process Android kept alive after its
+parent session already died -- `tx gui stop`/`tx stop native` still find and
+stop it by matching its process pattern on the host side (the same
+assumption `tx gui` already relies on to detect "is a native desktop
+already up": a guest's own window manager/X server runs inside its own
+PRoot/network namespace and never shows up in a plain host process list).
 
 ### `tx restart`
 
