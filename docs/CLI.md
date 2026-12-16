@@ -410,20 +410,26 @@ tx start ub db kali alp            # same, using short names
 
 Interactive stop lists running guests and displays, then lets you choose one or
 more by number or name. Separate choices with spaces or commas; enter `0` to
-cancel. Use `--all` to close every managed Ternux desktop. Each stop targets
-only that guest's launcher and tagged X11 window.
+cancel. Use `--all` to close every managed Ternux desktop, including the
+native one (`:0`) if `tx gui` has it open. Each stop targets only that
+guest's launcher and tagged X11 window.
 
 ```bash
 tx stop                      # choose one/many running sessions
-tx stop --all               # stop every managed guest desktop
+tx stop --all               # stop every managed desktop, guest and native
 tx stop db                   # stop Debian only
 tx stop ub                   # stop Ubuntu only
 tx stop alp                  # stop Alpine only
+tx stop native                # stop the native desktop (:0) -- same as tx gui stop
 ```
 
 The stop operation signals only the selected guest's verified launcher process
 group and removes that guest's state markers. Other displays and shared audio
-services remain available.
+services remain available. `tx stop native` is identical to `tx gui stop`
+(see `tx gui` above) -- it's offered here too because `tx stop`/`tx stop
+--all` are the commands that already manage every other desktop session, and
+the native one deserves the same treatment rather than needing a separate
+command to remember.
 
 ### `tx restart`
 
