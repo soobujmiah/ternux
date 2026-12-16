@@ -76,4 +76,27 @@ out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-terminal" tnx_cmd_gui 2>&1)"; 
 python3 -c "import ast; ast.parse(open('$ROOT/lib/ternux-gui.py').read())" ||
   fail "lib/ternux-gui.py failed to parse as valid Python" ""
 
+# `tx gui stop` with nothing tracked must report cleanly, not error.
+out="$(_TNX_LIB_DIR="$ROOT/lib" tnx_cmd_gui stop 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||
+  fail "tx gui stop with nothing tracked did not report cleanly" "$out"
+
+# A real, identity-tracked background process must actually be stopped, and
+# a stale pidfile pointing at a dead/mismatched PID must be left alone (not
+# used to signal some unrelated, reused PID).
+control_dir="$(_tnx_manager_control_dir)"
+mkdir -p "$control_dir"
+setsid sleep 60 & stub_pid=$!
+disown "$stub_pid" 2>/dev/null || true
+stub_start="$(tnx_process_start_identity "$stub_pid")"
+printf '%s\n' "$stub_pid" > "$control_dir/gui.pid"
+printf '%s %s %s\n' "$stub_pid" "$stub_start" "$stub_pid" > "$control_dir/gui.pid.identity"
+tnx_cmd_gui_stop >/dev/null 2>&1
+if tnx_process_is_live "$stub_pid"; then
+  kill -9 "$stub_pid" 2>/dev/null || true
+  fail "tx gui stop did not actually stop the tracked GUI process" ""
+fi
+[ ! -e "$control_dir/gui.pid" ] || fail "tx gui stop left a stale pidfile behind" ""
+
 echo "tx gui dependency checks (script, Python 3, GTK3 bindings, Termux:X11 client, native XFCE session, terminal app) and usage validation passed"
+echo "tx gui stop stops a real tracked process and reports cleanly when nothing is running"

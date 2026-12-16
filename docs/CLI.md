@@ -278,6 +278,18 @@ desktops are unaffected and keep using `xfce4-terminal` as before. The panel's
 application menu also gets a "Ternux Manager" entry (running `tx gui` again),
 so closing the Manager window doesn't strand you at a terminal to reopen it.
 
+```bash
+tx gui stop
+```
+
+Stops the native desktop entirely: the Manager window, the native XFCE
+session (`:0`), the VirGL render server (if that backend was used), and the
+Termux:X11 display itself, in that order — each tracked by its own
+identity-verified pidfile, the same discipline `tx manager ssh stop` uses, so
+it never signals a stale or reused PID. `tx stop`/`tx distro stop` only
+manage guest desktops (`:1`-`:4`); they do not touch the native `:0` session,
+so `tx gui stop` is the only way to close it from the CLI.
+
 ### `tx control`
 
 Open the mobile-first Control Center in a browser on this device. It shows

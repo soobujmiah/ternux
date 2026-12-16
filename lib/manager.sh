@@ -687,8 +687,60 @@ tnx_cmd_control() {
 # idempotent and detached (setsid+nohup, same as the guest launcher), so the
 # native desktop outlives this command and `tx gui` run again just reuses it.
 # ---------------------------------------------------------------------------
+# Record an identity-verified pidfile for a just-launched setsid-detached
+# process, the same pattern the GUI window pidfile already used -- so
+# tnx_cmd_gui_stop can safely stop it later without risking a stale/reused
+# PID belonging to something else entirely.
+_tnx_native_track_pid() {
+  local pid="$1" pid_file="$2" start=""
+  start="$(tnx_process_start_identity "$pid" 2>/dev/null || true)"
+  [ -n "$start" ] || return 1
+  printf '%s\n' "$pid" > "$pid_file.tmp" && mv -f "$pid_file.tmp" "$pid_file"
+  printf '%s %s %s\n' "$pid" "$start" "$pid" > "$pid_file.identity.tmp" &&
+    mv -f "$pid_file.identity.tmp" "$pid_file.identity"
+}
+
+# Stop one identity-verified, setsid-detached native-desktop process by its
+# tracked pidfile: TERM its process group, wait briefly, escalate to KILL if
+# it's still alive, then remove the pidfile either way. Mirrors
+# tnx_cmd_manager_ssh_stop's exact discipline -- never kill a PID the
+# pidfile names without first confirming it's still the same process.
+_tnx_native_stop_tracked() {
+  local pid_file="$1" label="$2"
+  local identity_file="$pid_file.identity"
+  local pid identity_pid="" identity_start="" identity_pgid="" waited=0 found=0
+  pid="$(cat "$pid_file" 2>/dev/null || true)"
+  [ -r "$identity_file" ] && read -r identity_pid identity_start identity_pgid < "$identity_file" || true
+  if [[ "$pid" =~ ^[0-9]+$ ]] && [ "$identity_pid" = "$pid" ] && [ "$identity_pgid" = "$pid" ] && [ -n "$identity_start" ] &&
+     [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; then
+    tnx_signal_process_group TERM "$pid"
+    while [ "$waited" -lt 50 ] && { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; do
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+    if { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; then
+      tnx_signal_process_group KILL "$pid"
+    fi
+    found=1
+  fi
+  rm -f "$pid_file" "$identity_file"
+  [ "$found" -eq 1 ] && tnx_ok "Stopped $label." || tnx_info "$label was not running under ternux's supervision."
+}
+
+tnx_cmd_gui_stop() {
+  local control_dir; control_dir="$(_tnx_manager_control_dir)"
+  _tnx_native_stop_tracked "$control_dir/gui.pid" "the Ternux Manager window"
+  _tnx_native_stop_tracked "$control_dir/native-xfce.pid" "the native XFCE desktop"
+  _tnx_native_stop_tracked "$control_dir/native-virgl.pid" "the native VirGL server"
+  _tnx_native_stop_tracked "$control_dir/native-x11.pid" "the native Termux:X11 display"
+}
+
 tnx_cmd_gui() {
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx gui"; return 2; }
+  if [ "$#" -eq 1 ] && [ "$1" = stop ]; then
+    tnx_cmd_gui_stop
+    return $?
+  fi
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx gui [stop]"; return 2; }
   local script="${_TNX_LIB_DIR}/ternux-gui.py"
   [ -f "$script" ] || { tnx_fail "Native GUI is missing: $script"; return 69; }
   if ! command -v python3 >/dev/null 2>&1; then
@@ -796,6 +848,7 @@ EOF
   else
     tnx_info "Starting Termux:X11 on the native display ($display)..."
     setsid nohup termux-x11 "$display" -tag "$tag" -ac >/dev/null 2>&1 &
+    _tnx_native_track_pid "$!" "$control_dir/native-x11.pid"
     local waited=0
     while [ ! -S "$socket" ]; do
       if [ "$waited" -ge 100 ]; then
@@ -864,6 +917,7 @@ EOF
       if ! pgrep -x virgl_test_server_android >/dev/null 2>&1 || [ ! -S "$virgl_socket" ]; then
         rm -f "$virgl_socket"
         setsid nohup virgl_test_server_android >/dev/null 2>&1 &
+        _tnx_native_track_pid "$!" "$control_dir/native-virgl.pid"
         local virgl_waited=0
         while [ ! -S "$virgl_socket" ]; do
           if [ "$virgl_waited" -ge 30 ]; then
@@ -885,6 +939,7 @@ EOF
 
     tnx_info "Starting the native XFCE desktop ($display, $backend)..."
     DISPLAY="$display" setsid nohup startxfce4 >/dev/null 2>&1 &
+    _tnx_native_track_pid "$!" "$control_dir/native-xfce.pid"
     local waited=0
     while ! { pgrep -x xfwm4 >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1; }; do
       if [ "$waited" -ge 150 ]; then
@@ -898,13 +953,7 @@ EOF
 
   tnx_info "Opening the Ternux Manager window..."
   DISPLAY="$display" setsid nohup python3 "$script" >/dev/null 2>&1 &
-  local gui_pid=$! gui_start=""
-  gui_start="$(tnx_process_start_identity "$gui_pid" 2>/dev/null || true)"
-  if [ -n "$gui_start" ]; then
-    printf '%s\n' "$gui_pid" > "$gui_pid_file.tmp" && mv -f "$gui_pid_file.tmp" "$gui_pid_file"
-    printf '%s %s %s\n' "$gui_pid" "$gui_start" "$gui_pid" > "$gui_pid_file.identity.tmp" &&
-      mv -f "$gui_pid_file.identity.tmp" "$gui_pid_file.identity"
-  fi
+  _tnx_native_track_pid "$!" "$gui_pid_file"
   tnx_ok "Ternux Manager is open on the native desktop ($display)."
 }
 
