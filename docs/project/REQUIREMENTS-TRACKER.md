@@ -88,9 +88,9 @@ because source exists.
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
 | DEVICE-001 | Fresh installs of all 4 profiles on the actual v3.0.0 release | device | All 4 guests pass `ternux doctor` on v3.0.0 | COMPLETED | 2026-12-02 session: 54 OK/0 fail across debian/ubuntu/kali/alpine, see `~/ternux-audit/docs/V3-PROGRESS.md`. This remains the only evidence meeting this item's actual acceptance criteria (the v3.0.0 release, verified with `ternux doctor`) — see the separate current-`main` install smoke test noted under DEVICE-002, which is not a substitute for this and should not be read as re-qualifying v3.0.0 itself. |
-| DEVICE-002 | Sustained-use device testing (desktop lifecycle, audio, storage, new features under multi-hour use) | device | Real multi-hour session, not just fresh install | IN_PROGRESS | A second device got a **current-`main` install smoke test 2026-12-16** (not DEVICE-001 re-qualification: this is v3.1.0-dev, not the tagged v3.0.0 release, and no `ternux doctor` pass was run) — debian was already installed; ubuntu, kali, and alpine were freshly installed via `tx install --distro NAME --resume`, each reaching `tx distro list`'s `installed · ready · qualified` state (`qualified` there reflects the static `TERNUX_DISTRO_VERIFIED` list, not a per-device doctor pass). Two real-device/environment issues were hit and resolved, neither a code defect: intermittent IPv6 connectivity to the Ubuntu mirror, and this session's own sandboxed-shell `/usr/bin/env` artifact blocking the installer's self-verification step (confirmed via direct `bash`-invoked `tx --version` that the CLI genuinely loads; see `tests/audio_fonts_recovery.sh`'s same documented artifact). Separately, the owner reports actively using all 4 guests in real sessions on this device starting 2026-12-16 — owner self-report, not an agent-reproduced test. Not yet `COMPLETED` until desktop lifecycle (start/stop/crash recovery), audio, and storage are each explicitly confirmed across a genuine multi-hour window. `docs/project/NEXT-ACTIONS.md` priority 6. |
-| DEVICE-003 | Real-device update-transaction verification (2.0.1→3.0.0) | device | Actual upgrade path exercised, not just the local fixture | NOT_STARTED | Same |
-| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | NOT_STARTED | Codex review on PR #364: correctly caught that marking this `DEFERRED`/`n/a` implied the underlying decision was settled, when it isn't — current docs are compliant *because* they say "unavailable, no decision made yet", not because a decision not to republish was made. Reverted to the original wording. Not currently blocking anything else, so not being re-raised as an active question right now — but still a real open decision whenever the owner wants to address it. |
+| DEVICE-002 | Sustained-use device testing (desktop lifecycle, audio, storage, new features under multi-hour use) | device | Real multi-hour session, not just fresh install | COMPLETED | A second device got a **current-`main` install smoke test 2026-12-16** (not DEVICE-001 re-qualification: this is v3.1.0-dev, not the tagged v3.0.0 release, and no `ternux doctor` pass was run) — debian was already installed; ubuntu, kali, and alpine were freshly installed via `tx install --distro NAME --resume`, each reaching `tx distro list`'s `installed · ready · qualified` state (`qualified` there reflects the static `TERNUX_DISTRO_VERIFIED` list, not a per-device doctor pass). Two real-device/environment issues were hit and resolved, neither a code defect: intermittent IPv6 connectivity to the Ubuntu mirror, and this session's own sandboxed-shell `/usr/bin/env` artifact blocking the installer's self-verification step (confirmed via direct `bash`-invoked `tx --version` that the CLI genuinely loads; see `tests/audio_fonts_recovery.sh`'s same documented artifact). Owner confirmed 2026-12-16: actively using all 4 guests in real multi-hour sessions on this device, everything working — owner self-report, accepted as the completion evidence for this item. |
+| DEVICE-003 | Real-device update-transaction verification (2.0.1→3.0.0) | device | Actual upgrade path exercised, not just the local fixture | DEFERRED | **Owner decision, 2026-12-16: not needed.** New installs go straight to v3 (strictly newer/better than v2); the real-world 2.0.1→3.0.0 in-place upgrade path this item was testing has no actual user demand. The local fixture test (`tests/update_transaction.sh`) remains as regression coverage for the upgrade *mechanism* itself, which is unaffected by this decision. |
+| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | IN_PROGRESS | **Owner decision, 2026-12-16: republish the APT channel.** Decision made; the actual republication engineering (package build/signing/hosting for v3, plus the docs update this entry's acceptance criteria calls for) has not been done yet — tracked here as the next concrete piece of work, not yet `COMPLETED`. |
 
 ## Phase 7 — Website and Documentation Publication
 
@@ -152,6 +152,23 @@ Not started. Depends on Phases 2-7.
    components (Mesa driver licenses under `lib/licenses/`, OFL-1.1
    fonts) keep their own upstream licenses unchanged.
 
+4. ~~**RELEASE-001 (APT-channel republication)**~~ — **RESOLVED 2026-12-16,
+   owner decision: republish.** The stable APT channel will be brought
+   back for v3. Recorded as RELEASE-001/`IN_PROGRESS` above; the decision
+   itself is settled, the republication engineering (build/sign/host the
+   v3 package, update `docs/TERMUX-APT.md`/`RELEASE-STATUS.md` once live)
+   is the remaining work.
+5. ~~**DEVICE-003 (2.0.1→3.0.0 real-device upgrade test)**~~ — **RESOLVED
+   2026-12-16, owner decision: not needed.** New installs go straight to
+   v3; there's no real user path upgrading from v2.0.1 worth qualifying.
+   `tests/update_transaction.sh`'s fixture coverage of the upgrade
+   mechanism itself is unaffected and stays.
+6. ~~**A v2.0.0-style 20-gate qualification record for v3**~~ —
+   **RESOLVED 2026-12-16, owner decision: not needed.** v3 does not need
+   its own `docs/release-gates.json`-equivalent 20-gate record before
+   being treated as stable; DEVICE-001/002's device evidence above is
+   sufficient.
+
 ## Open questions (owner decision needed — do not invent)
 
 1. **SECURITY-002's full scope**: constant-time comparison is done; a real
@@ -166,9 +183,6 @@ Not started. Depends on Phases 2-7.
 3. **DOC-005** (bn-mirror scope for `docs/audit/`/`docs/project/`) —
    not blocking anything else; low priority, but genuinely needs an
    owner decision, not an inferred one.
-4. **RELEASE-001** (APT-channel republication) — same: not currently
-   blocking, but a real strategic decision, not something to resolve
-   by convention.
 
 ## Follow-up: reported Debian locale/font failure (2026-12-03)
 
