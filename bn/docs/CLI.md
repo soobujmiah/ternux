@@ -486,7 +486,15 @@ tx stop native
 করলে শুধু নেটিভ সেশন বন্ধ করতে চাইলেও গেস্টটি বিঘ্নিত হতো। `--json`-এ এটি
 `"native_virgl":"skipped_shared_with_guest"` হিসেবে দেখায় (নাহলে
 `"stopped"`/`"not_running"`, পাশাপাশি বুলিয়ান `gui_stopped`/
-`native_xfce_stopped`/`native_x11_stopped`)।
+`native_xfce_stopped`/`native_x11_stopped`)। নেটিভ ডেস্কটপের কোনো অংশের
+কোনো `tracked pidfile`-ই না থাকলে — এই `tracking` আসার আগের কোনো `ternux`
+সংস্করণে চালু হয়ে থাকলে, বা প্যারেন্ট সেশন আগেই মারা যাওয়ার পরও `Android`
+`termux-x11`/`XFCE` প্রসেস চালু রেখে দিলে — `tx gui stop`/`tx stop native`
+তখনও `host`-এর `process pattern` মিলিয়ে সেটা খুঁজে বন্ধ করে দেয় (ঠিক যে
+ধারণার উপর `tx gui`-ও নির্ভর করে "নেটিভ ডেস্কটপ ইতিমধ্যে চালু আছে কিনা"
+বুঝতে: একটি গেস্টের নিজস্ব `window manager`/`X server` তার নিজস্ব
+`PRoot`/`network namespace`-এর ভেতরে চলে, সাধারণ `host process list`-এ
+কখনো দেখা যায় না)।
 
 ### `tx restart`
 

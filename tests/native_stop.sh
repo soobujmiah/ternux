@@ -88,4 +88,28 @@ printf '%s' "$out" | grep -q '"native_virgl":"skipped_shared_with_guest"' ||
   fail "tx stop native signalled the shared VirGL server despite a running guest" "$(cat "$signal_calls")"
 [ ! -e "$control_dir/native-virgl.pid" ] || fail "VirGL pidfile tracking was not cleared after the skip" ""
 
+# A process with no (or a stale) tracked pidfile -- e.g. a termux-x11 left
+# over from a ternux version before pidfile tracking existed -- must still
+# be found and stopped by pattern, not silently reported as "not running."
+# Re-source to restore the real tnx_signal_process_group/tnx_process_is_live
+# (overridden by mocks above); this exercises the real kill path.
+. "$ROOT/lib/desktop.sh"
+rm -f "$control_dir"/*.pid "$control_dir"/*.pid.identity
+# argv[0] renaming (exec -a) doesn't survive this host's busybox-style
+# coreutils (sleep dispatches on argv[0] and rejects an unrecognized name),
+# so this matches on a distinctive argument instead -- pgrep -f matches the
+# full command line either way, which is exactly what the production
+# patterns (xfwm4, termux-x11 ... -tag ternux-gui, etc.) rely on too.
+setsid sleep 54321 &
+fallback_pid=$!
+disown "$fallback_pid" 2>/dev/null || true
+waited=0
+while [ "$waited" -lt 30 ] && ! pgrep -f 'sleep 54321' >/dev/null 2>&1; do sleep 0.1; waited=$((waited + 1)); done
+pgrep -f 'sleep 54321' >/dev/null 2>&1 || fail "could not start the untracked-process test fixture" ""
+out="$(TERNUX_JSON=0 _tnx_native_stop_fallback 'sleep 54321' 'test fixture' 0 2>&1)"; rc=$?
+if [ "$rc" -ne 0 ] || pgrep -f 'sleep 54321' >/dev/null 2>&1; then
+  kill -9 "$fallback_pid" 2>/dev/null || true
+  fail "_tnx_native_stop_fallback did not stop an untracked matching process" "$out"
+fi
+
 echo "tx stop native/--all manage the native (:0) desktop the same way guest desktops are managed"

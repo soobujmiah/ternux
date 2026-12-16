@@ -436,7 +436,14 @@ server with no reference count of its own -- killing it would disrupt the
 guest even though only the native session was asked to stop. `--json`
 reports this as `"native_virgl":"skipped_shared_with_guest"` (alongside
 `"stopped"`/`"not_running"` otherwise, and boolean `gui_stopped`/
-`native_xfce_stopped`/`native_x11_stopped`).
+`native_xfce_stopped`/`native_x11_stopped`). If a native-desktop piece has
+no tracked pidfile at all -- started by a ternux version from before this
+tracking existed, or a termux-x11/XFCE process Android kept alive after its
+parent session already died -- `tx gui stop`/`tx stop native` still find and
+stop it by matching its process pattern on the host side (the same
+assumption `tx gui` already relies on to detect "is a native desktop
+already up": a guest's own window manager/X server runs inside its own
+PRoot/network namespace and never shows up in a plain host process list).
 
 ### `tx restart`
 

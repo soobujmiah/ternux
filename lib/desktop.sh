@@ -98,6 +98,42 @@ _tnx_native_stop_tracked() {
   [ "$found" -eq 1 ]
 }
 
+# Fallback for native-desktop processes with no (or a stale/mismatched)
+# tracked pidfile -- e.g. started by a ternux version before pidfile
+# tracking existed, or a termux-x11/XFCE piece Android kept alive after
+# its parent session already died. Matches by process pattern instead of
+# identity, so it only covers patterns that are unambiguously the native
+# (:0) session on the host side: a guest's own window manager/X server
+# runs inside its own PRoot/network namespace and never appears in a
+# plain host pgrep (tnx_cmd_gui already relies on this same assumption
+# for its own "is a native desktop already up" checks).
+_tnx_native_stop_fallback() {
+  local pattern="$1" label="$2" quiet="${3:-0}" found=0
+  local -A seen_pgids=()
+  local pid pgid waited=0
+  for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
+    pgid="$(tnx_process_group_id "$pid")"
+    [[ "$pgid" =~ ^[0-9]+$ ]] || continue
+    [ -n "${seen_pgids[$pgid]:-}" ] && continue
+    seen_pgids["$pgid"]=1
+    tnx_signal_process_group TERM "$pgid"
+    found=1
+  done
+  if [ "$found" -eq 1 ]; then
+    while [ "$waited" -lt 30 ] && pgrep -f "$pattern" >/dev/null 2>&1; do
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+    if pgrep -f "$pattern" >/dev/null 2>&1; then
+      for pgid in "${!seen_pgids[@]}"; do tnx_signal_process_group KILL "$pgid"; done
+    fi
+  fi
+  if [ "$quiet" != 1 ] && [ "$found" -eq 1 ]; then
+    tnx_ok "Stopped $label (untracked)."
+  fi
+  [ "$found" -eq 1 ]
+}
+
 tnx_cmd_gui_stop() {
   local control_dir; control_dir="$(_tnx_native_control_dir)"
   local json="${TERNUX_JSON:-0}"
@@ -106,23 +142,35 @@ tnx_cmd_gui_stop() {
   while IFS= read -r g; do [ -n "$g" ] && guests+=("$g"); done < <(_tnx_running_guest_sessions)
 
   _tnx_native_stop_tracked "$control_dir/gui.pid" "the Ternux Manager window" "$json" && gui_stopped=yes
+  [ "$gui_stopped" = yes ] ||
+    _tnx_native_stop_fallback '(^|/)python3? .*lib/ternux-gui\.py' "the Ternux Manager window" "$json" && gui_stopped=yes
+
   _tnx_native_stop_tracked "$control_dir/native-xfce.pid" "the native XFCE desktop" "$json" && xfce_stopped=yes
+  [ "$xfce_stopped" = yes ] ||
+    _tnx_native_stop_fallback '(^|/)(xfwm4|xfdesktop|xfce4-session)([[:space:]]|$)|dbus-launch.*xfce4-session' \
+      "the native XFCE desktop" "$json" && xfce_stopped=yes
 
   # A running guest desktop may be sharing this same VirGL server (the
   # guest launcher binds $PREFIX/tmp/.virgl_test the same way tx gui does,
   # with no reference count of its own) -- killing it here would disrupt
   # that guest even though only the native session was asked to stop.
   if [ "${#guests[@]}" -gt 0 ]; then
-    if _tnx_native_pid_file_live "$control_dir/native-virgl.pid"; then
+    if _tnx_native_pid_file_live "$control_dir/native-virgl.pid" || pgrep -x virgl_test_server_android >/dev/null 2>&1; then
       virgl_result=skipped_shared_with_guest
       rm -f "$control_dir/native-virgl.pid" "$control_dir/native-virgl.pid.identity"
       [ "$json" = 1 ] || tnx_info "Leaving the VirGL server running; it may still be in use by: ${guests[*]}."
     fi
-  elif _tnx_native_stop_tracked "$control_dir/native-virgl.pid" "the native VirGL server" "$json"; then
-    virgl_result=stopped
+  else
+    if _tnx_native_stop_tracked "$control_dir/native-virgl.pid" "the native VirGL server" "$json"; then
+      virgl_result=stopped
+    elif _tnx_native_stop_fallback '(^|/)virgl_test_server_android([[:space:]]|$)' "the native VirGL server" "$json"; then
+      virgl_result=stopped
+    fi
   fi
 
   _tnx_native_stop_tracked "$control_dir/native-x11.pid" "the native Termux:X11 display" "$json" && x11_stopped=yes
+  [ "$x11_stopped" = yes ] ||
+    _tnx_native_stop_fallback 'termux-x11.*-tag ternux-gui' "the native Termux:X11 display" "$json" && x11_stopped=yes
 
   if [ "$json" = 1 ]; then
     tnx_json_init
