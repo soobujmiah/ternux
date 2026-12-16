@@ -3406,6 +3406,24 @@ TX_WRAPPER
       }
     fi
   done
+  if [ -d "$resource_root/manager" ]; then
+    local manager_module=""
+    for manager_module in "$resource_root/manager/"*.sh; do
+      [ -e "$manager_module" ] || continue
+      if ! bash -n "$manager_module" 2>/dev/null; then
+        tnx_fail "CLI library failed shell syntax validation: manager/$(basename "$manager_module")"
+        [ -n "$cleanup_dir" ] && rm -rf "$cleanup_dir"
+        return 1
+      fi
+    done
+    mkdir -p "$lib_dir/manager" &&
+      cp -a "$resource_root/manager/." "$lib_dir/manager/" &&
+      rm -rf "$lib_dir/manager/__pycache__" || {
+        tnx_fail "Could not install required manager operation modules."
+        [ -n "$cleanup_dir" ] && rm -rf "$cleanup_dir"
+        return 1
+      }
+  fi
   if [ -d "$resource_root/ternux-assets" ]; then
     mkdir -p "$lib_dir/ternux-assets" &&
       cp -a "$resource_root/ternux-assets/." "$lib_dir/ternux-assets/" || {
