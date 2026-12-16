@@ -3682,6 +3682,28 @@ else
   not_ok "CLI phase executes the installed flat-module layout"
 fi
 
+# lib/manager/ is a subdirectory, not a top-level lib/*.sh file -- a glob over
+# lib/*.sh alone silently skips it. A fresh install must still ship the
+# consolidated manager.adb/backup/ssh/cron operations it provides.
+if env TERNUX_STATE_DIR="$TMP/state-cli-manager" HOME="$TMP/home-cli-manager" \
+  PREFIX="$TMP/prefix-cli-manager" bash -c '
+    mkdir -p "$HOME"
+    . "$1/lib/phases.sh"
+    dpkg-query(){ return 1; }
+    tnx_phase_cli >/dev/null &&
+    [ -f "$PREFIX/lib/ternux/manager/cron.sh" ] &&
+    [ -f "$PREFIX/lib/ternux/manager/ssh.sh" ] &&
+    [ -f "$PREFIX/lib/ternux/manager/adb.sh" ] &&
+    [ -f "$PREFIX/lib/ternux/manager/backup.sh" ] &&
+    [ -f "$PREFIX/lib/ternux/manager/backup_restore.py" ] &&
+    [ ! -e "$PREFIX/lib/ternux/manager/__pycache__" ] &&
+    TERNUX_JSON=1 "$PREFIX/bin/tx" manager cron | grep -q "\"command\":\"manager.cron\""
+  ' _ "$ROOT"; then
+  ok "CLI phase installs the lib/manager/ subdirectory a fresh install needs"
+else
+  not_ok "CLI phase installs the lib/manager/ subdirectory a fresh install needs"
+fi
+
 # A stale executable response must not pass merely because the host path exists.
 if env TERNUX_STATE_DIR="$TMP/state-cli-stale" HOME="$TMP/home-cli-stale" \
   PREFIX="$TMP/prefix-cli-stale" bash -c '

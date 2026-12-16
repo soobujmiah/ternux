@@ -85,19 +85,20 @@ changes that gate.
 
 ## What's still open before "stable"
 
-- **Independent review.** No successful independent review of PR #397 is
-  recorded yet (an earlier attempt failed on tool usage limits, per the SKB
-  audit). Real key-auth SSH login, real `cronie` execution, and a real-device
-  backup-restore cycle against a live multi-guest host remain to be exercised
-  beyond what this session's read-only `tx manager ssh|cron|backup` spot
-  checks covered (see device verification above).
-- **This host's `alpine` guest reported `lifecycle: FAILED`** at the start of
-  this session (root-caused, read-only, during it — see device verification
-  below: a stale `READY` registry entry from a desktop that exited without
-  going through `tx stop`, correctly downgraded by `lib/desktop.sh`'s own
-  live-check, not a code defect). It wasn't cleared here to keep the recheck
-  read-only; running `tx stop alpine` or `tx start alpine` would normalize it
-  before treating this device as a clean v3 real-device baseline.
+- **Independent review — RESOLVED 2026-12-16.** A second, independent
+  reviewer read `lib/manager/backup_restore.py`, `lib/manager/ssh.sh`, and
+  `lib/manager/cron.sh` in full against merged `main` and found no new
+  defects; see [RISK-REGISTER.md](project/RISK-REGISTER.md)'s RISK-004 entry.
+  Real key-auth SSH login, real `cronie` execution, and a real-device
+  backup-restore cycle against a live multi-guest host still remain to be
+  exercised beyond read-only `tx manager ssh|cron|backup` spot checks and
+  this source-level review (see device verification above) — that is
+  physical-device exercise, not code review, and stays open.
+- **This device currently has only `debian` installed** (confirmed
+  2026-12-16 via `tx status`/`tx distro list`); no guest reports
+  `lifecycle: FAILED` on it. The `alpine` `FAILED` state noted earlier was
+  specific to a different session's device state and is not reproducible
+  here — nothing to clear on this host right now.
 - **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
   remains `NOT_STARTED`/open per REQUIREMENTS-TRACKER.md. **DOC-006**
   (current-state System/Component/Repo-Structure/Native-Android/CLI/
