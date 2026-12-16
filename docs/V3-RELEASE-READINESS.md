@@ -10,10 +10,16 @@ alt_url: "/bn/docs/V3-RELEASE-READINESS.html"
 **v3.0.0 is a GitHub pre-release.** It has not been through the same
 multi-day, 20-gate physical-device qualification process `docs/release-gates.json`
 records for v2.0.0 — that file's `target_release` is explicitly `"2.0.0"` and
-it must not be read as v3 evidence. There is no equivalent v3 gate file yet;
-this document is a readiness snapshot, not a substitute for that process. The
-stable APT channel remains unavailable; source installation is the only
-distribution route (see [release status](project/RELEASE-STATUS.md)).
+it must not be read as v3 evidence. **The owner decided 2026-12-16 that v3
+does not need an equivalent 20-gate process or record of its own** — see
+[REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md)'s
+resolved-questions entry; DEVICE-001/002's device evidence stands in its
+place for v3. This document remains a readiness snapshot, not a substitute
+for whatever device/code evidence *is* still required (see "what's still
+open" below) — the waiver is specifically of the formal 20-gate process and
+record, not of needing evidence at all. The stable APT channel remains
+unavailable; source installation is the only distribution route (see
+[release status](project/RELEASE-STATUS.md)).
 
 This is also the hard gate the owner set on
 [PR #400](https://github.com/soobujmiah/ternux/pull/400) (the Native Android
@@ -148,6 +154,9 @@ corrected, DOC-006's architecture/security/risk documentation written), and
 the owner has since resolved several of the remaining open questions
 2026-12-16: no v3-specific 20-gate record is needed, a real v2.0.1→v3.0.0
 upgrade test is not needed, and the APT channel will be republished (not yet
-live). What's left: DOC-005's bn-mirror policy decision, and actually
-executing the APT republication (RELEASE-001). Neither should be skipped or
-invented to declare stable faster.
+live). What's left: real SSH login, real `cronie` execution, and a
+backup-restore cycle against a live multi-guest host (RISK-004's remaining
+physical-device exercise, which source-level review doesn't substitute
+for); DOC-005's bn-mirror policy decision; and actually executing the APT
+republication (RELEASE-001). None of this should be skipped or invented to
+declare stable faster.
