@@ -687,53 +687,11 @@ tnx_cmd_control() {
 # idempotent and detached (setsid+nohup, same as the guest launcher), so the
 # native desktop outlives this command and `tx gui` run again just reuses it.
 # ---------------------------------------------------------------------------
-# Record an identity-verified pidfile for a just-launched setsid-detached
-# process, the same pattern the GUI window pidfile already used -- so
-# tnx_cmd_gui_stop can safely stop it later without risking a stale/reused
-# PID belonging to something else entirely.
-_tnx_native_track_pid() {
-  local pid="$1" pid_file="$2" start=""
-  start="$(tnx_process_start_identity "$pid" 2>/dev/null || true)"
-  [ -n "$start" ] || return 1
-  printf '%s\n' "$pid" > "$pid_file.tmp" && mv -f "$pid_file.tmp" "$pid_file"
-  printf '%s %s %s\n' "$pid" "$start" "$pid" > "$pid_file.identity.tmp" &&
-    mv -f "$pid_file.identity.tmp" "$pid_file.identity"
-}
-
-# Stop one identity-verified, setsid-detached native-desktop process by its
-# tracked pidfile: TERM its process group, wait briefly, escalate to KILL if
-# it's still alive, then remove the pidfile either way. Mirrors
-# tnx_cmd_manager_ssh_stop's exact discipline -- never kill a PID the
-# pidfile names without first confirming it's still the same process.
-_tnx_native_stop_tracked() {
-  local pid_file="$1" label="$2"
-  local identity_file="$pid_file.identity"
-  local pid identity_pid="" identity_start="" identity_pgid="" waited=0 found=0
-  pid="$(cat "$pid_file" 2>/dev/null || true)"
-  [ -r "$identity_file" ] && read -r identity_pid identity_start identity_pgid < "$identity_file" || true
-  if [[ "$pid" =~ ^[0-9]+$ ]] && [ "$identity_pid" = "$pid" ] && [ "$identity_pgid" = "$pid" ] && [ -n "$identity_start" ] &&
-     [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; then
-    tnx_signal_process_group TERM "$pid"
-    while [ "$waited" -lt 50 ] && { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; do
-      sleep 0.1
-      waited=$((waited + 1))
-    done
-    if { [ "$(tnx_process_start_identity "$pid" 2>/dev/null || true)" = "$identity_start" ] && tnx_process_is_live "$pid"; }; then
-      tnx_signal_process_group KILL "$pid"
-    fi
-    found=1
-  fi
-  rm -f "$pid_file" "$identity_file"
-  [ "$found" -eq 1 ] && tnx_ok "Stopped $label." || tnx_info "$label was not running under ternux's supervision."
-}
-
-tnx_cmd_gui_stop() {
-  local control_dir; control_dir="$(_tnx_manager_control_dir)"
-  _tnx_native_stop_tracked "$control_dir/gui.pid" "the Ternux Manager window"
-  _tnx_native_stop_tracked "$control_dir/native-xfce.pid" "the native XFCE desktop"
-  _tnx_native_stop_tracked "$control_dir/native-virgl.pid" "the native VirGL server"
-  _tnx_native_stop_tracked "$control_dir/native-x11.pid" "the native Termux:X11 display"
-}
+# _tnx_native_track_pid, _tnx_native_pid_file_live, _tnx_native_gui_running,
+# _tnx_native_stop_tracked, and tnx_cmd_gui_stop live in lib/desktop.sh
+# (sourced above) -- desktop lifecycle (stopping a session, native or guest)
+# belongs there, and lib/desktop.sh must not depend on this file to support
+# `tx stop native`.
 
 tnx_cmd_gui() {
   if [ "$#" -eq 1 ] && [ "$1" = stop ]; then
