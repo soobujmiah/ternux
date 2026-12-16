@@ -8,8 +8,8 @@ set -uo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-export TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home"
-mkdir -p "$HOME" "$TERNUX_STATE_DIR"
+export TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home" PREFIX="$TMP/prefix"
+mkdir -p "$HOME" "$TERNUX_STATE_DIR" "$PREFIX"
 . "$ROOT/lib/manager.sh"
 
 fail() { echo "FAIL: $1" >&2; printf '%s\n' "$2" >&2; exit 1; }
