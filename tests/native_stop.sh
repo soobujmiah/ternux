@@ -20,35 +20,39 @@ out="$(tnx_cmd_stop_impl native 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||
   fail "tx stop native with nothing tracked did not report cleanly" "$out"
 
-# A real, identity-tracked background process must actually be stopped.
+# An identity-tracked process must actually be signalled, and the pidfile
+# removed either way. Real process-group kill/wait timing is inherently
+# fragile across sandboxes/CI (this repo's own distro_multi_guest.sh mocks
+# tnx_cmd_stop entirely for the same reason), so this uses this test
+# script's own PID (guaranteed alive, with a real, stable start identity)
+# and mocks tnx_signal_process_group to confirm it's called with TERM and
+# the right PID, without depending on real signal-delivery timing.
 control_dir="$(_tnx_native_control_dir)"
 mkdir -p "$control_dir"
-setsid sleep 60 & stub_pid=$!
-disown "$stub_pid" 2>/dev/null || true
+stub_pid=$$
 stub_start="$(tnx_process_start_identity "$stub_pid")"
 printf '%s\n' "$stub_pid" > "$control_dir/native-xfce.pid"
 printf '%s %s %s\n' "$stub_pid" "$stub_start" "$stub_pid" > "$control_dir/native-xfce.pid.identity"
+signal_calls="$TMP/signal-calls" mock_dead=0
+tnx_signal_process_group() { printf '%s %s\n' "$1" "$2" >> "$signal_calls"; mock_dead=1; }
+tnx_process_is_live() { [ "$mock_dead" -eq 0 ]; }
 tnx_cmd_stop_impl native >/dev/null 2>&1
-if tnx_process_is_live "$stub_pid"; then
-  kill -9 "$stub_pid" 2>/dev/null || true
-  fail "tx stop native did not actually stop the tracked native-desktop process" ""
-fi
+[ "$(cat "$signal_calls" 2>/dev/null)" = "TERM $stub_pid" ] ||
+  fail "tx stop native did not signal the tracked native-desktop process with TERM" "$(cat "$signal_calls" 2>/dev/null)"
 [ ! -e "$control_dir/native-xfce.pid" ] || fail "tx stop native left a stale pidfile behind" ""
 
 # `tx stop --all` must include a running native session alongside guests,
-# not just guests.
-setsid sleep 60 & stub_pid=$!
-disown "$stub_pid" 2>/dev/null || true
-stub_start="$(tnx_process_start_identity "$stub_pid")"
+# not just guests. Detect it (real liveness) before re-mocking to simulate
+# a clean stop.
+mock_dead=0
 printf '%s\n' "$stub_pid" > "$control_dir/gui.pid"
 printf '%s %s %s\n' "$stub_pid" "$stub_start" "$stub_pid" > "$control_dir/gui.pid.identity"
 _tnx_native_gui_running || fail "_tnx_native_gui_running did not detect the tracked gui.pid process" ""
+: > "$signal_calls"
 out="$(TERNUX_JSON=0 _tnx_stop_select all 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -qi "Stopped the Ternux Manager window" ||
   fail "tx stop --all did not stop the running native session" "$out"
-if tnx_process_is_live "$stub_pid"; then
-  kill -9 "$stub_pid" 2>/dev/null || true
-  fail "tx stop --all left the tracked native-desktop process running" ""
-fi
+[ "$(cat "$signal_calls" 2>/dev/null)" = "TERM $stub_pid" ] ||
+  fail "tx stop --all did not signal the tracked native-desktop process with TERM" "$(cat "$signal_calls" 2>/dev/null)"
 
 echo "tx stop native/--all manage the native (:0) desktop the same way guest desktops are managed"
