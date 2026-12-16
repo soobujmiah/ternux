@@ -108,11 +108,31 @@ changes that gate.
   REQUIREMENTS-TRACKER.md's DOC-006 entry. They describe the system as
   *this session* inspected it from source; they are not re-verified against
   every future commit automatically.
-- **No v3-specific 20-gate-style record exists.** Building one honestly means
-  re-verifying each gate against v3's actual current head, the same way
-  `docs/release-gates.json` did for v2.0.0 — not relabeling that file. That
-  is a substantial audit in its own right and has not been attempted in this
-  session.
+- **No v3-specific 20-gate-style record exists — RESOLVED 2026-12-17, owner
+  decision: not needed.** v3 does not require a `docs/release-gates.json`-
+  equivalent record of its own; see
+  [REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md)'s
+  resolved-questions entry. DEVICE-001/002's device evidence (fresh installs
+  of all 4 profiles on two devices, plus owner-confirmed real multi-hour use)
+  is accepted as sufficient in its place.
+- **DEVICE-003 (real v2.0.1→v3.0.0 upgrade test) — RESOLVED 2026-12-17,
+  owner decision: not needed.** New installs go straight to v3; there is no
+  real user upgrade path from v2.0.1 worth qualifying. `DEFERRED` in
+  REQUIREMENTS-TRACKER.md.
+- **RELEASE-001 (APT-channel republication) — decision made 2026-12-17:
+  republish.** Execution (build/sign/host the v3 package, then update
+  `docs/TERMUX-APT.md`/`RELEASE-STATUS.md`) is the remaining work; the
+  channel itself is not live yet — `pkg install ternux` still doesn't work.
+  `IN_PROGRESS` in REQUIREMENTS-TRACKER.md.
+- **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
+  remains `NOT_STARTED`/open per REQUIREMENTS-TRACKER.md. **DOC-006**
+  (current-state System/Component/Repo-Structure/Native-Android/CLI/
+  Installer/Theme/Service-Architecture docs, a current Security Model, and
+  a Risk Register) is now `COMPLETED` — written this session, owner-authorized
+  2026-12-10; see `docs/project/`'s ten new documents, cross-linked from
+  REQUIREMENTS-TRACKER.md's DOC-006 entry. They describe the system as
+  *this session* inspected it from source; they are not re-verified against
+  every future commit automatically.
 - Known v2-era evidence gaps that haven't been independently re-verified for
   v3: the Kali clean-install/browser CI matrix, and AI-workload/camera/
   microphone coverage depth — see
@@ -124,11 +144,10 @@ changes that gate.
 
 v3 is materially closer to mergeable/stable than it was before this session
 (PR #397 merged-ready and fully green, three real CI-only bugs fixed, docs
-corrected, DOC-006's architecture/security/risk documentation written), but
-it is **not** ready to declare stable. The independent review and this
-device's `alpine` state are both resolved as of 2026-12-16 (see above); what
-remains is DOC-005's owner policy decision, an honest v3-specific gate
-record, and the physical-device exercise (real SSH login, real `cronie`
-execution, a real backup-restore cycle against a live multi-guest host) that
-source-level review does not substitute for — and none of it should be
-skipped to reach it faster.
+corrected, DOC-006's architecture/security/risk documentation written), and
+the owner has since resolved several of the remaining open questions
+2026-12-17: no v3-specific 20-gate record is needed, a real v2.0.1→v3.0.0
+upgrade test is not needed, and the APT channel will be republished (not yet
+live). What's left: DOC-005's bn-mirror policy decision, and actually
+executing the APT republication (RELEASE-001). Neither should be skipped or
+invented to declare stable faster.
