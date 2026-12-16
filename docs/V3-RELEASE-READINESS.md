@@ -125,7 +125,10 @@ changes that gate.
 v3 is materially closer to mergeable/stable than it was before this session
 (PR #397 merged-ready and fully green, three real CI-only bugs fixed, docs
 corrected, DOC-006's architecture/security/risk documentation written), but
-it is **not** ready to declare stable. A second independent reviewer's
-sign-off, the `alpine` lifecycle cleanup, DOC-005's owner policy decision,
-and an honest v3-specific gate record are what remain between here and that
-declaration, and none of it should be skipped to reach it faster.
+it is **not** ready to declare stable. The independent review and this
+device's `alpine` state are both resolved as of 2026-12-16 (see above); what
+remains is DOC-005's owner policy decision, an honest v3-specific gate
+record, and the physical-device exercise (real SSH login, real `cronie`
+execution, a real backup-restore cycle against a live multi-guest host) that
+source-level review does not substitute for — and none of it should be
+skipped to reach it faster.
