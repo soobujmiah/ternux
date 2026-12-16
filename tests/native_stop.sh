@@ -55,4 +55,37 @@ out="$(TERNUX_JSON=0 _tnx_stop_select all 2>&1)"; rc=$?
 [ "$(cat "$signal_calls" 2>/dev/null)" = "TERM $stub_pid" ] ||
   fail "tx stop --all did not signal the tracked native-desktop process with TERM" "$(cat "$signal_calls" 2>/dev/null)"
 
+# `tx stop --json native` must emit a JSON result, not silent failure (the
+# underlying tnx_ok/tnx_info helpers suppress output and return nonzero
+# under TERNUX_JSON=1, so tnx_cmd_gui_stop must report through JSON itself).
+rm -f "$control_dir"/*.pid "$control_dir"/*.pid.identity
+mock_dead=0
+out="$(TERNUX_JSON=1 tnx_cmd_stop_impl native 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && printf '%s' "$out" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["command"] == "gui.stop" and d["status"] == "ok", d
+assert d["gui_stopped"] is False and d["native_virgl"] == "not_running", d
+' 2>/dev/null || fail "tx stop --json native did not emit a valid JSON result" "$out"
+
+# A running guest must protect a shared VirGL server from being killed by
+# `tx stop native` -- the guest launcher binds the same $PREFIX/tmp/.virgl_test
+# socket with no reference count of its own, so killing it here would break
+# that guest even though only the native session was asked to stop.
+printf '%s\n' "$stub_pid" > "$control_dir/native-virgl.pid"
+printf '%s %s %s\n' "$stub_pid" "$stub_start" "$stub_pid" > "$control_dir/native-virgl.pid.identity"
+guest_session="$(tnx_distro_session_dir debian)"
+mkdir -p "$guest_session"
+printf 'READY\n' > "$guest_session/desktop.state"
+printf '%s\n' "$stub_pid" > "$guest_session/desktop.pid"
+printf '%s %s %s\n' "$stub_pid" "$stub_start" "$stub_pid" > "$guest_session/desktop.pid.identity"
+printf 'debian\n' > "$guest_session/distro"
+: > "$signal_calls"
+out="$(TERNUX_JSON=1 tnx_cmd_gui_stop 2>&1)"
+printf '%s' "$out" | grep -q '"native_virgl":"skipped_shared_with_guest"' ||
+  fail "tx stop native did not skip the VirGL server while a guest is running" "$out"
+[ ! -s "$signal_calls" ] ||
+  fail "tx stop native signalled the shared VirGL server despite a running guest" "$(cat "$signal_calls")"
+[ ! -e "$control_dir/native-virgl.pid" ] || fail "VirGL pidfile tracking was not cleared after the skip" ""
+
 echo "tx stop native/--all manage the native (:0) desktop the same way guest desktops are managed"

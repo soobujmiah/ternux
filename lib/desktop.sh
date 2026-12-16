@@ -71,8 +71,11 @@ _tnx_native_gui_running() {
 # it's still alive, then remove the pidfile either way. Mirrors
 # tnx_cmd_manager_ssh_stop's exact discipline -- never kill a PID the
 # pidfile names without first confirming it's still the same process.
+# quiet=1 suppresses tnx_ok/tnx_info (JSON mode); the exit status (0 =
+# something was actually found and stopped, 1 = it wasn't running) is the
+# machine-readable result either way.
 _tnx_native_stop_tracked() {
-  local pid_file="$1" label="$2" found=0
+  local pid_file="$1" label="$2" quiet="${3:-0}" found=0
   local identity_file="$pid_file.identity" pid="" waited=0
   pid="$(cat "$pid_file" 2>/dev/null || true)"
   if _tnx_native_pid_file_live "$pid_file"; then
@@ -89,15 +92,50 @@ _tnx_native_stop_tracked() {
     found=1
   fi
   rm -f "$pid_file" "$identity_file"
-  [ "$found" -eq 1 ] && tnx_ok "Stopped $label." || tnx_info "$label was not running under ternux's supervision."
+  if [ "$quiet" != 1 ]; then
+    [ "$found" -eq 1 ] && tnx_ok "Stopped $label." || tnx_info "$label was not running under ternux's supervision."
+  fi
+  [ "$found" -eq 1 ]
 }
 
 tnx_cmd_gui_stop() {
   local control_dir; control_dir="$(_tnx_native_control_dir)"
-  _tnx_native_stop_tracked "$control_dir/gui.pid" "the Ternux Manager window"
-  _tnx_native_stop_tracked "$control_dir/native-xfce.pid" "the native XFCE desktop"
-  _tnx_native_stop_tracked "$control_dir/native-virgl.pid" "the native VirGL server"
-  _tnx_native_stop_tracked "$control_dir/native-x11.pid" "the native Termux:X11 display"
+  local json="${TERNUX_JSON:-0}"
+  local gui_stopped=no xfce_stopped=no virgl_result=not_running x11_stopped=no
+  local -a guests=()
+  while IFS= read -r g; do [ -n "$g" ] && guests+=("$g"); done < <(_tnx_running_guest_sessions)
+
+  _tnx_native_stop_tracked "$control_dir/gui.pid" "the Ternux Manager window" "$json" && gui_stopped=yes
+  _tnx_native_stop_tracked "$control_dir/native-xfce.pid" "the native XFCE desktop" "$json" && xfce_stopped=yes
+
+  # A running guest desktop may be sharing this same VirGL server (the
+  # guest launcher binds $PREFIX/tmp/.virgl_test the same way tx gui does,
+  # with no reference count of its own) -- killing it here would disrupt
+  # that guest even though only the native session was asked to stop.
+  if [ "${#guests[@]}" -gt 0 ]; then
+    if _tnx_native_pid_file_live "$control_dir/native-virgl.pid"; then
+      virgl_result=skipped_shared_with_guest
+      rm -f "$control_dir/native-virgl.pid" "$control_dir/native-virgl.pid.identity"
+      [ "$json" = 1 ] || tnx_info "Leaving the VirGL server running; it may still be in use by: ${guests[*]}."
+    fi
+  elif _tnx_native_stop_tracked "$control_dir/native-virgl.pid" "the native VirGL server" "$json"; then
+    virgl_result=stopped
+  fi
+
+  _tnx_native_stop_tracked "$control_dir/native-x11.pid" "the native Termux:X11 display" "$json" && x11_stopped=yes
+
+  if [ "$json" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "gui.stop"
+    tnx_json_add "status" "ok"
+    tnx_json_add_raw "gui_stopped" "$([ "$gui_stopped" = yes ] && echo true || echo false)"
+    tnx_json_add_raw "native_xfce_stopped" "$([ "$xfce_stopped" = yes ] && echo true || echo false)"
+    tnx_json_add "native_virgl" "$virgl_result"
+    tnx_json_add_raw "native_x11_stopped" "$([ "$x11_stopped" = yes ] && echo true || echo false)"
+    tnx_json_end
+  fi
+  return 0
 }
 
 # Remove any explicitly detached Ternux window-fit login attached to this

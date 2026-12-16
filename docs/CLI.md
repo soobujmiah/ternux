@@ -429,7 +429,14 @@ services remain available. `tx stop native` is identical to `tx gui stop`
 (see `tx gui` above) -- it's offered here too because `tx stop`/`tx stop
 --all` are the commands that already manage every other desktop session, and
 the native one deserves the same treatment rather than needing a separate
-command to remember.
+command to remember. If a guest desktop is currently running, `tx stop
+native`/`tx gui stop` leave the VirGL render server running rather than
+stopping it, since a VirGL-backed guest launcher binds that same shared
+server with no reference count of its own -- killing it would disrupt the
+guest even though only the native session was asked to stop. `--json`
+reports this as `"native_virgl":"skipped_shared_with_guest"` (alongside
+`"stopped"`/`"not_running"` otherwise, and boolean `gui_stopped`/
+`native_xfce_stopped`/`native_x11_stopped`).
 
 ### `tx restart`
 
