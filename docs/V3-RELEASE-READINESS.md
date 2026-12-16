@@ -108,18 +108,18 @@ changes that gate.
   REQUIREMENTS-TRACKER.md's DOC-006 entry. They describe the system as
   *this session* inspected it from source; they are not re-verified against
   every future commit automatically.
-- **No v3-specific 20-gate-style record exists — RESOLVED 2026-12-17, owner
+- **No v3-specific 20-gate-style record exists — RESOLVED 2026-12-16, owner
   decision: not needed.** v3 does not require a `docs/release-gates.json`-
   equivalent record of its own; see
   [REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md)'s
   resolved-questions entry. DEVICE-001/002's device evidence (fresh installs
   of all 4 profiles on two devices, plus owner-confirmed real multi-hour use)
   is accepted as sufficient in its place.
-- **DEVICE-003 (real v2.0.1→v3.0.0 upgrade test) — RESOLVED 2026-12-17,
+- **DEVICE-003 (real v2.0.1→v3.0.0 upgrade test) — RESOLVED 2026-12-16,
   owner decision: not needed.** New installs go straight to v3; there is no
   real user upgrade path from v2.0.1 worth qualifying. `DEFERRED` in
   REQUIREMENTS-TRACKER.md.
-- **RELEASE-001 (APT-channel republication) — decision made 2026-12-17:
+- **RELEASE-001 (APT-channel republication) — decision made 2026-12-16:
   republish.** Execution (build/sign/host the v3 package, then update
   `docs/TERMUX-APT.md`/`RELEASE-STATUS.md`) is the remaining work; the
   channel itself is not live yet — `pkg install ternux` still doesn't work.
@@ -146,7 +146,7 @@ v3 is materially closer to mergeable/stable than it was before this session
 (PR #397 merged-ready and fully green, three real CI-only bugs fixed, docs
 corrected, DOC-006's architecture/security/risk documentation written), and
 the owner has since resolved several of the remaining open questions
-2026-12-17: no v3-specific 20-gate record is needed, a real v2.0.1→v3.0.0
+2026-12-16: no v3-specific 20-gate record is needed, a real v2.0.1→v3.0.0
 upgrade test is not needed, and the APT channel will be republished (not yet
 live). What's left: DOC-005's bn-mirror policy decision, and actually
 executing the APT republication (RELEASE-001). Neither should be skipped or

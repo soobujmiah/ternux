@@ -154,19 +154,19 @@ Not started. Depends on Phases 2-7.
    components (Mesa driver licenses under `lib/licenses/`, OFL-1.1
    fonts) keep their own upstream licenses unchanged.
 
-4. ~~**RELEASE-001 (APT-channel republication)**~~ — **RESOLVED 2026-12-17,
+4. ~~**RELEASE-001 (APT-channel republication)**~~ — **RESOLVED 2026-12-16,
    owner decision: republish.** The stable APT channel will be brought
    back for v3. Recorded as RELEASE-001/`IN_PROGRESS` above; the decision
    itself is settled, the republication engineering (build/sign/host the
    v3 package, update `docs/TERMUX-APT.md`/`RELEASE-STATUS.md` once live)
    is the remaining work.
 5. ~~**DEVICE-003 (2.0.1→3.0.0 real-device upgrade test)**~~ — **RESOLVED
-   2026-12-17, owner decision: not needed.** New installs go straight to
+   2026-12-16, owner decision: not needed.** New installs go straight to
    v3; there's no real user path upgrading from v2.0.1 worth qualifying.
    `tests/update_transaction.sh`'s fixture coverage of the upgrade
    mechanism itself is unaffected and stays.
 6. ~~**A v2.0.0-style 20-gate qualification record for v3**~~ —
-   **RESOLVED 2026-12-17, owner decision: not needed.** v3 does not need
+   **RESOLVED 2026-12-16, owner decision: not needed.** v3 does not need
    its own `docs/release-gates.json`-equivalent 20-gate record before
    being treated as stable; DEVICE-001/002's device evidence above is
    sufficient.
