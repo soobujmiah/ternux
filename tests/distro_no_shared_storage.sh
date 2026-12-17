@@ -12,7 +12,7 @@ LOG="$TMP/proot-args"
 . "$ROOT/lib/core.sh"
 . "$ROOT/lib/distro.sh"
 
-tnx_distro() { printf 'debian\\n'; }
+tnx_distro() { printf 'debian\n'; }
 tnx_proot_container_installed() { return 0; }
 storage_calls=0
 tnx_storage_guest_args() {
@@ -20,7 +20,7 @@ tnx_storage_guest_args() {
   storage_calls=$((storage_calls + 1))
   args+=(--bind "$TMP/sdcard:/sdcard")
 }
-proot-distro() { printf '<%s>\\n' "$@" > "$LOG"; }
+proot-distro() { printf '<%s>\n' "$@" > "$LOG"; }
 
 # The public exec option must reach the shared guest-login path and suppress
 # both the canonical shared-storage mount and scoped storage grants.
