@@ -389,10 +389,14 @@ tnx_storage_guest_args() {
 # mount is available at /sdcard when Termux already has Android permission;
 # additional subdirectory grants remain scoped to explicit user selections.
 tnx_guest_login() {
-  local timeout_seconds="" startup_hash="${HOME}/.config/ternux/startup-password"
+  local timeout_seconds="" startup_hash="${HOME}/.config/ternux/startup-password" no_shared_storage=0
   local -a login_args=(--isolated)
   while [ "$#" -gt 0 ]; do
     case "$1" in
+      --no-shared-storage)
+        no_shared_storage=1
+        shift
+        ;;
       --shared-x11)
         login_args+=(--shared-x11)
         shift
@@ -410,7 +414,11 @@ tnx_guest_login() {
       *) break ;;
     esac
   done
-  tnx_storage_guest_args login_args || return $?
+  # The explicit no-shared-storage mode skips both the canonical /sdcard
+  # bind and every scoped storage-allowlist grant for this invocation.
+  if [ "$no_shared_storage" -eq 0 ]; then
+    tnx_storage_guest_args login_args || return $?
+  fi
   # Isolated managed logins do not bind Termux HOME. Expose only the salted
   # startup verifier needed by interactive guest shell hooks, never all of HOME.
   if [ -f "$startup_hash" ] && [ ! -L "$startup_hash" ]; then

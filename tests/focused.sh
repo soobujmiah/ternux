@@ -4857,6 +4857,7 @@ check "generated distro desktop and locale scripts parse for all named profiles"
 check "PRoot Glycin shim preserves the loader fd and delegates unrelated bwrap calls" bash "$ROOT/tests/proot_bwrap.sh"
 check "Debian, Ubuntu and Alpine shell command files dispatch user/root shortcuts" bash "$ROOT/tests/guest_shell_shortcuts.sh"
 check "distro shell/root commands preserve identity and explicit command boundaries" bash "$ROOT/tests/distro_shell_commands.sh"
+check "distro exec supports an explicit no-shared-storage mode without changing legacy defaults" bash "$ROOT/tests/distro_no_shared_storage.sh"
 check "APT-only optional workloads reject Alpine before guest changes" bash -c '
   . "$1/lib/phases.sh"
   export TERNUX_DISTRO=alpine
