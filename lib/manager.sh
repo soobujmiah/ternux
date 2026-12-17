@@ -418,6 +418,7 @@ tnx_manager_capabilities() {
     tnx_json_add "timestamp" "$( __tnx_ts )"
     tnx_json_add_raw "count" "${#ids[@]}"
     tnx_json_add_raw "operations" "$operations"
+    tnx_json_add_raw "features" '["feature.guest_execution.no_shared_storage"]'
     tnx_json_end
   else
     tnx_header "Native Manager Operations"
