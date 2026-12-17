@@ -56,5 +56,7 @@ fi
 . "$ROOT/lib/manager.sh"
 capabilities="$(tnx_manager_capabilities)"
 grep -Fq 'feature.guest_execution.no_shared_storage' <<< "$capabilities"
+capabilities_json="$(TERNUX_JSON=1 tnx_manager_capabilities)"
+grep -Fq '"features":["feature.guest_execution.no_shared_storage"]' <<< "$capabilities_json"
 
 echo "PASS: guest exec can explicitly deny all shared-storage binds; legacy default is unchanged"
