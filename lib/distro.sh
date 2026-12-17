@@ -41,7 +41,7 @@ _tnx_distro_overview() {
   tnx_print_two_col 'tx distro uninstall NAME [--yes]' 'Remove a managed guest' "$TNX_CC"
   tnx_print_two_col 'tx distro image-install IMAGE [NAME]' 'Add a shell-only OCI guest' "$TNX_CC"
   tnx_print_two_col 'tx distro shell|root NAME [-- COMMAND]' 'Open a guest shell or run a command' "$TNX_CC"
-  tnx_print_two_col 'tx distro exec NAME -- COMMAND' 'Run one command in a guest' "$TNX_CC"
+  tnx_print_two_col 'tx distro exec NAME [--no-shared-storage] -- COMMAND' 'Run one command in a guest' "$TNX_CC"
   printf '\n'
   tnx_print_two_col 'Desktop lifecycle' 'tx start NAME... · tx stop NAME · tx restart NAME'
   tnx_print_two_col 'Display order' 'Debian :1 · Ubuntu :2 · Kali :3 · Alpine :4 · then :5–:15'
@@ -182,12 +182,33 @@ tnx_cmd_distro() {
           tnx_guest_login
         fi
       else
-        [ "${1:-}" = -- ] && shift || { tnx_fail "Use '--' before a command."; return 2; }
-        [ "$#" -gt 0 ] || { tnx_fail "Usage: ternux distro exec NAME -- COMMAND [ARG ...]"; return 2; }
-        tnx_guest_login -- "$@"
+        local no_shared_storage=0
+        while [ "$#" -gt 0 ]; do
+          case "$1" in
+            --no-shared-storage)
+              [ "$no_shared_storage" -eq 0 ] || { tnx_fail "Duplicate --no-shared-storage option."; return 2; }
+              no_shared_storage=1
+              shift
+              ;;
+            --)
+              shift
+              break
+              ;;
+            *)
+              tnx_fail "Use [--no-shared-storage] before '--' and the guest command after it."
+              return 2
+              ;;
+          esac
+        done
+        [ "$#" -gt 0 ] || { tnx_fail "Usage: tx distro exec NAME [--no-shared-storage] -- COMMAND [ARG ...]"; return 2; }
+        if [ "$no_shared_storage" -eq 1 ]; then
+          tnx_guest_login --no-shared-storage -- "$@"
+        else
+          tnx_guest_login -- "$@"
+        fi
       fi
       ;;
     *)
-      tnx_fail "Usage: tx distro [list|search QUERY|install NAME|uninstall NAME [--yes]|image-install IMAGE [NAME]|shell NAME [-- COMMAND]|root NAME [-- COMMAND]|exec NAME -- COMMAND]"; return 2 ;;
+      tnx_fail "Usage: tx distro [list|search QUERY|install NAME|uninstall NAME [--yes]|image-install IMAGE [NAME]|shell NAME [-- COMMAND]|root NAME [-- COMMAND]|exec NAME [--no-shared-storage] -- COMMAND]"; return 2 ;;
   esac
 }

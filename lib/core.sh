@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="d792719096f27fe2265a7880050fb00fa350f1dc"
-TERNUX_SOURCE_SHA256="de27e0639f3baf0f90be50dd1da2a6266fc8da6009755384d208e2efbb98ef8c"
+TERNUX_SOURCE_COMMIT="3b44034a77d572a1b7e5297d56df296a03881403"
+TERNUX_SOURCE_SHA256="15771a35314accce02f68850e5f2f85912b711e1f3112dd425e8e15f3a989c68"
 TERNUX_GUEST_CLI_SHA256="a8524b8e5ccadb14e652d21fefd838ddca3a3c2824e2f577a7349b5ee7e5ee53"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -389,10 +389,14 @@ tnx_storage_guest_args() {
 # mount is available at /sdcard when Termux already has Android permission;
 # additional subdirectory grants remain scoped to explicit user selections.
 tnx_guest_login() {
-  local timeout_seconds="" startup_hash="${HOME}/.config/ternux/startup-password"
+  local timeout_seconds="" startup_hash="${HOME}/.config/ternux/startup-password" no_shared_storage=0
   local -a login_args=(--isolated)
   while [ "$#" -gt 0 ]; do
     case "$1" in
+      --no-shared-storage)
+        no_shared_storage=1
+        shift
+        ;;
       --shared-x11)
         login_args+=(--shared-x11)
         shift
@@ -410,7 +414,11 @@ tnx_guest_login() {
       *) break ;;
     esac
   done
-  tnx_storage_guest_args login_args || return $?
+  # The explicit no-shared-storage mode skips both the canonical /sdcard
+  # bind and every scoped storage-allowlist grant for this invocation.
+  if [ "$no_shared_storage" -eq 0 ]; then
+    tnx_storage_guest_args login_args || return $?
+  fi
   # Isolated managed logins do not bind Termux HOME. Expose only the salted
   # startup verifier needed by interactive guest shell hooks, never all of HOME.
   if [ -f "$startup_hash" ] && [ ! -L "$startup_hash" ]; then

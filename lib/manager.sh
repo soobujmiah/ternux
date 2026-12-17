@@ -33,7 +33,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic (host:version probe; never invokes adb, never starts or stops a server)."
   [manager.backup]="Read-only inventory of allowlisted configuration state and any existing backup archives; creates or restores nothing."
-  [manager.capabilities]="List implemented manager operations."
+  [manager.capabilities]="List implemented manager operations and declared execution safety features."
   [manager.cron]="Read-only cron daemon diagnostic (install/running state, a ternux-owned job registry inventory, and whether a personal crontab exists); never reads crontab job content."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
@@ -418,10 +418,13 @@ tnx_manager_capabilities() {
     tnx_json_add "timestamp" "$( __tnx_ts )"
     tnx_json_add_raw "count" "${#ids[@]}"
     tnx_json_add_raw "operations" "$operations"
+    tnx_json_add_raw "features" '["feature.guest_execution.no_shared_storage"]'
     tnx_json_end
   else
     tnx_header "Native Manager Operations"
     for operation in "${ids[@]}"; do tnx_print_two_col "$operation" "${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}" "$TNX_CC"; done
+    tnx_header "Execution Safety Features"
+    tnx_print_two_col "feature.guest_execution.no_shared_storage" "tx distro exec supports --no-shared-storage; skips /sdcard and every scoped storage-allowlist bind for that command." "$TNX_CC"
   fi
 }
 

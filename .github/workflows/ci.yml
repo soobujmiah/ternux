@@ -79,10 +79,21 @@ jobs:
         run: bash tests/pinned_optional_installers.sh
 
       - name: Verify standalone bootstrap fallback and source freshness
+        env:
+          TERNUX_SOURCE_ARCHIVE_EXPORT: ${{ runner.temp }}/ternux-source.tar.gz
         run: |
           bash tests/remote_install_bootstrap.sh
           bash tests/bootstrap_source_sync.sh
           bash tests/documented_install_pin.sh
+
+      - name: Upload pinned source archive for digest verification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ternux-source-archive-${{ github.sha }}
+          path: ${{ runner.temp }}/ternux-source.tar.gz
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Run focused regressions
         run: bash tests/focused.sh
