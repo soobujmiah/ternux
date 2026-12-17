@@ -29,6 +29,9 @@ else
     "https://codeload.github.com/soobujmiah/ternux/tar.gz/${bootstrap_commit}" \
     -o "$archive"
 fi
+if [[ -n "${TERNUX_SOURCE_ARCHIVE_EXPORT:-}" ]]; then
+  install -D -m 0600 "$archive" "$TERNUX_SOURCE_ARCHIVE_EXPORT"
+fi
 actual_sha="$(sha256sum "$archive" | awk '{print $1}')"
 [[ "$actual_sha" == "$bootstrap_sha" ]] || {
   echo "FAIL: pinned source archive SHA-256 mismatch (expected $bootstrap_sha, got $actual_sha)" >&2
