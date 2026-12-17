@@ -29,8 +29,9 @@ else
     "https://codeload.github.com/soobujmiah/ternux/tar.gz/${bootstrap_commit}" \
     -o "$archive"
 fi
-printf '%s  %s\n' "$bootstrap_sha" "$archive" | sha256sum --check --status || {
-  echo "FAIL: pinned source archive does not match its SHA-256" >&2
+actual_sha="$(sha256sum "$archive" | awk '{print $1}')"
+[[ "$actual_sha" == "$bootstrap_sha" ]] || {
+  echo "FAIL: pinned source archive SHA-256 mismatch (expected $bootstrap_sha, got $actual_sha)" >&2
   exit 1
 }
 
