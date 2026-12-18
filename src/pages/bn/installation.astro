@@ -6,6 +6,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "ইনস�
 const installCommand = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh -o \"$s\" ||\n   wget -qO \"$s\" https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh) &&\n  bash \"$s\"; r=$?; rm -f \"$s\"; exit \"$r\"\n'";
 const preflight = "uname -m\ngetprop ro.build.version.release\ndf -h \"$HOME\"\nls -l /dev/kgsl-3d0 2>&1";
 const verify = "source ~/.bashrc\ntx start\nternux doctor\nglxinfo -B  # desktop-এর ভেতরের terminal-এ";
+const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list";
 ---
 
 <SiteLayout
@@ -357,11 +358,8 @@ const verify = "source ~/.bashrc\ntx start\nternux doctor\nglxinfo -B  # desktop
           </div>
         </header>
         <div class="command">
-          <pre><code>tx distro install ubuntu
-tx distro install kali
-tx distro install alpine
-tx distro list</code></pre>
-          <button type="button" data-copy data-copy-value="tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list">কমান্ড কপি করুন</button>
+          <pre><code>{distroCommands}</code></pre>
+          <button type="button" data-copy data-copy-value={distroCommands}>কমান্ড কপি করুন</button>
         </div>
         <a class="text-link" href={baseUrl("/bn/distributions/")}>চারটি Linux profile তুলনা করুন ↗</a>
       </div>
