@@ -185,7 +185,7 @@ cmake --build build --config Release -j"$(nproc)"
 [দ্রুত শুরু](QUICK-START.html) দেখুন; স্বয়ংক্রিয় ও হাতে-চালানো প্রকাশনা
 বসানোর জন্য [লামা-ভলকান সম্প্রসারণ নির্দেশিকা](https://github.com/soobujmiah/ternux/blob/main/bn/guides/llama-vulkan-extension.md)
 ব্যবহার করুন। এই প্রাক্‌প্রকাশনা পরের স্থিতিশীল টার্নাক্স প্রকাশনাকে যোগ্য করে না;
-খোলা শর্তের জন্য [ত্বরণকারী প্রকাশনা পরিকল্পনা](ACCELERATOR-RELEASE-PLAN.html) দেখুন।
+খোলা শর্তের জন্য [ত্বরণকারী qualification নির্দেশিকা](ACCELERATOR-QUALIFICATION.html) দেখুন।
 
 কোনো ওয়ার্কলোড মডেল ফাইল বসায় না। ফাইলটি যেখানে আছে সেখানেই রাখুন এবং
 `llama.cpp`-কে সেই পথ জানান; টার্নাক্স মডেলের ওজন নকল বা পরিচালনা করে না।
