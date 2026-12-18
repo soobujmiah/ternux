@@ -362,3 +362,13 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid v
   .adjacent-nav,.article-pagination { grid-template-columns:1fr; }
   .adjacent-nav a.next,.article-pagination a:last-child { text-align:left; }
 }
+
+/* Deliberate error state rather than an unstyled dead end. */
+.error-page {
+  min-height:66vh;display:grid;align-items:center;padding-block:clamp(64px,10vw,120px);
+  background:var(--grad-hero);
+}
+.error-page>div { max-width:760px;padding:clamp(28px,5vw,56px);border:1px solid var(--line);border-radius:var(--r-lg);background:linear-gradient(145deg,rgba(18,31,22,.96),rgba(8,14,10,.98));box-shadow:var(--glow); }
+.error-code { display:block;margin:0 0 10px;color:var(--accent);font:700 clamp(5rem,14vw,10rem)/.9 var(--mono);letter-spacing:-.1em; }
+.error-page h1 { margin:16px 0;color:var(--text);font:600 clamp(2rem,5vw,3.5rem)/1.08 var(--display);letter-spacing:-.06em; }
+.error-page p { max-width:58ch;color:var(--muted);line-height:1.85; }
