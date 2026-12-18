@@ -1,6 +1,7 @@
 ---
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../../lib/content";
+const crumbs = [{ label: "Evidence lab", path: "/bn/evidence/" }, { label: "HTP sustained report" }];
 ---
 
 <SiteLayout
@@ -10,6 +11,7 @@ import { baseUrl } from "../../../lib/content";
   altUrl="/evidence/htp-soak/"
   lang="bn"
   article={true}
+  breadcrumbs={crumbs}
 >
   <main id="main">
     <header class="report-hero">
