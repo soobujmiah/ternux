@@ -20,7 +20,7 @@ function rewriteHtml(html: string, route: string) {
         const target = path.resolve(sourceDir, `${value}.md`);
         const relative = path.relative(root, target).split(path.sep).join("/");
         const publicDoc =
-          /^(docs|bn\/docs)\/(?!README|SEO\.md|V2-RELEASE-READINESS\.md|V3-RELEASE-READINESS\.md|V2-RELEASE-REPORT\.md|V3-PROPOSALS\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md|TERMUX-APT\.md)[^/]+\.md$/.test(
+          /^(docs|bn\/docs)\/(?!README|SEO\.md|DOCUMENT-SCOPE\.md|V2-RELEASE-READINESS\.md|V3-RELEASE-READINESS\.md|V2-RELEASE-REPORT\.md|V3-PROPOSALS\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md|TERMUX-APT\.md)[^/]+\.md$/.test(
             relative,
           ) ||
           /^(docs|bn\/docs)\/project\/(?!DEVICE-VERIFICATION\.md|NEXT-ACTIONS\.md|RELEASE-STATUS\.md).+\.md$/.test(relative) ||
@@ -104,6 +104,7 @@ export function allPages(lang: "en" | "bn") {
         if ([
           "README.md",
           "SEO.md",
+          "DOCUMENT-SCOPE.md",
           "V2-RELEASE-READINESS.md",
           "V3-RELEASE-READINESS.md",
           "V2-RELEASE-REPORT.md",
