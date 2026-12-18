@@ -131,7 +131,7 @@ const capabilities = [
         <span>your device, your workloads</span>
       </div>
     </section>
-    <section class="section-block">
+    <section class="section-block" id="capabilities">
       <div class="section-heading">
         <div>
           <span class="section-code">01 / SYSTEM CAPABILITIES</span>
@@ -161,7 +161,7 @@ const capabilities = [
         ))}
       </div>
     </section>
-    <section class="section-block">
+    <section class="section-block" id="profiles">
       <div class="section-heading">
         <div>
           <span class="section-code">02 / ENVIRONMENT MATRIX</span>
@@ -172,7 +172,7 @@ const capabilities = [
           </h2>
         </div>
         <p>
-          These are the maintained desktop profiles. Additional recipes and
+          These are the maintained desktop profiles. Eleven additional named recipes remain unqualified; generic OCI guests and
           generic OCI guests do not automatically inherit the same desktop
           qualification.
         </p>
@@ -207,7 +207,7 @@ const capabilities = [
         OPEN ENVIRONMENT MATRIX ↗
       </a>
     </section>
-    <section class="section-block">
+    <section class="section-block" id="evidence">
       <div class="section-heading">
         <div>
           <span class="section-code">03 / RESEARCH SIGNAL</span>
@@ -219,7 +219,7 @@ const capabilities = [
         </div>
         <p>
           One reference device. Named models and backends. Raw runs and thermal
-          observations. No universal performance claims.
+          observations. The sustained Adreno 825 Vulkan run averaged 35.1 tok/s. No universal performance claims. The stable Termux package channel is unavailable.
         </p>
       </div>
       <div class="evidence-feature">
@@ -236,7 +236,7 @@ const capabilities = [
             379 requests, 24,256 generated tokens and a 50.53 tok/s overall
             average. The run showed a step-wise decline consistent with probable
             thermal throttling, but concurrent apps were an uncontrolled
-            confound. HTP remains experimental and the managed extension is not
+            confound. Hexagon HTP remains experimental and unsupported; the managed extension is not
             enabled.
           </p>
           <a class="text-link" href={baseUrl("/evidence/htp-soak/")}>
@@ -269,7 +269,7 @@ const capabilities = [
         only.
       </p>
     </section>
-    <section class="section-block">
+    <section class="section-block" id="boundaries">
       <div class="section-heading">
         <div>
           <span class="section-code">04 / HOW IT FITS TOGETHER</span>
