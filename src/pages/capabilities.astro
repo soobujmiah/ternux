@@ -1,111 +1,27 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { baseUrl } from "../lib/content";
-
 const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Capabilities" }];
-const capabilities = [
-  {
-    tag: "VERIFIED",
-    kind: "pill ok",
-    title: "Rootless Linux workstation",
-    body: "A full ARM64 Linux userland runs in PRoot without root, bootloader changes, or kernel patches — installable and removable like any app.",
-    href: "/docs/FAQ.html",
-    link: "Root questions, answered ↗",
-  },
-  {
-    tag: "VERIFIED",
-    kind: "pill ok",
-    title: "Four maintained distributions",
-    body: "Debian, Ubuntu, Kali Linux, and Alpine as managed desktop profiles, each with its own packages, state, and lifecycle.",
-    href: "/distributions/",
-    link: "Profile comparison ↗",
-  },
-  {
-    tag: "VERIFIED",
-    kind: "pill ok",
-    title: "Xfce desktop on your phone display",
-    body: "Xfce sessions rendered through Termux:X11, with phone-sized window handling, audio routing, browser, documents, and media tools.",
-    href: "/docs/QUICK-START.html",
-    link: "First desktop run ↗",
-  },
-  {
-    tag: "VERIFIED",
-    kind: "pill ok",
-    title: "GPU-accelerated graphics",
-    body: "Zink/Turnip on Adreno via the guest's Mesa stack, VirGL as the compatibility route — always verifiable with glxinfo -B.",
-    href: "/docs/GRAPHICS-PERSISTENCE.html",
-    link: "Graphics routes ↗",
-  },
-  {
-    tag: "MEASURED",
-    kind: "pill warm",
-    title: "3D modelling and rendering",
-    body: "Blender with headless EEVEE workflows, driven from the desktop or via the documented MCP route, with captured timings on the reference device.",
-    href: "/docs/BENCHMARKS.html",
-    link: "Rendering evidence ↗",
-  },
-  {
-    tag: "OPTIONAL",
-    kind: "pill",
-    title: "Local AI inference",
-    body: "llama.cpp with CPU and Vulkan backends installs as a checksum-verified extension; Stable Diffusion CPU/Vulkan is a constrained preview with published device results.",
-    href: "/docs/WORKLOADS.html",
-    link: "AI workload notes ↗",
-  },
-  {
-    tag: "EXPERIMENTAL",
-    kind: "pill accent",
-    title: "NPU acceleration (HTP/QNN)",
-    body: "Hexagon HTP and QNN artifacts exist for one Snapdragon device and fail known-output gates today. They are reproducibility probes, not general NPU support.",
-    href: "/docs/ACCELERATOR-RELEASE-PLAN.html",
-    link: "Accelerator status ↗",
-  },
-  {
-    tag: "OPTIONAL",
-    kind: "pill",
-    title: "Development environments",
-    body: "Git, Node.js, Python, compilers, and Android SDK/NDK utilities install as grouped workloads so the base guest stays lean.",
-    href: "/docs/WORKLOADS.html",
-    link: "Workload catalog ↗",
-  },
-  {
-    tag: "OPTIONAL",
-    kind: "pill",
-    title: "Media and creativity tools",
-    body: "FFmpeg, GIMP, Audacity, ImageMagick, and Blender arrive as optional groups — installed when the task needs them, not by default.",
-    href: "/docs/WORKLOADS.html",
-    link: "Media workload ↗",
-  },
-  {
-    tag: "VERIFIED",
-    kind: "pill ok",
-    title: "Android integration",
-    body: "On-demand microphone capture through Termux, camera capture through Termux:API, shared-storage access, and terminal shortcuts for Android keys.",
-    href: "/docs/USAGE.html",
-    link: "Daily use ↗",
-  },
-  {
-    tag: "OPTIONAL",
-    kind: "pill",
-    title: "Networking lab",
-    body: "nmap and tmux arrive with the network workload for authorised testing — the project assumes you have permission before you scan.",
-    href: "/docs/WORKLOADS.html",
-    link: "Network workload ↗",
-  },
-  {
-    tag: "VERIFIED",
-    kind: "pill ok",
-    title: "Backups, repair, and SSH diagnostics",
-    body: "Whole-guest tar backups, a journaled CLI updater, safe repair paths, and read-only OpenSSH state diagnostics through tx manager ssh.",
-    href: "/docs/CLI.html",
-    link: "CLI reference ↗",
-  },
+const items = [
+  { tag: "CORE", tone: "available", title: "Rootless Linux on ARM64", body: "Native Termux host with PRoot-managed Linux userlands. Android keeps the kernel, hardware drivers and power policy; Ternux does not require root or a bootloader change." },
+  { tag: "4 MAINTAINED", tone: "available", title: "Managed Linux desktop profiles", body: "Debian, Ubuntu, Kali Linux and Alpine have Ternux desktop recipes, independent guest filesystems and lifecycle controls." },
+  { tag: "DESKTOP", tone: "available", title: "Xfce through Termux:X11", body: "Run a desktop session with window fitting, audio routing, Bengali input, a first-run Welcome Center and everyday desktop applications." },
+  { tag: "DEVICE-DEPENDENT", tone: "measured", title: "Mesa graphics routes", body: "Zink/Freedreno/Turnip where the guest and host support it; VirGL as a compatibility route; llvmpipe as software fallback. Verify the renderer inside the guest." },
+  { tag: "OPTIONAL", tone: "optional", title: "Development toolchains", body: "Choose Git, Python, Node.js, compilers, editors, Android SDK/NDK tools, network utilities and other workload groups during or after setup." },
+  { tag: "MEASURED", tone: "measured", title: "Blender and EEVEE rendering", body: "Blender EEVEE Next, headless render helpers, character workflows and a local Blender GPU MCP are available. Published results are bounded to the reference device and named scenes." },
+  { tag: "OPTIONAL / VULKAN", tone: "optional", title: "Local LLM inference", body: "The managed llama.cpp extension offers CPU and Adreno Vulkan paths. Model weights are supplied by the user and remain outside the base runtime." },
+  { tag: "PREVIEW", tone: "experimental", title: "Stable Diffusion image generation", body: "A constrained CPU/Vulkan extension preview has a bounded successful output record. It is not a general image-quality, model-coverage or long-run stability guarantee." },
+  { tag: "RESEARCH ONLY", tone: "experimental", title: "Hexagon HTP and QNN", body: "Research tooling and local artifacts exist, but the managed HTP extension is disabled. Operator coverage, numerical correctness and thermal qualification remain open." },
+  { tag: "AVAILABLE · SCOPED", tone: "available", title: "Native GTK Manager", body: "A local GTK3 window can start, stop and restart guests, control the supervised manager service and boot setting, and switch graphics backend settings. It is not a complete install/uninstall wizard." },
+  { tag: "LOOPBACK ONLY", tone: "available", title: "Browser Control Center", body: "A local browser interface exposes guest start/stop through state-bound plans, explicit confirmation, durable jobs and cancellation. It does not provide LAN or remote administration." },
+  { tag: "BOUNDED OPERATIONS", tone: "optional", title: "Backup, SSH, cron and manager service", body: "The CLI includes configuration backup/restore, loopback-only SSH service, a single Ternux-owned backup cron job, display migration and a supervised read-only manager socket." },
+  { tag: "ANDROID INTEGRATION", tone: "available", title: "Audio, camera and shared storage", body: "Audio routes through the Termux host; camera capture is on-demand still images via Termux:API; shared storage is available with Android permission and can be disabled for one-off guest commands." },
+  { tag: "PERSONALIZATION", tone: "available", title: "Themes and wallpapers", body: "Green and Crimson colorways, live theme switching, a wallpaper gallery with 15 concepts in two colorways, and per-guest wallpaper selection." },
 ];
 ---
-
 <SiteLayout
-  title="Capabilities"
-  description="What Ternux actually does today — rootless Linux profiles, Xfce desktop, GPU routes, measured 3D workflows, optional local AI, development workloads, Android integration — each labelled with its evidence status."
+  title="Capabilities — What Ternux Can Do"
+  description="A source-backed map of Ternux capabilities: rootless Linux, managed desktop profiles, Xfce, graphics, development, local AI, Blender, management and Android integration."
   canonical="/capabilities/"
   altUrl="/bn/capabilities/"
   breadcrumbs={breadcrumbs}
@@ -113,147 +29,55 @@ const capabilities = [
   <main id="main" class="interior-page">
     <section class="page-hero">
       <div class="container">
-        <nav class="crumb" aria-label="Breadcrumb">
-          <a href={baseUrl("/")}>Home</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Capabilities</span>
-        </nav>
-        <span class="eyebrow">CAPABILITIES / EVIDENCE LABELLED</span>
-        <h1>What works today — and how well we know it.</h1>
-        <p class="lede">
-          Each capability below carries its evidence status. Ternux separates a
-          feature being present from being correctly executed or measured, so
-          you can decide what to rely on before you install anything.
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="#catalog">
-            Browse capabilities →
-          </a>
-          <a
-            class="button"
-            href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
-          >
-            Full feature matrix ↗
-          </a>
-        </div>
-        <div class="page-toc">
-          <span class="pill ok">Verified</span>
-          <span class="pill warm">Measured</span>
-          <span class="pill">Optional</span>
-          <span class="pill accent">Experimental</span>
-        </div>
+        <nav class="crumb" aria-label="Breadcrumb"><a href={baseUrl("/")}>Home</a><span aria-hidden="true">/</span><span aria-current="page">Capabilities</span></nav>
+        <span class="eyebrow">CAPABILITY MAP / CURRENT IMPLEMENTATION</span>
+        <h1>What the workstation can do today.</h1>
+        <p class="lede">This page describes the current repository implementation—not a roadmap and not a list of future intentions. Each capability is labelled by its actual availability and evidence boundary.</p>
+        <div class="hero-actions"><a class="button primary" href="#capability-map">Explore the capability map →</a><a class="button" href={baseUrl("/docs/BENCHMARKS.html")}>Read measured results ↗</a></div>
+        <div class="page-toc"><a href="#capability-map">Capability map</a><a href="#management">Management surfaces</a><a href="#limits">Limits and qualification</a></div>
       </div>
     </section>
 
-    <section class="section" id="catalog">
+    <section class="section" id="capability-map">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">01 / THE CATALOG</span>
-          <div>
-            <h2>Twelve capabilities, honestly labelled.</h2>
-            <p>
-              Status labels follow the project's own convention: verified means
-              implemented and checked; measured means timings were captured on a
-              named device; optional means installed separately; experimental
-              means gates remain open.
-            </p>
-          </div>
-        </header>
+        <header class="section-head"><span class="section-kicker">01 / IMPLEMENTED SYSTEM</span><div><h2>One runtime, several kinds of work.</h2><p>The base system provides Linux environments and desktop lifecycle. Graphics, developer stacks, local AI and creative workloads are selected separately where practical.</p></div></header>
         <div class="card-grid">
-          {capabilities.map((item) => (
-            <article class="info-card">
-              <span class={item.kind}>{item.tag}</span>
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-              <a class="card-link" href={baseUrl(item.href)}>
-                {item.link}
-              </a>
+          {items.map((item) => (
+            <article class="info-card capability-detail-card">
+              <span class:list={["status-chip", "status-" + item.tone]}>{item.tag}</span>
+              <h3>{item.title}</h3><p>{item.body}</p>
             </article>
           ))}
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="management">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">02 / BOUNDARIES</span>
-          <div>
-            <h2>What Ternux is not.</h2>
-            <p>
-              The same honesty applies in reverse. These are standing limits of
-              the current implementation and of Android itself — not fine print.
-            </p>
-          </div>
-        </header>
-        <div class="limit-grid">
-          <div class="limit-item">
-            <b>01</b>
-            <span>
-              Not root and not a kernel container — PRoot rewrites paths in user
-              space and grants nothing Android withholds.
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>02</b>
-            <span>
-              Not a universal NPU stack — HTP/QNN support is device-specific and
-              currently fails known-output correctness gates.
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>03</b>
-            <span>
-              Not a continuous webcam — camera capture is on-demand stills
-              through Termux:API, not a live video stream into the guest.
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>04</b>
-            <span>
-              Not a Windows or macOS compatibility layer — you run Linux
-              software, and only software its packages provide.
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>05</b>
-            <span>
-              Not immune to Android policy — background limits, battery
-              optimisation, and vendor throttling still apply to long sessions.
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>06</b>
-            <span>
-              Not a performance guarantee — every number published here comes
-              from one named reference device.
-            </span>
-          </div>
+        <header class="section-head"><span class="section-kicker">02 / MANAGEMENT SURFACES</span><div><h2>Three interfaces. Different jobs and trust boundaries.</h2><p>The CLI remains the complete operational interface. The GTK Manager and browser Control Center provide focused views over selected operations.</p></div></header>
+        <div class="split-2">
+          <article class="panel"><span class="pill accent">PRIMARY INTERFACE</span><h3>Ternux CLI</h3><p>Install and resume guests, start/stop/restart desktops, inspect status, run doctor/verify/repair, manage graphics and extensions, inspect logs, and use selected manager operations. Documented commands expose machine-readable output where supported.</p><p><a href={baseUrl("/docs/CLI.html")}>Read the CLI reference ↗</a></p></article>
+          <article class="panel"><span class="pill accent">NATIVE TERMUX DISPLAY</span><h3>GTK Manager</h3><p>A native GTK3 window on the reserved Termux display shows guest state and provides guest lifecycle, manager service/boot controls and GPU backend actions. Guest install and uninstall remain CLI workflows.</p></article>
+          <article class="panel"><span class="pill accent">LOCAL BROWSER</span><h3>Control Center</h3><p>The loopback-only web UI can start or stop an installed Ternux desktop guest. It creates a state-bound plan, requires confirmation, records a durable job and supports cancellation. It is not exposed as a remote web service.</p></article>
+          <article class="panel"><span class="pill">OPTIONAL BACKGROUND SERVICE</span><h3>Manager daemon</h3><p>A supervised local Unix-socket service exposes four read-only operations: status, guests, displays and capabilities. Termux:Boot integration is optional and separately controlled.</p></article>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="limits">
       <div class="container">
-        <div class="cta-band">
-          <div>
-            <span class="section-kicker">SEE IT RUN</span>
-            <h2>From capability to working desktop in one guide.</h2>
-            <p>
-              The installation journey covers prerequisites, the pinned
-              installer, first launch, and verification — with expected output
-              at each step.
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a class="button primary" href={baseUrl("/installation/")}>
-              Start installing →
-            </a>
-            <a class="button" href={baseUrl("/docs/BENCHMARKS.html")}>
-              Read the evidence ↗
-            </a>
-          </div>
+        <header class="section-head"><span class="section-kicker">03 / LIMITS &amp; QUALIFICATION</span><div><h2>Availability is not the same as universal support.</h2><p>Use the status labels as a guide to what can be expected. Device evidence is currently concentrated on one reference phone.</p></div></header>
+        <div class="limit-grid">
+          <div class="limit-item"><b>01</b><span><strong>Four maintained desktop profiles.</strong> Eleven additional named recipes exist, but they are not presented as equally maintained or fully qualified desktop environments.</span></div>
+          <div class="limit-item"><b>02</b><span><strong>PRoot is not a security boundary.</strong> It is a user-space Linux environment; Android's app sandbox and kernel remain in control.</span></div>
+          <div class="limit-item"><b>03</b><span><strong>Graphics are device-dependent.</strong> Always inspect the actual renderer. A desktop session can run with software rendering.</span></div>
+          <div class="limit-item"><b>04</b><span><strong>HTP/QNN is not supported.</strong> The experimental HTP managed extension is disabled; measured research throughput is not a supported feature.</span></div>
+          <div class="limit-item"><b>05</b><span><strong>Android policies still apply.</strong> Background limits, battery optimisation, memory pressure and thermal management can interrupt workloads.</span></div>
+          <div class="limit-item"><b>06</b><span><strong>Camera is not a webcam.</strong> Termux:API provides on-demand still capture, not continuous V4L2 video streaming into a guest.</span></div>
+          <div class="limit-item"><b>07</b><span><strong>APT package channel is unavailable.</strong> The current documented install route is the pinned source installer, not <code>pkg install ternux</code>.</span></div>
+          <div class="limit-item"><b>08</b><span><strong>ADT qualification is partial.</strong> Build-to-device is validated on the shared Termux/PRoot host; use from inside Xfce is not formally qualified.</span></div>
         </div>
+        <div class="cta-band"><div><span class="section-kicker">NEXT STEP</span><h2>Check the evidence before choosing a workload.</h2><p>Read the device-specific benchmarks, then follow the installation guide for the maintained baseline profile.</p></div><div class="hero-actions"><a class="button primary" href={baseUrl("/docs/BENCHMARKS.html")}>Benchmarks and evidence →</a><a class="button" href={baseUrl("/installation/")}>Installation guide ↗</a></div></div>
       </div>
     </section>
   </main>
