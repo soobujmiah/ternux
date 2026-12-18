@@ -55,7 +55,9 @@ const bengaliUrl =
     : altUrl
       ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
       : "";
-const titleText = title + " · " + (lang === "bn" ? "টার্নাক্স" : "Ternux");
+const titleText = /ternux|টার্নাক্স/i.test(title)
+  ? title
+  : title + " · " + (lang === "bn" ? "টার্নাক্স" : "Ternux");
 const homePath = baseUrl(lang === "bn" ? "/bn/" : "/");
 const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
 ---
@@ -157,12 +159,24 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
       type="application/ld+json"
       set:html={JSON.stringify({
         "@context": "https://schema.org",
-        "@type": article ? "TechArticle" : "SoftwareApplication",
+        "@type": article
+          ? "TechArticle"
+          : canonical === "/" || canonical === "/bn/"
+            ? "SoftwareApplication"
+            : "WebPage",
         name: title,
         headline: title,
         description,
         inLanguage: lang,
         url: canonicalUrl,
+        ...(canonical === "/" || canonical === "/bn/"
+          ? {
+              applicationCategory: "DeveloperApplication",
+              operatingSystem: "Android",
+              softwareVersion: "3.0.0",
+              sameAs: "https://github.com/soobujmiah/ternux",
+            }
+          : {}),
         isPartOf: {
           "@type": "WebSite",
           name: lang === "bn" ? "টার্নাক্স" : "Ternux",
