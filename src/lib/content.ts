@@ -20,10 +20,10 @@ function rewriteHtml(html: string, route: string) {
         const target = path.resolve(sourceDir, `${value}.md`);
         const relative = path.relative(root, target).split(path.sep).join("/");
         const publicDoc =
-          /^(docs|bn\/docs)\/(?!README|SEO\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md)[^/]+\.md$/.test(
+          /^(docs|bn\/docs)\/(?!README|SEO\.md|V2-RELEASE-READINESS\.md|V3-RELEASE-READINESS\.md|V2-RELEASE-REPORT\.md|V3-PROPOSALS\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md|TERMUX-APT\.md)[^/]+\.md$/.test(
             relative,
           ) ||
-          /^(docs|bn\/docs)\/project\/.+\.md$/.test(relative) ||
+          /^(docs|bn\/docs)\/project\/(?!DEVICE-VERIFICATION\.md|NEXT-ACTIONS\.md|RELEASE-STATUS\.md).+\.md$/.test(relative) ||
           /^(CONTRIBUTING|bn\/CONTRIBUTING)\.md$/.test(
             relative,
           );
@@ -104,9 +104,17 @@ export function allPages(lang: "en" | "bn") {
         if ([
           "README.md",
           "SEO.md",
+          "V2-RELEASE-READINESS.md",
+          "V3-RELEASE-READINESS.md",
+          "V2-RELEASE-REPORT.md",
+          "V3-PROPOSALS.md",
           "V3-ARCHITECTURE.md",
           "NEXT-ARCHITECTURE.md",
           "NEXT-PROPOSALS.md",
+          "TERMUX-APT.md",
+          "project/DEVICE-VERIFICATION.md",
+          "project/NEXT-ACTIONS.md",
+          "project/RELEASE-STATUS.md",
         ].includes(relative)) continue;
         files.push(path.relative(root, absolute).split(path.sep).join("/"));
       }
