@@ -26,7 +26,7 @@ The maintained baseline remains Debian, Ubuntu, Kali Linux and Alpine. The sourc
 | Area | Current boundary | What would change the status |
 | --- | --- | --- |
 | Wider Android device coverage | Most real-device evidence is from one Redmi Turbo 4 Pro / SM8735 / Adreno 825 | Repeat clean installs, graphics checks, desktop lifecycle and bounded workloads across more SoCs and Android builds. |
-| Hexagon HTP / QNN | Experimental research only; managed HTP extension is disabled | Operator coverage, numerical correctness, safe lifecycle, thermal control, reproducible packaging and independent clean-device tests. |
+| Hexagon HTP / QNN | Experimental research only; managed HTP extension is disabled | The public extension package needs its broker/launcher; operator coverage, numerical correctness, safe lifecycle, thermal control, reproducible packaging and independent clean-device tests remain open. |
 | Stable Diffusion | Constrained CPU/Vulkan preview | Repeatable output validation across models, memory budgets, guest profiles and longer runs. |
 | ADT from Xfce | Shared Termux/PRoot build-to-device path is validated; Xfce-originated workflow is not formally qualified | Validate the same build, signing, deploy and device verification flow from inside the guest desktop. |
 | Native GTK Manager | Guest lifecycle, service/boot and graphics actions exist | Complete install/uninstall and diagnostics flows only if they can preserve the same CLI safety contracts. |
