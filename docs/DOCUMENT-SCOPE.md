@@ -245,6 +245,7 @@ refresh it only through its supported synchronization workflow.
 | `src/pages/bn/community.astro` | PUBLISHED_SOURCE | `src/pages/community.astro` |
 | `src/pages/bn/distributions.astro` | PUBLISHED_SOURCE | `src/pages/distributions.astro` |
 | `src/pages/bn/evidence.astro` | PUBLISHED_SOURCE | `src/pages/evidence.astro` |
+| `src/pages/bn/evidence/htp-soak.astro` | PUBLISHED_SOURCE | `src/pages/evidence/htp-soak.astro` |
 | `src/pages/bn/distributions/alpine.astro` | PUBLISHED_SOURCE | `src/pages/distributions/alpine.astro` |
 | `src/pages/bn/distributions/debian.astro` | PUBLISHED_SOURCE | `src/pages/distributions/debian.astro` |
 | `src/pages/bn/distributions/kali.astro` | PUBLISHED_SOURCE | `src/pages/distributions/kali.astro` |
@@ -265,6 +266,7 @@ refresh it only through its supported synchronization workflow.
 | `src/pages/docs/[...slug].astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/[...slug].astro` |
 | `src/pages/docs/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/index.astro` |
 | `src/pages/evidence.astro` | PUBLISHED_SOURCE | `src/pages/bn/evidence.astro` |
+| `src/pages/evidence/htp-soak.astro` | PUBLISHED_SOURCE | `src/pages/bn/evidence/htp-soak.astro` |
 | `src/pages/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/index.astro` |
 | `src/pages/installation.astro` | PUBLISHED_SOURCE | `src/pages/bn/installation.astro` |
 | `src/pages/platform.astro` | PUBLISHED_SOURCE | `src/pages/bn/platform.astro` |
