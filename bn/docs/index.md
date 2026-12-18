@@ -19,7 +19,7 @@ Ternux-এর নথি ব্যবহারকারীর প্রয়ো�
 | Guest profile ও installer option তুলনা | [ইনস্টল নির্দেশিকা](INSTALLATION.html) |
 | প্রতিটি command দেখে হাতে ইনস্টল | [ম্যানুয়াল ইনস্টল](MANUAL.html) |
 | পূর্বশর্ত, সামঞ্জস্য ও সাধারণ প্রশ্ন | [সাধারণ প্রশ্ন](FAQ.html) |
-| Package channel কেন অপ্রাপ্য তা জানা | [Termux package status](TERMUX-APT.html) |
+| সমর্থিত source installer ব্যবহার | [ইনস্টল নির্দেশিকা](INSTALLATION.html) |
 
 ## ০২ — ব্যবহার ও পরিচালনা
 
