@@ -295,8 +295,8 @@ for prefix in ("", "bn/"):
     check('href="ORIGIN.html"' in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story card is missing")
     check((ROOT / f"dist/{prefix}docs/ORIGIN.html").exists(), f"dist/{prefix}docs/ORIGIN.html: origin story route was not built")
 
-# Nested planning, project and historical release pages remain buildable
-# for repository continuity, but are noindex and are not part of product navigation.
+# Current project documentation is generated for maintainers but marked noindex.
+# Historical planning/release archives remain in source control only.
 nested_pages = sorted((ROOT / "docs/project").rglob("*.md"))
 bn_next_overview = ROOT / "bn/docs/V3-ARCHITECTURE.md"
 check(bn_next_overview.exists(), "historical Bengali architecture source must remain in the repository archive")
