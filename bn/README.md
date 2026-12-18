@@ -26,17 +26,19 @@
 
 ## Ternux সম্পর্কে
 
-টার্নাক্স এআরএম৬৪ অ্যান্ড্রয়েড ফোনে রুট ছাড়াই লিনাক্স ডেস্কটপ চালায়; অ্যান্ড্রয়েডই
-হোস্ট থাকে। উৎস-ইনস্টলার নির্দিষ্ট source snapshot ব্যবহার করে। Termux-এর ভেতরে
-PRoot guest চলে, Termux:X11-এ Xfce desktop দেখা যায় এবং PulseAudio গেস্টের শব্দ
-অ্যান্ড্রয়েডে পাঠায়। একটি command-line tool দিয়ে guest, desktop session,
-graphics, diagnostics ও ঐচ্ছিক workload পরিচালনা করা যায়।
+টার্নাক্স এআরএম৬৪ অ্যান্ড্রয়েড ফোনে রুট ছাড়াই Linux workstation চালায়;
+অ্যান্ড্রয়েডই host ও kernel-এর নিয়ন্ত্রণে থাকে। নির্দিষ্ট source snapshot থেকে
+ইনস্টলার native Termux host এবং PRoot-managed Linux guest তৈরি করে। Termux:X11-এ
+Xfce desktop চলে, PulseAudio guest-এর শব্দ Android-এ পাঠায়। PRoot user-space
+পরিবেশ—এটি VM বা security boundary নয়।
 
-দৈনন্দিন ওয়েব দেখা, নথি সম্পাদনা, গান-ভিডিও চালানো, ছবি তোলা ও শব্দ ধারণের
-অ্যাপসহ টার্নাক্সে নিজস্ব রং-নকশা এবং ফোনের মাপের জানালা থাকে। নির্মাণ-সরঞ্জাম
-ও প্রসেসর/ভলকান-চালিত স্থানীয় কৃত্রিম বুদ্ধিমত্তার কাজ চাইলে আলাদাভাবে বসানো
-যায়। টার্মাক্সকে সংরক্ষণ-অনুমতি দিলে গেস্ট থেকে অ্যান্ড্রয়েডের ভাগ করা ফাইল
-ও মডেল সরাসরি ব্যবহার করা যায়।
+CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও loopback-only
+Browser Control Center সীমিত guest action দেয়; ঐচ্ছিক manager socket শুধু
+read-only status ও inventory প্রকাশ করে। দৈনন্দিন browser, document, media,
+camera ও audio tool-এর সঙ্গে বাংলা input এবং ফোনের মাপের window রয়েছে।
+Development toolchain, Blender workflow এবং local CPU/Vulkan AI ঐচ্ছিক workload।
+Termux storage permission থাকলে guest shared storage ব্যবহার করতে পারে; একবারের
+command-এ shared-storage mount বন্ধ রাখার বিকল্পও আছে।
 
 **বর্তমানে আমরা Debian, Ubuntu, Kali Linux এবং Alpine-এর চারটি desktop setup রক্ষণাবেক্ষণ করি।**
 যন্ত্রের অধিকাংশ পরীক্ষা Redmi Turbo 4 Pro / Android 16 / Adreno 825-এ হয়েছে;
