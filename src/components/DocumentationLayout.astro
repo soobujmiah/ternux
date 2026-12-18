@@ -30,6 +30,14 @@ const nextPage =
   altUrl={page.alt_url}
   article
   noIndex={noIndex}
+  breadcrumbs={[
+    { label: isBengali ? "হোম" : "Home", path: isBengali ? "/bn/" : "/" },
+    {
+      label: isBengali ? "নথি" : "Docs",
+      path: isBengali ? "/bn/docs/" : "/docs/",
+    },
+    { label: page.title },
+  ]}
 >
   <div class="article-shell docs-shell">
     <aside class="sidebar docs-sidebar">
