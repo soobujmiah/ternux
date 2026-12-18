@@ -1,7 +1,9 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
-const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "টার্নাক্স" }];
+  altUrl="/"
+  lang="bn"
+>
 const capabilities = [
   {
     code: "ENV / 01",
@@ -52,10 +54,7 @@ const capabilities = [
   title="Ternux — Android থেকে উন্মুক্ত Linux ব্যবস্থা"
   description="Ternux হলো Android-এর জন্য rootless ARM64 Linux workstation: managed Linux environment, Xfce, graphics, development workload এবং প্রমাণভিত্তিক local compute।"
   canonical="/bn/"
-  altUrl="/"
-  lang="bn"
-  breadcrumbs={crumbs}
->
+undefined
   <main id="main">
     <section class="hero-grid">
       <div class="hero-copy">
