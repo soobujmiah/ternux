@@ -1,7 +1,8 @@
 # Ternux website capability audit — 2026-12-19
 
-**Source baseline:** `main` at `adef7ffbfc2d3354f936b599713895f398237846`  
-**Purpose:** establish current, source-backed product facts for the complete website redesign.  
+**Source baseline:** `main` at `adef7ffbfc2d3354f936b599713895f398237846`
+
+**Purpose:** establish current, source-backed product facts for the complete website redesign.
 **Method:** inspect the current Git tree, public README, implementation modules, tests, architecture/service documents, device-verification records, workload documentation, and the benchmark record. This is a website/product-surface audit, not a new independent security audit or a fresh physical-device test.
 
 ## Repository snapshot
