@@ -19,7 +19,7 @@ alt_url: "/docs/project/IMPLEMENTATION-STATUS.html"
 | Blender ও 3D | ঐচ্ছিক Blender EEVEE Next, headless render helper, MPFB2 character workflow, local Blender GPU MCP | প্রকাশিত performance নির্দিষ্ট scene ও reference device-এ সীমাবদ্ধ। Cycles GPU সমর্থন প্রমাণিত নয়। |
 | Local LLM | পরিচালিত llama.cpp CPU ও Adreno Vulkan extension; ব্যবহারকারীর দেওয়া GGUF weight | Vulkan-এর পরিমাপ নির্দিষ্ট workload ও device-এর ফল। |
 | Image generation | Stable Diffusion CPU/Vulkan extension preview | একটি সীমিত সফল output-এর প্রমাণ; সব model বা image quality-এর qualification নয়। |
-| Hexagon HTP / QNN | শুধু research tooling ও local artifact | Managed HTP extension বন্ধ। Operator coverage, numerical correctness ও thermal qualification অসম্পূর্ণ; supported NPU acceleration বলা যাবে না। |
+| Hexagon HTP / QNN | শুধু research tooling ও local artifact | Public extension package-এ broker/launcher নেই, তাই managed HTP installation বন্ধ। Operator coverage, numerical correctness ও thermal qualification অসম্পূর্ণ; supported NPU acceleration বলা যাবে না। |
 | Native GTK Manager | Local guest start/stop/restart, manager service ও boot control, graphics backend action | পূর্ণ guest install/uninstall wizard নয়। |
 | Browser Control Center | Loopback-only guest start/stop; state-bound plan, explicit confirmation, durable job ও cancellation | LAN বা remote administration service নয়। |
 | Manager socket | ঐচ্ছিক supervised Unix-socket service; status, guests, displays ও capabilities—চারটি read-only operation | বৃহত্তর CLI manager operation registry থেকে আলাদা। Termux:Boot integration ঐচ্ছিক। |
