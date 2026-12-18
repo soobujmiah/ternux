@@ -164,6 +164,18 @@ def resolve_target(source: Path, raw_path: str) -> Path | None:
             continue
         if item.exists():
             return item
+    # Resolve top-level Astro directory routes used by the bilingual product site.
+    if raw_path.startswith("/"):
+        route = ROOT / "src/pages" / site_path.lstrip("/")
+        route_text = site_path.strip("/")
+        if route_text:
+            route_parts = Path(route_text).parts
+            route_file = ROOT / "src/pages" / Path(*route_parts[:-1]) / (route_parts[-1] + ".astro")
+            if route_file.is_file():
+                return route_file
+            index_file = route / "index.astro"
+            if index_file.is_file():
+                return index_file
     return None
 
 
