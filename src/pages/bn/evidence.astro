@@ -1,6 +1,7 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
+const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evidence lab" }];
 ---
 
 <SiteLayout
@@ -9,6 +10,7 @@ import { baseUrl } from "../../lib/content";
   canonical="/bn/evidence/"
   altUrl="/evidence/"
   lang="bn"
+  breadcrumbs={crumbs}
 >
   <main id="main">
     <header class="page-intro">
