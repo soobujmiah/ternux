@@ -31,7 +31,7 @@ const links = nav.map((item) => {
     href: baseUrl(route),
     label: lang === "bn" ? item.bn : item.en,
     active: normalized === route || normalized === route.replace(/\/$/, "") ||
-      (item.path === "/docs/" && normalized.startsWith(route)),
+      (["/docs/", "/evidence/", "/distributions/"].includes(item.path) && normalized.startsWith(route)),
   };
 });
 const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io").href;
