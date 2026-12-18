@@ -2,6 +2,7 @@
 title: "Ternux system architecture (current)"
 description: "The current Ternux system: host, PRoot guests, display allocation, GPU routing and management surfaces."
 lang: "en"
+alt_url: "/bn/docs/project/SYSTEM-ARCHITECTURE.html"
 ---
 
 ## Ternux system architecture (current)
