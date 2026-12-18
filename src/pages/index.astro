@@ -1,7 +1,8 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { baseUrl } from "../lib/content";
-const crumbs = [{ label: "Overview", path: "/" }, { label: "Ternux" }];
+  altUrl="/bn/"
+>
 const capabilities = [
   {
     code: "ENV / 01",
@@ -52,9 +53,7 @@ const capabilities = [
   title="Ternux — A Linux system, unfolded from Android"
   description="Ternux is a rootless ARM64 Linux workstation for Android: managed Linux environments, Xfce, graphics, development workloads and evidence-led local compute."
   canonical="/"
-  altUrl="/bn/"
-  breadcrumbs={crumbs}
->
+undefined
   <main id="main">
     <section class="hero-grid">
       <div class="hero-copy">
