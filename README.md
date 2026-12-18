@@ -17,7 +17,7 @@
 [![Audio](https://img.shields.io/badge/audio-PulseAudio-8b9dff?style=flat-square)](docs/USAGE.md#android-microphone-input)
 [![Camera and recorder](https://img.shields.io/badge/camera%20%26%20recorder-Android%20integration-ffb86b?style=flat-square)](docs/QUICK-START.md#first-gui-run-browser-and-video)
 [![Optional AI](https://img.shields.io/badge/local%20AI-optional%20extensions-c084fc?style=flat-square)](docs/WORKLOADS.md#the-workloads)
-[![NPU](https://img.shields.io/badge/NPU-experimental%20only-f59e0b?style=flat-square)](docs/ACCELERATOR-RELEASE-PLAN.md)
+[![NPU](https://img.shields.io/badge/NPU-experimental%20only-f59e0b?style=flat-square)](docs/ACCELERATOR-QUALIFICATION.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](LICENSE)
 
 [Website](https://soobujmiah.github.io/ternux/) · [বাংলা Origin Story](bn/docs/ORIGIN.md) · [English Origin Story](https://github.com/soobujmiah/ternux/blob/main/docs/ORIGIN.md) · [Quick start](docs/QUICK-START.md) · [All documentation](docs/README.md) · [CLI guide](docs/CLI.md) · [Benchmarks](docs/BENCHMARKS.md) · [বাংলা](bn/README.md) · [Source](https://github.com/soobujmiah/ternux)
@@ -224,7 +224,7 @@ storage. The separate Hexagon HTP extension remains
 experimental and device-specific. Blender and headless EEVEE tools are optional.
 See the [llama.cpp extension guide](guides/llama-vulkan-extension.md) for
 model setup and memory-conscious context settings. The [Stable Diffusion guide](guides/stable-diffusion-vulkan-extension.md)
-and [release plan](docs/ACCELERATOR-RELEASE-PLAN.md) cover current support limits
+and [qualification guide](docs/ACCELERATOR-QUALIFICATION.md) cover current support limits
 and qualification gates.
 
 ## Manage and troubleshoot
@@ -286,4 +286,4 @@ supports one Ternux-owned backup job. See the [service architecture](docs/projec
 and [current capability status](docs/project/IMPLEMENTATION-STATUS.md).
 
 Hexagon HTP/QNN and wider accelerator qualification remain experimental; see the
-[accelerator qualification plan](docs/ACCELERATOR-RELEASE-PLAN.md).
+[accelerator qualification plan](docs/ACCELERATOR-QUALIFICATION.md).
