@@ -200,11 +200,11 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
           <div>
             <h2>একটি operational CLI, তিনটি সীমাবদ্ধ management surface।</h2>
             <p>
-              CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও
-              Browser Control Center আলাদা wrapper দিয়ে সীমাবদ্ধ action দেয়;
-              ঐচ্ছিক manager socket শুধু read-only status ও inventory প্রকাশ করে।
-              এই surface-গুলো এখনো একটি shared typed operation contract ব্যবহার
-              করে না, তাই প্রতিটির capability ও সীমা আলাদাভাবে নথিভুক্ত।
+              CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও Browser
+              Control Center আলাদা wrapper দিয়ে সীমাবদ্ধ action দেয়; ঐচ্ছিক
+              manager socket শুধু read-only status ও inventory প্রকাশ করে। এই
+              surface-গুলো এখনো একটি shared typed operation contract ব্যবহার করে
+              না, তাই প্রতিটির capability ও সীমা আলাদাভাবে নথিভুক্ত।
             </p>
           </div>
         </header>
@@ -229,7 +229,10 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
               display assignment ও ঘোষিত capability পড়া যায়। এটি guest
               lifecycle পরিবর্তন করে না।
             </p>
-            <a class="card-link" href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}
+            >
               Service architecture ↗
             </a>
           </article>
@@ -253,7 +256,10 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
               চালায়। Durable job দেখা ও cancel করা যায়; LAN বা remote
               administration নয়।
             </p>
-            <a class="card-link" href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}
+            >
               Service architecture ↗
             </a>
           </article>

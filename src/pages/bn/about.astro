@@ -3,6 +3,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "সম্পর্কে" }];
 ---
+
 <SiteLayout
   title="Ternux সম্পর্কে — Android-এর জন্য Linux Workstation"
   description="Termux ও PRoot দিয়ে তৈরি রুটহীন ARM64 Linux workstation Ternux-এর গল্প, নকশার নীতি এবং বর্তমান সক্ষমতা।"
@@ -14,51 +15,195 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "সম্�
   <main id="main" class="interior-page">
     <section class="page-hero">
       <div class="container">
-        <nav class="crumb" aria-label="Breadcrumb"><a href={baseUrl("/bn/")}>হোম</a><span aria-hidden="true">/</span><span aria-current="page">সম্পর্কে</span></nav>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">সম্পর্কে</span>
+        </nav>
         <span class="eyebrow">ABOUT / প্রকল্প</span>
         <h1>একটি ফোনও হতে পারে কাজের পূর্ণাঙ্গ পরিবেশ।</h1>
-        <p class="lede">মোবাইল-নির্ভর কর্মপদ্ধতি থেকে Ternux একটি engineering project-এ রূপ নিয়েছে: Termux, PRoot, desktop service এবং যাচাইকৃত workload দিয়ে তৈরি রুটহীন ARM64 Linux workstation.</p>
-        <div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/ORIGIN.html")}>শুরুর গল্প পড়ুন →</a><a class="button" href="https://github.com/soobujmiah/ternux">Source দেখুন ↗</a></div>
+        <p class="lede">
+          মোবাইল-নির্ভর কর্মপদ্ধতি থেকে Ternux একটি engineering project-এ রূপ
+          নিয়েছে: Termux, PRoot, desktop service এবং যাচাইকৃত workload দিয়ে
+          তৈরি রুটহীন ARM64 Linux workstation.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/bn/docs/ORIGIN.html")}>
+            শুরুর গল্প পড়ুন →
+          </a>
+          <a class="button" href="https://github.com/soobujmiah/ternux">
+            Source দেখুন ↗
+          </a>
+        </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০১ / শুরু</span><div><h2>মোবাইলে কাজের অভ্যাস থেকেই একটি ব্যবস্থা তৈরি।</h2><p>২০১৫ সাল থেকে পেশাগত কাজ, পরিকল্পনা, নথি তৈরি ও কাজের ফলাফল মোবাইল ডিভাইসের মাধ্যমেই করা হয়েছে। Termux, Linux userland এবং desktop session নিয়ে পরীক্ষা করতে করতে প্রশ্নটি দাঁড়ায়: Android-কে না বদলে, ফোনের ভেতর কতটা কার্যকর computer environment তৈরি করা যায়?</p><p>Ternux সেই প্রশ্নের একটি উত্তর। এতে আছে native ARM64 Termux host, পরিচালিত PRoot Linux guest, Termux:X11 দিয়ে Xfce, graphics route, ঐচ্ছিক development ও creative workload এবং system পর্যবেক্ষণ ও recovery-এর tool। ADT একই প্রয়োজন থেকে তৈরি আলাদা Android development toolkit।</p></div></header>
-        <div class="cta-band"><div><span class="section-kicker">বিস্তারিত গল্প</span><h2>প্রকল্পটি কেন তৈরি হয়েছে।</h2><p>Origin document-এ মোবাইল-নির্ভর কর্মপদ্ধতি, ব্যবস্থাটি তৈরির পরীক্ষা এবং Ternux ও আলাদা ADT প্রকল্পের পার্থক্য তুলে ধরা হয়েছে।</p></div><div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/ORIGIN.html")}>Origin document পড়ুন →</a><a class="button" href="https://github.com/soobujmiah/adt">ADT দেখুন ↗</a></div></div>
+        <header class="section-head">
+          <span class="section-kicker">০১ / শুরু</span>
+          <div>
+            <h2>মোবাইলে কাজের অভ্যাস থেকেই একটি ব্যবস্থা তৈরি।</h2>
+            <p>
+              ২০১৫ সাল থেকে পেশাগত কাজ, পরিকল্পনা, নথি তৈরি ও কাজের ফলাফল মোবাইল
+              ডিভাইসের মাধ্যমেই করা হয়েছে। Termux, Linux userland এবং desktop
+              session নিয়ে পরীক্ষা করতে করতে প্রশ্নটি দাঁড়ায়: Android-কে না
+              বদলে, ফোনের ভেতর কতটা কার্যকর computer environment তৈরি করা যায়?
+            </p>
+            <p>
+              Ternux সেই প্রশ্নের একটি উত্তর। এতে আছে native ARM64 Termux host,
+              পরিচালিত PRoot Linux guest, Termux:X11 দিয়ে Xfce, graphics route,
+              ঐচ্ছিক development ও creative workload এবং system পর্যবেক্ষণ ও
+              recovery-এর tool। ADT একই প্রয়োজন থেকে তৈরি আলাদা Android
+              development toolkit।
+            </p>
+          </div>
+        </header>
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">বিস্তারিত গল্প</span>
+            <h2>প্রকল্পটি কেন তৈরি হয়েছে।</h2>
+            <p>
+              Origin document-এ মোবাইল-নির্ভর কর্মপদ্ধতি, ব্যবস্থাটি তৈরির
+              পরীক্ষা এবং Ternux ও আলাদা ADT প্রকল্পের পার্থক্য তুলে ধরা হয়েছে।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="button primary" href={baseUrl("/bn/docs/ORIGIN.html")}>
+              Origin document পড়ুন →
+            </a>
+            <a class="button" href="https://github.com/soobujmiah/adt">
+              ADT দেখুন ↗
+            </a>
+          </div>
+        </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০২ / প্রকৌশল নীতি</span><div><h2>তিনটি নিয়ম প্রতিটি সক্ষমতার ভিত্তি।</h2></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০২ / প্রকৌশল নীতি</span>
+          <div>
+            <h2>তিনটি নিয়ম প্রতিটি সক্ষমতার ভিত্তি।</h2>
+          </div>
+        </header>
         <div class="card-grid">
-          <article class="info-card"><span class="pill accent">০১</span><h3>দাবির আগে প্রমাণ</h3><p>কোনো package ইনস্টল থাকলেই workload কাজ করে—এমন নয়। Ternux বাস্তবায়িত, যাচাইকৃত, পরিমাপিত ও পরীক্ষামূলক অবস্থা আলাদা করে এবং ফলাফলের সঙ্গে device ও workload-এর সীমা জানায়।</p><a class="card-link" href={baseUrl("/bn/evidence/")}>সক্ষমতার প্রমাণ দেখুন ↗</a></article>
-          <article class="info-card"><span class="pill accent">০২</span><h3>নকশাতেই রুটহীন</h3><p>Android-এর kernel ও নিয়ন্ত্রণ Android-এর কাছেই থাকে। Ternux Termux app sandbox এবং PRoot user-space environment ব্যবহার করে; bootloader পরিবর্তন, kernel patch বা privileged container নয়।</p><a class="card-link" href={baseUrl("/bn/architecture/")}>Architecture বুঝুন ↗</a></article>
-          <article class="info-card"><span class="pill accent">০৩</span><h3>দেখানোর আগে ব্যবহারযোগ্যতা</h3><p>মূল desktop-কে ব্যবহারিক রাখা হয়েছে। Development stack, local AI, 3D tool ও বড় workload ঐচ্ছিক—ব্যবহারকারী storage, memory ও প্রয়োজন অনুযায়ী বেছে নিতে পারেন।</p><a class="card-link" href={baseUrl("/bn/capabilities/")}>বর্তমান সক্ষমতা দেখুন ↗</a></article>
+          <article class="info-card">
+            <span class="pill accent">০১</span>
+            <h3>দাবির আগে প্রমাণ</h3>
+            <p>
+              কোনো package ইনস্টল থাকলেই workload কাজ করে—এমন নয়। Ternux
+              বাস্তবায়িত, যাচাইকৃত, পরিমাপিত ও পরীক্ষামূলক অবস্থা আলাদা করে এবং
+              ফলাফলের সঙ্গে device ও workload-এর সীমা জানায়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/evidence/")}>
+              সক্ষমতার প্রমাণ দেখুন ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০২</span>
+            <h3>নকশাতেই রুটহীন</h3>
+            <p>
+              Android-এর kernel ও নিয়ন্ত্রণ Android-এর কাছেই থাকে। Ternux
+              Termux app sandbox এবং PRoot user-space environment ব্যবহার করে;
+              bootloader পরিবর্তন, kernel patch বা privileged container নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/architecture/")}>
+              Architecture বুঝুন ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">০৩</span>
+            <h3>দেখানোর আগে ব্যবহারযোগ্যতা</h3>
+            <p>
+              মূল desktop-কে ব্যবহারিক রাখা হয়েছে। Development stack, local AI,
+              3D tool ও বড় workload ঐচ্ছিক—ব্যবহারকারী storage, memory ও
+              প্রয়োজন অনুযায়ী বেছে নিতে পারেন।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/capabilities/")}>
+              বর্তমান সক্ষমতা দেখুন ↗
+            </a>
+          </article>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০৩ / বর্তমান ব্যবস্থা</span><div><h2>সংস্করণ নম্বর নয়, কাজের সক্ষমতাই পরিচয়।</h2><p>পরিচালিত baseline-এ চারটি desktop profile—Debian, Ubuntu, Kali Linux ও Alpine। এর সঙ্গে রয়েছে Xfce session, Mesa graphics path, development toolchain, Blender workflow, ঐচ্ছিক llama.cpp inference, device integration এবং নির্দিষ্ট কাজের management interface। অতিরিক্ত distribution recipe ও accelerator research-কে আলাদা সীমাসহ দেখানো হয়; সমান সমর্থিত feature বলা হয় না।</p></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০৩ / বর্তমান ব্যবস্থা</span>
+          <div>
+            <h2>সংস্করণ নম্বর নয়, কাজের সক্ষমতাই পরিচয়।</h2>
+            <p>
+              পরিচালিত baseline-এ চারটি desktop profile—Debian, Ubuntu, Kali
+              Linux ও Alpine। এর সঙ্গে রয়েছে Xfce session, Mesa graphics path,
+              development toolchain, Blender workflow, ঐচ্ছিক llama.cpp
+              inference, device integration এবং নির্দিষ্ট কাজের management
+              interface। অতিরিক্ত distribution recipe ও accelerator research-কে
+              আলাদা সীমাসহ দেখানো হয়; সমান সমর্থিত feature বলা হয় না।
+            </p>
+          </div>
+        </header>
         <div class="stat-row">
-          <div class="stat-item"><b>৪</b><span>পরিচালিত desktop profile</span></div>
-          <div class="stat-item"><b>ARM64</b><span>Native Termux host</span></div>
-          <div class="stat-item"><b>PRoot</b><span>রুটহীন Linux guest</span></div>
-          <div class="stat-item"><b>Local</b><span>ঐচ্ছিক on-device workload</span></div>
+          <div class="stat-item">
+            <b>৪</b>
+            <span>পরিচালিত desktop profile</span>
+          </div>
+          <div class="stat-item">
+            <b>ARM64</b>
+            <span>Native Termux host</span>
+          </div>
+          <div class="stat-item">
+            <b>PRoot</b>
+            <span>রুটহীন Linux guest</span>
+          </div>
+          <div class="stat-item">
+            <b>Local</b>
+            <span>ঐচ্ছিক on-device workload</span>
+          </div>
         </div>
-        <div class="hero-actions"><a class="button primary" href={baseUrl("/bn/capabilities/")}>বর্তমান সক্ষমতা দেখুন →</a><a class="button" href={baseUrl("/bn/docs/BENCHMARKS.html")}>ডিভাইসের প্রমাণ দেখুন ↗</a></div>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/bn/capabilities/")}>
+            বর্তমান সক্ষমতা দেখুন →
+          </a>
+          <a class="button" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+            ডিভাইসের প্রমাণ দেখুন ↗
+          </a>
+        </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০৪ / দায়িত্ব ও মালিকানা</span><div><h2>উন্মুক্তভাবে নির্মিত—সীমাবদ্ধতাসহ।</h2></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০৪ / দায়িত্ব ও মালিকানা</span>
+          <div>
+            <h2>উন্মুক্তভাবে নির্মিত—সীমাবদ্ধতাসহ।</h2>
+          </div>
+        </header>
         <div class="split-2">
-          <article class="panel"><h3>নির্মাতা</h3><p>সবুজ মিয়া</p><p>স্বাধীন software ও systems engineering। Ternux-এর source, test, documentation এবং evidence record একই repository-তে উন্মুক্তভাবে রাখা হয়।</p><a href="https://github.com/soobujmiah">GitHub profile ↗</a></article>
-          <article class="panel"><h3>লাইসেন্স ও নিরাপত্তা</h3><p>GNU General Public License v3.0 বা পরবর্তী সংস্করণ। নিরাপত্তা সমস্যা repository security policy অনুযায়ী গোপনে জানান; পুনরুৎপাদনযোগ্য bug ও capability gap GitHub Issues-এ জানান।</p><a href="https://github.com/soobujmiah/ternux/blob/main/SECURITY.md">Security policy ↗</a></article>
+          <article class="panel">
+            <h3>নির্মাতা</h3>
+            <p>সবুজ মিয়া</p>
+            <p>
+              স্বাধীন software ও systems engineering। Ternux-এর source, test,
+              documentation এবং evidence record একই repository-তে উন্মুক্তভাবে
+              রাখা হয়।
+            </p>
+            <a href="https://github.com/soobujmiah">GitHub profile ↗</a>
+          </article>
+          <article class="panel">
+            <h3>লাইসেন্স ও নিরাপত্তা</h3>
+            <p>
+              GNU General Public License v3.0 বা পরবর্তী সংস্করণ। নিরাপত্তা
+              সমস্যা repository security policy অনুযায়ী গোপনে জানান;
+              পুনরুৎপাদনযোগ্য bug ও capability gap GitHub Issues-এ জানান।
+            </p>
+            <a href="https://github.com/soobujmiah/ternux/blob/main/SECURITY.md">
+              Security policy ↗
+            </a>
+          </article>
         </div>
       </div>
     </section>

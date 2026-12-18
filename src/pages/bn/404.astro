@@ -2,6 +2,7 @@
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 ---
+
 <SiteLayout
   title="পাতাটি পাওয়া যায়নি — Ternux"
   description="আপনি যে Ternux পৃষ্ঠাটি খুঁজছেন, সেটি নেই। মূল পাতা বা নথি থেকে শুরু করুন।"
@@ -11,16 +12,24 @@ import { baseUrl } from "../../lib/content";
 >
   <main id="main" class="error-page container">
     <div>
-      <span class="error-code" aria-hidden="true">৪০৪</span>
+      <span class="error-code" aria-hidden="true">
+        ৪০৪
+      </span>
       <h1>এই ঠিকানায় কোনো পৃষ্ঠা নেই।</h1>
       <p>
         আপনি যে Ternux পৃষ্ঠাটি খুলেছেন, সেটি বর্তমান সাইটে নেই। পরিচিত কোনো
         জায়গা থেকে আবার শুরু করুন।
       </p>
       <div class="hero-actions">
-        <a class="button primary" href={baseUrl("/bn/")}>মূল পাতায় ফিরুন →</a>
-        <a class="button" href={baseUrl("/bn/docs/")}>নথি দেখুন ↗</a>
-        <a class="button" href={baseUrl("/bn/installation/")}>ইনস্টল নির্দেশিকা ↗</a>
+        <a class="button primary" href={baseUrl("/bn/")}>
+          মূল পাতায় ফিরুন →
+        </a>
+        <a class="button" href={baseUrl("/bn/docs/")}>
+          নথি দেখুন ↗
+        </a>
+        <a class="button" href={baseUrl("/bn/installation/")}>
+          ইনস্টল নির্দেশিকা ↗
+        </a>
       </div>
     </div>
   </main>

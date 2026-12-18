@@ -3,6 +3,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্রমাণ" }];
 ---
+
 <SiteLayout
   title="প্রমাণ — Ternux-এর পরিমাপ করা সক্ষমতা"
   description="Ternux-এর graphics, local AI, desktop ও creative workload-এর পরিমাপ, ডিভাইসের তথ্য, যাচাইয়ের স্তর এবং স্পষ্ট সীমাবদ্ধতা।"
@@ -14,61 +15,266 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্র�
   <main id="main" class="interior-page">
     <section class="page-hero">
       <div class="container">
-        <nav class="crumb" aria-label="Breadcrumb"><a href={baseUrl("/bn/")}>হোম</a><span aria-hidden="true">/</span><span aria-current="page">প্রমাণ</span></nav>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href={baseUrl("/bn/")}>হোম</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">প্রমাণ</span>
+        </nav>
         <span class="eyebrow">প্রমাণ / পরিমাপ করা workload</span>
         <h1>কাজটি দেখান। ডিভাইসের নাম বলুন। সীমাও জানান।</h1>
-        <p class="lede">Ternux-এ কী ইনস্টল হয়েছে, কী বাস্তবে চলেছে, কী পরিমাপ করা হয়েছে এবং কী এখনো পরীক্ষামূলক—তা আলাদা করে দেখানো হয়। প্রকাশিত performance record একটি কনফিগার করা Redmi Turbo 4 Pro / SM8735 / Adreno 825 ডিভাইসের; সব Android ফোনের জন্য সাধারণ compatibility দাবি নয়।</p>
-        <div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>পূর্ণ benchmark প্রতিবেদন →</a><a class="button" href={baseUrl("/bn/capabilities/")}>সক্ষমতা দেখুন ↗</a></div>
-        <div class="page-toc"><a href="#compute">লোকাল compute</a><a href="#graphics">গ্রাফিক্স ও ৩ডি</a><a href="#desktop">ডেস্কটপ ও ব্যবস্থাপনা</a><a href="#method">প্রমাণের পদ্ধতি</a></div>
+        <p class="lede">
+          Ternux-এ কী ইনস্টল হয়েছে, কী বাস্তবে চলেছে, কী পরিমাপ করা হয়েছে এবং
+          কী এখনো পরীক্ষামূলক—তা আলাদা করে দেখানো হয়। প্রকাশিত performance
+          record একটি কনফিগার করা Redmi Turbo 4 Pro / SM8735 / Adreno 825
+          ডিভাইসের; সব Android ফোনের জন্য সাধারণ compatibility দাবি নয়।
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+            পূর্ণ benchmark প্রতিবেদন →
+          </a>
+          <a class="button" href={baseUrl("/bn/capabilities/")}>
+            সক্ষমতা দেখুন ↗
+          </a>
+        </div>
+        <div class="page-toc">
+          <a href="#compute">লোকাল compute</a>
+          <a href="#graphics">গ্রাফিক্স ও ৩ডি</a>
+          <a href="#desktop">ডেস্কটপ ও ব্যবস্থাপনা</a>
+          <a href="#method">প্রমাণের পদ্ধতি</a>
+        </div>
       </div>
     </section>
 
     <section class="section" id="compute">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০১ / লোকাল COMPUTE</span><div><h2>লোকাল AI: পরিমাপিত Vulkan, পরীক্ষামূলক HTP।</h2><p>Inference-এর গতি একমাত্র বিবেচ্য নয়। Model পরিচয়, backend placement, run duration, device temperature এবং correctness gate-ও গুরুত্বপূর্ণ।</p></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০১ / লোকাল COMPUTE</span>
+          <div>
+            <h2>লোকাল AI: পরিমাপিত Vulkan, পরীক্ষামূলক HTP।</h2>
+            <p>
+              Inference-এর গতি একমাত্র বিবেচ্য নয়। Model পরিচয়, backend
+              placement, run duration, device temperature এবং correctness gate-ও
+              গুরুত্বপূর্ণ।
+            </p>
+          </div>
+        </header>
         <div class="evidence-bento">
-          <article class="evidence-tile evidence-primary"><span class="evidence-label">LLAMA.CPP / ADRENO VULKAN · পরিমাপিত</span><strong>৩৫.১ <small>টোকেন/সে. গড়</small></strong><h3>৬০০ সেকেন্ডের sustained inference</h3><p>Qwen2.5 0.5B-named Q4_0 · ২৭৬ batch · ২৫/২৫ layer Vulkan-এ। cooldown-এর পর ফল baseline-এর ১০২.৮%-এ ফিরে আসে। এই নিয়ন্ত্রিত workload-এ পরিমাপযোগ্য throttling দেখা যায়নি।</p></article>
-          <article class="evidence-tile evidence-caution"><span class="evidence-label">HEXAGON HTP / QNN · গবেষণা</span><strong>৫০.৫ <small>টোকেন/সে. গড়</small></strong><h3>পরীক্ষামূলক HTP baseline ও soak</h3><p>৬০০ সেকেন্ডে ৩৭৯ batch। Public extension package-এ broker/launcher নেই, তাই managed installation বন্ধ; স্থানীয় research tooling দিয়ে run তৈরি করা হয়েছে। একসঙ্গে অনিয়ন্ত্রিত workload চলার সময় সম্ভাব্য thermal decline এবং operator/numerical correctness gate এখনো সমাধান হয়নি।</p></article>
+          <article class="evidence-tile evidence-primary">
+            <span class="evidence-label">
+              LLAMA.CPP / ADRENO VULKAN · পরিমাপিত
+            </span>
+            <strong>
+              ৩৫.১ <small>টোকেন/সে. গড়</small>
+            </strong>
+            <h3>৬০০ সেকেন্ডের sustained inference</h3>
+            <p>
+              Qwen2.5 0.5B-named Q4_0 · ২৭৬ batch · ২৫/২৫ layer Vulkan-এ।
+              cooldown-এর পর ফল baseline-এর ১০২.৮%-এ ফিরে আসে। এই নিয়ন্ত্রিত
+              workload-এ পরিমাপযোগ্য throttling দেখা যায়নি।
+            </p>
+          </article>
+          <article class="evidence-tile evidence-caution">
+            <span class="evidence-label">HEXAGON HTP / QNN · গবেষণা</span>
+            <strong>
+              ৫০.৫ <small>টোকেন/সে. গড়</small>
+            </strong>
+            <h3>পরীক্ষামূলক HTP baseline ও soak</h3>
+            <p>
+              ৬০০ সেকেন্ডে ৩৭৯ batch। Public extension package-এ broker/launcher
+              নেই, তাই managed installation বন্ধ; স্থানীয় research tooling
+              দিয়ে run তৈরি করা হয়েছে। একসঙ্গে অনিয়ন্ত্রিত workload চলার সময়
+              সম্ভাব্য thermal decline এবং operator/numerical correctness gate
+              এখনো সমাধান হয়নি।
+            </p>
+          </article>
         </div>
-        <p class="section-note">HTP-এর গতি Ternux-এর সমর্থিত feature নয়। Device detection, DSP service প্রকাশিত থাকা অথবা একটি সফল run—কোনোটিই নিরাপদ, সঠিক ও managed NPU backend প্রমাণ করে না।</p>
+        <p class="section-note">
+          HTP-এর গতি Ternux-এর সমর্থিত feature নয়। Device detection, DSP
+          service প্রকাশিত থাকা অথবা একটি সফল run—কোনোটিই নিরাপদ, সঠিক ও managed
+          NPU backend প্রমাণ করে না।
+        </p>
       </div>
     </section>
 
     <section class="section" id="graphics">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০২ / গ্রাফিক্স ও ৩ডি</span><div><h2>GPU route এবং creative workload.</h2><p>Hardware acceleration নির্ভর করে Android host, guest Mesa package এবং নির্বাচিত renderer-এর ওপর। চলমান guest-এ প্রতিবার renderer যাচাই করতে হবে।</p></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০২ / গ্রাফিক্স ও ৩ডি</span>
+          <div>
+            <h2>GPU route এবং creative workload.</h2>
+            <p>
+              Hardware acceleration নির্ভর করে Android host, guest Mesa package
+              এবং নির্বাচিত renderer-এর ওপর। চলমান guest-এ প্রতিবার renderer
+              যাচাই করতে হবে।
+            </p>
+          </div>
+        </header>
         <div class="card-grid">
-          <article class="info-card"><span class="pill accent">পরিমাপিত</span><h3>Blender EEVEE Next</h3><p>রেফারেন্স ডিভাইসে ৬০০ ফ্রেমের render গড়ে প্রতি ফ্রেমে ১.৪৯ সেকেন্ড নিয়েছে। আলাদা ১২০ ফ্রেমের পাঁচ সেকেন্ডের shot প্রায় সাড়ে সাত মিনিটে সম্পন্ন হয়েছে।</p><a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Render-এর প্রমাণ দেখুন ↗</a></article>
-          <article class="info-card"><span class="pill">PREVIEW</span><h3>Stable Diffusion Vulkan</h3><p>ব্যবহারকারীর SD1.5 model এবং tiled Vulkan VAE দিয়ে ৫১২ × ৫১২, ১০-step-এর একটি ছবি ৯২.৯১ সেকেন্ডে তৈরি হয়েছে। দ্বিতীয় clean-guest run-এর output hash একই ছিল।</p><a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Image generation-এর প্রমাণ ↗</a></article>
-          <article class="info-card"><span class="pill">ডিভাইসভেদে</span><h3>Zink / Turnip এবং VirGL</h3><p>সমর্থিত হলে guest Mesa Zink/Freedreno route অগ্রাধিকার পায়; compatibility route হলো VirGL। llvmpipe software fallback—hardware acceleration নয়।</p><a class="card-link" href={baseUrl("/bn/architecture/")}>Graphics architecture পড়ুন ↗</a></article>
+          <article class="info-card">
+            <span class="pill accent">পরিমাপিত</span>
+            <h3>Blender EEVEE Next</h3>
+            <p>
+              রেফারেন্স ডিভাইসে ৬০০ ফ্রেমের render গড়ে প্রতি ফ্রেমে ১.৪৯
+              সেকেন্ড নিয়েছে। আলাদা ১২০ ফ্রেমের পাঁচ সেকেন্ডের shot প্রায়
+              সাড়ে সাত মিনিটে সম্পন্ন হয়েছে।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+              Render-এর প্রমাণ দেখুন ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">PREVIEW</span>
+            <h3>Stable Diffusion Vulkan</h3>
+            <p>
+              ব্যবহারকারীর SD1.5 model এবং tiled Vulkan VAE দিয়ে ৫১২ × ৫১২,
+              ১০-step-এর একটি ছবি ৯২.৯১ সেকেন্ডে তৈরি হয়েছে। দ্বিতীয়
+              clean-guest run-এর output hash একই ছিল।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+              Image generation-এর প্রমাণ ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">ডিভাইসভেদে</span>
+            <h3>Zink / Turnip এবং VirGL</h3>
+            <p>
+              সমর্থিত হলে guest Mesa Zink/Freedreno route অগ্রাধিকার পায়;
+              compatibility route হলো VirGL। llvmpipe software fallback—hardware
+              acceleration নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/architecture/")}>
+              Graphics architecture পড়ুন ↗
+            </a>
+          </article>
         </div>
       </div>
     </section>
 
     <section class="section" id="desktop">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০৩ / DESKTOP ও CONTROL</span><div><h2>শুধু desktop চালু করাই শেষ কথা নয়।</h2><p>প্রকল্পে একাধিক management surface আছে, তবে প্রতিটির কাজের সীমা নির্দিষ্ট। এগুলোকে পূর্ণাঙ্গ remote administration platform বলা যাবে না।</p></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০৩ / DESKTOP ও CONTROL</span>
+          <div>
+            <h2>শুধু desktop চালু করাই শেষ কথা নয়।</h2>
+            <p>
+              প্রকল্পে একাধিক management surface আছে, তবে প্রতিটির কাজের সীমা
+              নির্দিষ্ট। এগুলোকে পূর্ণাঙ্গ remote administration platform বলা
+              যাবে না।
+            </p>
+          </div>
+        </header>
         <div class="card-grid">
-          <article class="info-card"><span class="pill accent">চালু</span><h3>চারটি পরিচালিত Linux profile</h3><p>Debian, Ubuntu, Kali Linux ও Alpine-এর managed desktop recipe আছে। আরও এগারোটি নামযুক্ত recipe রয়েছে, তবে সেগুলো একইভাবে qualified নয়।</p><a class="card-link" href={baseUrl("/bn/distributions/")}>Profile তুলনা করুন ↗</a></article>
-          <article class="info-card"><span class="pill accent">সীমিত পরিসরে চালু</span><h3>Native GTK Manager</h3><p>স্থানীয় guest start/stop/restart, manager service control, Termux:Boot toggle এবং GPU backend control। এটি guest installation wizard নয়।</p></article>
-          <article class="info-card"><span class="pill accent">শুধু loopback</span><h3>Browser Control Center</h3><p>Guest start/stop-এর জন্য state-bound confirmation, durable job ও cancellation-সহ local browser dashboard। এটি LAN-এ listen করে না।</p></article>
-          <article class="info-card"><span class="pill">ঐচ্ছিক service</span><h3>Manager socket ও supervision</h3><p>ঐচ্ছিক supervised Unix-socket service চারটি read-only operation দেয়। Termux:Boot দিয়ে startup-এ চালু করা যায়।</p></article>
-          <article class="info-card"><span class="pill">সীমিত operation</span><h3>Backup, SSH ও cron</h3><p>Configuration backup-এ guest root filesystem থাকে না; SSH শুধু loopback-এ; cron-এ বর্তমানে একটি Ternux-owned backup job সমর্থিত।</p></article>
-          <article class="info-card"><span class="pill">Android integration</span><h3>Camera, audio ও storage</h3><p>Audio routing এবং প্রয়োজনে camera still capture আছে। এটি live webcam bridge নয়; shared storage-এর জন্য Android permission লাগে।</p></article>
+          <article class="info-card">
+            <span class="pill accent">চালু</span>
+            <h3>চারটি পরিচালিত Linux profile</h3>
+            <p>
+              Debian, Ubuntu, Kali Linux ও Alpine-এর managed desktop recipe আছে।
+              আরও এগারোটি নামযুক্ত recipe রয়েছে, তবে সেগুলো একইভাবে qualified
+              নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/distributions/")}>
+              Profile তুলনা করুন ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">সীমিত পরিসরে চালু</span>
+            <h3>Native GTK Manager</h3>
+            <p>
+              স্থানীয় guest start/stop/restart, manager service control,
+              Termux:Boot toggle এবং GPU backend control। এটি guest installation
+              wizard নয়।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill accent">শুধু loopback</span>
+            <h3>Browser Control Center</h3>
+            <p>
+              Guest start/stop-এর জন্য state-bound confirmation, durable job ও
+              cancellation-সহ local browser dashboard। এটি LAN-এ listen করে না।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill">ঐচ্ছিক service</span>
+            <h3>Manager socket ও supervision</h3>
+            <p>
+              ঐচ্ছিক supervised Unix-socket service চারটি read-only operation
+              দেয়। Termux:Boot দিয়ে startup-এ চালু করা যায়।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill">সীমিত operation</span>
+            <h3>Backup, SSH ও cron</h3>
+            <p>
+              Configuration backup-এ guest root filesystem থাকে না; SSH শুধু
+              loopback-এ; cron-এ বর্তমানে একটি Ternux-owned backup job সমর্থিত।
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="pill">Android integration</span>
+            <h3>Camera, audio ও storage</h3>
+            <p>
+              Audio routing এবং প্রয়োজনে camera still capture আছে। এটি live
+              webcam bridge নয়; shared storage-এর জন্য Android permission লাগে।
+            </p>
+          </article>
         </div>
       </div>
     </section>
 
     <section class="section" id="method">
       <div class="container">
-        <header class="section-head"><span class="section-kicker">০৪ / প্রমাণ কীভাবে পড়বেন</span><div><h2>কোড থাকা মানেই সক্ষমতা প্রমাণিত নয়।</h2><p>কোড থাকা আর বাস্তব workload চালানো—এই দুইয়ের পার্থক্য বোঝাতে স্পষ্ট evidence label ব্যবহার করা হয়।</p></div></header>
+        <header class="section-head">
+          <span class="section-kicker">০৪ / প্রমাণ কীভাবে পড়বেন</span>
+          <div>
+            <h2>কোড থাকা মানেই সক্ষমতা প্রমাণিত নয়।</h2>
+            <p>
+              কোড থাকা আর বাস্তব workload চালানো—এই দুইয়ের পার্থক্য বোঝাতে
+              স্পষ্ট evidence label ব্যবহার করা হয়।
+            </p>
+          </div>
+        </header>
         <div class="stat-row">
-          <div class="stat-item"><b>বাস্তবায়িত</b><span>Code ও command path আছে।</span></div>
-          <div class="stat-item"><b>যাচাইকৃত</b><span>সীমিত পরীক্ষায় প্রত্যাশিত ফল এসেছে।</span></div>
-          <div class="stat-item"><b>পরিমাপিত</b><span>নির্দিষ্ট workload-এর ফল নথিভুক্ত।</span></div>
-          <div class="stat-item"><b>পরীক্ষামূলক</b><span>যোগ্যতার gate এখনো খোলা।</span></div>
+          <div class="stat-item">
+            <b>বাস্তবায়িত</b>
+            <span>Code ও command path আছে।</span>
+          </div>
+          <div class="stat-item">
+            <b>যাচাইকৃত</b>
+            <span>সীমিত পরীক্ষায় প্রত্যাশিত ফল এসেছে।</span>
+          </div>
+          <div class="stat-item">
+            <b>পরিমাপিত</b>
+            <span>নির্দিষ্ট workload-এর ফল নথিভুক্ত।</span>
+          </div>
+          <div class="stat-item">
+            <b>পরীক্ষামূলক</b>
+            <span>যোগ্যতার gate এখনো খোলা।</span>
+          </div>
         </div>
-        <div class="cta-band"><div><span class="section-kicker">মূল প্রমাণপত্র</span><h2>পদ্ধতি, command ও সীমা বিস্তারিত পড়ুন।</h2><p>Benchmark নথিতে run condition, device details, তুলনা, thermal observation এবং মূল experiment record-এর link রয়েছে।</p></div><div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Benchmark প্রতিবেদন খুলুন →</a><a class="button" href="https://github.com/soobujmiah/ternux/tree/main/experiments">Experiment source দেখুন ↗</a></div></div>
+        <div class="cta-band">
+          <div>
+            <span class="section-kicker">মূল প্রমাণপত্র</span>
+            <h2>পদ্ধতি, command ও সীমা বিস্তারিত পড়ুন।</h2>
+            <p>
+              Benchmark নথিতে run condition, device details, তুলনা, thermal
+              observation এবং মূল experiment record-এর link রয়েছে।
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a
+              class="button primary"
+              href={baseUrl("/bn/docs/BENCHMARKS.html")}
+            >
+              Benchmark প্রতিবেদন খুলুন →
+            </a>
+            <a
+              class="button"
+              href="https://github.com/soobujmiah/ternux/tree/main/experiments"
+            >
+              Experiment source দেখুন ↗
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   </main>

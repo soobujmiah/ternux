@@ -2,13 +2,21 @@
 const { lang = "en" } = Astro.props;
 const bn = lang === "bn";
 ---
+
 <section class="compute-panel" aria-labelledby="compute-evidence-title">
   <header class="compute-readout-head">
     <div>
-      <span class="eyebrow">{bn ? "১০ মিনিটের ধারাবাহিক পরীক্ষা" : "10-MINUTE SUSTAINED RUN"}</span>
-      <h3 id="compute-evidence-title">{bn ? "লোকাল LLM inference" : "Local LLM inference"}</h3>
+      <span class="eyebrow">
+        {bn ? "১০ মিনিটের ধারাবাহিক পরীক্ষা" : "10-MINUTE SUSTAINED RUN"}
+      </span>
+      <h3 id="compute-evidence-title">
+        {bn ? "লোকাল LLM inference" : "Local LLM inference"}
+      </h3>
     </div>
-    <span class="evidence-badge measured"><i></i>{bn ? "পরিমাপিত" : "MEASURED"}</span>
+    <span class="evidence-badge measured">
+      <i></i>
+      {bn ? "পরিমাপিত" : "MEASURED"}
+    </span>
   </header>
   <p class="compute-model-line">
     <span>{bn ? "মডেল / বিন্যাস" : "MODEL / QUANTIZATION"}</span>
@@ -18,11 +26,15 @@ const bn = lang === "bn";
   <div class="compute-facts">
     <div class="compute-fact">
       <small>{bn ? "Vulkan গড় গতি" : "VULKAN SUSTAINED AVG"}</small>
-      <strong>35.1 <em>{bn ? "টোকেন/সে." : "tok/s"}</em></strong>
+      <strong>
+        35.1 <em>{bn ? "টোকেন/সে." : "tok/s"}</em>
+      </strong>
     </div>
     <div class="compute-fact">
       <small>{bn ? "পরীক্ষার সময়" : "RUN DURATION"}</small>
-      <strong>600 <em>{bn ? "সেকেন্ড" : "seconds"}</em></strong>
+      <strong>
+        600 <em>{bn ? "সেকেন্ড" : "seconds"}</em>
+      </strong>
     </div>
     <div class="compute-fact">
       <small>{bn ? "Vulkan-এ layer" : "LAYERS ON VULKAN"}</small>
@@ -32,23 +44,32 @@ const bn = lang === "bn";
   <div class="compute-readout compute-experimental">
     <header class="compute-readout-head">
       <h4>{bn ? "Hexagon HTP / QNN" : "Hexagon HTP / QNN"}</h4>
-      <span class="evidence-badge experimental"><i></i>{bn ? "শুধু গবেষণা" : "RESEARCH ONLY"}</span>
+      <span class="evidence-badge experimental">
+        <i></i>
+        {bn ? "শুধু গবেষণা" : "RESEARCH ONLY"}
+      </span>
     </header>
     <div class="compute-facts">
       <div class="compute-fact">
         <small>{bn ? "স্থানীয় পরীক্ষার গড়" : "LOCAL EXPERIMENTAL AVG"}</small>
-        <strong>50.5 <em>{bn ? "টোকেন/সে." : "tok/s"}</em></strong>
+        <strong>
+          50.5 <em>{bn ? "টোকেন/সে." : "tok/s"}</em>
+        </strong>
       </div>
       <div class="compute-fact">
         <small>{bn ? "Managed extension" : "MANAGED EXTENSION"}</small>
         <strong>{bn ? "বন্ধ" : "Disabled"}</strong>
       </div>
     </div>
-    <p>{bn
-      ? "Public extension package-এ broker/launcher নেই, তাই managed HTP installation বন্ধ। এই ফল স্থানীয় research run থেকে এসেছে; অনিয়ন্ত্রিত concurrent workload-এ সম্ভাব্য thermal decline দেখা গেছে। Operator coverage ও numerical correctness এখনো qualified নয়। এটিকে supported NPU acceleration বলা যাবে না।"
-      : "The public extension package lacks its broker/launcher, so managed HTP installation is disabled. This local research run showed probable thermal decline under uncontrolled concurrent workloads; operator coverage and numerical correctness remain unqualified. It must not be presented as supported NPU acceleration."}</p>
+    <p>
+      {bn
+        ? "Public extension package-এ broker/launcher নেই, তাই managed HTP installation বন্ধ। এই ফল স্থানীয় research run থেকে এসেছে; অনিয়ন্ত্রিত concurrent workload-এ সম্ভাব্য thermal decline দেখা গেছে। Operator coverage ও numerical correctness এখনো qualified নয়। এটিকে supported NPU acceleration বলা যাবে না।"
+        : "The public extension package lacks its broker/launcher, so managed HTP installation is disabled. This local research run showed probable thermal decline under uncontrolled concurrent workloads; operator coverage and numerical correctness remain unqualified. It must not be presented as supported NPU acceleration."}
+    </p>
   </div>
-  <p class="chart-foot">{bn
-    ? "সব ফল একটি reference device ও নির্দিষ্ট workload-এর। Model weight ব্যবহারকারীকে দিতে হয়। পূর্ণ run condition, log ও সীমাবদ্ধতা benchmark নথিতে আছে।"
-    : "All results are tied to one reference device and named workloads. Model weights are user-supplied. Full run conditions, logs and limitations are in the benchmark record."}</p>
+  <p class="chart-foot">
+    {bn
+      ? "সব ফল একটি reference device ও নির্দিষ্ট workload-এর। Model weight ব্যবহারকারীকে দিতে হয়। পূর্ণ run condition, log ও সীমাবদ্ধতা benchmark নথিতে আছে।"
+      : "All results are tied to one reference device and named workloads. Model weights are user-supplied. Full run conditions, logs and limitations are in the benchmark record."}
+  </p>
 </section>

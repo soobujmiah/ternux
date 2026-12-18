@@ -4,20 +4,90 @@ import { baseUrl } from "../lib/content";
 
 const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Ternux" }];
 const capabilities = [
-  { number: "01", category: "LINUX ENVIRONMENTS", title: "A real Linux user space", body: "Run Debian, Ubuntu, Kali Linux or Alpine as managed ARM64 PRoot guests. Each profile keeps its own packages, files and desktop lifecycle.", status: "CORE", tone: "available", href: "/distributions/" },
-  { number: "02", category: "DESKTOP EXPERIENCE", title: "Xfce on your phone", body: "Launch a full Xfce session through Termux:X11, with audio routing, Bengali input, window fitting and everyday desktop applications.", status: "AVAILABLE", tone: "available", href: "/platform/" },
-  { number: "03", category: "GRAPHICS & 3D", title: "Use the GPU where the device allows", body: "Mesa graphics routes include Zink/Turnip on supported Adreno devices and VirGL as a compatibility path. Blender EEVEE workflows have measured results.", status: "DEVICE-DEPENDENT", tone: "measured", href: "/docs/BENCHMARKS.html" },
-  { number: "04", category: "DEVELOPMENT", title: "Build from the same phone", body: "Add Git, Python, Node.js, compilers, Android SDK/NDK utilities and other development workloads only when you need them.", status: "OPTIONAL WORKLOADS", tone: "optional", href: "/docs/WORKLOADS.html" },
-  { number: "05", category: "LOCAL AI", title: "Run inference on-device", body: "The managed llama.cpp extension provides CPU and Vulkan routes. Stable Diffusion is a constrained preview; Hexagon HTP remains experimental and unsupported.", status: "BOUNDED SUPPORT", tone: "experimental", href: "/docs/BENCHMARKS.html" },
-  { number: "06", category: "SYSTEM MANAGEMENT", title: "Inspect, control and recover", body: "Use the CLI, Native GTK Manager and Browser Control Center (loopback-only) for guest lifecycle, diagnostics, graphics, logs and selected management operations.", status: "AVAILABLE · SCOPED", tone: "available", href: "/capabilities/" },
+  {
+    number: "01",
+    category: "LINUX ENVIRONMENTS",
+    title: "A real Linux user space",
+    body: "Run Debian, Ubuntu, Kali Linux or Alpine as managed ARM64 PRoot guests. Each profile keeps its own packages, files and desktop lifecycle.",
+    status: "CORE",
+    tone: "available",
+    href: "/distributions/",
+  },
+  {
+    number: "02",
+    category: "DESKTOP EXPERIENCE",
+    title: "Xfce on your phone",
+    body: "Launch a full Xfce session through Termux:X11, with audio routing, Bengali input, window fitting and everyday desktop applications.",
+    status: "AVAILABLE",
+    tone: "available",
+    href: "/platform/",
+  },
+  {
+    number: "03",
+    category: "GRAPHICS & 3D",
+    title: "Use the GPU where the device allows",
+    body: "Mesa graphics routes include Zink/Turnip on supported Adreno devices and VirGL as a compatibility path. Blender EEVEE workflows have measured results.",
+    status: "DEVICE-DEPENDENT",
+    tone: "measured",
+    href: "/docs/BENCHMARKS.html",
+  },
+  {
+    number: "04",
+    category: "DEVELOPMENT",
+    title: "Build from the same phone",
+    body: "Add Git, Python, Node.js, compilers, Android SDK/NDK utilities and other development workloads only when you need them.",
+    status: "OPTIONAL WORKLOADS",
+    tone: "optional",
+    href: "/docs/WORKLOADS.html",
+  },
+  {
+    number: "05",
+    category: "LOCAL AI",
+    title: "Run inference on-device",
+    body: "The managed llama.cpp extension provides CPU and Vulkan routes. Stable Diffusion is a constrained preview; Hexagon HTP remains experimental and unsupported.",
+    status: "BOUNDED SUPPORT",
+    tone: "experimental",
+    href: "/docs/BENCHMARKS.html",
+  },
+  {
+    number: "06",
+    category: "SYSTEM MANAGEMENT",
+    title: "Inspect, control and recover",
+    body: "Use the CLI, Native GTK Manager and Browser Control Center (loopback-only) for guest lifecycle, diagnostics, graphics, logs and selected management operations.",
+    status: "AVAILABLE · SCOPED",
+    tone: "available",
+    href: "/capabilities/",
+  },
 ];
 const profiles = [
-  { code: "DB", name: "Debian", detail: "Recommended starting point · APT · Xfce · Bengali fonts and Avro input", status: "Maintained default" },
-  { code: "UB", name: "Ubuntu", detail: "Ubuntu userland · APT · Xfce desktop recipe", status: "Maintained profile" },
-  { code: "KL", name: "Kali Linux", detail: "Security-focused package ecosystem · Kali rolling", status: "Maintained profile" },
-  { code: "AL", name: "Alpine", detail: "Compact userland · APK package family · IBus Avro setup", status: "Maintained profile" },
+  {
+    code: "DB",
+    name: "Debian",
+    detail:
+      "Recommended starting point · APT · Xfce · Bengali fonts and Avro input",
+    status: "Maintained default",
+  },
+  {
+    code: "UB",
+    name: "Ubuntu",
+    detail: "Ubuntu userland · APT · Xfce desktop recipe",
+    status: "Maintained profile",
+  },
+  {
+    code: "KL",
+    name: "Kali Linux",
+    detail: "Security-focused package ecosystem · Kali rolling",
+    status: "Maintained profile",
+  },
+  {
+    code: "AL",
+    name: "Alpine",
+    detail: "Compact userland · APK package family · IBus Avro setup",
+    status: "Maintained profile",
+  },
 ];
 ---
+
 <SiteLayout
   title="Ternux — Rootless Linux Workstation for Android"
   description="Build a rootless ARM64 Linux workstation on Android with Termux, managed Linux environments, Xfce, GPU graphics, development tools and optional local AI."
@@ -29,131 +99,326 @@ const profiles = [
     <section class="product-hero">
       <div class="container product-hero-grid">
         <div class="product-hero-copy">
-          <span class="product-eyebrow"><i></i> ANDROID / ARM64 / ROOTLESS LINUX</span>
-          <h1>More than a terminal.<br /><em>A Linux workstation in your pocket.</em></h1>
+          <span class="product-eyebrow">
+            <i></i> ANDROID / ARM64 / ROOTLESS LINUX
+          </span>
+          <h1>
+            More than a terminal.
+            <br />
+            <em>A Linux workstation in your pocket.</em>
+          </h1>
           <p class="product-lede">
-            Ternux turns an Android phone into a practical Linux workstation without rooting it. Work across managed Linux environments, an Xfce desktop, development tools, graphics and optional on-device compute — all within Android's rules.
+            Ternux turns an Android phone into a practical Linux workstation
+            without rooting it. Work across managed Linux environments, an Xfce
+            desktop, development tools, graphics and optional on-device compute
+            — all within Android's rules.
           </p>
           <div class="product-actions">
-            <a class="button primary" href={baseUrl("/installation/")}>Get started <span aria-hidden="true">↗</span></a>
-            <a class="button" href={baseUrl("/capabilities/")}>Explore capabilities <span aria-hidden="true">→</span></a>
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Get started <span aria-hidden="true">↗</span>
+            </a>
+            <a class="button" href={baseUrl("/capabilities/")}>
+              Explore capabilities <span aria-hidden="true">→</span>
+            </a>
           </div>
-          <div class="product-hero-meta"><span>NO ROOT REQUIRED</span><span>OPEN SOURCE</span><span>EVIDENCE-LED</span></div>
+          <div class="product-hero-meta">
+            <span>NO ROOT REQUIRED</span>
+            <span>OPEN SOURCE</span>
+            <span>EVIDENCE-LED</span>
+          </div>
         </div>
         <aside class="product-hero-visual" aria-label="Ternux system layers">
-          <div class="visual-topline"><span>TERNUX / SYSTEM MAP</span><span>ARM64 · LOCAL</span></div>
-          <div class="architecture-stack">
-            <div class="stack-layer stack-android"><small>01 / HOST OS</small><strong>Android</strong><span>Kernel · hardware · app sandbox</span></div>
-            <div class="stack-connector"><i></i><i></i><i></i></div>
-            <div class="stack-layer stack-termux"><small>02 / NATIVE HOST</small><strong>Termux</strong><span>CLI · installer · services · display bridge</span></div>
-            <div class="stack-connector"><i></i><i></i><i></i></div>
-            <div class="stack-layer stack-ternux"><small>03 / CONTROL LAYER</small><strong>Ternux</strong><span>Guest lifecycle · profiles · graphics · workloads</span></div>
-            <div class="stack-connector"><i></i><i></i><i></i></div>
-            <div class="stack-guests"><span>Debian</span><span>Ubuntu</span><span>Kali</span><span>Alpine</span></div>
-            <div class="stack-output"><b>Xfce desktop</b><b>Developer tools</b><b>Local compute</b></div>
+          <div class="visual-topline">
+            <span>TERNUX / SYSTEM MAP</span>
+            <span>ARM64 · LOCAL</span>
           </div>
-          <div class="visual-footline"><span>USER SPACE / PRoot GUESTS</span><span>ANDROID STAYS IN CONTROL</span></div>
+          <div class="architecture-stack">
+            <div class="stack-layer stack-android">
+              <small>01 / HOST OS</small>
+              <strong>Android</strong>
+              <span>Kernel · hardware · app sandbox</span>
+            </div>
+            <div class="stack-connector">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <div class="stack-layer stack-termux">
+              <small>02 / NATIVE HOST</small>
+              <strong>Termux</strong>
+              <span>CLI · installer · services · display bridge</span>
+            </div>
+            <div class="stack-connector">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <div class="stack-layer stack-ternux">
+              <small>03 / CONTROL LAYER</small>
+              <strong>Ternux</strong>
+              <span>Guest lifecycle · profiles · graphics · workloads</span>
+            </div>
+            <div class="stack-connector">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <div class="stack-guests">
+              <span>Debian</span>
+              <span>Ubuntu</span>
+              <span>Kali</span>
+              <span>Alpine</span>
+            </div>
+            <div class="stack-output">
+              <b>Xfce desktop</b>
+              <b>Developer tools</b>
+              <b>Local compute</b>
+            </div>
+          </div>
+          <div class="visual-footline">
+            <span>USER SPACE / PRoot GUESTS</span>
+            <span>ANDROID STAYS IN CONTROL</span>
+          </div>
         </aside>
       </div>
-      <div class="product-orbit orbit-a"></div><div class="product-orbit orbit-b"></div>
+      <div class="product-orbit orbit-a"></div>
+      <div class="product-orbit orbit-b"></div>
     </section>
 
     <section class="product-proofbar">
       <div class="container proofbar-grid">
-        <div><strong>4</strong><span>maintained desktop profiles</span></div>
-        <div><strong>0</strong><span>root or bootloader changes</span></div>
-        <div><strong>ARM64</strong><span>native host environment</span></div>
-        <div><strong>Local</strong><span>optional AI and compute workloads</span></div>
+        <div>
+          <strong>4</strong>
+          <span>maintained desktop profiles</span>
+        </div>
+        <div>
+          <strong>0</strong>
+          <span>root or bootloader changes</span>
+        </div>
+        <div>
+          <strong>ARM64</strong>
+          <span>native host environment</span>
+        </div>
+        <div>
+          <strong>Local</strong>
+          <span>optional AI and compute workloads</span>
+        </div>
       </div>
     </section>
 
     <section class="product-section" id="capabilities">
       <div class="container">
         <header class="product-section-head">
-          <div><span class="product-kicker">WHAT YOU CAN DO</span><h2>One phone. A surprisingly broad workspace.</h2></div>
-          <p>Start with a Linux desktop. Add the tools and compute paths that match the work — without treating every experimental component as a finished feature.</p>
+          <div>
+            <span class="product-kicker">WHAT YOU CAN DO</span>
+            <h2>One phone. A surprisingly broad workspace.</h2>
+          </div>
+          <p>
+            Start with a Linux desktop. Add the tools and compute paths that
+            match the work — without treating every experimental component as a
+            finished feature.
+          </p>
         </header>
         <div class="capability-bento">
           {capabilities.map((item) => (
             <article class="capability-tile">
-              <div class="tile-top"><span>{item.number} / {item.category}</span><span class:list={["status-chip", "status-" + item.tone]}>{item.status}</span></div>
-              <h3>{item.title}</h3><p>{item.body}</p>
-              <a href={baseUrl(item.href)}>Explore details <span aria-hidden="true">↗</span></a>
+              <div class="tile-top">
+                <span>
+                  {item.number} / {item.category}
+                </span>
+                <span class:list={["status-chip", "status-" + item.tone]}>
+                  {item.status}
+                </span>
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <a href={baseUrl(item.href)}>
+                Explore details <span aria-hidden="true">↗</span>
+              </a>
             </article>
           ))}
         </div>
-        <div class="section-inline-link"><a href={baseUrl("/capabilities/")}>See the complete capability map <span aria-hidden="true">→</span></a></div>
+        <div class="section-inline-link">
+          <a href={baseUrl("/capabilities/")}>
+            See the complete capability map <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
     </section>
 
     <section class="product-section product-section-muted" id="profiles">
       <div class="container">
         <header class="product-section-head">
-          <div><span class="product-kicker">LINUX ENVIRONMENTS</span><h2>Four maintained profiles. Different tools, one workflow.</h2></div>
-          <p>These are the four Ternux desktop profiles maintained as the supported baseline. Eleven additional named recipes and generic OCI guests exist, but they do not inherit the same desktop qualification.</p>
+          <div>
+            <span class="product-kicker">LINUX ENVIRONMENTS</span>
+            <h2>Four maintained profiles. Different tools, one workflow.</h2>
+          </div>
+          <p>
+            These are the four Ternux desktop profiles maintained as the
+            supported baseline. Eleven additional named recipes and generic OCI
+            guests exist, but they do not inherit the same desktop
+            qualification.
+          </p>
         </header>
         <div class="profile-bento">
           {profiles.map((profile, index) => (
-            <article class:list={["profile-tile", { "profile-featured": index === 0 }]}>
+            <article
+              class:list={["profile-tile", { "profile-featured": index === 0 }]}
+            >
               <div class="profile-code">{profile.code}</div>
-              <div><span class="profile-status">{profile.status}</span><h3>{profile.name}</h3><p>{profile.detail}</p></div>
+              <div>
+                <span class="profile-status">{profile.status}</span>
+                <h3>{profile.name}</h3>
+                <p>{profile.detail}</p>
+              </div>
             </article>
           ))}
         </div>
-        <p class="product-footnote">A generic OCI image can provide a guest shell without a Ternux desktop recipe. See the profile comparison before choosing a non-maintained image.</p>
-        <div class="section-inline-link"><a href={baseUrl("/distributions/")}>Compare Linux environments <span aria-hidden="true">→</span></a></div>
+        <p class="product-footnote">
+          A generic OCI image can provide a guest shell without a Ternux desktop
+          recipe. See the profile comparison before choosing a non-maintained
+          image.
+        </p>
+        <div class="section-inline-link">
+          <a href={baseUrl("/distributions/")}>
+            Compare Linux environments <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
     </section>
 
     <section class="product-section" id="evidence">
       <div class="container">
         <header class="product-section-head">
-          <div><span class="product-kicker">MEASURED ON REAL HARDWARE</span><h2>Capability claims come with a device and a boundary.</h2></div>
-          <p>Published measurements use one configured Redmi Turbo 4 Pro / SM8735 / Adreno 825 reference device. They are evidence of specific workloads, not a promise for every Android phone.</p>
+          <div>
+            <span class="product-kicker">MEASURED ON REAL HARDWARE</span>
+            <h2>Capability claims come with a device and a boundary.</h2>
+          </div>
+          <p>
+            Published measurements use one configured Redmi Turbo 4 Pro / SM8735
+            / Adreno 825 reference device. They are evidence of specific
+            workloads, not a promise for every Android phone.
+          </p>
         </header>
         <div class="evidence-bento">
           <article class="evidence-tile evidence-primary">
             <span class="evidence-label">LLAMA.CPP / VULKAN · MEASURED</span>
-            <strong>35.1 <small>tok/s</small></strong>
+            <strong>
+              35.1 <small>tok/s</small>
+            </strong>
             <h3>10-minute sustained local inference</h3>
-            <p>Qwen2.5 0.5B-named Q4_0 · 600 seconds · 25/25 layers on Adreno 825 Vulkan. The run recovered to 102.8% of its baseline after cooldown.</p>
+            <p>
+              Qwen2.5 0.5B-named Q4_0 · 600 seconds · 25/25 layers on Adreno 825
+              Vulkan. The run recovered to 102.8% of its baseline after
+              cooldown.
+            </p>
           </article>
           <article class="evidence-tile">
             <span class="evidence-label">BLENDER EEVEE NEXT · MEASURED</span>
-            <strong>1.49 <small>s/frame</small></strong>
+            <strong>
+              1.49 <small>s/frame</small>
+            </strong>
             <h3>600-frame render</h3>
-            <p>Bounded EEVEE workload through Zink/Turnip on the reference device. Not a multi-hour thermal qualification.</p>
+            <p>
+              Bounded EEVEE workload through Zink/Turnip on the reference
+              device. Not a multi-hour thermal qualification.
+            </p>
           </article>
           <article class="evidence-tile">
             <span class="evidence-label">STABLE DIFFUSION · PREVIEW</span>
-            <strong>92.91 <small>s</small></strong>
+            <strong>
+              92.91 <small>s</small>
+            </strong>
             <h3>One valid 512 × 512 image</h3>
-            <p>10 steps · user-provided SD1.5 model · Vulkan VAE tiling. One model and device; not general image-quality qualification.</p>
+            <p>
+              10 steps · user-provided SD1.5 model · Vulkan VAE tiling. One
+              model and device; not general image-quality qualification.
+            </p>
           </article>
           <article class="evidence-tile evidence-caution">
-            <span class="evidence-label">HEXAGON HTP / QNN · RESEARCH ONLY</span>
-            <strong>50.5 <small>tok/s</small></strong>
+            <span class="evidence-label">
+              HEXAGON HTP / QNN · RESEARCH ONLY
+            </span>
+            <strong>
+              50.5 <small>tok/s</small>
+            </strong>
             <h3>Experimental HTP run</h3>
-            <p>Locally assembled research path. Managed install is disabled; probable thermal decline and numerical/operator correctness gates remain open. This is not supported NPU acceleration.</p>
+            <p>
+              Locally assembled research path. Managed install is disabled;
+              probable thermal decline and numerical/operator correctness gates
+              remain open. This is not supported NPU acceleration.
+            </p>
           </article>
         </div>
-        <div class="section-inline-link"><a href={baseUrl("/evidence/")}>Open the full evidence overview <span aria-hidden="true">→</span></a></div>
+        <div class="section-inline-link">
+          <a href={baseUrl("/evidence/")}>
+            Open the full evidence overview <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
     </section>
 
     <section class="product-section product-section-muted" id="boundaries">
       <div class="container">
         <header class="product-section-head">
-          <div><span class="product-kicker">BUILT WITH BOUNDARIES</span><h2>What Ternux does not promise.</h2></div>
-          <p>The constraints are part of the design. They matter as much as the feature list when deciding what to run on your device.</p>
+          <div>
+            <span class="product-kicker">BUILT WITH BOUNDARIES</span>
+            <h2>What Ternux does not promise.</h2>
+          </div>
+          <p>
+            The constraints are part of the design. They matter as much as the
+            feature list when deciding what to run on your device.
+          </p>
         </header>
         <div class="boundary-grid">
-          <article><b>01</b><h3>Not root</h3><p>PRoot is a user-space Linux environment, not a privileged container or a security boundary.</p></article>
-          <article><b>02</b><h3>Not universal GPU support</h3><p>Renderer availability depends on the Android build, GPU, guest Mesa packages and driver path.</p></article>
-          <article><b>03</b><h3>Not supported NPU acceleration</h3><p>HTP/QNN work remains experimental and is not a managed, qualified compute route.</p></article>
-          <article><b>04</b><h3>Not immune to Android policy</h3><p>Battery optimisation, background limits, memory pressure and vendor thermal policy still apply.</p></article>
-          <article><b>05</b><h3>Not a live webcam bridge</h3><p>Camera integration captures still images on demand through Termux:API.</p></article>
-          <article><b>06</b><h3>Not an APT package install today</h3><p>The stable Termux package channel is unavailable. Use the pinned source installer in the installation guide.</p></article>
+          <article>
+            <b>01</b>
+            <h3>Not root</h3>
+            <p>
+              PRoot is a user-space Linux environment, not a privileged
+              container or a security boundary.
+            </p>
+          </article>
+          <article>
+            <b>02</b>
+            <h3>Not universal GPU support</h3>
+            <p>
+              Renderer availability depends on the Android build, GPU, guest
+              Mesa packages and driver path.
+            </p>
+          </article>
+          <article>
+            <b>03</b>
+            <h3>Not supported NPU acceleration</h3>
+            <p>
+              HTP/QNN work remains experimental and is not a managed, qualified
+              compute route.
+            </p>
+          </article>
+          <article>
+            <b>04</b>
+            <h3>Not immune to Android policy</h3>
+            <p>
+              Battery optimisation, background limits, memory pressure and
+              vendor thermal policy still apply.
+            </p>
+          </article>
+          <article>
+            <b>05</b>
+            <h3>Not a live webcam bridge</h3>
+            <p>
+              Camera integration captures still images on demand through
+              Termux:API.
+            </p>
+          </article>
+          <article>
+            <b>06</b>
+            <h3>Not an APT package install today</h3>
+            <p>
+              The stable Termux package channel is unavailable. Use the pinned
+              source installer in the installation guide.
+            </p>
+          </article>
         </div>
       </div>
     </section>
@@ -161,8 +426,23 @@ const profiles = [
     <section class="product-section">
       <div class="container">
         <div class="product-cta">
-          <div><span class="product-kicker">START WITH THE BASE DESKTOP</span><h2>Build the workstation you actually need.</h2><p>Check the device requirements, install the Termux host, choose a maintained Linux profile and verify the active graphics route. Optional workloads can come later.</p></div>
-          <div class="product-actions"><a class="button primary" href={baseUrl("/installation/")}>Read the installation guide ↗</a><a class="button" href={baseUrl("/architecture/")}>Understand the architecture →</a></div>
+          <div>
+            <span class="product-kicker">START WITH THE BASE DESKTOP</span>
+            <h2>Build the workstation you actually need.</h2>
+            <p>
+              Check the device requirements, install the Termux host, choose a
+              maintained Linux profile and verify the active graphics route.
+              Optional workloads can come later.
+            </p>
+          </div>
+          <div class="product-actions">
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Read the installation guide ↗
+            </a>
+            <a class="button" href={baseUrl("/architecture/")}>
+              Understand the architecture →
+            </a>
+          </div>
         </div>
       </div>
     </section>
