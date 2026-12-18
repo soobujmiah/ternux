@@ -285,5 +285,5 @@ backup excludes guest root filesystems, SSH is loopback-only, and cron currently
 supports one Ternux-owned backup job. See the [service architecture](docs/project/SERVICE-ARCHITECTURE.md)
 and [current capability status](docs/project/IMPLEMENTATION-STATUS.md).
 
-HTP/HMX, QNN and wider accelerator qualification remain experimental; see the
+Hexagon HTP/QNN and wider accelerator qualification remain experimental; see the
 [accelerator qualification plan](docs/ACCELERATOR-RELEASE-PLAN.md).
