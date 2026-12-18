@@ -374,6 +374,30 @@ for path in site_pages:
     for required in ('<title>', 'name="description"', 'rel="canonical"', 'property="og:image:alt"', 'name="twitter:image:alt"', 'application/ld+json'):
         check(required in source, f"{path.relative_to(ROOT)}: missing SEO metadata {required}")
 
+# The product's public results page is capability evidence, not release history.
+for rel, canonical in (
+    ("dist/evidence/index.html", "/evidence/"),
+    ("dist/bn/evidence/index.html", "/bn/evidence/"),
+):
+    page = read(ROOT / rel)
+    check(f'<link rel="canonical" href="https://soobujmiah.github.io/ternux{canonical}">' in page,
+          f"{rel}: evidence route canonical mismatch")
+    check("Measured Ternux Capabilities" in page or "পরিমাপিত" in page,
+          f"{rel}: evidence page content missing")
+for obsolete in (
+    "dist/releases",
+    "dist/bn/releases",
+    "dist/CHANGELOG.html",
+    "dist/bn/CHANGELOG.html",
+    "dist/docs/ACCELERATOR-RELEASE-PLAN.html",
+    "dist/bn/docs/ACCELERATOR-RELEASE-PLAN.html",
+):
+    check(not (ROOT / obsolete).exists(),
+          f"obsolete release/version route must not be published: {obsolete}")
+check((ROOT / "docs/ACCELERATOR-QUALIFICATION.md").is_file() and
+      (ROOT / "bn/docs/ACCELERATOR-QUALIFICATION.md").is_file(),
+      "bilingual accelerator qualification guide must exist")
+
 LANDING_SECTIONS = ["capabilities", "profiles", "evidence", "boundaries"]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
