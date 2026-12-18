@@ -198,20 +198,14 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
         <header class="section-head">
           <span class="section-kicker">০৩ / নিয়ন্ত্রণ প্লেন</span>
           <div>
-            <h2>একটি কমান্ড লাইব্রেরি, দুটি প্রবেশপথ।</h2>
+            <h2>একটি operational CLI, তিনটি সীমাবদ্ধ management surface।</h2>
             <p>
-              CLI স্থায়ী ইন্টারফেস — <code>tx</code> আর
-              <code>ternux</code> একই ডিসপ্যাটচার, প্যাকেজ-সেকেলে ও
-              স্টেট-সংগ্রাহক দিয়ে যায়। Control Center সিস্টেম থেকে শুধু
-              নিষ্কাশিত স্থায়ী JSON পড়ে আর একই CLI-তে যা টার্মিনালে লেখা যায়
-              তা-ই পাঠায় — ইচ্ছাকৃতভাবে অল্প উপরিভাগ, দায়িত্বহীন দ্বিতীয় কোর
-              নয়।
+              CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও
+              Browser Control Center আলাদা wrapper দিয়ে সীমাবদ্ধ action দেয়;
+              ঐচ্ছিক manager socket শুধু read-only status ও inventory প্রকাশ করে।
+              এই surface-গুলো এখনো একটি shared typed operation contract ব্যবহার
+              করে না, তাই প্রতিটির capability ও সীমা আলাদাভাবে নথিভুক্ত।
             </p>
-            <ul>
-              <li>পাশাপাশি থাকা নেটিভ ম্যানেজারের জন্য সুপারভাইজড সংক্রমণ</li>
-              <li>CLI, অ্যাপ আর UI-কে একই নির্দেশ পাঠানো যায়</li>
-              <li>প্রতিটি অপারেশন লগযুক্ত; যাচাইযোগ্য ফলাফল স্টেট-সংগ্রাহকে</li>
-            </ul>
           </div>
         </header>
       </div>
