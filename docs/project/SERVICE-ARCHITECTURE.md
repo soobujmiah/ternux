@@ -2,6 +2,7 @@
 title: "Ternux service architecture (current)"
 description: "The three management surfaces -- managerd.py, the browser Control Center, and the native GTK Manager -- their lifecycles, trust boundaries, and how they relate (not one combined backend)."
 lang: "en"
+alt_url: "/bn/docs/project/SERVICE-ARCHITECTURE.html"
 ---
 
 ## Ternux service architecture (current)
