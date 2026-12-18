@@ -25,7 +25,7 @@ export const nav = {
       items: [
         ["Graphics persistence", "/docs/GRAPHICS-PERSISTENCE.html"],
         ["Blender GPU MCP", "/docs/BLENDER-MCP.html"],
-        ["Accelerator qualification", "/docs/ACCELERATOR-RELEASE-PLAN.html"],
+        ["Accelerator qualification", "/docs/ACCELERATOR-QUALIFICATION.html"],
         ["Benchmarks & evidence", "/docs/BENCHMARKS.html"],
       ],
     },
@@ -75,7 +75,7 @@ export const nav = {
       items: [
         ["গ্রাফিক্স স্থায়িত্ব", "/bn/docs/GRAPHICS-PERSISTENCE.html"],
         ["Blender GPU MCP", "/bn/docs/BLENDER-MCP.html"],
-        ["Accelerator qualification", "/bn/docs/ACCELERATOR-RELEASE-PLAN.html"],
+        ["Accelerator qualification", "/bn/docs/ACCELERATOR-QUALIFICATION.html"],
         ["Benchmark ও প্রমাণ", "/bn/docs/BENCHMARKS.html"],
       ],
     },
