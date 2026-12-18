@@ -1,0 +1,220 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import { baseUrl } from "../../../lib/content";
+const crumbs = [
+  { label: "Evidence lab", path: "/bn/evidence/" },
+  { label: "HTP sustained report" },
+];
+---
+
+<SiteLayout
+  title="HTP Sustained Inference — Ternux Evidence"
+  description="Redmi Turbo 4 Pro-তে Hexagon HTP0-এর দশ মিনিটের experimental inference, thermal observation, recovery ও সীমাবদ্ধতার প্রতিবেদন।"
+  canonical="/bn/evidence/htp-soak/"
+  altUrl="/evidence/htp-soak/"
+  lang="bn"
+  article={true}
+  breadcrumbs={crumbs}
+>
+  <main id="main">
+    <header class="report-hero">
+      <span class="eyebrow">
+        FIELD REPORT / ACCELERATOR RESEARCH / ২০২৬-১২-১৫
+      </span>
+      <h1>
+        Hexagon HTP0-তে
+        <br />
+        <em style="color:var(--acid)">দশ মিনিট।</em>
+      </h1>
+      <p>
+        একটি resident model। ৩৭৯টি completion batch। ২৪,২৫৬ generated token। এই
+        প্রতিবেদনে experimental NPU path-এর sustained-load আচরণ এবং পরিমাপের
+        সীমাবদ্ধতা নথিভুক্ত করা হয়েছে।
+      </p>
+      <div class="hero-actions">
+        <a class="action-secondary" href={baseUrl("/bn/evidence/")}>
+          ← EVIDENCE LAB
+        </a>
+        <a
+          class="action-primary"
+          href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md"
+        >
+          মূল রিপোর্ট ↗
+        </a>
+      </div>
+    </header>
+    <section class="content-section">
+      <span class="section-code">০১ / RUN SUMMARY</span>
+      <div class="report-stats">
+        <div class="report-stat">
+          <strong>50.53</strong>
+          <span>OVERALL TOK/S</span>
+        </div>
+        <div class="report-stat">
+          <strong>379</strong>
+          <span>BATCHES</span>
+        </div>
+        <div class="report-stat">
+          <strong>24,256</strong>
+          <span>TOKENS</span>
+        </div>
+        <div class="report-stat">
+          <strong>600s</strong>
+          <span>DURATION</span>
+        </div>
+      </div>
+      <div class="warning-panel">
+        <strong>শ্রেণিবিন্যাস: probable thermal throttling, নিশ্চিত নয়।</strong>{" "}
+        প্রথম পাঁচ মিনিটের গড় ৫২.০১ tok/s; শেষ পাঁচ মিনিটে ৪৮.৯৩ tok/s। HVX/HMX
+        thermal zone ৬০–৭৩°C-এ উঠেছিল। একই সময়ে YouTube, Chrome ও Termux:X11
+        চলছিল বলে operator জানিয়েছেন, কিন্তু সেগুলো instrument বা control করা
+        হয়নি; HTP frequency telemetry-ও পাওয়া যায়নি।
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০২ / PERFORMANCE TRACE</span>
+      <h2>Generation speed স্থির থাকেনি।</h2>
+      <figure class="chart-frame">
+        <img
+          src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png"
+          alt="দশ মিনিটে HTP generation speed"
+        />
+        <figcaption>GENERATION SPEED / ৩০-সেকেন্ড INTERVAL</figcaption>
+      </figure>
+      <div class="report-grid">
+        <figure class="chart-frame">
+          <img
+            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png"
+            alt="Thermal zone timeline"
+          />
+          <figcaption>HEXAGON HVX / HMX / BATTERY TEMPERATURE</figcaption>
+        </figure>
+        <figure class="chart-frame">
+          <img
+            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/recovery-comparison.png"
+            alt="Baseline ও cooldown-এর পর recovery তুলনা"
+          />
+          <figcaption>BASELINE VS POST-COOLDOWN RECOVERY</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৩ / DEVICE & MODEL</span>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>Reference device</h3>
+          <p>
+            Redmi Turbo 4 Pro · 25053RT47C · Snapdragon 8s Gen 4 · Hexagon V73
+            (HTP0)। Sustained test চলাকালে model একবার load করে resident রাখা
+            হয়েছিল।
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>Model naming discrepancy</h3>
+          <p>
+            GGUF filename ও metadata-তে 0.5B লেখা, কিন্তু llama.cpp runtime 1B
+            model type ও 630.17M parameter জানিয়েছে। ফল শুধু এই নির্দিষ্ট
+            file-এর জন্য প্রযোজ্য; যাচাইকৃত 0.5B model class নয়।
+          </p>
+        </div>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৪ / BASELINE & RECOVERY</span>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>পরিমাপ</th>
+              <th>ফল</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HTP baseline median (৩ run)</td>
+              <td>51.3 tok/s</td>
+            </tr>
+            <tr>
+              <td>একই দিনের Vulkan median</td>
+              <td>35.7 tok/s</td>
+            </tr>
+            <tr>
+              <td>প্রথম ৫ মিনিটের গড়</td>
+              <td>52.01 tok/s</td>
+            </tr>
+            <tr>
+              <td>শেষ ৫ মিনিটের গড়</td>
+              <td>48.93 tok/s</td>
+            </tr>
+            <tr>
+              <td>৩০০-সেকেন্ড cooldown-এর পর</td>
+              <td>51.4 tok/s median</td>
+            </tr>
+            <tr>
+              <td>মূল baseline-এর তুলনায় recovery</td>
+              <td>100.2%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Recovery run তিনটির ফল ৫০.১, ৫১.৪ ও ৫১.৯ tok/s। এটি reversible thermal
+        mechanism-এর সঙ্গে সামঞ্জস্যপূর্ণ, কিন্তু background-app contention থেকে
+        thermal effect আলাদা করে প্রমাণ করে না।
+      </p>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৫ / QUALIFICATION BOUNDARY</span>
+      <h2>এই পরীক্ষা কী প্রমাণ করে, আর কী করে না।</h2>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>এই run-এ যা প্রতিষ্ঠিত</h3>
+          <p>
+            Known-answer prompt 4 দিয়েছে; baseline-এ ২৫/২৫ model layer HTP0-তে
+            offload হয়েছে; ৩৭৯টি sustained request ব্যর্থতা ছাড়া শেষ; broker
+            clean close হয়েছে; baseline output coherent ও deterministic ছিল।
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>যা প্রতিষ্ঠিত হয়নি</h3>
+          <p>
+            সব HTP operator-এর correctness, attention/HMX correctness, stable
+            frequency, clean thermal qualification, একাধিক device support বা
+            public managed extension। Public release-এ broker/launcher নেই, তাই
+            installer-এ এটি এখনো বন্ধ।
+          </p>
+        </div>
+      </div>
+      <p class="fine-print">
+        এটি একটি device ও একটি session-এর পরীক্ষা। একে supported Ternux NPU
+        feature বা সাধারণ performance guarantee হিসেবে প্রকাশ করা যাবে না।
+      </p>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৬ / RAW MATERIAL</span>
+      <div class="report-links">
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
+          পূর্ণ README ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
+          SUMMARY JSON ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
+          GENERATION CSV ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
+          THERMAL CSV ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
+          COOLDOWN CSV ↗
+        </a>
+      </div>
+      <a
+        class="text-link"
+        href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md"
+      >
+        সঙ্গের VULKAN পরীক্ষাটি পড়ুন ↗
+      </a>
+    </section>
+  </main>
+</SiteLayout>

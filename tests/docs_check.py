@@ -459,8 +459,8 @@ for source, required in (
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
         check(phrase in page, f"{source}: current capability/evidence copy missing {phrase}")
-check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site-refresh.css")) is not None,
-      "site-refresh.css: reduced-motion support missing")
+check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site.css")) is not None,
+      "site.css: reduced-motion support missing")
 check("data-copy" in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: command copy control missing")
 for source, required in (
     ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO ROOT REQUIRED", "EVIDENCE-LED")),
@@ -776,8 +776,6 @@ check('--distros LIST' in installer_source,
       "install.sh: help omits multi-profile selection")
 check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTROS_CHOICE")' in installer_source,
       "install.sh: --distros is not forwarded to the multi-profile installer")
-check(".js-reveal [data-reveal]" in read(ROOT / "src/styles/foundation.css"), "foundation.css: no-JavaScript reveal fallback missing")
-check('document.body.classList.add("js-reveal")' in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: reveal enhancement marker missing")
 for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
@@ -902,6 +900,7 @@ try:
         "architecture",
         "installation",
         "evidence",
+        "evidence/htp-soak",
         "community",
         "about",
     ]

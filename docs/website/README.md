@@ -1,98 +1,90 @@
 # Ternux website
 
-Architecture and maintenance notes for the official website served at
-<https://soobujmiah.github.io/ternux/>. This is repository-only contributor
+Architecture and maintenance notes for the official website at
+<https://soobujmiah.github.io/ternux/>. Repository-only contributor
 documentation; it is not part of the published site.
 
 [বাংলা সংস্করণ](../../bn/docs/website/README.md)
 
-## Stack
+## Stack and build
 
-- **Astro 7** static site, no client framework. Source lives in `src/`,
-  output in `dist/`.
-- `astro.config.mjs` sets `site: https://soobujmiah.github.io`,
-  `base: /ternux`, `build.format: "file"`, and `trailingSlash: "always"`.
-  Top-level pages therefore publish as directory routes
-  (`/ternux/platform/` → `dist/platform/index.html`).
-- `npm run build` runs `astro build` and then
-  `scripts/finalize-site.mjs`, which copies fonts and images, converts
-  generated `docs.html` files to directory indexes, performs the 28
-  directory-route copies declared in `directoryRoutes`, and writes
-  `sitemap.xml` with `noindex`/404 exclusions plus `hreflang` alternates.
+- Astro 7 static site. Sources live in `src/`; generated output is `dist/`.
+- `astro.config.mjs` sets the GitHub Pages site/base URL and directory-style
+  routes. `npm run build` runs Astro and `scripts/finalize-site.mjs`, which
+  copies assets, finalizes directory routes, and writes the sitemap with
+  canonical and language-alternate metadata.
+- The deployment workflow runs from `main`. It builds the site, preserves
+  both previously published signed APT channels, uploads the Pages artifact,
+  then deploys it. Do not replace the APT preservation step with a plain
+  `dist/` upload.
 
 ## Information architecture
 
-| Area                   | English                                                     | Bengali                                         |
-| ---------------------- | ----------------------------------------------------------- | ----------------------------------------------- |
-| Landing                | `src/pages/index.astro`                                     | `src/pages/bn/index.astro`                      |
-| Platform               | `src/pages/platform.astro`                                  | `src/pages/bn/platform.astro`                   |
-| Distributions overview | `src/pages/distributions.astro`                             | `src/pages/bn/distributions.astro`              |
-| Distribution detail    | `src/pages/distributions/{debian,ubuntu,kali,alpine}.astro` | `src/pages/bn/distributions/*.astro`            |
-| Capabilities           | `src/pages/capabilities.astro`                              | `src/pages/bn/capabilities.astro`               |
-| Architecture           | `src/pages/architecture.astro`                              | `src/pages/bn/architecture.astro`               |
-| Installation           | `src/pages/installation.astro`                              | `src/pages/bn/installation.astro`               |
-| Releases               | `src/pages/releases.astro`                                  | `src/pages/bn/releases.astro`                   |
-| Community              | `src/pages/community.astro`                                 | `src/pages/bn/community.astro`                  |
-| About                  | `src/pages/about.astro`                                     | `src/pages/bn/about.astro`                      |
-| Documentation          | `src/pages/docs/**` (renders `docs/*.md`)                   | `src/pages/bn/docs/**` (renders `bn/docs/*.md`) |
-| 404                    | `src/pages/404.astro`                                       | (shared, excluded from the sitemap)             |
+| Surface | Route | Purpose |
+| --- | --- | --- |
+| Overview | `/`, `/bn/` | Product thesis, capability map, environment matrix and evidence entry points |
+| System | `/platform/` | Host/guest relationship and supported operating model |
+| Environments | `/distributions/` | Four maintained desktop profiles and their boundaries |
+| Capabilities | `/capabilities/` | Workload-level capability and maturity map |
+| Architecture | `/architecture/` | Android, Termux, Ternux control and Linux guest layers |
+| Evidence lab | `/evidence/` | Measured workloads, device context and qualification status |
+| HTP field report | `/evidence/htp-soak/` | Ten-minute Hexagon HTP0 sustained inference, charts and raw data |
+| Field manual | `/docs/` | Task-oriented technical documentation |
+| Installation | `/installation/` | Source-pinned installation and first-run guidance |
+| Project | `/about/` | Project principles and direction |
+| Community | `/community/` | Contribution and community information |
+| 404 | `/404.html` | Recovery route |
 
-Every top-level page must exist in both languages with reciprocal
-`canonical`/`altUrl` props; `tests/docs_check.py` enforces the pairing,
-the sitemap count, and the three `hreflang` alternates per URL.
+All published product surfaces have English and Bengali counterparts with
+reciprocal canonical/language metadata. The HTP field report is published in
+both languages. The documentation sidebar remains a separate five-group,
+22-destination mirrored index in `src/data/navigation.ts`.
 
-## Design system
+## Visual system
 
-The visual language is "rack & rule": rectangular hairline panels,
-monospace system chrome, numbered modules (`MOD-01`, `OPT-01`), blueprint
-grids, window-chrome title bars, and LED status chips — a Linux-workstation
-console aesthetic, not a marketing gradient site.
+The current visual direction is an **immersive engineering field system**,
+not a conventional software landing page and not a reskin of the previous
+navigation. The shared shell uses:
 
-- `src/styles/tokens.css` is the single source of truth: fonts, both custom
-  property families, type/layout/shape/elevation/gradient/motion/focus
-  tokens (shape tokens are squared: `--r-sm` 2px … `--r-pill` 2px), the
-  blueprint `--grid-line`, and semantic colors (deep green-tinted graphite
-  surfaces with the phosphor-green accent of the product's Green colorway).
-  `src/styles/site.css` imports it first.
-- CSS cascade order in `SiteLayout.astro` is decisive: legacy layers
-  (`site.css` → `site-refresh` → `site-redesign` → `site-v4` →
-  `reconstruction`) load first, then `pages.css` (interior-only
-  components), then `workstation.css` (the shared surfaces: topbar, footer,
-  buttons, section heads/kickers, code, crumbs, docs shell, tables), and
-  finally `home-console.css` (homepage-only `ws-*` classes: hero console
-  readout, spec bar, profile/capability modules, pipeline, blueprint frame,
-  rack units, bands, claims, install terminal). The last import wins on
-  shared selectors — extend `workstation.css`/`home-console.css` rather
-  than editing legacy layers.
-- The homepages use fresh `ws-*` markup only. Do not reintroduce legacy
-  homepage classes (`home-hero`, `proof-rail`, `matrix-title`,
-  `device-orbit`, `distro-grid`, `capability-grid`, `install-layout`, …);
-  they remain in legacy CSS only for historical layers.
-- Do not add raw hex colors to component or page CSS. Semantic states keep
-  their own tokens (`--ok`, `--warn`, `--danger`, `--cyan`, `--amber`).
-- Shared components: `SiteLayout` (shell, nav, footer, copy handler,
-  breadcrumbs JSON-LD), `DocumentationLayout` (docs shell, sidebar search,
-  prev/next), `MarkdownPage`, `DistroDetail` (bilingual detail renderer
-  fed by `src/data/distributions.ts`), `WorkstationDiagram`, `ComputeBench`,
-  `RenderBench`, `MeshGlyph`.
-- The docs sidebar order lives in `src/data/navigation.ts` (five groups,
-  23 destinations per language, same order in both). Prev/next on docs
-  pages derives from that list.
+- A persistent numbered engineering rail on desktop, a compact context bar,
+  and a dedicated mobile index.
+- An orbital system visualization to explain the relationship between
+  Android, native Termux, managed Linux guests and compute backends.
+- Data strips, capability modules, environment cards, evidence panels and
+  explicit maturity labels.
+- A dark graphite/green field, phosphor-lime focus, mint/cyan telemetry,
+  amber experimental warnings, hairline borders and restrained motion.
+- Responsive layouts, keyboard-visible focus and reduced-motion behavior.
 
-## Content rules
+`src/layouts/SiteLayout.astro` owns the global shell, navigation, metadata,
+language alternates and footer. `src/styles/site.css` is the single global
+stylesheet. It intentionally does not import the retired refresh/redesign/
+reconstruction CSS stack. Keep shared tokens and component styles in this
+one system; do not add a second cascade layer to patch the previous design.
 
-1. Original copy only — never reuse legacy site text.
-2. The repository is the source of truth: no invented features, commands,
-   benchmarks, or release facts. Classify evidence honestly
-   (verified / implemented-untested / experimental / planned / unsupported).
-3. Brand spelling is `Ternux` everywhere.
-4. The homepage must keep its eleven landing section ids in order
-   (`platform … install`) and its documented status phrases;
-   `tests/docs_check.py` asserts them.
-5. Bengali pages mirror the English structure (same sections, same
-   heading levels) and keep code/commands in English.
+The English and Bengali landing pages are independently authored but keep
+matching information order and equivalent links. The HTP report pages expose
+the same measurements, charts, limitations and source artifacts in both
+languages.
 
-## Checks and validation
+## Evidence rules
+
+1. The repository and experiment artifacts are the source of truth. Do not
+   invent features, commands, benchmarks, release facts or hardware support.
+2. Separate maintained, available, optional, device-dependent, preview and
+   experimental states. A successful research run is not a supported product
+   feature.
+3. HTP remains experimental. The 15 December 2026 ten-minute record is a
+   single-device run with concurrent-app confounds and no HTP frequency
+   telemetry. State “probable thermal throttling”, not confirmed throttling.
+4. Preserve model identity caveats: the GGUF filename/metadata says 0.5B,
+   while the runtime reports model type 1B and 630.17M parameters.
+5. Do not publish raw performance numbers without the test device, model,
+   backend, time window and relevant limitations.
+6. Bengali pages mirror English information architecture; technical names,
+   commands and code remain in English where appropriate.
+
+## Checks
 
 Run from the repository root:
 
@@ -104,39 +96,7 @@ python3 tests/palette_consistency.py
 npm run format:check
 ```
 
-`tests/docs_check.py` covers: bilingual pair/`alt_url` reciprocity,
-navigation mirror, per-page SEO metadata, duplicate ids, empty links,
-image alt text, internal links and fragments across all built HTML,
-GitHub blob-link targets, the landing section order, and the sitemap
-formula — which includes the explicit `site_page_pairs` list for the
-top-level directory routes. CI (`.github/workflows/ci.yml`) runs all of
-the above on every push and pull request.
-
-## Adding a top-level page
-
-1. Create the English page in `src/pages/<name>.astro` and the Bengali
-   page in `src/pages/bn/<name>.astro` with reciprocal `canonical` and
-   `altUrl` and `breadcrumbs` props.
-2. Add both routes to `directoryRoutes` in `scripts/finalize-site.mjs`.
-3. Add the slug to the `site_page_pairs` list in `tests/docs_check.py`
-   (the sitemap formula validates the corresponding EN/BN source files).
-4. Link the page from the footer/navigation data (`SiteLayout`) and, where
-   relevant, from both homepages — without removing landing section ids or
-   required phrases.
-5. Build, run `docs_check`, then commit.
-
-## Deployment
-
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on
-every push to `main`. The production origin
-(`https://soobujmiah.github.io/ternux`) and the Pages infrastructure are
-fixed; verify a deploy through the GitHub Pages API rather than assuming
-success from a green workflow. Never delete or fabricate Google Search
-Console verification assets — none currently exist in the repository.
-
-## Related documents
-
-- [Site SEO notes](../SEO.md) — indexing and structured-data intent.
-- [Contributing](../../CONTRIBUTING.md) — documentation standards and the
-  full validation list.
-- [Architecture](../ARCHITECTURE.md) — the product the site documents.
+The website validation also checks route parity, canonical/hreflang metadata,
+SEO fields, unique IDs, image alt text, internal links, the evidence route
+content, and the generated sitemap. Production deployment remains separate
+from PR validation and must be verified through the Pages workflow result.
