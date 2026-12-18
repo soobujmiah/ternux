@@ -183,7 +183,7 @@ unavailable, and `vulkaninfo` no longer listing the Adreno. Restore the driver
 from your backup, then follow the migration above so it does not happen again.
 Without a backup the driver has to be rebuilt; ternux does not yet ship a
 released Turnip artifact, which is tracked as a release gate in
-[the accelerator release plan](ACCELERATOR-RELEASE-PLAN.html).
+[the accelerator qualification](ACCELERATOR-QUALIFICATION.html).
 
 Software rasterisation is not a usable fallback on every device: on the tested
 device, forcing it (`LIBGL_ALWAYS_SOFTWARE=1`) ended in an immediate `SIGILL`
