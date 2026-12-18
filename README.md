@@ -44,7 +44,7 @@ commands can opt out of the shared-storage mount.
 **The four desktop setups I currently maintain are Debian, Ubuntu, Kali Linux,
 and Alpine.** Most device checks were run on a Redmi Turbo 4 Pro with Android 16
 and Adreno 825; evidence depth differs by distro and feature. See the feature
-matrix for tested scope and limits. Debian is the recommended default. Twelve
+matrix for tested scope and limits. Debian is the recommended default. Eleven
 additional named distro recipes are available to try but are not covered by the
 same evidence. Arbitrary OCI images are shell guests until a Ternux desktop
 recipe is added.
