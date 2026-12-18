@@ -7,42 +7,42 @@ const capabilities = [
     code: "ENV / 01",
     title: "লিনাক্স পরিবেশ",
     text: "নিজস্ব guest lifecycle ও package ecosystem-সহ চারটি রক্ষণাবেক্ষণাধীন ARM64 desktop profile।",
-    state: "MAINTAINED",
+    state: "রক্ষণাবেক্ষণাধীন",
     href: "/bn/distributions/",
   },
   {
     code: "DESK / 02",
     title: "ফোনে Linux desktop",
     text: "Termux:X11-এর মাধ্যমে Xfce; Android host নিজের নিয়ন্ত্রণে থাকে।",
-    state: "AVAILABLE",
+    state: "উপলভ্য",
     href: "/bn/platform/",
   },
   {
     code: "GPU / 03",
     title: "গ্রাফিক্স ও 3D",
     text: "Zink, Turnip ও VirGL route এবং reference device-এ মাপা Blender EEVEE workload।",
-    state: "DEVICE-DEPENDENT",
+    state: "ডিভাইসভেদে ভিন্ন",
     href: "/bn/evidence/",
   },
   {
     code: "DEV / 04",
     title: "ফোনেই development",
     text: "প্রয়োজন অনুযায়ী Git, Python, Node.js, compiler ও Android tooling।",
-    state: "OPTIONAL",
+    state: "ঐচ্ছিক",
     href: "/bn/docs/WORKLOADS.html",
   },
   {
     code: "AI / 05",
     title: "স্থানীয় AI inference",
     text: "Managed CPU ও Vulkan route। Hexagon HTP গবেষণা আলাদা করে দেখানো হয়; এটি supported feature নয়।",
-    state: "EXPERIMENTAL EDGE",
+    state: "পরীক্ষামূলক",
     href: "/bn/evidence/htp-soak/",
   },
   {
     code: "SYS / 06",
     title: "সিস্টেম নিয়ন্ত্রণ",
     text: "CLI, Native GTK Manager, loopback Control Center এবং সীমাবদ্ধ service operation।",
-    state: "SCOPED CONTROL",
+    state: "সীমিত নিয়ন্ত্রণ",
     href: "/bn/architecture/",
   },
 ];
@@ -83,27 +83,27 @@ const capabilities = [
           </a>
         </div>
         <div class="hero-meta">
-          <span>ROOTLESS BY DESIGN</span>
-          <span>OPEN SOURCE</span>
-          <span>প্রমাণ আগে, দাবি পরে</span><span>রুটের প্রয়োজন নেই</span>
+          <span>রুটবিহীন নকশা</span>
+          <span>উন্মুক্ত উৎস</span>
+          <span>প্রমাণ আগে, দাবি পরে</span>
         </div>
       </div>
       <div class="orbit-stage" aria-label="Ternux ব্যবস্থার স্তরভিত্তিক চিত্র">
         <div class="orbit-core">
           <strong>TERNUX</strong>
-          <small>LOCAL SYSTEM / 01</small>
+          <small>স্থানীয় ব্যবস্থা / ০১</small>
         </div>
         <div class="orbit-node node-a">
-          <b>ANDROID</b>HOST KERNEL
+          <b>অ্যান্ড্রয়েড</b>হোস্ট কার্নেল
         </div>
         <div class="orbit-node node-b">
-          <b>TERMUX</b>NATIVE LAYER
+          <b>টার্মাক্স</b>নেটিভ স্তর
         </div>
         <div class="orbit-node node-c">
-          <b>LINUX GUESTS</b>PRoot / ARM64
+          <b>লিনাক্স গেস্ট</b>PRoot / ARM64
         </div>
         <div class="orbit-node node-d">
-          <b>COMPUTE</b>CPU · GPU · HTP*
+          <b>কম্পিউট</b>CPU · GPU · HTP*
         </div>
         <i class="orbit-cross cross-a"></i>
         <i class="orbit-cross cross-b"></i>
@@ -113,7 +113,7 @@ const capabilities = [
     <section class="data-strip">
       <div class="data-cell">
         <strong>০৪</strong>
-        <span>রক্ষণাবেক্ষণাধীন desktop profile</span>
+        <span>রক্ষণাবেক্ষণাধীন ডেস্কটপ প্রোফাইল</span>
       </div>
       <div class="data-cell">
         <strong>০</strong>
@@ -121,11 +121,11 @@ const capabilities = [
       </div>
       <div class="data-cell">
         <strong>ARM64</strong>
-        <span>মূল architecture</span>
+        <span>মূল আর্কিটেকচার</span>
       </div>
       <div class="data-cell">
-        <strong>LOCAL</strong>
-        <span>আপনার ডিভাইস, আপনার workload</span>
+        <strong>স্থানীয়</strong>
+        <span>আপনার ডিভাইস, আপনার কাজের ধরন</span>
       </div>
     </section>
     <section class="section-block" id="capabilities">
