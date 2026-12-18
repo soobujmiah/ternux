@@ -182,12 +182,13 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
         <header class="section-head">
           <span class="section-kicker">03 / CONTROL PLANE</span>
           <div>
-            <h2>One core, several frontends.</h2>
+            <h2>One operational CLI, three bounded management surfaces.</h2>
             <p>
-              <code>tx</code> and <code>ternux</code> enter the same dispatcher.
-              Lifecycle, guest selection, validation, state, and recovery live
-              in shared libraries so a second interface cannot quietly implement
-              different behaviour.
+              The CLI is the complete operational interface. Native GTK Manager
+              and Browser Control Center expose bounded actions through separate
+              wrappers; the optional manager socket exposes read-only status and
+              inventory. These surfaces do not yet share one typed operation
+              contract, so their capabilities and limits are documented separately.
             </p>
           </div>
         </header>
