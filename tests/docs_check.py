@@ -868,7 +868,7 @@ try:
     entries = sitemap.findall("s:url", namespace)
     source_only = {
         ROOT / "docs/SEO.md", ROOT / "docs/index.md", ROOT / "docs/DOCUMENT-SCOPE.md", ROOT / "CHANGELOG.md",
-        ROOT / "docs/NEXT-ARCHITECTURE.md", ROOT / "docs/NEXT-PROPOSALS.md",
+        ROOT / "docs/V3-ARCHITECTURE.md", ROOT / "docs/NEXT-ARCHITECTURE.md", ROOT / "docs/NEXT-PROPOSALS.md",
         ROOT / "docs/V2-RELEASE-READINESS.md", ROOT / "docs/V3-RELEASE-READINESS.md",
         ROOT / "docs/V2-RELEASE-REPORT.md", ROOT / "docs/V3-PROPOSALS.md",
         ROOT / "docs/TERMUX-APT.md",
