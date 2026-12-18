@@ -459,9 +459,21 @@ for source, required in (
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
         check(phrase in page, f"{source}: current capability/evidence copy missing {phrase}")
-check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site.css")) is not None,
+site_css = read(ROOT / "src/styles/site.css")
+check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", site_css) is not None,
       "site.css: reduced-motion support missing")
-check("data-copy" in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: command copy control missing")
+check("fonts.googleapis.com" not in site_css and site_css.count("@font-face") >= 3,
+      "site.css: site fonts must be self-hosted")
+check(":focus-visible" in site_css,
+      "site.css: keyboard focus styles missing")
+site_shell = read(ROOT / "src/layouts/SiteLayout.astro")
+for token in ("data-copy", "aria-live", 'execCommand("copy")', "window.setTimeout", "কপি হয়েছে"):
+    check(token in site_shell, f"site shell: accessible clipboard behavior missing {token}")
+bengali_home_source = read(ROOT / "src/pages/bn/index.astro")
+check(bengali_home_source.count("<span>রুটবিহীন নকশা</span>") == 1 and
+      "ROOTLESS BY DESIGN" not in bengali_home_source and
+      "OPEN SOURCE" not in bengali_home_source,
+      "Bengali homepage: duplicate or untranslated hero labels")
 for source, required in (
     ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO ROOT REQUIRED", "EVIDENCE-LED")),
     ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটের প্রয়োজন নেই", "প্রমাণভিত্তিক")),
