@@ -25,9 +25,10 @@ type Crumb = { label: string; path?: string };
 
 const primaryNav: { path: string; en: string; bn: string }[] = [
   { path: "/platform/", en: "Platform", bn: "প্ল্যাটফর্ম" },
-  { path: "/distributions/", en: "Distributions", bn: "ডিস্ট্রিবিউশন" },
-  { path: "/capabilities/", en: "Capabilities", bn: "কাজের ক্ষেত্র" },
+  { path: "/distributions/", en: "Environments", bn: "লিনাক্স পরিবেশ" },
+  { path: "/capabilities/", en: "Capabilities", bn: "সক্ষমতা" },
   { path: "/architecture/", en: "Architecture", bn: "স্থাপত্য" },
+  { path: "/releases/", en: "Evidence", bn: "প্রমাণ" },
   { path: "/docs/", en: "Docs", bn: "নথি" },
 ];
 const normalizedCanonical = canonical.endsWith("index.html")
@@ -181,7 +182,6 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
           ? {
               applicationCategory: "DeveloperApplication",
               operatingSystem: "Android",
-              softwareVersion: "3.0.0",
               sameAs: "https://github.com/soobujmiah/ternux",
             }
           : {}),
@@ -364,7 +364,7 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
           {lang === "bn" ? "ইনস্টলেশন" : "Installation"}
         </a>
         <a href={baseUrl(lang === "bn" ? "/bn/releases/" : "/releases/")}>
-          {lang === "bn" ? "রিলিজ" : "Releases"}
+          {lang === "bn" ? "প্রমাণ ও ফলাফল" : "Evidence & results"}
         </a>
       </nav>
       <nav
@@ -431,7 +431,7 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
             lang === "bn" ? "/bn/CHANGELOG.html" : "/CHANGELOG.html",
           )}
         >
-          {lang === "bn" ? "চেঞ্জলগ" : "Changelog"}
+          {lang === "bn" ? "প্রকল্পের ইতিহাস" : "Project history"}
         </a>
         <a
           href={baseUrl(
