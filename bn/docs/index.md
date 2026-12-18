@@ -7,7 +7,7 @@ alt_url: "/docs/"
 
 Ternux-এর নথি ব্যবহারকারীর প্রয়োজন অনুযায়ী সাজানো: কীভাবে শুরু করবেন, কীভাবে workstation ব্যবহার করবেন, কী যোগ করা যায়, platform কীভাবে কাজ করে এবং পরীক্ষার প্রমাণ আসলে কী প্রতিষ্ঠা করে।
 
-> **বর্তমান ইনস্টল-পদ্ধতি:** stable Termux APT channel অপ্রাপ্য। <code>pkg install ternux</code> কোনো সমর্থিত ইনস্টল-পদ্ধতি নয়। [দ্রুত শুরু](QUICK-START.html) অথবা [ইনস্টল নির্দেশিকা](INSTALLATION.html)-এর নির্দিষ্ট commit-এ pinned source installer ব্যবহার করুন। বর্তমান product overview হলো [সক্ষমতার মানচিত্র](../capabilities/)।
+> **বর্তমান ইনস্টল-পদ্ধতি:** stable Termux APT channel অপ্রাপ্য। <code>pkg install ternux</code> কোনো সমর্থিত ইনস্টল-পদ্ধতি নয়। [দ্রুত শুরু](QUICK-START.html) অথবা [ইনস্টল নির্দেশিকা](INSTALLATION.html)-এর নির্দিষ্ট commit-এ pinned source installer ব্যবহার করুন। বর্তমান product overview হলো [সক্ষমতার মানচিত্র](/bn/capabilities/)।
 
 **রক্ষণাবেক্ষণ করা desktop profile:** Debian, Ubuntu, Kali Linux ও Alpine। শুরু করার জন্য Debian প্রস্তাবিত। Repository-তে আরও এগারোটি নামযুক্ত profile/recipe রয়েছে; এগুলো চারটি maintained desktop profile-এর অংশ নয় এবং একই qualification status-ও নেই। [Feature ও qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md) দেখুন।
 
