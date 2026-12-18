@@ -85,7 +85,6 @@ export const nav = {
         ["ব্যবস্থার স্থাপত্য", "/bn/docs/ARCHITECTURE.html"],
         ["সেবা স্থাপত্য", "/bn/docs/project/SERVICE-ARCHITECTURE.html"],
         ["Android background সীমা", "/bn/docs/ANDROID-PHANTOM-PROCESS.html"],
-        ["Termux package-এর অবস্থা", "/bn/docs/TERMUX-APT.html"],
       ],
     },
     {
