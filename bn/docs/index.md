@@ -9,7 +9,7 @@ Ternux-এর নথি ব্যবহারকারীর প্রয়ো�
 
 > **বর্তমান ইনস্টল-পদ্ধতি:** stable Termux APT channel অপ্রাপ্য। <code>pkg install ternux</code> কোনো সমর্থিত ইনস্টল-পদ্ধতি নয়। [দ্রুত শুরু](QUICK-START.html) অথবা [ইনস্টল নির্দেশিকা](INSTALLATION.html)-এর নির্দিষ্ট commit-এ pinned source installer ব্যবহার করুন। বর্তমান product overview হলো [সক্ষমতার মানচিত্র](../capabilities/)।
 
-**রক্ষণাবেক্ষণ করা desktop profile:** Debian, Ubuntu, Kali Linux ও Alpine। শুরু করার জন্য Debian প্রস্তাবিত। Repository-তে আরও এগারোটি named profile/recipe রয়েছে; এগুলো চারটি maintained desktop profile-এর অংশ নয় এবং একই qualification status-ও নেই। [Feature ও qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md) দেখুন।
+**রক্ষণাবেক্ষণ করা desktop profile:** Debian, Ubuntu, Kali Linux ও Alpine। শুরু করার জন্য Debian প্রস্তাবিত। Repository-তে আরও এগারোটি নামযুক্ত profile/recipe রয়েছে; এগুলো চারটি maintained desktop profile-এর অংশ নয় এবং একই qualification status-ও নেই। [Feature ও qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md) দেখুন।
 
 ## ০১ — Workstation চালু করুন
 
