@@ -297,18 +297,28 @@ for prefix in ("", "bn/"):
 
 # Nested planning, project and historical release pages remain buildable
 # for repository continuity, but are noindex and are not part of product navigation.
-nested_pages = [
-    *sorted((ROOT / "docs/next/architecture").rglob("*.md")),
-    *sorted((ROOT / "docs/project").rglob("*.md")),
-    *sorted((ROOT / "docs/release").rglob("*.md")),
-]
+nested_pages = sorted((ROOT / "docs/project").rglob("*.md"))
 bn_next_overview = ROOT / "bn/docs/V3-ARCHITECTURE.md"
-check(bn_next_overview.exists(), "missing Bengali Next Version architecture overview")
+check(bn_next_overview.exists(), "historical Bengali architecture source must remain in the repository archive")
 for source in nested_pages:
     route = ROOT / "dist" / source.relative_to(ROOT).with_suffix(".html")
-    check(route.is_file(), f"missing built nested documentation route: {route.relative_to(ROOT)}")
-bn_route = ROOT / "dist/bn/docs/V3-ARCHITECTURE.html"
-check(bn_route.is_file(), "missing built Bengali Next Version architecture route")
+    check(route.is_file(), f"missing built current project documentation route: {route.relative_to(ROOT)}")
+for archived_route in (
+    "docs/next",
+    "bn/docs/next",
+    "docs/release",
+    "bn/docs/release",
+):
+    check(not (ROOT / "dist" / archived_route).exists(),
+          f"historical archive must not be published as a product route: {archived_route}")
+for archived_page in (
+    "docs/V3-ARCHITECTURE.html",
+    "bn/docs/V3-ARCHITECTURE.html",
+    "docs/NEXT-ARCHITECTURE.html",
+    "docs/NEXT-PROPOSALS.html",
+):
+    check(not (ROOT / "dist" / archived_page).exists(),
+          f"version-led architecture archive must not be published: {archived_page}")
 
 # Internal links and fragments.
 links_checked = 0
