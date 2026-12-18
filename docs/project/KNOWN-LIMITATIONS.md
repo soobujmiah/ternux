@@ -23,4 +23,4 @@ alt_url: "/bn/docs/project/KNOWN-LIMITATIONS.html"
 - Camera integration uses Termux:API for on-demand still-photo capture. It is not a continuous V4L2 webcam stream.
 - ADT build-to-device is validated on the shared Termux/PRoot host; using that workflow from inside the Xfce guest is not formally qualified.
 
-See [implementation status](IMPLEMENTATION-STATUS.html), [service architecture](SERVICE-ARCHITECTURE.html), [benchmarks](../BENCHMARKS.html) and [package-channel status](../TERMUX-APT.html) for current details.
+See [implementation status](IMPLEMENTATION-STATUS.html), [service architecture](SERVICE-ARCHITECTURE.html), [benchmarks](../BENCHMARKS.html) and [installation guide](../INSTALLATION.html) for current details.
