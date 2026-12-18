@@ -17,7 +17,7 @@
 [![Audio](https://img.shields.io/badge/audio-PulseAudio-8b9dff?style=flat-square)](../docs/USAGE.md#android-microphone-input)
 [![Camera and recorder](https://img.shields.io/badge/camera%20%26%20recorder-Android%20integration-ffb86b?style=flat-square)](../docs/QUICK-START.md#first-gui-run-browser-and-video)
 [![Optional AI](https://img.shields.io/badge/local%20AI-optional%20extensions-c084fc?style=flat-square)](../docs/WORKLOADS.md#the-workloads)
-[![NPU](https://img.shields.io/badge/NPU-shudhu%20experimental-f59e0b?style=flat-square)](../docs/ACCELERATOR-RELEASE-PLAN.md)
+[![NPU](https://img.shields.io/badge/NPU-shudhu%20experimental-f59e0b?style=flat-square)](../docs/ACCELERATOR-QUALIFICATION.md)
 [![লাইসেন্স](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](../LICENSE)
 
 [ওয়েবসাইট](https://soobujmiah.github.io/ternux/) · [উৎপত্তির গল্প](docs/ORIGIN.md) · [English Origin Story](../docs/ORIGIN.md) · [দ্রুত শুরু](../docs/QUICK-START.md) · [সব নথি](../docs/README.md) · [কমান্ড-লাইন নির্দেশিকা](../docs/CLI.md) · [পরীক্ষার মাপজোখ](../docs/BENCHMARKS.md) · [ইংরেজি](../README.md) · [উৎস](https://github.com/soobujmiah/ternux)
@@ -234,7 +234,7 @@ Xfwm ফ্রেম জানালার সীমানা ও শিরো�
 পরীক্ষামূলক; কোনো সম্প্রসারণে মডেল ফাইল থাকে না। ব্লেন্ডার ও পর্দাবিহীন
 ইইভিইই রেন্ডার-সরঞ্জামও ঐচ্ছিক। মডেল বসানো ও কম মেমোরিতে প্রসঙ্গ সীমিত
 রাখার জন্য [`llama.cpp` নির্দেশিকা](../guides/llama-vulkan-extension.md),
-সমর্থন ও যোগ্যতার সীমার জন্য [প্রকাশনা পরিকল্পনা](../docs/ACCELERATOR-RELEASE-PLAN.md) দেখুন।
+সমর্থন ও যোগ্যতার সীমার জন্য [qualification নির্দেশিকা](../docs/ACCELERATOR-QUALIFICATION.md) দেখুন।
 
 ## পরিচালনা ও সমস্যা সমাধান
 
@@ -297,4 +297,4 @@ read-only operation দেয়। Configuration backup-এ guest root filesyst
 [বর্তমান সক্ষমতার অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md) দেখুন।
 
 Hexagon HTP/QNN ও বিস্তৃত accelerator qualification এখনো পরীক্ষামূলক;
-[accelerator qualification plan](../docs/ACCELERATOR-RELEASE-PLAN.md)-এ সীমা দেখুন।
+[accelerator qualification plan](../docs/ACCELERATOR-QUALIFICATION.md)-এ সীমা দেখুন।
