@@ -1,23 +1,26 @@
 ---
 title: "Ternux known limitations"
-description: "Current support, packaging, and device-verification limitations."
+description: "Current support, packaging, device-verification and workload boundaries."
 lang: "en"
 alt_url: "/bn/docs/project/KNOWN-LIMITATIONS.html"
 ---
 
 ## Known limitations
 
-- The Termux APT/package channel is unavailable. `pkg install ternux` is not a
-  supported or working installation method; use the pinned source installer.
-- Setup recipes for Debian, Ubuntu, Kali Linux, and Alpine do not imply equal
-  physical-device verification. Consult the [device evidence](../audit/DEVICE-VERIFICATION.md).
-- Device behavior is not universal across Android versions, SoCs, GPUs, or
-  vendor builds. Report only the device and tests actually verified.
-- The Manager and Control Center work is partial. Browser/device validation,
-  supervision, and other unfinished capabilities must not be described as a
-  complete platform.
-- Historical release records describe their dated artifacts and scope; they do
-  not establish present package availability. See the [release archive](../release/README.md).
+- The stable Termux APT/package channel is unavailable. <code>pkg install ternux</code> is not a supported or working installation method; use the pinned source installer.
+- Debian, Ubuntu, Kali Linux and Alpine are the four maintained desktop profiles. Eleven additional named recipes are available to try, but do not share the same maintenance and qualification status. Generic OCI guests may be shell-only.
+- Physical-device evidence is concentrated on a configured Redmi Turbo 4 Pro / SM8735 / Adreno 825 running Android 16. Behavior is not universal across Android versions, SoCs, GPUs or vendor builds.
+- PRoot provides a user-space Linux environment; it is not a security boundary, privileged container or virtual machine. Android retains control of the kernel and hardware.
+- Graphics acceleration is device- and guest-dependent. Zink/Turnip, VirGL and llvmpipe are different routes; a working desktop does not prove that hardware acceleration is active.
+- Android background limits, battery optimisation, memory pressure and vendor thermal policy can interrupt long-running sessions and workloads.
+- The managed Hexagon HTP extension is disabled. HTP/QNN remains experimental research; operator coverage, numerical correctness, safe lifecycle and thermal qualification are incomplete. It is not supported NPU acceleration.
+- Stable Diffusion is a constrained CPU/Vulkan preview with bounded output evidence, not a general model-coverage or image-quality guarantee.
+- The native GTK Manager covers guest start/stop/restart, manager service and boot controls, and graphics backend actions. It is not a complete guest installation or removal wizard.
+- The browser Control Center is loopback-only and currently exposes confirmed guest start/stop actions with durable, cancellable jobs. It is not a LAN or remote administration service.
+- The optional manager socket is a separate supervised Unix-socket service with four read-only operations. It is not the broader CLI manager interface.
+- Configuration backup excludes guest root filesystems. SSH is loopback-only. Cron currently supports one Ternux-owned backup job, not arbitrary scheduled tasks.
+- Managed guests can access Android shared storage when Termux storage permission is granted. A one-off guest command can opt out with <code>--no-shared-storage</code>; do not assume the shared-storage mount is isolated by default.
+- Camera integration uses Termux:API for on-demand still-photo capture. It is not a continuous V4L2 webcam stream.
+- ADT build-to-device is validated on the shared Termux/PRoot host; using that workflow from inside the Xfce guest is not formally qualified.
 
-See [implementation status](IMPLEMENTATION-STATUS.md) and
-[package-channel status](../TERMUX-APT.md) for current details.
+See [implementation status](IMPLEMENTATION-STATUS.html), [service architecture](SERVICE-ARCHITECTURE.html), [benchmarks](../BENCHMARKS.html) and [package-channel status](../TERMUX-APT.html) for current details.
