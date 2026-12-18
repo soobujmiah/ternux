@@ -92,6 +92,7 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={titleText} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image:alt" content="Ternux immersive engineering field system" />
     <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
     <script
       type="application/ld+json"
@@ -262,5 +263,19 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
         </span>
       </footer>
     </div>
+    <script>
+      document.addEventListener("click", async (event) => {
+        const trigger = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-copy]");
+        if (!trigger) return;
+        const value = trigger.dataset.copyValue || trigger.closest(".code-block")?.querySelector("code")?.textContent || "";
+        if (!value) return;
+        try {
+          await navigator.clipboard.writeText(value);
+          trigger.textContent = trigger.dataset.copyLabel === "Copy" ? "Copied" : "Copied";
+        } catch {
+          trigger.textContent = "Copy unavailable";
+        }
+      });
+    </script>
   </body>
 </html>
