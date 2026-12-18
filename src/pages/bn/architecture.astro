@@ -208,6 +208,56 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
             </p>
           </div>
         </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill">CLI</span>
+            <h3>সম্পূর্ণ operational interface</h3>
+            <p>
+              Guest install/resume, lifecycle, diagnostics, verification,
+              repair, workload, backup/restore এবং সীমাবদ্ধ service operation
+              পরিচালনার প্রধান পথ।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/CLI.html")}>
+              CLI নির্দেশিকা ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">ঐচ্ছিক service</span>
+            <h3>Read-only manager socket</h3>
+            <p>
+              Supervised Unix socket থেকে manager status, guest inventory,
+              display assignment ও ঘোষিত capability পড়া যায়। এটি guest
+              lifecycle পরিবর্তন করে না।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}>
+              Service architecture ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">Native UI</span>
+            <h3>GTK Manager</h3>
+            <p>
+              Native Termux display-এ guest start/stop/restart, manager service,
+              Termux:Boot এবং graphics backend control। পূর্ণ install/remove
+              wizard নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/capabilities/")}>
+              সক্ষমতার মানচিত্র ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">Loopback only</span>
+            <h3>Browser Control Center</h3>
+            <p>
+              State-bound plan ও explicit confirmation-এর পর guest start/stop
+              চালায়। Durable job দেখা ও cancel করা যায়; LAN বা remote
+              administration নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}>
+              Service architecture ↗
+            </a>
+          </article>
+        </div>
       </div>
     </section>
 
