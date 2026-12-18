@@ -45,7 +45,7 @@ const bn = lang === "bn";
       </div>
     </div>
     <p>{bn
-      ? "এই ফল স্থানীয়ভাবে তৈরি গবেষণামূলক run থেকে এসেছে। সম্ভাব্য thermal decline, operator coverage ও numerical correctness এখনো qualification পায়নি। এটিকে সমর্থিত NPU acceleration হিসেবে ধরা যাবে না।"
+      ? "Public extension package-এ broker/launcher নেই, তাই managed HTP installation বন্ধ। এই ফল স্থানীয় research run থেকে এসেছে; অনিয়ন্ত্রিত concurrent workload-এ সম্ভাব্য thermal decline দেখা গেছে। Operator coverage ও numerical correctness এখনো qualified নয়। এটিকে supported NPU acceleration বলা যাবে না।"
       : "The public extension package lacks its broker/launcher, so managed HTP installation is disabled. This local research run showed probable thermal decline under uncontrolled concurrent workloads; operator coverage and numerical correctness remain unqualified. It must not be presented as supported NPU acceleration."}</p>
   </div>
   <p class="chart-foot">{bn
