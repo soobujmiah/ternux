@@ -20,7 +20,7 @@ function rewriteHtml(html: string, route: string) {
         const target = path.resolve(sourceDir, `${value}.md`);
         const relative = path.relative(root, target).split(path.sep).join("/");
         const publicDoc =
-          /^(docs|bn\/docs)\/(?!README|SEO\.md|ACCELERATOR-QUALIFICATION\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md)[^/]+\.md$/.test(
+          /^(docs|bn\/docs)\/(?!README|SEO\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md)[^/]+\.md$/.test(
             relative,
           ) ||
           /^(docs|bn\/docs)\/project\/.+\.md$/.test(relative) ||
