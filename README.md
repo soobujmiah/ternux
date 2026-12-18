@@ -263,27 +263,27 @@ render route and run scripts or scenes with the documented EEVEE setup. See the
 
 ## More help
 
-- [Plans for the next version](docs/next/README.md): possible manager,
-  workspace, compute, AI, device-integration, security, and distribution work.
-  Some manager and Control Center pieces exist in source but remain partial.
-  Run `tx control` to try the local preview.
-- [Current project status](docs/project/PROJECT-ROADMAP.md): implementation,
-  release, device evidence, technical debt, and next actions.
-- [Deep documentation index](docs/README.md): install paths, setup, daily use,
-  configuration, workloads, troubleshooting, architecture and CLI.
+- [Current capability and implementation status](docs/project/IMPLEMENTATION-STATUS.md): what exists, how it is exposed, and where qualification is limited.
+- [Project direction](docs/project/PROJECT-ROADMAP.md): current priorities, evidence gaps and engineering decisions.
+- [Deep documentation index](docs/README.md): installation, daily use, configuration, workloads, troubleshooting, architecture and CLI.
 - [Quick start](docs/QUICK-START.md): first install, launch and renderer check.
 - [Benchmarks](docs/BENCHMARKS.md): measured device results and their limits.
-- [Changelog](CHANGELOG.md)
+- [Package-channel status](docs/TERMUX-APT.md): why the pinned source installer is the current route.
 
-With a terminal attached, the installer first offers a keyboard checklist for
-one or more guest profiles (Space/number toggles, Enter confirms), then a
-categorized keyboard checklist for optional software; Space or item numbers
-toggle multiple choices, Enter reviews the plan, and `q` keeps the base desktop.
-`--yes` skips prompts and installs the Debian base profile, while explicit
-`--with-*` flags or `--all` select additional workloads. The manager and Control
-Center remain partial previews; the plans for the next version are not claims
-about shipped features. See the [project roadmap](docs/project/PROJECT-ROADMAP.md),
-[next-version plans](docs/next/README.md), and [package-channel status](docs/TERMUX-APT.md).
-HTP/HMX,
-QNN and wider accelerator qualification remain experimental or follow-up work;
-see the [accelerator plan](docs/ACCELERATOR-RELEASE-PLAN.md).
+With a terminal attached, the installer offers a keyboard checklist for one or
+more guest profiles (Space/number toggles, Enter confirms), followed by a
+categorized checklist for optional software. `q` keeps the base desktop;
+`--yes` installs the Debian base profile, while explicit `--with-*` flags or
+`--all` select additional workloads.
+
+The native GTK Manager provides local guest start/stop/restart, manager service
+and boot controls, and graphics backend actions. The loopback-only browser
+Control Center provides confirmed guest start/stop actions with durable,
+cancellable jobs; it is not a LAN administration service. The optional manager
+socket is a separate read-only service with four operations. Configuration
+backup excludes guest root filesystems, SSH is loopback-only, and cron currently
+supports one Ternux-owned backup job. See the [service architecture](docs/project/SERVICE-ARCHITECTURE.md)
+and [current capability status](docs/project/IMPLEMENTATION-STATUS.md).
+
+HTP/HMX, QNN and wider accelerator qualification remain experimental; see the
+[accelerator qualification plan](docs/ACCELERATOR-RELEASE-PLAN.md).
