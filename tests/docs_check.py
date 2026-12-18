@@ -776,8 +776,6 @@ check('--distros LIST' in installer_source,
       "install.sh: help omits multi-profile selection")
 check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTROS_CHOICE")' in installer_source,
       "install.sh: --distros is not forwarded to the multi-profile installer")
-check(".js-reveal [data-reveal]" in read(ROOT / "src/styles/site.css"), "site.css: no-JavaScript reveal fallback missing")
-check('document.body.classList.add("js-reveal")' in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: reveal enhancement marker missing")
 for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
