@@ -36,7 +36,6 @@ export const nav = {
         ["System architecture", "/docs/ARCHITECTURE.html"],
         ["Service architecture", "/docs/project/SERVICE-ARCHITECTURE.html"],
         ["Android background limits", "/docs/ANDROID-PHANTOM-PROCESS.html"],
-        ["Termux package status", "/docs/TERMUX-APT.html"],
       ],
     },
     {
