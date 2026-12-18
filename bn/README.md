@@ -121,8 +121,7 @@ pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
 
 Termux package repository বর্তমানে অপ্রাপ্য, তাই `pkg install ternux` ইনস্টলের
 পথ নয়। উপরের pinned source installer ব্যবহার করুন। বিস্তারিত [package channel-এর
-অবস্থা](../docs/TERMUX-APT.md)-তে দেখুন। [পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md)
-ভবিষ্যতের ধারণা; প্রকাশিত সুবিধার দাবি নয়।
+অবস্থা](../docs/TERMUX-APT.md)-তে দেখুন।
 
 মূল ইনস্টলেশনে প্রায় ৪–৪.৬ জিবি জায়গা লাগে। ডাউনলোড ও প্যাকেজ ক্যাশের জন্য
 আরও কিছু খালি জায়গা রাখুন।
@@ -276,23 +275,26 @@ ternux --help            # কমান্ডের তালিকা
 
 ## আরও সহায়তা
 
-- [বিস্তারিত নথি](../docs/README.md): ইনস্টল-বিকল্প, হাতে বসানো,
-  দৈনন্দিন ব্যবহার, বিন্যাস, সমস্যা সমাধান, স্থাপত্য ও কমান্ড-লাইন।
-- [পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md): সম্ভাব্য ব্যবস্থাপক,
-  কর্মক্ষেত্র, গণনা, কৃত্রিম বুদ্ধিমত্তা, যন্ত্র-সংযোগ, নিরাপত্তা ও ডিস্ট্রো পরিকল্পনা।
-  কিছু manager ও Control Center অংশ উৎসে আছে, তবে আংশিক preview। `tx control`
-  চালিয়ে স্থানীয় preview দেখা যায়।
+- [বর্তমান সক্ষমতা ও বাস্তবায়নের অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md): কী আছে, কীভাবে ব্যবহার হয় এবং কোথায় যাচাই সীমিত।
+- [প্রকল্পের বর্তমান দিকনির্দেশ](../docs/project/PROJECT-ROADMAP.md): অগ্রাধিকার, প্রমাণের ঘাটতি ও প্রকৌশল সিদ্ধান্ত।
+- [বিস্তারিত নথি](../docs/README.md): ইনস্টল-বিকল্প, হাতে বসানো, দৈনন্দিন ব্যবহার, বিন্যাস, সমস্যা সমাধান, স্থাপত্য ও কমান্ড-লাইন।
 - [দ্রুত শুরু](../docs/QUICK-START.md): প্রথম ইনস্টল, চালু ও রেন্ডারার যাচাই।
 - [পরীক্ষার মাপজোখ](../docs/BENCHMARKS.md): যন্ত্রে মাপা ফল ও সীমা।
-- [পরিবর্তনলগ](../CHANGELOG.md)
+- [package channel-এর অবস্থা](../docs/TERMUX-APT.md): কেন pinned source installer এখনকার বসানোর পথ।
 
 ইন্টারঅ্যাক্টিভ ইনস্টলে প্রথম তালিকা থেকে স্পেসবার/নম্বর দিয়ে এক বা একাধিক
 গেস্ট বেছে এন্টার চাপুন। পরের বিভাগভিত্তিক তালিকা থেকে ঐচ্ছিক সফটওয়্যার বাছুন;
 স্পেসবার বা নম্বর দিয়ে নির্বাচন বদলান, এন্টারে পরিকল্পনা দেখুন। `q` চাপলে
 শুধু মূল ডেস্কটপ থাকে। `--yes` প্রশ্ন বাদ দিয়ে ডেবিয়ানের মূল প্রোফাইল বসায়।
-Manager ও Control Center এখনো আংশিক preview; ভবিষ্যৎ পরিকল্পনাকে প্রকাশিত
-সুবিধা মনে করা যাবে না। [প্রকল্পের পরিকল্পনা](../docs/project/PROJECT-ROADMAP.md),
-[পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md) এবং
-[package channel-এর অবস্থা](../docs/TERMUX-APT.md) দেখুন।
-এইচটিপি/এইচএমএক্স, কিউএনএন ও বিস্তৃত ত্বরণ-যোগ্যতা পরীক্ষামূলক বা পরবর্তী
-কাজ; [ত্বরণ পরিকল্পনায়](../docs/ACCELERATOR-RELEASE-PLAN.md) বর্তমান সীমা আছে।
+
+Native GTK Manager থেকে স্থানীয় guest start/stop/restart, manager service ও
+boot control এবং graphics backend action করা যায়। Loopback-only Browser
+Control Center-এ confirmation-সহ guest start/stop, durable job ও cancellation
+আছে; এটি LAN administration service নয়। আলাদা manager socket service চারটি
+read-only operation দেয়। Configuration backup-এ guest root filesystem থাকে
+না, SSH শুধু loopback-এ এবং cron-এ বর্তমানে একটি Ternux-owned backup job আছে।
+বিস্তারিত [service architecture](../docs/project/SERVICE-ARCHITECTURE.md) ও
+[বর্তমান সক্ষমতার অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md) দেখুন।
+
+HTP/HMX, QNN ও বিস্তৃত accelerator qualification এখনো পরীক্ষামূলক;
+[accelerator qualification plan](../docs/ACCELERATOR-RELEASE-PLAN.md)-এ সীমা দেখুন।
