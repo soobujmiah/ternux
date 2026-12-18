@@ -23,4 +23,4 @@ alt_url: "/docs/project/KNOWN-LIMITATIONS.html"
 - Camera integration Termux:API দিয়ে প্রয়োজনমতো still photo তোলে। এটি continuous V4L2 webcam stream নয়।
 - Shared Termux/PRoot host-এ ADT build-to-device যাচাই করা; Xfce guest-এর ভেতর থেকে ওই workflow আনুষ্ঠানিকভাবে qualified নয়।
 
-বর্তমান বিস্তারিত জানতে [বাস্তবায়নের অবস্থা](IMPLEMENTATION-STATUS.html), [service architecture](SERVICE-ARCHITECTURE.html), [benchmark](../BENCHMARKS.html) এবং [package channel-এর অবস্থা](../TERMUX-APT.html) দেখুন।
+বর্তমান বিস্তারিত জানতে [বাস্তবায়নের অবস্থা](IMPLEMENTATION-STATUS.html), [service architecture](SERVICE-ARCHITECTURE.html), [benchmark](../BENCHMARKS.html) এবং [ইনস্টল নির্দেশিকা](../INSTALLATION.html) দেখুন।
