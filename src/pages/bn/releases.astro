@@ -1,63 +1,11 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
-
-const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "রিলিজ" }];
-const releases = [
-  {
-    badge: "প্রি-রিলিজ",
-    cls: "pill warm",
-    date: "৩০ নভেম্বর ২০২৬",
-    tag: "v3.0.0",
-    title: "হোস্ট থিমিং, ওয়ালপেপার গ্যালারি, APT অগ্রগতি",
-    body: "নতুন theming CLI, ১৫টি ওয়ালপেপার গ্যালারি, APT অগ্রগতি বাস, গুরুত্বপূর্ণ রানটাইম লগ প্যানেল, GTK Welcome Center ও নতুন প্রজেক্ট মার্ক। চারটি ডিস্ট্রিবিউশন অপরিবর্তিত; ১.৪.০-এর সব ডিভাইস-প্রমাণ সংরক্ষিত।",
-  },
-  {
-    badge: "সাইলেন্সড",
-    cls: "pill",
-    date: "১৪ নভেম্বর ২০২৬",
-    tag: "v2.0.0",
-    title: "GitHub এন্ট্রি প্রত্যাহার",
-    body: "একটি সমস্যাযুক্ত ডকুমেন্টেশন সেশনের পর এই নম্বরের GitHub রিলিজ এন্ট্রি প্রত্যাহার করা হয়। ট্যাগ, কমিট ও পূর্বের সোর্স ভার্সন প্রমাণ হিসেবে সংরক্ষিত।",
-  },
-  {
-    badge: "সংকীর্ণ প্রিভিউ",
-    cls: "pill warm",
-    date: "১২ নভেম্বর ২০২৬",
-    tag: "ternux-stable-diffusion-vulkan-linux-arm64-master-1053",
-    title: "Vulkan SD প্রিভিউ — প্রথম ডিভাইস ফল",
-    body: "Qualcomm Adreno 825-তে stable-diffusion.cpp master-1053: ৫১২×৫১২, ১০ স্টেপ, ৯২.৯১ সেকেন্ড; VAE টাইলিং ২৫৬×২৫৬; শেয়ারড লোকেল রানটাইম ছাড়া — তবে এটি কোনো সাধারণ ডিভাইস প্রমাণ নয়।",
-  },
-  {
-    badge: "সংকীর্ণ প্রিভিউ",
-    cls: "pill",
-    date: "৩০ অক্টোবর ২০২৬",
-    tag: "ternux-htp-qnn-exp-2026-10",
-    title: "HTP/QNN অ্যাকসেলারেটর সম্ভাবনা প্রোব",
-    body: "Adreno 825 ডিভাইসের জন্য সরাসরি স্থানীয় ARM64 কোড যাচাই। এখনও প্রকাশযোগ্য নমুনা-সঠিকতা গেটে ব্যর্থ; ১৩৫M বিন্যাসে CPU ৪৪.৩২ বনাম HTP ২৮.৬৩ tok/s — প্রমাণ করে কোনো বাস্তবিক সার্ভারে পৌঁছায়নি।",
-  },
-  {
-    badge: "সংকীর্ণ প্রিভিউ",
-    cls: "pill",
-    date: "২১ অক্টোবর ২০২৬",
-    tag: "ternux-llama-vulkan-b11582",
-    title: "Adreno 825-তে ২৯/২৯ লেয়ার ইনফারেন্স",
-    body: "Adreno 825-তে Qwen2.5 1.5B Q4_0 ইনফারেন্সের ২৯টির মধ্যে ২৯ লেয়ার GPU-তে চলেছে। CPU বনাম Vulkan একই উত্তর — প্রথম সাইন-অফ হিসেবে; এটি পূর্ণ সার্ভারের দাবি নয়।",
-  },
-  {
-    badge: "প্রথম",
-    cls: "pill ok",
-    date: "১৮ সেপ্টেম্বর ২০২৬",
-    tag: "v1.4.0",
-    title: "প্রথম গিটহাব রিলিজ",
-    body: "সোর্সেড স্ট্যাবল বিল্ড: ইনস্টলার ড্যাশবোর্ড, ইউজারের বাছাইযোগ্য ইনস্টল UI, দ্বিভাষিক ডকুমেন্টেশন ও ৬৬-সিন বেঞ্চমার্ক রিকর্ড।",
-  },
-];
+const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্রমাণ" }];
 ---
-
 <SiteLayout
-  title="রিলিজ"
-  description="Ternux-এর GitHub রিলিজ: v3.0.0 থিমিং প্রি-রিলিজ, v1.4.0 প্রথম স্ট্যাবল, এবং সংকীর্ণ llama.cpp, Stable Diffusion ও HTP প্রিভিউ — প্রতিটির তারিখ ও প্রমাণ-সীমাসহ।"
+  title="প্রমাণ — Ternux-এর পরিমাপ করা সক্ষমতা"
+  description="Ternux-এর graphics, local AI, desktop ও creative workload-এর পরিমাপ, ডিভাইসের তথ্য, যাচাইয়ের স্তর এবং স্পষ্ট সীমাবদ্ধতা।"
   lang="bn"
   canonical="/bn/releases/"
   altUrl="/releases/"
@@ -66,153 +14,61 @@ const releases = [
   <main id="main" class="interior-page">
     <section class="page-hero">
       <div class="container">
-        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
-          <a href={baseUrl("/bn/")}>হোম</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">রিলিজ</span>
-        </nav>
-        <span class="eyebrow">রিলিজ / সর্বশেষ আগে</span>
-        <h1>যা প্রকাশিত, তার সময়রেখা।</h1>
-        <p class="lede">
-          Ternux-এর নম্বরযুক্ত রিলিজ, ঐচ্ছিক রানটাইম প্যাকেজ আর পরীক্ষামূলক
-          অ্যাকসেলারেটর প্রোব — সবই GitHub রিলিজ হিসেবে প্রকাশিত, নির্দিষ্ট
-          তারিখ ও প্রমাণ-সীমাসহ। কোনো ভবিষ্যত প্রস্তাবিত সংস্করণকে প্রকাশিত বলে
-          ধরা হয় না।
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="#timeline">
-            সময়রেখা →
-          </a>
-          <a
-            class="button"
-            href="https://github.com/soobujmiah/ternux/releases"
-          >
-            সব রিলিজ GitHub-এ ↗
-          </a>
+        <nav class="crumb" aria-label="Breadcrumb"><a href={baseUrl("/bn/")}>হোম</a><span aria-hidden="true">/</span><span aria-current="page">প্রমাণ</span></nav>
+        <span class="eyebrow">প্রমাণ / পরিমাপ করা workload</span>
+        <h1>কাজটি দেখান। ডিভাইসের নাম বলুন। সীমাও জানান।</h1>
+        <p class="lede">Ternux-এ কী ইনস্টল হয়েছে, কী বাস্তবে চলেছে, কী পরিমাপ করা হয়েছে এবং কী এখনো পরীক্ষামূলক—তা আলাদা করে দেখানো হয়। প্রকাশিত performance record একটি কনফিগার করা Redmi Turbo 4 Pro / SM8735 / Adreno 825 ডিভাইসের; সব Android ফোনের জন্য সাধারণ compatibility দাবি নয়।</p>
+        <div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>পূর্ণ benchmark প্রতিবেদন →</a><a class="button" href={baseUrl("/bn/capabilities/")}>সক্ষমতা দেখুন ↗</a></div>
+        <div class="page-toc"><a href="#compute">লোকাল compute</a><a href="#graphics">গ্রাফিক্স ও ৩ডি</a><a href="#desktop">ডেস্কটপ ও ব্যবস্থাপনা</a><a href="#method">প্রমাণের পদ্ধতি</a></div>
+      </div>
+    </section>
+
+    <section class="section" id="compute">
+      <div class="container">
+        <header class="section-head"><span class="section-kicker">০১ / লোকাল COMPUTE</span><div><h2>লোকাল AI: পরিমাপিত Vulkan, পরীক্ষামূলক HTP।</h2><p>Inference-এর গতি একমাত্র বিবেচ্য নয়। Model পরিচয়, backend placement, run duration, device temperature এবং correctness gate-ও গুরুত্বপূর্ণ।</p></div></header>
+        <div class="evidence-bento">
+          <article class="evidence-tile evidence-primary"><span class="evidence-label">LLAMA.CPP / ADRENO VULKAN · পরিমাপিত</span><strong>৩৫.১ <small>টোকেন/সে. গড়</small></strong><h3>৬০০ সেকেন্ডের sustained inference</h3><p>Qwen2.5 0.5B-named Q4_0 · ২৭৬ batch · ২৫/২৫ layer Vulkan-এ। cooldown-এর পর ফল baseline-এর ১০২.৮%-এ ফিরে আসে। এই নিয়ন্ত্রিত workload-এ পরিমাপযোগ্য throttling দেখা যায়নি।</p></article>
+          <article class="evidence-tile evidence-caution"><span class="evidence-label">HEXAGON HTP / QNN · গবেষণা</span><strong>৫০.৫ <small>টোকেন/সে. গড়</small></strong><h3>পরীক্ষামূলক HTP baseline ও soak</h3><p>৬০০ সেকেন্ডে ৩৭৯ batch। Managed extension বন্ধ; স্থানীয় research tooling দিয়ে পরীক্ষা করা হয়েছে। সম্ভাব্য thermal decline এবং operator/numerical correctness gate এখনো সমাধান হয়নি।</p></article>
         </div>
-        <div class="page-toc">
-          <span class="pill warm">প্রি-রিলিজ</span>
-          <span class="pill ok">প্রথম</span>
-          <span class="pill">সংকীর্ণ প্রিভিউ</span>
-          <span class="pill">সাইলেন্সড</span>
+        <p class="section-note">HTP-এর গতি Ternux-এর সমর্থিত feature নয়। Device detection, DSP service প্রকাশিত থাকা অথবা একটি সফল run—কোনোটিই নিরাপদ, সঠিক ও managed NPU backend প্রমাণ করে না।</p>
+      </div>
+    </section>
+
+    <section class="section" id="graphics">
+      <div class="container">
+        <header class="section-head"><span class="section-kicker">০২ / গ্রাফিক্স ও ৩ডি</span><div><h2>GPU route এবং creative workload.</h2><p>Hardware acceleration নির্ভর করে Android host, guest Mesa package এবং নির্বাচিত renderer-এর ওপর। চলমান guest-এ প্রতিবার renderer যাচাই করতে হবে।</p></div></header>
+        <div class="card-grid">
+          <article class="info-card"><span class="pill accent">পরিমাপিত</span><h3>Blender EEVEE Next</h3><p>রেফারেন্স ডিভাইসে ৬০০ ফ্রেমের render গড়ে প্রতি ফ্রেমে ১.৪৯ সেকেন্ড নিয়েছে। আলাদা ১২০ ফ্রেমের পাঁচ সেকেন্ডের shot প্রায় সাড়ে সাত মিনিটে সম্পন্ন হয়েছে।</p><a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Render-এর প্রমাণ দেখুন ↗</a></article>
+          <article class="info-card"><span class="pill">PREVIEW</span><h3>Stable Diffusion Vulkan</h3><p>ব্যবহারকারীর SD1.5 model এবং tiled Vulkan VAE দিয়ে ৫১২ × ৫১২, ১০-step-এর একটি ছবি ৯২.৯১ সেকেন্ডে তৈরি হয়েছে। দ্বিতীয় clean-guest run-এর output hash একই ছিল।</p><a class="card-link" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Image generation-এর প্রমাণ ↗</a></article>
+          <article class="info-card"><span class="pill">ডিভাইসভেদে</span><h3>Zink / Turnip এবং VirGL</h3><p>সমর্থিত হলে guest Mesa Zink/Freedreno route অগ্রাধিকার পায়; compatibility route হলো VirGL। llvmpipe software fallback—hardware acceleration নয়।</p><a class="card-link" href={baseUrl("/bn/architecture/")}>Graphics architecture পড়ুন ↗</a></article>
         </div>
       </div>
     </section>
 
-    <section class="section" id="timeline">
+    <section class="section" id="desktop">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০১ / সময়রেখা</span>
-          <div>
-            <h2>২০২৬ সালের ছয়টি প্রকাশ।</h2>
-            <p>
-              সর্বশেষ আগে। প্রতিটি এন্ট্রি প্রকাশের তারিখ ও প্রকাশ অবস্থা
-              (রিলিজ/প্রি-রিলিজ) দেয়; সংকীর্ণ প্রিভিউ নিজে থেকেই নিজের সীমা
-              ঘোষণা করে।
-            </p>
-          </div>
-        </header>
-        <div class="timeline">
-          {releases.map((release) => (
-            <article class="timeline-item">
-              <span class={release.cls}>{release.badge}</span>
-              <time>{release.date}</time>
-              <code>{release.tag}</code>
-              <h3>{release.title}</h3>
-              <p>{release.body}</p>
-            </article>
-          ))}
+        <header class="section-head"><span class="section-kicker">০৩ / DESKTOP ও CONTROL</span><div><h2>শুধু desktop চালু করাই শেষ কথা নয়।</h2><p>প্রকল্পে একাধিক management surface আছে, তবে প্রতিটির কাজের সীমা নির্দিষ্ট। এগুলোকে পূর্ণাঙ্গ remote administration platform বলা যাবে না।</p></div></header>
+        <div class="card-grid">
+          <article class="info-card"><span class="pill accent">চালু</span><h3চারটি পরিচালিত Linux profile</h3><p>Debian, Ubuntu, Kali Linux ও Alpine-এর managed desktop recipe আছে। আরও এগারোটি নামযুক্ত recipe রয়েছে, তবে সেগুলো একইভাবে qualified নয়।</p><a class="card-link" href={baseUrl("/bn/distributions/")}>Profile তুলনা করুন ↗</a></article>
+          <article class="info-card"><span class="pill accent">সীমিত পরিসরে চালু</span><h3>Native GTK Manager</h3><p>স্থানীয় guest start/stop/restart, manager service control, Termux:Boot toggle এবং GPU backend control। এটি guest installation wizard নয়।</p></article>
+          <article class="info-card"><span class="pill accent">শুধু loopback</span><h3>Browser Control Center</h3><p>Guest start/stop-এর জন্য state-bound confirmation, durable job ও cancellation-সহ local browser dashboard। এটি LAN-এ listen করে না।</p></article>
+          <article class="info-card"><span class="pill">ঐচ্ছিক service</span><h3>Manager socket ও supervision</h3><p>ঐচ্ছিক supervised Unix-socket service চারটি read-only operation দেয়। Termux:Boot দিয়ে startup-এ চালু করা যায়।</p></article>
+          <article class="info-card"><span class="pill">সীমিত operation</span><h3>Backup, SSH ও cron</h3><p>Configuration backup-এ guest root filesystem থাকে না; SSH শুধু loopback-এ; cron-এ বর্তমানে একটি Ternux-owned backup job সমর্থিত।</p></article>
+          <article class="info-card"><span class="pill">Android integration</span><h3>Camera, audio ও storage</h3><p>Audio routing এবং প্রয়োজনে camera still capture আছে। এটি live webcam bridge নয়; shared storage-এর জন্য Android permission লাগে।</p></article>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="method">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০২ / তাৎপর্য</span>
-          <div>
-            <h2>কোন রিলিজ কী প্রমাণ করে।</h2>
-          </div>
-        </header>
-        <div class="split-2">
-          <article class="panel">
-            <h3>সংকীর্ণ কোর প্রমাণ</h3>
-            <p>
-              দুটি AI প্রিভিউ একটি নির্দিষ্ট Snapdragon ডিভাইসে পরিমাপ:
-              llama.cpp সমান-উত্তর ইনফারেন্স ও ২৯/২৯-লেয়ার GPU রান; Stable
-              Diffusion ৯২.৯১ সেকেন্ডে একটি ৫১২×৫১২ স্যাম্পল। এগুলো সেই
-              ডিভাইস-সংযোজনের সাইন-অফ, সার্বজনীন গতি নয়।
-            </p>
-          </article>
-          <article class="panel">
-            <h3>সংখ্যা সঠিক করা</h3>
-            <p>
-              প্রতিটি ফলাফলের পাশে পিনড কমিট, ডিভাইস, ব্যাকএন্ড, ফরম্যাট ও
-              SHA-256 থাকে। নম্বর দেখে "কাজ করে" ধরবেন না — পিন দিয়ে নিজে
-              পুনরায় চালিয়ে দেখুন।
-            </p>
-          </article>
+        <header class="section-head"><span class="section-kicker">০৪ / প্রমাণ কীভাবে পড়বেন</span><div><h2>কোড থাকা মানেই সক্ষমতা প্রমাণিত নয়।</h2><p>কোড থাকা আর বাস্তব workload চালানো—এই দুইয়ের পার্থক্য বোঝাতে স্পষ্ট evidence label ব্যবহার করা হয়।</p></div></header>
+        <div class="stat-row">
+          <div class="stat-item"><b>বাস্তবায়িত</b><span>Code ও command path আছে।</span></div>
+          <div class="stat-item"><b>যাচাইকৃত</b><span>সীমিত পরীক্ষায় প্রত্যাশিত ফল এসেছে।</span></div>
+          <div class="stat-item"><b>পরিমাপিত</b><span>নির্দিষ্ট workload-এর ফল নথিভুক্ত।</span></div>
+          <div class="stat-item"><b>পরীক্ষামূলক</b><span>যোগ্যতার gate এখনো খোলা।</span></div>
         </div>
-        <div class="cta-band">
-          <div>
-            <span class="section-kicker">ইতিহাস</span>
-            <h2>প্রত্যাহারও ইতিহাসের অংশ।</h2>
-            <p>
-              v2.0.0 এন্ট্রি ২০২৬-১১-১৪ প্রত্যাহার করা হয়, তারপর প্রতিস্থাপক
-              v2.0.1-ও প্রত্যাহার হয় — দুটি সোর্স ট্যাগই প্রমাণ হিসেবে টিকে
-              আছে। আগের স্বাক্ষরিত APT চ্যানেল আর স্থায়ী পথ সরবরাহ করে না।
-              পুরনো রিলিজ তাদের মূল লাইসেন্স শর্ত অক্ষুণ্ণ রাখে।
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a
-              class="button primary"
-              href="https://github.com/soobujmiah/ternux/releases"
-            >
-              GitHub রিলিজ পাতা →
-            </a>
-            <a class="button" href={baseUrl("/bn/CHANGELOG.html")}>
-              চেঞ্জলগ ↗
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৩ / পরবর্তী সংস্করণ</span>
-          <div>
-            <h2>প্রস্তাব আলাদা করা, প্রকাশ আলাদা।</h2>
-            <p>
-              v3.0.0-এর বাইরের সব আর্কিটেকচার ও ফিচার প্রস্তাব "Next Version"
-              প্রস্তাব-এলাকায় থাকে — সুস্পষ্টভাবে লেখা যে সেগুলো পরিকল্পনা,
-              প্রকাশিত সংস্করণ নয়।
-            </p>
-          </div>
-        </header>
-        <div class="cta-band">
-          <div>
-            <span class="section-kicker">রোডম্যাপ</span>
-            <h2>বর্তমান অবস্থা ও পরবর্তী সংস্করণের সীমা।</h2>
-            <p>
-              প্রকল্প রোডম্যাপ ডকুমেন্ট বর্তমান তথ্য ও প্রস্তাব-শুধু বাউন্ডারি
-              উভয়ই রাখে।
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a
-              class="button primary"
-              href={baseUrl("/bn/docs/project/PROJECT-ROADMAP.html")}
-            >
-              প্রকল্প রোডম্যাপ →
-            </a>
-            <a class="button" href={baseUrl("/bn/CONTRIBUTING.html")}>
-              অবদান রাখুন ↗
-            </a>
-          </div>
-        </div>
+        <div class="cta-band"><div><span class="section-kicker">মূল প্রমাণপত্র</span><h2>পদ্ধতি, command ও সীমা বিস্তারিত পড়ুন।</h2><p>Benchmark নথিতে run condition, device details, তুলনা, thermal observation এবং মূল experiment record-এর link রয়েছে।</p></div><div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Benchmark প্রতিবেদন খুলুন →</a><a class="button" href="https://github.com/soobujmiah/ternux/tree/main/experiments">Experiment source দেখুন ↗</a></div></div>
       </div>
     </section>
   </main>
