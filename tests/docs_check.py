@@ -808,7 +808,11 @@ try:
     sitemap = ET.parse(ROOT / "dist/sitemap.xml").getroot()
     namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     entries = sitemap.findall("s:url", namespace)
-    source_only = {ROOT / "docs/SEO.md", ROOT / "docs/index.md"}
+    source_only = {
+        ROOT / "docs/SEO.md", ROOT / "docs/index.md", ROOT / "CHANGELOG.md",
+        ROOT / "docs/ACCELERATOR-RELEASE-PLAN.md", ROOT / "docs/V3-ARCHITECTURE.md",
+        ROOT / "docs/NEXT-ARCHITECTURE.md", ROOT / "docs/NEXT-PROPOSALS.md",
+    }
     # docs/next/**, docs/release/** and docs/project/** are noindex and
     # are not included in the public sitemap.
     nested_published = {ROOT / "docs/release", ROOT / "docs/next", ROOT / "docs/project"}
