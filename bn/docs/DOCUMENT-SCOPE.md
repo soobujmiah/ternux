@@ -47,7 +47,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/CHANGELOG.md` | SHARED_REFERENCE | `CHANGELOG.md` |
 | `bn/CONTRIBUTING.md` | SHARED_REFERENCE | `CONTRIBUTING.md` |
 | `bn/README.md` | PUBLISHED_SOURCE | `README.md` |
-| `bn/docs/ACCELERATOR-RELEASE-PLAN.md` | PUBLISHED_SOURCE | `docs/ACCELERATOR-RELEASE-PLAN.md` |
+| `bn/docs/ACCELERATOR-QUALIFICATION.md` | PUBLISHED_SOURCE | `docs/ACCELERATOR-QUALIFICATION.md` |
 | `bn/docs/ANDROID-PHANTOM-PROCESS.md` | PUBLISHED_SOURCE | `docs/ANDROID-PHANTOM-PROCESS.md` |
 | `bn/docs/ARCHITECTURE.md` | PUBLISHED_SOURCE | `docs/ARCHITECTURE.md` |
 | `bn/docs/BENCHMARKS.md` | PUBLISHED_SOURCE | `docs/BENCHMARKS.md` |
@@ -117,7 +117,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/guides/llama-vulkan-extension.md` | SHARED_REFERENCE | `guides/llama-vulkan-extension.md` |
 | `bn/guides/stable-diffusion-vulkan-extension.md` | SHARED_REFERENCE | `guides/stable-diffusion-vulkan-extension.md` |
 | `bn/packaging/termux/README.md` | SHARED_REFERENCE | `packaging/termux/README.md` |
-| `docs/ACCELERATOR-RELEASE-PLAN.md` | PUBLISHED_SOURCE | `bn/docs/ACCELERATOR-RELEASE-PLAN.md` |
+| `docs/ACCELERATOR-QUALIFICATION.md` | PUBLISHED_SOURCE | `bn/docs/ACCELERATOR-QUALIFICATION.md` |
 | `docs/ANDROID-PHANTOM-PROCESS.md` | PUBLISHED_SOURCE | `bn/docs/ANDROID-PHANTOM-PROCESS.md` |
 | `docs/ARCHITECTURE.md` | PUBLISHED_SOURCE | `bn/docs/ARCHITECTURE.md` |
 | `docs/BENCHMARKS.md` | PUBLISHED_SOURCE | `bn/docs/BENCHMARKS.md` |
