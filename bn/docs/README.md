@@ -12,9 +12,9 @@
 |---|---|
 | শুরু করুন | `index.md`, `QUICK-START.md`, `INSTALLATION.md`, `MANUAL.md` |
 | প্রকল্পের গল্প | [`ORIGIN.md`](ORIGIN.md) — মোবাইল-অনলি কম্পিউটিং যাত্রা এবং Ternux ও ADT প্রকল্পের বাংলা বিবরণ |
-| ঐতিহাসিক release ও পরিকল্পনা | [`release/README.md`](release/README.md)-এ সংরক্ষিত install guide-এর সূচি; [`release/V2-RELEASE-REPORT.md`](release/V2-RELEASE-REPORT.md) ও [`V2-RELEASE-READINESS.md`](V2-RELEASE-READINESS.md)-এ তারিখযুক্ত release evidence। [পরবর্তী সংস্করণের সূচি](next/README.md)-তে ভবিষ্যৎ পরিকল্পনা; [প্রকল্পের roadmap](project/PROJECT-ROADMAP.md)-এ বর্তমান কাজ। |
-| শুধু সংগ্রহশালায় থাকা নিরীক্ষার প্রমাণ | [`audit/`](../../docs/audit/REPOSITORY-FULL-AUDIT-2026-11-20.md)-এ বর্তমান উৎস, পরীক্ষা ও সীমার পূর্ণ নিরীক্ষা আছে; `CURRENT-STATE.md` হলো ২০২৬-১১-১৩-এর পুরোনো snapshot। এগুলো প্রকাশিত ওয়েবসাইটের device qualification দাবি নয়। |
-| প্ল্যাটফর্মের নকশা ও বর্তমান পরিকল্পনা | [`NEXT-ARCHITECTURE.md`](NEXT-ARCHITECTURE.md) ও [`NEXT-PROPOSALS.md`](NEXT-PROPOSALS.md)-এ ভবিষ্যৎ কাজের ধারণা, বর্তমান সমর্থনের দাবি নয়। [প্রকল্পের roadmap](project/PROJECT-ROADMAP.md)-এ বর্তমান implementation ও evidence দেখুন। |
+| বর্তমান সক্ষমতা ও প্রকল্পের দিকনির্দেশ | [`project/IMPLEMENTATION-STATUS.md`](project/IMPLEMENTATION-STATUS.md)-এ source-ভিত্তিক বর্তমান capability matrix; [`project/PROJECT-ROADMAP.md`](project/PROJECT-ROADMAP.md)-এ প্রকৌশল অগ্রাধিকার ও qualification gap; [`project/SERVICE-ARCHITECTURE.md`](project/SERVICE-ARCHITECTURE.md)-এ বর্তমান management surface। ঐতিহাসিক release record repository archive-এ আছে; product navigation-এর অংশ নয়। |
+| শুধু সংগ্রহশালায় থাকা নিরীক্ষার প্রমাণ | [`audit/WEBSITE-CAPABILITY-AUDIT-2026-12-19.md`](../../docs/audit/WEBSITE-CAPABILITY-AUDIT-2026-12-19.md)-এ বর্তমান source-ভিত্তিক website capability baseline আছে। আগের audit-গুলো তারিখযুক্ত snapshot; blanket device qualification দাবি নয়। |
+| প্ল্যাটফর্মের স্থাপত্য ও প্রমাণ | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`project/SYSTEM-ARCHITECTURE.md`](project/SYSTEM-ARCHITECTURE.md), [`project/SERVICE-ARCHITECTURE.md`](project/SERVICE-ARCHITECTURE.md) এবং [`BENCHMARKS.md`](BENCHMARKS.md)-এ বর্তমান ব্যবস্থা ও পরিমাপ করা workload আছে। |
 | প্যাকেজ বিতরণ | [`TERMUX-APT.md`](TERMUX-APT.md) (প্যাকেজ-সংগ্রহস্থলের বিশ্বাসযোগ্যতা ও ইনস্টল); [`../packaging/termux/README.md`](../packaging/termux/README.md) (তৈরি ও প্রকাশ) |
 | সংগ্রহশালার বিস্তারিত নির্দেশিকা | [`../guides/device-benchmark-evidence.md`](../guides/device-benchmark-evidence.md), [`../guides/llama-vulkan-extension.md`](../guides/llama-vulkan-extension.md), এবং `../../guides/`-এর সংশ্লিষ্ট ইংরেজি পৃষ্ঠা (শুধু উৎস সংগ্রহশালায়; ওয়েবসাইটে প্রকাশিত নয়) |
 | পরিচালনা | `USAGE.md`, `WORKLOADS.md`, `BLENDER-MCP.md`, `CONFIGURATION.md`, `GRAPHICS-PERSISTENCE.md`, [`ANDROID-PHANTOM-PROCESS.md`](ANDROID-PHANTOM-PROCESS.md), `TROUBLESHOOTING.md` |
@@ -22,12 +22,14 @@
 | তথ্যসূত্র | `CLI.md`, মূল `CHANGELOG.md`, মূল `CONTRIBUTING.md` |
 | নথির scope | [`DOCUMENT-SCOPE.md`](../../docs/DOCUMENT-SCOPE.md)-এ বর্তমান, ঐতিহাসিক, ভবিষ্যৎ, shared, deprecated ও review-needed শ্রেণি আছে। |
 
-`QUICK-START.md` ওয়েবসাইটে `llama.cpp` এক্সটেনশনের সংক্ষিপ্ত পথ দেখায়। এর
-সমান্তরাল সংগ্রহশালা-নির্দেশিকায় প্রকাশনা যাচাই এবং স্বয়ংক্রিয় বা হাতে ইনস্টলের
-বিস্তারিত আছে; তাই ওয়েবসাইটে দীর্ঘ প্রক্রিয়াটি আবার লেখা হয় না। `index.md` হলো
-কাজভিত্তিক প্রকাশিত নথি-কেন্দ্র। `src/pages/`-এর অ্যাস্ট্রো রুটগুলো উৎস-পৃষ্ঠাকে
-আগের `.html` ঠিকানায় প্রকাশ করে; `src/data/navigation.ts`-এ যৌথ নেভিগেশন কাঠামো
-রয়েছে। ইংরেজি ও বাংলা পৃষ্ঠার বিষয়, বিভাগের ক্রম এবং নেভিগেশন একইভাবে সাজান।
+`QUICK-START.md` ওয়েবসাইটে `llama.cpp` extension-এর সংক্ষিপ্ত পথ দেখায়। এর
+সমান্তরাল repository guide-এ publication verification এবং automated বা manual
+installation-এর বিস্তারিত আছে। `index.md` হলো কাজভিত্তিক প্রকাশিত নথি-কেন্দ্র।
+`src/pages/`-এর Astro route উৎস-পৃষ্ঠাকে আগের `.html` ঠিকানায় প্রকাশ করে;
+`src/data/navigation.ts`-এ bilingual navigation model আছে। বর্তমান product
+identity `assets/site-identity-2026.css`-এ সংজ্ঞায়িত এবং homepage, overview,
+documentation ও error route-এ প্রয়োগ করা হয়েছে। English ও বাংলা পৃষ্ঠার বিষয়,
+বিভাগের ক্রম এবং navigation একইভাবে সাজান।
 
 ## নথি লেখার নিয়ম
 
