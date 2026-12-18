@@ -20,11 +20,11 @@ function rewriteHtml(html: string, route: string) {
         const target = path.resolve(sourceDir, `${value}.md`);
         const relative = path.relative(root, target).split(path.sep).join("/");
         const publicDoc =
-          /^(docs|bn\/docs)\/(?!README|SEO\.md|ACCELERATOR-RELEASE-PLAN\.md)[^/]+\.md$/.test(
+          /^(docs|bn\/docs)\/(?!README|SEO\.md|ACCELERATOR-RELEASE-PLAN\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md)[^/]+\.md$/.test(
             relative,
           ) ||
-          /^(docs|bn\/docs)\/(next|project|release)\/.+\.md$/.test(relative) ||
-          /^(CHANGELOG|CONTRIBUTING|bn\/CHANGELOG|bn\/CONTRIBUTING)\.md$/.test(
+          /^(docs|bn\/docs)\/project\/.+\.md$/.test(relative) ||
+          /^(CONTRIBUTING|bn\/CONTRIBUTING)\.md$/.test(
             relative,
           );
         if (!publicDoc)
@@ -85,7 +85,7 @@ export function allPages(lang: "en" | "bn") {
       .relative(dir, current)
       .split(path.sep)
       .join("/");
-    const inPublishedTree = ["next", "project", "release"].some(
+    const inPublishedTree = ["project"].some(
       (section) =>
         currentRelative === section ||
         currentRelative.startsWith(`${section}/`),
@@ -95,13 +95,19 @@ export function allPages(lang: "en" | "bn") {
       if (
         entry.isDirectory() &&
         (current === dir
-          ? ["next", "project", "release"].includes(entry.name)
+          ? ["project"].includes(entry.name)
           : inPublishedTree)
       ) {
         visit(absolute);
       } else if (entry.isFile() && entry.name.endsWith(".md")) {
         const relative = path.relative(dir, absolute).split(path.sep).join("/");
-        if (["README.md", "SEO.md"].includes(relative)) continue;
+        if ([
+          "README.md",
+          "SEO.md",
+          "V3-ARCHITECTURE.md",
+          "NEXT-ARCHITECTURE.md",
+          "NEXT-PROPOSALS.md",
+        ].includes(relative)) continue;
         files.push(path.relative(root, absolute).split(path.sep).join("/"));
       }
     }
