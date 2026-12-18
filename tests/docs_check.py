@@ -523,7 +523,7 @@ check("Hexagon HTP এখনো পরীক্ষামূলক এবং স�
       "Bengali homepage must not present HTP as supported NPU acceleration")
 english_install_page = read(ROOT / "src/pages/installation.astro")
 bengali_install_page = read(ROOT / "src/pages/bn/installation.astro")
-install_pin_pattern = r"https://raw\\.githubusercontent\\.com/soobujmiah/ternux/([0-9a-f]{40})/install\\.sh"
+install_pin_pattern = r"https://raw\.githubusercontent\.com/soobujmiah/ternux/([0-9a-f]{40})/install\.sh"
 english_page_pins = re.findall(install_pin_pattern, english_install_page)
 bengali_page_pins = re.findall(install_pin_pattern, bengali_install_page)
 check(len(english_page_pins) == 2 and english_page_pins == bengali_page_pins,
