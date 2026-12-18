@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: validate-${{ github.ref }}
@@ -150,26 +150,10 @@ jobs:
           node --check scripts/finalize-site.mjs
           node --check lib/control-center/app.js
 
-      - name: Format reconstructed website sources
+      - name: Temporary Prettier diagnostic
         run: |
-          npx prettier --plugin prettier-plugin-astro --write \
-            src/layouts/SiteLayout.astro \
-            src/styles/site.css \
-            src/pages/index.astro \
-            src/pages/bn/index.astro \
-            src/pages/evidence.astro \
-            src/pages/bn/evidence.astro \
-            src/pages/evidence/htp-soak.astro \
-            src/pages/bn/evidence/htp-soak.astro
-          if git diff --quiet; then
-            echo "Website sources are already formatted."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/layouts/SiteLayout.astro src/styles/site.css src/pages/index.astro src/pages/bn/index.astro src/pages/evidence.astro src/pages/bn/evidence.astro src/pages/evidence/htp-soak.astro src/pages/bn/evidence/htp-soak.astro
-          git commit -m "style: format reconstructed website sources"
-          git push
+          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro
+          git diff -- src/pages/index.astro src/pages/bn/index.astro
 
       - name: Check website source formatting
         run: npm run format:check
