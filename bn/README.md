@@ -43,7 +43,7 @@ command-এ shared-storage mount বন্ধ রাখার বিকল্প
 **বর্তমানে আমরা Debian, Ubuntu, Kali Linux এবং Alpine-এর চারটি desktop setup রক্ষণাবেক্ষণ করি।**
 যন্ত্রের অধিকাংশ পরীক্ষা Redmi Turbo 4 Pro / Android 16 / Adreno 825-এ হয়েছে;
 প্রতিটি distro ও feature-এর প্রমাণের গভীরতা আলাদা। নির্দিষ্ট পরীক্ষার সীমা
-[সুবিধা-তালিকায়](../docs/audit/FEATURE-MATRIX.md) দেখুন। Debian প্রস্তাবিত
+[বাস্তবায়নের বর্তমান অবস্থায়](../docs/project/IMPLEMENTATION-STATUS.md) দেখুন। Debian প্রস্তাবিত
 প্রাথমিক পছন্দ। আরও ১১টি নামযুক্ত distro recipe চেষ্টা করা যায়, তবে একই
 পরীক্ষার প্রমাণ নেই। Ternux desktop recipe নেই এমন OCI image কেবল shell guest।
 
