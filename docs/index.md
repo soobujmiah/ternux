@@ -36,7 +36,7 @@ Ternux documentation is arranged around the questions you need to answer: how to
 <a class="doc-card" href="WORKLOADS.html"><span class="doc-card__icon">DEV</span><strong>Development and software workloads</strong><span>Optional toolchains, Android SDK/NDK utilities, media tools and desktop software.</span></a>
 <a class="doc-card" href="GRAPHICS-PERSISTENCE.html"><span class="doc-card__icon">GPU</span><strong>Graphics persistence</strong><span>Understand Mesa, Zink/Turnip, VirGL and driver persistence after updates.</span></a>
 <a class="doc-card" href="BLENDER-MCP.html"><span class="doc-card__icon">3D</span><strong>Blender GPU MCP</strong><span>Use the documented headless rendering route and inspect its evidence.</span></a>
-<a class="doc-card" href="ACCELERATOR-RELEASE-PLAN.html"><span class="doc-card__icon">AI</span><strong>AI and accelerator qualification</strong><span>Separate optional CPU/Vulkan workloads, preview image generation and experimental HTP/QNN.</span></a>
+<a class="doc-card" href="ACCELERATOR-QUALIFICATION.html"><span class="doc-card__icon">AI</span><strong>AI and accelerator qualification</strong><span>Separate optional CPU/Vulkan workloads, preview image generation and experimental HTP/QNN.</span></a>
 </div>
 
 ## 04 — Understand the platform
