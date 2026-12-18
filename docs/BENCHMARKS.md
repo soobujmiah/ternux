@@ -261,5 +261,5 @@ a managed extension, and the owner's 3–5 second target remains unmet. See the
 - [MPFB2 character-build measurements](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md#mpfb2-human-character-build) — one device-side character build and render run.
 - [CPU/Vulkan package installation and qualification](https://github.com/soobujmiah/ternux/blob/main/guides/llama-vulkan-extension.md#device-qualification-record) — repository-only.
 - [Experimental HTP extension installation and limits](https://github.com/soobujmiah/ternux/blob/main/guides/llama-htp-experimental.md) — repository-only.
-- [Current accelerator gates](ACCELERATOR-RELEASE-PLAN.html).
+- [Current accelerator gates](ACCELERATOR-QUALIFICATION.html).
 - [Separate QNN SD1.5 implementation and evidence](https://github.com/soobujmiah/ternux/blob/main/experiments/qnn-native/README.md) — repository-only; kept separate from `stable-diffusion.cpp`.

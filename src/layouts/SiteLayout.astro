@@ -7,6 +7,7 @@ import "../styles/reconstruction.css";
 import "../styles/pages.css";
 import "../styles/workstation.css";
 import "../styles/home-console.css";
+import "../../assets/site-identity-2026.css";
 import { baseUrl } from "../lib/content";
 
 const {
@@ -24,23 +25,27 @@ type Crumb = { label: string; path?: string };
 
 const primaryNav: { path: string; en: string; bn: string }[] = [
   { path: "/platform/", en: "Platform", bn: "প্ল্যাটফর্ম" },
-  { path: "/distributions/", en: "Distributions", bn: "ডিস্ট্রিবিউশন" },
-  { path: "/capabilities/", en: "Capabilities", bn: "কাজের ক্ষেত্র" },
+  { path: "/distributions/", en: "Environments", bn: "লিনাক্স পরিবেশ" },
+  { path: "/capabilities/", en: "Capabilities", bn: "সক্ষমতা" },
   { path: "/architecture/", en: "Architecture", bn: "স্থাপত্য" },
+  { path: "/evidence/", en: "Evidence", bn: "প্রমাণ" },
   { path: "/docs/", en: "Docs", bn: "নথি" },
 ];
 const normalizedCanonical = canonical.endsWith("index.html")
   ? canonical.slice(0, -"index.html".length)
   : canonical;
-const navLinks = primaryNav.map((item) => ({
-  ...item,
-  href: baseUrl(item.path),
-  label: lang === "bn" ? item.bn : item.en,
-  active:
-    normalizedCanonical === item.path ||
-    normalizedCanonical === item.path.replace(/\/$/, "") ||
-    (item.path === "/docs/" && normalizedCanonical.startsWith("/docs/")),
-}));
+const navLinks = primaryNav.map((item) => {
+  const routePath = lang === "bn" ? `/bn${item.path}` : item.path;
+  return {
+    ...item,
+    href: baseUrl(routePath),
+    label: lang === "bn" ? item.bn : item.en,
+    active:
+      normalizedCanonical === routePath ||
+      normalizedCanonical === routePath.replace(/\/$/, "") ||
+      (item.path === "/docs/" && normalizedCanonical.startsWith(routePath)),
+  };
+});
 
 const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
   .href;
@@ -54,7 +59,9 @@ const bengaliUrl =
     : altUrl
       ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
       : "";
-const titleText = title + " · " + (lang === "bn" ? "টার্নাক্স" : "Ternux");
+const titleText = /ternux|টার্নাক্স/i.test(title)
+  ? title
+  : title + " · " + (lang === "bn" ? "টার্নাক্স" : "Ternux");
 const homePath = baseUrl(lang === "bn" ? "/bn/" : "/");
 const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
 ---
@@ -156,12 +163,28 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
       type="application/ld+json"
       set:html={JSON.stringify({
         "@context": "https://schema.org",
-        "@type": article ? "TechArticle" : "SoftwareApplication",
-        name: title,
+        "@type": article
+          ? "TechArticle"
+          : canonical === "/" || canonical === "/bn/"
+            ? "SoftwareApplication"
+            : "WebPage",
+        name:
+          canonical === "/" || canonical === "/bn/"
+            ? lang === "bn"
+              ? "টার্নাক্স"
+              : "Ternux"
+            : title,
         headline: title,
         description,
         inLanguage: lang,
         url: canonicalUrl,
+        ...(canonical === "/" || canonical === "/bn/"
+          ? {
+              applicationCategory: "DeveloperApplication",
+              operatingSystem: "Android",
+              sameAs: "https://github.com/soobujmiah/ternux",
+            }
+          : {}),
         isPartOf: {
           "@type": "WebSite",
           name: lang === "bn" ? "টার্নাক্স" : "Ternux",
@@ -317,23 +340,33 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
         aria-label={lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}
       >
         <b>{lang === "bn" ? "প্ল্যাটফর্ম" : "Platform"}</b>
-        <a href={baseUrl("/platform/")}>
+        <a href={baseUrl(lang === "bn" ? "/bn/platform/" : "/platform/")}>
           {lang === "bn" ? "প্ল্যাটফর্ম ওভারভিউ" : "Platform overview"}
         </a>
-        <a href={baseUrl("/distributions/")}>
+        <a
+          href={baseUrl(
+            lang === "bn" ? "/bn/distributions/" : "/distributions/",
+          )}
+        >
           {lang === "bn" ? "লিনাক্স ডিস্ট্রিবিউশন" : "Linux distributions"}
         </a>
-        <a href={baseUrl("/capabilities/")}>
+        <a
+          href={baseUrl(lang === "bn" ? "/bn/capabilities/" : "/capabilities/")}
+        >
           {lang === "bn" ? "সক্ষমতা" : "Capabilities"}
         </a>
-        <a href={baseUrl("/architecture/")}>
+        <a
+          href={baseUrl(lang === "bn" ? "/bn/architecture/" : "/architecture/")}
+        >
           {lang === "bn" ? "সিস্টেম স্থাপত্য" : "System architecture"}
         </a>
-        <a href={baseUrl("/installation/")}>
+        <a
+          href={baseUrl(lang === "bn" ? "/bn/installation/" : "/installation/")}
+        >
           {lang === "bn" ? "ইনস্টলেশন" : "Installation"}
         </a>
-        <a href={baseUrl("/releases/")}>
-          {lang === "bn" ? "রিলিজ" : "Releases"}
+        <a href={baseUrl(lang === "bn" ? "/bn/evidence/" : "/evidence/")}>
+          {lang === "bn" ? "প্রমাণ ও ফলাফল" : "Evidence & results"}
         </a>
       </nav>
       <nav
@@ -394,13 +427,6 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
         </a>
         <a href={baseUrl(lang === "bn" ? "/bn/community/" : "/community/")}>
           {lang === "bn" ? "কমিউনিটি" : "Community"}
-        </a>
-        <a
-          href={baseUrl(
-            lang === "bn" ? "/bn/CHANGELOG.html" : "/CHANGELOG.html",
-          )}
-        >
-          {lang === "bn" ? "চেঞ্জলগ" : "Changelog"}
         </a>
         <a
           href={baseUrl(

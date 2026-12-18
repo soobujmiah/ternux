@@ -2,7 +2,7 @@
 
 **Status:** open; repeatable image generation is not independent numerical proof.
 **Last updated:** 2026-11-06
-**Canonical status:** [`docs/ACCELERATOR-RELEASE-PLAN.md`](../docs/ACCELERATOR-RELEASE-PLAN.md)
+**Canonical status:** [`docs/ACCELERATOR-QUALIFICATION.md`](../docs/ACCELERATOR-QUALIFICATION.md)
 
 ## Goal
 

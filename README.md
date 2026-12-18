@@ -17,7 +17,7 @@
 [![Audio](https://img.shields.io/badge/audio-PulseAudio-8b9dff?style=flat-square)](docs/USAGE.md#android-microphone-input)
 [![Camera and recorder](https://img.shields.io/badge/camera%20%26%20recorder-Android%20integration-ffb86b?style=flat-square)](docs/QUICK-START.md#first-gui-run-browser-and-video)
 [![Optional AI](https://img.shields.io/badge/local%20AI-optional%20extensions-c084fc?style=flat-square)](docs/WORKLOADS.md#the-workloads)
-[![NPU](https://img.shields.io/badge/NPU-experimental%20only-f59e0b?style=flat-square)](docs/ACCELERATOR-RELEASE-PLAN.md)
+[![NPU](https://img.shields.io/badge/NPU-experimental%20only-f59e0b?style=flat-square)](docs/ACCELERATOR-QUALIFICATION.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](LICENSE)
 
 [Website](https://soobujmiah.github.io/ternux/) · [বাংলা Origin Story](bn/docs/ORIGIN.md) · [English Origin Story](https://github.com/soobujmiah/ternux/blob/main/docs/ORIGIN.md) · [Quick start](docs/QUICK-START.md) · [All documentation](docs/README.md) · [CLI guide](docs/CLI.md) · [Benchmarks](docs/BENCHMARKS.md) · [বাংলা](bn/README.md) · [Source](https://github.com/soobujmiah/ternux)
@@ -26,22 +26,25 @@
 
 ## About Ternux
 
-Ternux turns an ARM64 Android phone into a Linux desktop without rooting or
-replacing Android. The source installer below uses a pinned source snapshot.
-Termux hosts the Linux guest in PRoot, Termux:X11 displays the Xfce desktop, and
-PulseAudio connects guest audio to Android. A single CLI installs and manages
-guest systems, desktop sessions, graphics, diagnostics, and optional workloads.
+Ternux turns an ARM64 Android phone into a Linux workstation without rooting or
+replacing Android. The pinned source installer builds a native Termux host with
+PRoot-managed Linux guests; Termux:X11 displays Xfce and PulseAudio routes guest
+audio to Android. Android keeps control of the kernel, hardware drivers and
+power policy. PRoot is a user-space environment, not a VM or security boundary.
 
-The desktop comes with everyday tools for browsing, documents, media, photos,
-and audio recording, alongside Ternux's branded theme and phone-sized window
-handling. Developer tools and local CPU/Vulkan AI workloads are available as
-optional installs. Guest files and model weights can be read from Android
-shared storage when Termux storage access is enabled.
+The CLI is the complete operational interface. A Native GTK Manager and a
+loopback-only Browser Control Center expose narrower, confirmed guest actions;
+an optional supervised manager socket provides read-only status and inventory.
+The desktop includes everyday browsing, document, media, camera and audio tools,
+plus Bengali input and phone-sized window handling. Developer toolchains,
+Blender workflows and local CPU/Vulkan AI are optional workloads. Guest files
+can access Android shared storage only with Termux storage permission; one-off
+commands can opt out of the shared-storage mount.
 
 **The four desktop setups I currently maintain are Debian, Ubuntu, Kali Linux,
 and Alpine.** Most device checks were run on a Redmi Turbo 4 Pro with Android 16
 and Adreno 825; evidence depth differs by distro and feature. See the feature
-matrix for tested scope and limits. Debian is the recommended default. Twelve
+matrix for tested scope and limits. Debian is the recommended default. Eleven
 additional named distro recipes are available to try but are not covered by the
 same evidence. Arbitrary OCI images are shell guests until a Ternux desktop
 recipe is added.
@@ -57,7 +60,7 @@ renderer depends on the device and Android graphics stack, so check it with
 ### Start here
 
 - **New to Ternux?** Follow the [quick start](docs/QUICK-START.md).
-- **Want to understand the tested guest setups?** Read the [support matrix](docs/audit/FEATURE-MATRIX.md).
+- **Want the current support boundaries?** Read the [implementation status](docs/project/IMPLEMENTATION-STATUS.md).
 - **Want measurements?** Read [benchmarks and their limits](docs/BENCHMARKS.md).
 - **Need a command?** Open the [CLI reference](docs/CLI.md).
 
@@ -224,7 +227,7 @@ storage. The separate Hexagon HTP extension remains
 experimental and device-specific. Blender and headless EEVEE tools are optional.
 See the [llama.cpp extension guide](guides/llama-vulkan-extension.md) for
 model setup and memory-conscious context settings. The [Stable Diffusion guide](guides/stable-diffusion-vulkan-extension.md)
-and [release plan](docs/ACCELERATOR-RELEASE-PLAN.md) cover current support limits
+and [qualification guide](docs/ACCELERATOR-QUALIFICATION.md) cover current support limits
 and qualification gates.
 
 ## Manage and troubleshoot
@@ -263,27 +266,27 @@ render route and run scripts or scenes with the documented EEVEE setup. See the
 
 ## More help
 
-- [Plans for the next version](docs/next/README.md): possible manager,
-  workspace, compute, AI, device-integration, security, and distribution work.
-  Some manager and Control Center pieces exist in source but remain partial.
-  Run `tx control` to try the local preview.
-- [Current project status](docs/project/PROJECT-ROADMAP.md): implementation,
-  release, device evidence, technical debt, and next actions.
-- [Deep documentation index](docs/README.md): install paths, setup, daily use,
-  configuration, workloads, troubleshooting, architecture and CLI.
+- [Current capability and implementation status](docs/project/IMPLEMENTATION-STATUS.md): what exists, how it is exposed, and where qualification is limited.
+- [Project direction](docs/project/PROJECT-ROADMAP.md): current priorities, evidence gaps and engineering decisions.
+- [Deep documentation index](docs/README.md): installation, daily use, configuration, workloads, troubleshooting, architecture and CLI.
 - [Quick start](docs/QUICK-START.md): first install, launch and renderer check.
 - [Benchmarks](docs/BENCHMARKS.md): measured device results and their limits.
-- [Changelog](CHANGELOG.md)
+- [Package-channel status](docs/TERMUX-APT.md): why the pinned source installer is the current route.
 
-With a terminal attached, the installer first offers a keyboard checklist for
-one or more guest profiles (Space/number toggles, Enter confirms), then a
-categorized keyboard checklist for optional software; Space or item numbers
-toggle multiple choices, Enter reviews the plan, and `q` keeps the base desktop.
-`--yes` skips prompts and installs the Debian base profile, while explicit
-`--with-*` flags or `--all` select additional workloads. The manager and Control
-Center remain partial previews; the plans for the next version are not claims
-about shipped features. See the [project roadmap](docs/project/PROJECT-ROADMAP.md),
-[next-version plans](docs/next/README.md), and [package-channel status](docs/TERMUX-APT.md).
-HTP/HMX,
-QNN and wider accelerator qualification remain experimental or follow-up work;
-see the [accelerator plan](docs/ACCELERATOR-RELEASE-PLAN.md).
+With a terminal attached, the installer offers a keyboard checklist for one or
+more guest profiles (Space/number toggles, Enter confirms), followed by a
+categorized checklist for optional software. `q` keeps the base desktop;
+`--yes` installs the Debian base profile, while explicit `--with-*` flags or
+`--all` select additional workloads.
+
+The native GTK Manager provides local guest start/stop/restart, manager service
+and boot controls, and graphics backend actions. The loopback-only browser
+Control Center provides confirmed guest start/stop actions with durable,
+cancellable jobs; it is not a LAN administration service. The optional manager
+socket is a separate read-only service with four operations. Configuration
+backup excludes guest root filesystems, SSH is loopback-only, and cron currently
+supports one Ternux-owned backup job. See the [service architecture](docs/project/SERVICE-ARCHITECTURE.md)
+and [current capability status](docs/project/IMPLEMENTATION-STATUS.md).
+
+Hexagon HTP/QNN and wider accelerator qualification remain experimental; see the
+[accelerator qualification plan](docs/ACCELERATOR-QUALIFICATION.md).

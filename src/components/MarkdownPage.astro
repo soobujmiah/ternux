@@ -2,7 +2,7 @@
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { getPage, baseUrl } from "../lib/content";
 import { nav } from "../data/navigation";
-const { source } = Astro.props;
+const { source, noIndex = false } = Astro.props;
 const page = getPage(source);
 const lang = page.lang;
 const isBengali = lang === "bn";
@@ -20,6 +20,7 @@ const homePath = baseUrl(isBengali ? "/bn/" : "/");
   lang={lang}
   canonical={canonical}
   altUrl={page.alt_url}
+  noIndex={noIndex}
   article
 >
   <div class="article-shell docs-shell">

@@ -76,7 +76,7 @@ image pipeline.
 
 This README is the maintained experiment record and continuation point. The
 main accelerator gates and current release status are tracked in
-[`docs/ACCELERATOR-RELEASE-PLAN.md`](../../docs/ACCELERATOR-RELEASE-PLAN.md).
+[`docs/ACCELERATOR-QUALIFICATION.md`](../../docs/ACCELERATOR-QUALIFICATION.md).
 
 This is an experimental, independently written Android/Bionic helper, not an
 installed extension or a Stable Diffusion inference implementation. Local Dream
@@ -235,7 +235,7 @@ match exactly (SHA-256 `1a13957f5cb65132d98fc212756bdcf8d8b959d69feba84902a93140
 visual review found a coherent landscape and one small cyan artifact. This
 establishes bounded image generation and repeatability, not independent QNN
 tensor correctness. Current release status and the separate llama.cpp HTP gate are maintained only in the
-[accelerator release plan](../../docs/ACCELERATOR-RELEASE-PLAN.md). This file
+[accelerator qualification](../../docs/ACCELERATOR-QUALIFICATION.md). This file
 keeps the implementation and reproduction details.
 
 ## Remaining inference gates

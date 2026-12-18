@@ -164,6 +164,18 @@ def resolve_target(source: Path, raw_path: str) -> Path | None:
             continue
         if item.exists():
             return item
+    # Resolve top-level Astro directory routes used by the bilingual product site.
+    if raw_path.startswith("/"):
+        route = ROOT / "src/pages" / site_path.lstrip("/")
+        route_text = site_path.strip("/")
+        if route_text:
+            route_parts = Path(route_text).parts
+            route_file = ROOT / "src/pages" / Path(*route_parts[:-1]) / (route_parts[-1] + ".astro")
+            if route_file.is_file():
+                return route_file
+            index_file = route / "index.astro"
+            if index_file.is_file():
+                return index_file
     return None
 
 
@@ -273,7 +285,7 @@ if len(nav_sections) == 2:
     en_urls = re.findall(r'\[\s*"[^"]+"\s*,\s*"([^"]+)"\s*,?\s*\]', en_part)
     bn_urls = re.findall(r'\[\s*"[^"]+"\s*,\s*"([^"]+)"\s*,?\s*\]', bn_part)
     check(len(en_groups) == len(bn_groups) == 5, "documentation navigation must have five mirrored groups")
-    check(len(en_urls) == len(bn_urls) == 23, "documentation navigation must have 23 destinations per language")
+    check(len(en_urls) == len(bn_urls) == 22, "documentation navigation must have 22 destinations per language")
     expected_bn = ["/bn" + url for url in en_urls]
     check(expected_bn == bn_urls, "English/Bengali navigation destinations are not structural mirrors")
     check("/docs/ORIGIN.html" in en_urls, "English origin story must be in site navigation")
@@ -283,21 +295,54 @@ for prefix in ("", "bn/"):
     check('href="ORIGIN.html"' in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story card is missing")
     check((ROOT / f"dist/{prefix}docs/ORIGIN.html").exists(), f"dist/{prefix}docs/ORIGIN.html: origin story route was not built")
 
-# Nested Next Version/project/release pages are public routes. Validate the source
-# and built route instead of silently publishing files that a flat route could
-# not serve.
+# Current project documentation is generated for maintainers but marked noindex.
+# Historical planning/release archives remain in source control only.
 nested_pages = [
-    *sorted((ROOT / "docs/next/architecture").rglob("*.md")),
-    *sorted((ROOT / "docs/project").rglob("*.md")),
-    *sorted((ROOT / "docs/release").rglob("*.md")),
+    page
+    for page in sorted((ROOT / "docs/project").rglob("*.md"))
+    if page.name not in {"DEVICE-VERIFICATION.md", "NEXT-ACTIONS.md", "RELEASE-STATUS.md"}
 ]
 bn_next_overview = ROOT / "bn/docs/V3-ARCHITECTURE.md"
-check(bn_next_overview.exists(), "missing Bengali Next Version architecture overview")
+check(bn_next_overview.exists(), "historical Bengali architecture source must remain in the repository archive")
 for source in nested_pages:
     route = ROOT / "dist" / source.relative_to(ROOT).with_suffix(".html")
-    check(route.is_file(), f"missing built nested documentation route: {route.relative_to(ROOT)}")
-bn_route = ROOT / "dist/bn/docs/V3-ARCHITECTURE.html"
-check(bn_route.is_file(), "missing built Bengali Next Version architecture route")
+    check(route.is_file(), f"missing built current project documentation route: {route.relative_to(ROOT)}")
+for archived_route in (
+    "docs/next",
+    "bn/docs/next",
+    "docs/release",
+    "bn/docs/release",
+):
+    check(not (ROOT / "dist" / archived_route).exists(),
+          f"historical archive must not be published as a product route: {archived_route}")
+for archived_page in (
+    "docs/V3-ARCHITECTURE.html",
+    "bn/docs/V3-ARCHITECTURE.html",
+    "docs/DOCUMENT-SCOPE.html",
+    "bn/docs/DOCUMENT-SCOPE.html",
+    "docs/NEXT-ARCHITECTURE.html",
+    "bn/docs/NEXT-ARCHITECTURE.html",
+    "docs/NEXT-PROPOSALS.html",
+    "bn/docs/NEXT-PROPOSALS.html",
+    "docs/V2-RELEASE-READINESS.html",
+    "bn/docs/V2-RELEASE-READINESS.html",
+    "docs/V3-RELEASE-READINESS.html",
+    "bn/docs/V3-RELEASE-READINESS.html",
+    "docs/V2-RELEASE-REPORT.html",
+    "bn/docs/V2-RELEASE-REPORT.html",
+    "docs/V3-PROPOSALS.html",
+    "bn/docs/V3-PROPOSALS.html",
+    "docs/TERMUX-APT.html",
+    "bn/docs/TERMUX-APT.html",
+    "docs/project/DEVICE-VERIFICATION.html",
+    "bn/docs/project/DEVICE-VERIFICATION.html",
+    "docs/project/NEXT-ACTIONS.html",
+    "bn/docs/project/NEXT-ACTIONS.html",
+    "docs/project/RELEASE-STATUS.html",
+    "bn/docs/project/RELEASE-STATUS.html",
+):
+    check(not (ROOT / "dist" / archived_page).exists(),
+          f"version-led architecture archive must not be published: {archived_page}")
 
 # Internal links and fragments.
 links_checked = 0
@@ -353,10 +398,31 @@ for path in site_pages:
     for required in ('<title>', 'name="description"', 'rel="canonical"', 'property="og:image:alt"', 'name="twitter:image:alt"', 'application/ld+json'):
         check(required in source, f"{path.relative_to(ROOT)}: missing SEO metadata {required}")
 
-LANDING_SECTIONS = [
-    "platform", "capabilities", "how-it-works", "system-map", "compute-evidence",
-    "engine-cpu", "engine-gpu", "engine-htp", "render-evidence", "evidence", "install",
-]
+# The product's public results page is capability evidence, not release history.
+for rel, canonical in (
+    ("dist/evidence/index.html", "/evidence/"),
+    ("dist/bn/evidence/index.html", "/bn/evidence/"),
+):
+    page = read(ROOT / rel)
+    check(f'<link rel="canonical" href="https://soobujmiah.github.io/ternux{canonical}">' in page,
+          f"{rel}: evidence route canonical mismatch")
+    check("Measured Ternux Capabilities" in page or "পরিমাপিত" in page,
+          f"{rel}: evidence page content missing")
+for obsolete in (
+    "dist/releases",
+    "dist/bn/releases",
+    "dist/CHANGELOG.html",
+    "dist/bn/CHANGELOG.html",
+    "dist/docs/ACCELERATOR-RELEASE-PLAN.html",
+    "dist/bn/docs/ACCELERATOR-RELEASE-PLAN.html",
+):
+    check(not (ROOT / obsolete).exists(),
+          f"obsolete release/version route must not be published: {obsolete}")
+check((ROOT / "docs/ACCELERATOR-QUALIFICATION.md").is_file() and
+      (ROOT / "bn/docs/ACCELERATOR-QUALIFICATION.md").is_file(),
+      "bilingual accelerator qualification guide must exist")
+
+LANDING_SECTIONS = ["capabilities", "profiles", "evidence", "boundaries"]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
     ids = re.findall(r'<section[^>]*\bid="([^"]+)"', text)
@@ -383,34 +449,31 @@ for token in (
 ):
     check(token in search_script, f"DocumentationLayout.astro: documentation search behavior missing {token}")
 for source, required in (
-    ("docs/index.md", ("Debian, Ubuntu, Kali Linux, Alpine", "11 additional profiles", "`pkg install ternux` is")),
-    ("bn/docs/index.md", ("ডেবিয়ান, উবুন্টু, কালি লিনাক্স, আল্পাইন", "আরও ১১টি", "`pkg install ternux`")),
-    ("src/pages/index.astro", ("Eleven more named distro recipes", "15 named profiles", "pkg install ternux")),
-    ("src/pages/bn/index.astro", ("আরও ১১টি নামযুক্ত ডিস্ট্রো রেসিপি", "১৫টি প্রোফাইল", "pkg install ternux")),
+    ("docs/index.md", ("Debian, Ubuntu, Kali Linux and Alpine", "eleven additional named profiles/recipes", "pkg install ternux")),
+    ("bn/docs/index.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও এগারোটি নামযুক্ত", "pkg install ternux")),
+    ("src/pages/index.astro", ("Eleven additional named recipes", "35.1", "The stable Termux package channel is unavailable.")),
+    ("src/pages/bn/index.astro", ("আরও এগারোটি নামযুক্ত", "৩৫.১", "Stable Termux package channel বর্তমানে unavailable")),
 ):
     # Prettier reflows long lines, so match against whitespace-normalized
     # source instead of raw line-broken text.
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
-        check(phrase in page, f"{source}: current support/release status missing {phrase}")
+        check(phrase in page, f"{source}: current capability/evidence copy missing {phrase}")
 check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site-refresh.css")) is not None,
       "site-refresh.css: reduced-motion support missing")
 check("data-copy" in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: command copy control missing")
 for source, required in (
-    ("src/pages/index.astro", ("ANDROID / ARM64 / LINUX", "ROOTLESS BY DESIGN", "EVIDENCE, NOT PROMISES")),
-    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / লিনাক্স", "রুট ছাড়া · উন্মুক্ত উৎস · প্রমাণভিত্তিক", "প্রতিশ্রুতি নয়, প্রমাণ")),
+    ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO ROOT REQUIRED", "EVIDENCE-LED")),
+    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটের প্রয়োজন নেই", "প্রমাণভিত্তিক")),
 ):
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
-        check(phrase in page, f"{source}: missing localized landing content {phrase}")
+        check(phrase in page, f"{source}: missing localized capability-led landing content {phrase}")
 readme_text = read(ROOT / "README.md")
 install_start_marker = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '"
 check(readme_text.count(install_start_marker) == 1, "README.md: expected one canonical pinned installer command")
 install_start = readme_text.find(install_start_marker)
-install_end = readme_text.find("\n```", install_start) if install_start != -1 else -1
-# The one-command installer spans multiple lines (readable multi-line bash,
-# not a single giant line); capture the whole block up to the closing code
-# fence rather than just its first line.
+install_end = readme_text.find("\n" + chr(96) * 3, install_start) if install_start != -1 else -1
 install_command = readme_text[install_start:install_end].rstrip() if install_end != -1 else ""
 bootstrap_commits = re.findall(
     r"https://raw\.githubusercontent\.com/soobujmiah/ternux/([0-9a-f]{40})/install\.sh",
@@ -418,7 +481,6 @@ bootstrap_commits = re.findall(
 )
 check(len(bootstrap_commits) == 2 and len(set(bootstrap_commits)) == 1,
       "README.md: installer and wget fallback must use one immutable 40-character commit")
-install_commands = (install_command,)
 for source in (
     "bn/README.md",
     "docs/INSTALLATION.md",
@@ -430,31 +492,23 @@ for source in (
 ):
     check(install_command in read(ROOT / source),
           f"{source}: current one-command installer does not match README.md")
-
-for source in ("src/pages/index.astro", "src/pages/bn/index.astro"):
+for source, route in (
+    ("src/pages/index.astro", "/installation/"),
+    ("src/pages/bn/index.astro", "/bn/installation/"),
+):
     page = read(ROOT / source)
-    for command in install_commands:
-        check("const installCommand = `" in page and f"{command}`;" in page,
-              f"{source}: homepage install command constant is missing or stale")
-        check("data-copy-value={installCommand}" in page,
-              f"{source}: homepage install button must copy the exact one-line command")
-        check("<code>{installCommand}</code>" in page,
-              f"{source}: homepage install command display does not match the copy action")
-    for expected in (
-        "https://f-droid.org/packages/com.termux/",
-        "https://f-droid.org/packages/com.termux.api/",
-        "https://f-droid.org/packages/com.termux.boot/",
-        "https://f-droid.org/packages/com.termux.styling/",
-        "https://github.com/termux/termux-x11/releases/tag/nightly",
-        "/docs/MANUAL.html",
-        "/docs/TERMUX-APT.html",
-    ):
-        check(expected in page,
-              f"{source}: missing direct installation resource {expected}")
-check("four read-only manager CLI commands" in re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro")),
-      "English homepage status must distinguish current source from released package")
-check("কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড" in re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro")),
-      "Bengali homepage status must distinguish current source from released package")
+    check(route in page, f"{source}: homepage must link to the canonical installation guide")
+    check("installCommand" not in page, f"{source}: homepage should not duplicate a pinned installer command")
+english_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro"))
+bengali_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro"))
+check("Native GTK Manager" in english_home and "Control Center" in english_home,
+      "English homepage must describe the current native and browser management surfaces")
+check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
+      "Bengali homepage must describe the current native and browser management surfaces")
+check("Hexagon HTP remains experimental and unsupported" in english_home,
+      "English homepage must not present HTP as supported NPU acceleration")
+check("Hexagon HTP এখনো পরীক্ষামূলক এবং সমর্থিত নয়" in bengali_home,
+      "Bengali homepage must not present HTP as supported NPU acceleration")
 for page in ("docs/QUICK-START.md", "bn/docs/QUICK-START.md"):
     text = read(ROOT / page)
     check("Debian + Xfce4" not in text,
@@ -463,8 +517,8 @@ check("Kali Linux" in read(ROOT / "docs/QUICK-START.md") and "Eleven additional 
       "English quick start must identify the current four-profile baseline and eleven unqualified recipes")
 check("কালি লিনাক্স" in read(ROOT / "bn/docs/QUICK-START.md") and "আরও ১১টি নামযুক্ত" in read(ROOT / "bn/docs/QUICK-START.md"),
       "Bengali quick start must identify the current four-profile baseline and eleven unqualified recipes")
-check("[পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md)" in read(ROOT / "bn/README.md"),
-      "Bengali README must direct future-work readers to the Next Version index")
+check("বর্তমান সক্ষমতা ও বাস্তবায়নের অবস্থা" in read(ROOT / "bn/README.md"),
+      "Bengali README must direct readers to current capability status")
 for source in ("README.md", "bn/README.md", "CHANGELOG.md", "bn/CHANGELOG.md"):
     text = read(ROOT / source)
     # Dependency versions such as the Nerd Font's v3.5.1 remain factual; the
@@ -472,10 +526,10 @@ for source in ("README.md", "bn/README.md", "CHANGELOG.md", "bn/CHANGELOG.md"):
     product_labels = re.findall(r"\bv[23](?:\.\d+)*\b", text, re.I)
     product_labels = [label for label in product_labels if label.lower() != "v3.5.1"]
     check(not product_labels,
-          f"{source}: project version labels must use release history or Next Version wording")
+          f"{source}: obsolete major-version product labels must not define the current product")
 check((ROOT / "docs/next/README.md").is_file() and
       (ROOT / "bn/docs/next/README.md").is_file(),
-      "English and Bengali Next Version indexes must exist")
+      "English and Bengali historical planning archives must remain in source control")
 for page in ("docs/INSTALLATION.md", "bn/docs/INSTALLATION.md"):
     text = read(ROOT / page)
     check("--distros debian,ubuntu,kali,alpine" in text,
@@ -724,7 +778,7 @@ check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTR
       "install.sh: --distros is not forwarded to the multi-profile installer")
 check(".js-reveal [data-reveal]" in read(ROOT / "src/styles/foundation.css"), "foundation.css: no-JavaScript reveal fallback missing")
 check('document.body.classList.add("js-reveal")' in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: reveal enhancement marker missing")
-for rel in ("dist/docs/ACCELERATOR-RELEASE-PLAN.html", "dist/bn/docs/ACCELERATOR-RELEASE-PLAN.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
+for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
 social_source = read(ROOT / "src/layouts/SiteLayout.astro")
@@ -793,13 +847,12 @@ for path in (ROOT / "guides/device-benchmark-evidence.md", ROOT / "bn/guides/dev
     for required in ("**140**", "**364**", "zink Vulkan 1.4(Adreno (TM) 825 (MESA_TURNIP))", "45 FPS", "465 FPS"):
         check(required in text, f"{path.relative_to(ROOT)}: missing benchmark invariant {required}")
 
-# Published compute/benchmark copy must match the current device evidence.
+# Published compute panel must match the latest sustained workload record
+# and must label the local HTP result as research-only.
 compute_site = read(ROOT / "src/components/ComputeBench.astro")
-check("0.5B-NAMED GGUF · Q4_0" in compute_site, "compute panel must disclose the 0.5B filename label")
-check("630.17M parameters" in compute_site, "compute panel must disclose llama.cpp's 630.17M parameter metadata")
-check("QWEN2.5 · 1.5B · Q4_K_M" in compute_site, "compute panel must identify the matched 1.5B model")
-for rate in ("7.6", "18.2", "18.9"):
-    check(rate in compute_site, f"compute panel missing matched Q4_K_M generation rate {rate}")
+for required in ("Qwen2.5 0.5B-named", "35.1", "600", "25 / 25", "50.5", "Managed extension", "Disabled", "not be presented as supported NPU acceleration"):
+    check(required in compute_site, f"compute panel missing current evidence or boundary: {required}")
+
 for benchmark_path in (ROOT / "docs/BENCHMARKS.md", ROOT / "bn/docs/BENCHMARKS.md"):
     benchmark_text = read(benchmark_path)
     check("| `stable-diffusion.cpp` Vulkan | **Verified:**" in benchmark_text, f"{benchmark_path.relative_to(ROOT)} must report the completed Vulkan image workload")
@@ -813,12 +866,15 @@ try:
     sitemap = ET.parse(ROOT / "dist/sitemap.xml").getroot()
     namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     entries = sitemap.findall("s:url", namespace)
-    source_only = {ROOT / "docs/SEO.md", ROOT / "docs/index.md"}
-    # docs/release/** and docs/next/** are counted separately below via a
-    # dedicated rglob; docs/project/** is intentionally noindex (not in the
-    # sitemap at all). Exclude both from the main sum now that `pairs` also
-    # covers nested trees (for the alt_url-correctness check above), so
-    # expanding `pairs` doesn't change the sitemap URL count.
+    source_only = {
+        ROOT / "docs/SEO.md", ROOT / "docs/index.md", ROOT / "docs/DOCUMENT-SCOPE.md", ROOT / "CHANGELOG.md",
+        ROOT / "docs/V3-ARCHITECTURE.md", ROOT / "docs/NEXT-ARCHITECTURE.md", ROOT / "docs/NEXT-PROPOSALS.md",
+        ROOT / "docs/V2-RELEASE-READINESS.md", ROOT / "docs/V3-RELEASE-READINESS.md",
+        ROOT / "docs/V2-RELEASE-REPORT.md", ROOT / "docs/V3-PROPOSALS.md",
+        ROOT / "docs/TERMUX-APT.md",
+    }
+    # docs/next/**, docs/release/** and docs/project/** are noindex and
+    # are not included in the public sitemap.
     nested_published = {ROOT / "docs/release", ROOT / "docs/next", ROOT / "docs/project"}
 
     def _is_nested_published(path: Path) -> bool:
@@ -829,15 +885,8 @@ try:
     expected_urls = 4 + 2 * sum(
         english not in source_only and not _is_nested_published(english) for english, _ in pairs
     )
-    # Public nested release and next-version planning pages are indexable;
-    # project and legacy architecture trees stay noindex.
-    release_pages = [
-        page
-        for page in (ROOT / "docs/release").rglob("*.md")
-        if page.name not in {"README.md", "SEO.md"}
-    ]
-    next_pages = list((ROOT / "docs/next").rglob("*.md"))
-    expected_urls += 2 * (len(release_pages) + len(next_pages))
+    # Nested planning, project and historical release trees are noindex
+    # and therefore do not contribute URLs to the public sitemap.
     # Top-level Astro site pages rendered as directory routes (see
     # scripts/finalize-site.mjs `directoryRoutes`): each route ships as an
     # EN/BN pair, so every entry contributes two sitemap URLs. 404.html is
@@ -852,7 +901,7 @@ try:
         "capabilities",
         "architecture",
         "installation",
-        "releases",
+        "evidence",
         "community",
         "about",
     ]

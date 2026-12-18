@@ -323,7 +323,7 @@ layers assigned. A separate bounded clean-idle comparison measured CPU and
 Vulkan prompt/generation throughput, but this is not a `llama-bench` matrix or a
 general performance claim. Full package, ABI and test evidence is in the
 [repository-only extension guide](https://github.com/soobujmiah/ternux/blob/main/guides/llama-vulkan-extension.md#device-qualification-record)
-and [current release plan](../docs/ACCELERATOR-RELEASE-PLAN.html).
+and [current release plan](../docs/ACCELERATOR-QUALIFICATION.html).
 
 ---
 
@@ -351,7 +351,7 @@ operator. The published archive does not include Qualcomm vendor runtime librari
 firmware, or the Android Binder/FastRPC broker. The working tree now adds an
 experimental Binder/FastRPC broker and launcher to the artifact workflow; that
 package has not yet been built or device-tested. The current gate is tracked in
-the [release plan](../docs/ACCELERATOR-RELEASE-PLAN.html).
+the [release plan](../docs/ACCELERATOR-QUALIFICATION.html).
 
 [Build run](https://github.com/soobujmiah/ternux/actions/runs/38381879734).
 The same packaged `llama-cli` passed its CPU baseline with `-ngl 0`; two HTP runs
@@ -743,7 +743,7 @@ prompt-to-image run. Same-seed outputs repeated exactly (SHA-256
 cyan artifact. Independent expected stage tensors remain unverified. This is a
 separate implementation and does not qualify `stable-diffusion.cpp`; see the
 [QNN experiment](../experiments/qnn-native/README.md) and
-[release plan](../docs/ACCELERATOR-RELEASE-PLAN.md).
+[release plan](../docs/ACCELERATOR-QUALIFICATION.md).
 
 ### Measured: repeated QNN SD1.5 image generation, 2026-10-14
 

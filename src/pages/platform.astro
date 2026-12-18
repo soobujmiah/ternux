@@ -85,17 +85,19 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
               <code>tx</code> and <code>ternux</code> enter the same dispatcher
               and command libraries, so lifecycle, validation, state, and
               recovery behave identically no matter which entry point you use.
-              The Control Center submits fixed CLI arguments through the same
-              core rather than reimplementing it.
+              The loopback-only Control Center builds a state-bound plan,
+              requires explicit confirmation, then submits the fixed CLI
+              arguments through the same core. Durable jobs can be inspected and
+              cancelled; the web UI is not exposed to the LAN.
             </p>
             <ul>
-              <li>Read-only status, logs, and diagnostics on demand</li>
               <li>
-                Machine-readable <code>--json</code> output for tooling
+                Guest lifecycle, diagnostics, safe repair and log inspection
               </li>
               <li>
-                Recovery paths (<code>tx repair</code>, resume) built in
+                Machine-readable <code>--json</code> output where supported
               </li>
+              <li>Focused GTK Manager and loopback Control Center frontends</li>
             </ul>
           </article>
         </div>
@@ -263,7 +265,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
         <header class="section-head">
           <span class="section-kicker">05 / STORAGE ARCHITECTURE</span>
           <div>
-            <h2>A guest is just files — which makes it safe to manage.</h2>
+            <h2>A guest is user space — not a security boundary.</h2>
             <p>
               Because PRoot containers are plain directory trees, backup is an
               archive operation and uninstall is a delete operation. Android
@@ -292,9 +294,17 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           </div>
           <div class="stat-item">
             <b>Shared storage</b>
-            <span>/sdcard projects and models readable from the guest</span>
+            <span>
+              /sdcard access when Termux storage permission is granted
+            </span>
           </div>
         </div>
+        <p class="section-note">
+          Ternux configuration backup excludes guest root filesystems.
+          <code>proot-distro backup</code> is a separate operation for a full
+          guest snapshot. Use <code>--no-shared-storage</code> on a one-off
+          guest command when Android shared storage should not be mounted.
+        </p>
       </div>
     </section>
 

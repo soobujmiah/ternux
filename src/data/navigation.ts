@@ -11,7 +11,7 @@ export const nav = {
       ],
     },
     {
-      label: "WORK WITH Ternux",
+      label: "WORK WITH TERNUX",
       items: [
         ["Daily usage", "/docs/USAGE.html"],
         ["CLI reference", "/docs/CLI.html"],
@@ -25,26 +25,25 @@ export const nav = {
       items: [
         ["Graphics persistence", "/docs/GRAPHICS-PERSISTENCE.html"],
         ["Blender GPU MCP", "/docs/BLENDER-MCP.html"],
-        ["Accelerator release plan", "/docs/ACCELERATOR-RELEASE-PLAN.html"],
+        ["Accelerator qualification", "/docs/ACCELERATOR-QUALIFICATION.html"],
         ["Benchmarks & evidence", "/docs/BENCHMARKS.html"],
       ],
     },
     {
       label: "PLATFORM & ENGINEERING",
       items: [
+        ["Capability map", "/capabilities/"],
         ["System architecture", "/docs/ARCHITECTURE.html"],
-        ["V3 architecture", "/docs/V3-ARCHITECTURE.html"],
+        ["Service architecture", "/docs/project/SERVICE-ARCHITECTURE.html"],
         ["Android background limits", "/docs/ANDROID-PHANTOM-PROCESS.html"],
-        ["Termux package status", "/docs/TERMUX-APT.html"],
       ],
     },
     {
       label: "PROJECT",
       items: [
         ["Origin story", "/docs/ORIGIN.html"],
-        ["Current project status", "/docs/project/PROJECT-ROADMAP.html"],
-        ["Release status", "/docs/project/RELEASE-STATUS.html"],
-        ["Next-version plans", "/docs/next/README.html"],
+        ["Implementation status", "/docs/project/IMPLEMENTATION-STATUS.html"],
+        ["Known limitations", "/docs/project/KNOWN-LIMITATIONS.html"],
         ["Contributing", "/CONTRIBUTING.html"],
       ],
     },
@@ -75,29 +74,25 @@ export const nav = {
       items: [
         ["গ্রাফিক্স স্থায়িত্ব", "/bn/docs/GRAPHICS-PERSISTENCE.html"],
         ["Blender GPU MCP", "/bn/docs/BLENDER-MCP.html"],
-        [
-          "Accelerator প্রকাশনা পরিকল্পনা",
-          "/bn/docs/ACCELERATOR-RELEASE-PLAN.html",
-        ],
+        ["ত্বরণ সক্ষমতার যোগ্যতা", "/bn/docs/ACCELERATOR-QUALIFICATION.html"],
         ["Benchmark ও প্রমাণ", "/bn/docs/BENCHMARKS.html"],
       ],
     },
     {
       label: "প্ল্যাটফর্ম ও প্রকৌশল",
       items: [
+        ["সক্ষমতার মানচিত্র", "/bn/capabilities/"],
         ["ব্যবস্থার স্থাপত্য", "/bn/docs/ARCHITECTURE.html"],
-        ["V3 স্থাপত্য", "/bn/docs/V3-ARCHITECTURE.html"],
+        ["সেবা স্থাপত্য", "/bn/docs/project/SERVICE-ARCHITECTURE.html"],
         ["Android background সীমা", "/bn/docs/ANDROID-PHANTOM-PROCESS.html"],
-        ["Termux package-এর অবস্থা", "/bn/docs/TERMUX-APT.html"],
       ],
     },
     {
       label: "প্রকল্প",
       items: [
         ["শুরুর গল্প", "/bn/docs/ORIGIN.html"],
-        ["বর্তমান প্রকল্পের অবস্থা", "/bn/docs/project/PROJECT-ROADMAP.html"],
-        ["Release status", "/bn/docs/project/RELEASE-STATUS.html"],
-        ["পরবর্তী সংস্করণের পরিকল্পনা", "/bn/docs/next/README.html"],
+        ["বাস্তবায়নের অবস্থা", "/bn/docs/project/IMPLEMENTATION-STATUS.html"],
+        ["পরিচিত সীমাবদ্ধতা", "/bn/docs/project/KNOWN-LIMITATIONS.html"],
         ["অবদান", "/bn/CONTRIBUTING.html"],
       ],
     },

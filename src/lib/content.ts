@@ -20,13 +20,13 @@ function rewriteHtml(html: string, route: string) {
         const target = path.resolve(sourceDir, `${value}.md`);
         const relative = path.relative(root, target).split(path.sep).join("/");
         const publicDoc =
-          /^(docs|bn\/docs)\/(?!README|SEO\.md|ACCELERATOR-RELEASE-PLAN\.md)[^/]+\.md$/.test(
+          /^(docs|bn\/docs)\/(?!README|SEO\.md|DOCUMENT-SCOPE\.md|V2-RELEASE-READINESS\.md|V3-RELEASE-READINESS\.md|V2-RELEASE-REPORT\.md|V3-PROPOSALS\.md|V3-ARCHITECTURE\.md|NEXT-ARCHITECTURE\.md|NEXT-PROPOSALS\.md|TERMUX-APT\.md)[^/]+\.md$/.test(
             relative,
           ) ||
-          /^(docs|bn\/docs)\/(next|project|release)\/.+\.md$/.test(relative) ||
-          /^(CHANGELOG|CONTRIBUTING|bn\/CHANGELOG|bn\/CONTRIBUTING)\.md$/.test(
+          /^(docs|bn\/docs)\/project\/(?!DEVICE-VERIFICATION\.md|NEXT-ACTIONS\.md|RELEASE-STATUS\.md).+\.md$/.test(
             relative,
-          );
+          ) ||
+          /^(CONTRIBUTING|bn\/CONTRIBUTING)\.md$/.test(relative);
         if (!publicDoc)
           return `href=${q}https://github.com/soobujmiah/ternux/blob/main/${relative}${hash}${q}`;
         return `href=${q}${value}.html${hash}${q}`;
@@ -85,7 +85,7 @@ export function allPages(lang: "en" | "bn") {
       .relative(dir, current)
       .split(path.sep)
       .join("/");
-    const inPublishedTree = ["next", "project", "release"].some(
+    const inPublishedTree = ["project"].some(
       (section) =>
         currentRelative === section ||
         currentRelative.startsWith(`${section}/`),
@@ -94,14 +94,30 @@ export function allPages(lang: "en" | "bn") {
       const absolute = path.join(current, entry.name);
       if (
         entry.isDirectory() &&
-        (current === dir
-          ? ["next", "project", "release"].includes(entry.name)
-          : inPublishedTree)
+        (current === dir ? ["project"].includes(entry.name) : inPublishedTree)
       ) {
         visit(absolute);
       } else if (entry.isFile() && entry.name.endsWith(".md")) {
         const relative = path.relative(dir, absolute).split(path.sep).join("/");
-        if (["README.md", "SEO.md"].includes(relative)) continue;
+        if (
+          [
+            "README.md",
+            "SEO.md",
+            "DOCUMENT-SCOPE.md",
+            "V2-RELEASE-READINESS.md",
+            "V3-RELEASE-READINESS.md",
+            "V2-RELEASE-REPORT.md",
+            "V3-PROPOSALS.md",
+            "V3-ARCHITECTURE.md",
+            "NEXT-ARCHITECTURE.md",
+            "NEXT-PROPOSALS.md",
+            "TERMUX-APT.md",
+            "project/DEVICE-VERIFICATION.md",
+            "project/NEXT-ACTIONS.md",
+            "project/RELEASE-STATUS.md",
+          ].includes(relative)
+        )
+          continue;
         files.push(path.relative(root, absolute).split(path.sep).join("/"));
       }
     }

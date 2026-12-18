@@ -16,9 +16,9 @@ basic-usage path, then link here for details.
 |---|---|
 | Start here | `index.md`, `QUICK-START.md`, `INSTALLATION.md`, `MANUAL.md` |
 | Project story | [`ORIGIN.md`](ORIGIN.md) — English account of the mobile-only computing journey and the Ternux/ADT projects |
-| Release history and roadmap | [`release/README.md`](release/README.md) indexes archived installation guides; [`release/V2-RELEASE-REPORT.md`](release/V2-RELEASE-REPORT.md) and [`V2-RELEASE-READINESS.md`](V2-RELEASE-READINESS.md) preserve dated release evidence. The [Next Version index](next/README.md) contains future planning; the [project roadmap](project/PROJECT-ROADMAP.md) tracks current work. |
-| Platform architecture and living project status | [`NEXT-ARCHITECTURE.md`](NEXT-ARCHITECTURE.md) and [`NEXT-PROPOSALS.md`](NEXT-PROPOSALS.md) describe possible future work, not current support. The English/Bengali [project roadmap](project/PROJECT-ROADMAP.md) describes current implementation and evidence. |
-| Repository-only audit evidence | [`audit/REPOSITORY-FULL-AUDIT-2026-11-20.md`](audit/REPOSITORY-FULL-AUDIT-2026-11-20.md) is the current full source/test audit; [`audit/CURRENT-STATE.md`](audit/CURRENT-STATE.md) remains the dated 2026-11-13 snapshot. Neither is a blanket device qualification claim. |
+| Current capability and project direction | [`project/IMPLEMENTATION-STATUS.md`](project/IMPLEMENTATION-STATUS.md) is the current source-backed capability matrix; [`project/PROJECT-ROADMAP.md`](project/PROJECT-ROADMAP.md) tracks engineering priorities and qualification gaps; [`project/SERVICE-ARCHITECTURE.md`](project/SERVICE-ARCHITECTURE.md) describes the current management surfaces. Historical release and planning archives remain in source control only; they are not built as public website routes or product navigation. |
+| Platform architecture and evidence | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`project/SYSTEM-ARCHITECTURE.md`](project/SYSTEM-ARCHITECTURE.md), [`project/SERVICE-ARCHITECTURE.md`](project/SERVICE-ARCHITECTURE.md), and [`BENCHMARKS.md`](BENCHMARKS.md) describe the current system and measured workloads. |
+| Repository-only audit evidence | [`audit/WEBSITE-CAPABILITY-AUDIT-2026-12-19.md`](audit/WEBSITE-CAPABILITY-AUDIT-2026-12-19.md) records the current source-backed website capability baseline. Earlier audits remain dated snapshots, not blanket device qualification claims. |
 | Package distribution | [`TERMUX-APT.md`](TERMUX-APT.md) (repository trust and install); [`../packaging/termux/README.md`](../packaging/termux/README.md) (build and publish) |
 | Repository deep guides | [`../guides/device-benchmark-evidence.md`](../guides/device-benchmark-evidence.md), [`../guides/llama-vulkan-extension.md`](../guides/llama-vulkan-extension.md), [`../guides/stable-diffusion-vulkan-extension.md`](../guides/stable-diffusion-vulkan-extension.md), [`../guides/llama-htp-experimental.md`](../guides/llama-htp-experimental.md), matching `../bn/guides/` pages (source repository only; not rendered on the website) |
 | Operate | `USAGE.md`, `WORKLOADS.md`, `BLENDER-MCP.md`, `CONFIGURATION.md`, `GRAPHICS-PERSISTENCE.md`, [`ANDROID-PHANTOM-PROCESS.md`](ANDROID-PHANTOM-PROCESS.md), `TROUBLESHOOTING.md` |
@@ -28,8 +28,10 @@ basic-usage path, then link here for details.
 
 `index.md` provides the documentation hub. Astro routes in `src/pages/` render
 these sources at the established `.html` URLs; `src/data/navigation.ts` is the
-shared navigation model. Keep the English and Bengali guide sets structurally
-paired. The landing page introduces the system and links here for detail.
+shared bilingual navigation model. The current product identity is defined in
+`assets/site-identity-2026.css` and applied across the homepage, overview pages,
+documentation and error routes. Keep English and Bengali guides structurally
+paired. The landing page introduces capabilities and links here for detail.
 
 ## Authoring contract
 

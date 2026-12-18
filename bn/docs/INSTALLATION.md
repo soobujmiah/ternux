@@ -175,7 +175,7 @@ bash install.sh
 গণনাগত ভুল আছে; তাই এইচটিপি পরীক্ষামূলক, সমর্থিত নয়। স্থাপনকালে এইচটিপি
 বাছলে টার্নাক্স ডেবিয়ান ট্রিক্সি ব্যাকপোর্টের `main` ও `contrib` অংশ যোগ করে
 চারটি চলতি প্যাকেজ বসায়; ব্যবস্থার নির্ভরতা হওয়ায় এগুলো এইচটিপি সংরক্ষণাগারে
-রাখা নেই। [বর্তমান প্রকাশনা-গেট](ACCELERATOR-RELEASE-PLAN.html) ও
+রাখা নেই। [বর্তমান প্রকাশনা-গেট](ACCELERATOR-QUALIFICATION.html) ও
 [সংগ্রহশালায় থাকা বিস্তারিত প্রমাণ](https://github.com/soobujmiah/ternux/blob/main/bn/guides/device-benchmark-evidence.md#experimental-llamacpp-hexagon-htp-artifact-for-sm8735)
 দেখুন।
 

@@ -252,5 +252,5 @@ correctness এখনো যাচাই হয়নি; QNN runner managed ext
 - [MPFB2 character-build measurement](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md#mpfb2-human-character-build) — একটি device-side character build ও render run।
 - [CPU/Vulkan package install ও qualification](https://github.com/soobujmiah/ternux/blob/main/bn/guides/llama-vulkan-extension.md#device-qualification-record) — শুধু repository-তে।
 - [পরীক্ষামূলক HTP extension install ও সীমা](https://github.com/soobujmiah/ternux/blob/main/bn/guides/llama-htp-experimental.md) — শুধু repository-তে।
-- [বর্তমান accelerator gate](ACCELERATOR-RELEASE-PLAN.html)।
+- [বর্তমান accelerator gate](ACCELERATOR-QUALIFICATION.html)।
 - [আলাদা QNN SD1.5 implementation ও evidence](https://github.com/soobujmiah/ternux/blob/main/experiments/qnn-native/README.md) — শুধু repository-তে; `stable-diffusion.cpp` থেকে পৃথক।

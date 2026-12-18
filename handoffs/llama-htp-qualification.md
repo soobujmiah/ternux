@@ -2,7 +2,7 @@
 
 **Status:** open; experimental launcher keeps flash attention disabled.
 **Last updated:** 2026-11-07
-**Canonical status:** [`docs/ACCELERATOR-RELEASE-PLAN.md`](../docs/ACCELERATOR-RELEASE-PLAN.md)
+**Canonical status:** [`docs/ACCELERATOR-QUALIFICATION.md`](../docs/ACCELERATOR-QUALIFICATION.md)
 
 ## Goal
 
@@ -57,7 +57,7 @@ llama.cpp GGUF text inference, separate from the standalone QNN SD1.5 route.
 ## Evidence locations
 
 - Current status and device commands:
-  [`docs/ACCELERATOR-RELEASE-PLAN.md`](../docs/ACCELERATOR-RELEASE-PLAN.md)
+  [`docs/ACCELERATOR-QUALIFICATION.md`](../docs/ACCELERATOR-QUALIFICATION.md)
 - Experimental package usage and detailed operator evidence:
   [`guides/llama-htp-experimental.md`](../guides/llama-htp-experimental.md)
 - Raw operator logs:

@@ -19,7 +19,7 @@ const directoryRoutes = [
   "capabilities",
   "architecture",
   "installation",
-  "releases",
+  "evidence",
   "community",
   "about",
   "distributions/debian",
@@ -31,7 +31,7 @@ const directoryRoutes = [
   "bn/capabilities",
   "bn/architecture",
   "bn/installation",
-  "bn/releases",
+  "bn/evidence",
   "bn/community",
   "bn/about",
   "bn/distributions/debian",
@@ -72,7 +72,6 @@ function walk(dir) {
       if (
         rel === "404.html" ||
         rel.includes("/SEO.") ||
-        rel.includes("/ACCELERATOR-RELEASE-PLAN.") ||
         ["docs.html", "bn.html", "bn/docs.html"].includes(rel) ||
         /<meta\s+name="robots"\s+content="noindex,follow"/i.test(html)
       )

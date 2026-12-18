@@ -49,5 +49,5 @@ device-specific privacy/lifecycle পরীক্ষা করুন।
 পূর্ণ desktop option অক্ষত রাখুন।
 
 কোনো প্রস্তাবের নির্দিষ্ট সময়সীমা নেই। [প্রকল্পের পরিকল্পনা](project/PROJECT-ROADMAP.html)
-বর্তমান কাজ দেখায়; [accelerator পরিকল্পনা](ACCELERATOR-RELEASE-PLAN.html)-তে
+বর্তমান কাজ দেখায়; [accelerator পরিকল্পনা](ACCELERATOR-QUALIFICATION.html)-তে
 বিদ্যমান প্রমাণ ও সীমা আছে।

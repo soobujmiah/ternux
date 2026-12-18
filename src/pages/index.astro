@@ -1,780 +1,446 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import ComputeBench from "../components/ComputeBench.astro";
-import RenderBench from "../components/RenderBench.astro";
-import WorkstationDiagram from "../components/WorkstationDiagram.astro";
-const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
-  s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh) &&
-  bash "$s"; r=$?; rm -f "$s"; exit "$r"
-'`;
+import { baseUrl } from "../lib/content";
+
+const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Ternux" }];
+const capabilities = [
+  {
+    number: "01",
+    category: "LINUX ENVIRONMENTS",
+    title: "A real Linux user space",
+    body: "Run Debian, Ubuntu, Kali Linux or Alpine as managed ARM64 PRoot guests. Each profile keeps its own packages, files and desktop lifecycle.",
+    status: "CORE",
+    tone: "available",
+    href: "/distributions/",
+  },
+  {
+    number: "02",
+    category: "DESKTOP EXPERIENCE",
+    title: "Xfce on your phone",
+    body: "Launch a full Xfce session through Termux:X11, with audio routing, Bengali input, window fitting and everyday desktop applications.",
+    status: "AVAILABLE",
+    tone: "available",
+    href: "/platform/",
+  },
+  {
+    number: "03",
+    category: "GRAPHICS & 3D",
+    title: "Use the GPU where the device allows",
+    body: "Mesa graphics routes include Zink/Turnip on supported Adreno devices and VirGL as a compatibility path. Blender EEVEE workflows have measured results.",
+    status: "DEVICE-DEPENDENT",
+    tone: "measured",
+    href: "/docs/BENCHMARKS.html",
+  },
+  {
+    number: "04",
+    category: "DEVELOPMENT",
+    title: "Build from the same phone",
+    body: "Add Git, Python, Node.js, compilers, Android SDK/NDK utilities and other development workloads only when you need them.",
+    status: "OPTIONAL WORKLOADS",
+    tone: "optional",
+    href: "/docs/WORKLOADS.html",
+  },
+  {
+    number: "05",
+    category: "LOCAL AI",
+    title: "Run inference on-device",
+    body: "The managed llama.cpp extension provides CPU and Vulkan routes. Stable Diffusion is a constrained preview; Hexagon HTP remains experimental and unsupported.",
+    status: "BOUNDED SUPPORT",
+    tone: "experimental",
+    href: "/docs/BENCHMARKS.html",
+  },
+  {
+    number: "06",
+    category: "SYSTEM MANAGEMENT",
+    title: "Inspect, control and recover",
+    body: "Use the CLI, Native GTK Manager and Browser Control Center (loopback-only) for guest lifecycle, diagnostics, graphics, logs and selected management operations.",
+    status: "AVAILABLE · SCOPED",
+    tone: "available",
+    href: "/capabilities/",
+  },
+];
+const profiles = [
+  {
+    code: "DB",
+    name: "Debian",
+    detail:
+      "Recommended starting point · APT · Xfce · Bengali fonts and Avro input",
+    status: "Maintained default",
+  },
+  {
+    code: "UB",
+    name: "Ubuntu",
+    detail: "Ubuntu userland · APT · Xfce desktop recipe",
+    status: "Maintained profile",
+  },
+  {
+    code: "KL",
+    name: "Kali Linux",
+    detail: "Security-focused package ecosystem · Kali rolling",
+    status: "Maintained profile",
+  },
+  {
+    code: "AL",
+    name: "Alpine",
+    detail: "Compact userland · APK package family · IBus Avro setup",
+    status: "Maintained profile",
+  },
+];
 ---
 
 <SiteLayout
-  title="Ternux — A Linux workstation that lives on your Android phone"
-  description="A no-root ARM64 Linux workstation for Android: four maintained desktop profiles, Xfce, GPU graphics, developer tools, optional local AI, and evidence-led device support."
+  title="Ternux — Rootless Linux Workstation for Android"
+  description="Build a rootless ARM64 Linux workstation on Android with Termux, managed Linux environments, Xfce, GPU graphics, development tools and optional local AI."
   canonical="/"
   altUrl="/bn/"
+  breadcrumbs={breadcrumbs}
 >
-  <main id="main" class="home-page">
-    <!-- ============================ HERO ============================ -->
-    <section class="ws-hero">
-      <div class="container ws-hero-grid">
-        <div class="ws-hero-text">
-          <span class="eyebrow">ANDROID / ARM64 / LINUX</span>
+  <main id="main" class="product-home">
+    <section class="product-hero">
+      <div class="container product-hero-grid">
+        <div class="product-hero-copy">
+          <span class="product-eyebrow">
+            <i></i> ANDROID / ARM64 / ROOTLESS LINUX
+          </span>
           <h1>
-            <span class="ws-title">Ternux</span>
-            <em>A workstation, beyond the desktop.</em>
+            More than a terminal.
+            <br />
+            <em>A Linux workstation in your pocket.</em>
           </h1>
-          <p>
-            Turn an Android phone into a practical Linux workstation without
-            rooting it. Ternux brings separate Linux environments, an Xfce
-            desktop, development tools, graphics, and optional on-device compute
-            into one manageable system.
+          <p class="product-lede">
+            Ternux turns an Android phone into a practical Linux workstation
+            without rooting it. Work across managed Linux environments, an Xfce
+            desktop, development tools, graphics and optional on-device compute
+            — all within Android's rules.
           </p>
-          <div class="hero-actions">
-            <a class="button primary" href="#install">
-              Explore installation ↗
+          <div class="product-actions">
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Get started <span aria-hidden="true">↗</span>
             </a>
-            <a class="button" href="/ternux/architecture/">
-              Understand the system →
+            <a class="button" href={baseUrl("/capabilities/")}>
+              Explore capabilities <span aria-hidden="true">→</span>
             </a>
           </div>
-          <div class="hero-label">
-            ROOTLESS BY DESIGN · OPEN SOURCE · EVIDENCE LED
+          <div class="product-hero-meta">
+            <span>NO ROOT REQUIRED</span>
+            <span>OPEN SOURCE</span>
+            <span>EVIDENCE-LED</span>
           </div>
         </div>
-        <aside
-          class="ws-console"
-          aria-label="Example read-only Ternux status output"
-        >
-          <div class="ws-console-bar">
-            <span class="ws-dots" aria-hidden="true">
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
-            <span class="ws-console-title">tx status --json</span>
-            <span class="ws-console-live">READ-ONLY</span>
+        <aside class="product-hero-visual" aria-label="Ternux system layers">
+          <div class="visual-topline">
+            <span>TERNUX / SYSTEM MAP</span>
+            <span>ARM64 · LOCAL</span>
           </div>
-          <dl class="ws-readout">
-            <div>
-              <dt>profile</dt>
-              <dd>debian · default</dd>
+          <div class="architecture-stack">
+            <div class="stack-layer stack-android">
+              <small>01 / HOST OS</small>
+              <strong>Android</strong>
+              <span>Kernel · hardware · app sandbox</span>
             </div>
-            <div>
-              <dt>desktop</dt>
-              <dd>Xfce · Termux:X11</dd>
+            <div class="stack-connector">
+              <i></i>
+              <i></i>
+              <i></i>
             </div>
-            <div>
-              <dt>adreno</dt>
-              <dd>825 · Turnip/Zink</dd>
+            <div class="stack-layer stack-termux">
+              <small>02 / NATIVE HOST</small>
+              <strong>Termux</strong>
+              <span>CLI · installer · services · display bridge</span>
             </div>
-            <div>
-              <dt>ai</dt>
-              <dd>llama.cpp · optional</dd>
+            <div class="stack-connector">
+              <i></i>
+              <i></i>
+              <i></i>
             </div>
-            <div>
-              <dt>root</dt>
-              <dd>not required</dd>
+            <div class="stack-layer stack-ternux">
+              <small>03 / CONTROL LAYER</small>
+              <strong>Ternux</strong>
+              <span>Guest lifecycle · profiles · graphics · workloads</span>
             </div>
-          </dl>
-          <p class="ws-console-foot">
-            local-first · zero cloud
-            <span class="ws-cursor" aria-hidden="true"></span>
-          </p>
+            <div class="stack-connector">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <div class="stack-guests">
+              <span>Debian</span>
+              <span>Ubuntu</span>
+              <span>Kali</span>
+              <span>Alpine</span>
+            </div>
+            <div class="stack-output">
+              <b>Xfce desktop</b>
+              <b>Developer tools</b>
+              <b>Local compute</b>
+            </div>
+          </div>
+          <div class="visual-footline">
+            <span>USER SPACE / PRoot GUESTS</span>
+            <span>ANDROID STAYS IN CONTROL</span>
+          </div>
         </aside>
       </div>
+      <div class="product-orbit orbit-a"></div>
+      <div class="product-orbit orbit-b"></div>
     </section>
 
-    <!-- ========================== SPEC BAR ========================== -->
-    <div class="ws-specbar">
-      <div class="container ws-specbar-grid">
-        <div class="ws-spec">
-          <b>4 Linux profiles</b>
-          <span>Debian · Ubuntu · Kali · Alpine</span>
-        </div>
-        <div class="ws-spec">
-          <b>No root required</b>
-          <span>Termux + PRoot user space</span>
-        </div>
-        <div class="ws-spec">
-          <b>ARM64 native</b>
-          <span>Built around Android hardware</span>
-        </div>
-        <div class="ws-spec">
-          <b>v3.0.0</b>
-          <span>Published as a pre-release</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================== PLATFORM ========================== -->
-    <section class="section" id="platform">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">01 / YOUR LINUX WORKSPACE</span>
-          <div>
-            <h2>Four maintained environments. One familiar workflow.</h2>
-            <p>
-              Choose a distribution for the work in front of you. Each named
-              setup has its own package-family configuration and Ternux desktop
-              recipe. Debian is the recommended starting point.
-            </p>
-          </div>
-        </header>
-        <div class="ws-pgrid">
-          <article class="ws-pmod recommended">
-            <div class="ws-pmod-head">
-              <span>01 / DEFAULT</span>
-              <i class="ws-led ok" aria-hidden="true"></i>
-            </div>
-            <h3>Debian</h3>
-            <p>Stable foundation · APT · Xfce · Bengali input</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>Recommended default</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="ws-pmod">
-            <div class="ws-pmod-head">
-              <span>02 / DESKTOP</span>
-              <i class="ws-led" aria-hidden="true"></i>
-            </div>
-            <h3>Ubuntu</h3>
-            <p>Ubuntu userland · APT · Xfce desktop setup</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>Maintained profile</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="ws-pmod">
-            <div class="ws-pmod-head">
-              <span>03 / SECURITY</span>
-              <i class="ws-led" aria-hidden="true"></i>
-            </div>
-            <h3>Kali Linux</h3>
-            <p>Kali rolling · security-focused tool ecosystem</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>Maintained profile</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="ws-pmod">
-            <div class="ws-pmod-head">
-              <span>04 / LIGHTWEIGHT</span>
-              <i class="ws-led" aria-hidden="true"></i>
-            </div>
-            <h3>Alpine</h3>
-            <p>Compact userland · APK · IBus Avro setup</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>Maintained profile</dd>
-              </div>
-            </dl>
-          </article>
-        </div>
-        <p class="section-note">
-          The four profiles have been checked on the documented Redmi Turbo 4
-          Pro / Adreno 825 reference device. Clean browser CI and
-          physical-device evidence have different coverage; see the feature
-          matrix before generalising compatibility.
-        </p>
-        <p class="section-note">
-          Four profiles form the maintained desktop baseline. Eleven more named
-          distro recipes bring the project to 15 named profiles in total; those
-          additional recipes do not share the same maintenance or
-          device-qualification status.
-        </p>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/distributions/">
-            Compare distributions →
-          </a>
-          <a class="button" href="/ternux/platform/">
-            Platform overview ↗
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================== CAPABILITIES ======================== -->
-    <section class="section" id="capabilities">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">02 / WHAT YOU CAN DO</span>
-          <div>
-            <h2>Not just a shell. A working environment.</h2>
-            <p>
-              Ternux combines the everyday pieces of a desktop with optional
-              tools for development, media, graphics, and local computing.
-              Install only the workloads you need.
-            </p>
-          </div>
-        </header>
-        <div class="ws-mgrid">
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-01</span>
-              <span class="ws-tag">GUI</span>
-            </div>
-            <h3>Linux desktop</h3>
-            <p>
-              Xfce sessions through Termux:X11, phone-sized window handling,
-              audio routing, browser, file manager, documents, and media tools.
-            </p>
-            <a href="/ternux/docs/QUICK-START.html">First desktop run ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-02</span>
-              <span class="ws-tag">DEV</span>
-            </div>
-            <h3>Development workspace</h3>
-            <p>
-              Optional Git, Node.js, Python, compiler toolchains, Android
-              SDK/NDK utilities, and editors inside the ARM64 guest.
-            </p>
-            <a href="/ternux/docs/WORKLOADS.html">Explore workloads ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-03</span>
-              <span class="ws-tag">GPU</span>
-            </div>
-            <h3>Graphics and 3D</h3>
-            <p>
-              Guest Mesa graphics with Zink/Turnip or VirGL routes, plus
-              optional Blender and headless EEVEE workflows. Check the active
-              renderer on your device.
-            </p>
-            <a href="/ternux/docs/GRAPHICS-PERSISTENCE.html">
-              Graphics guide ↗
-            </a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-04</span>
-              <span class="ws-tag">AI</span>
-            </div>
-            <h3>Local AI workloads</h3>
-            <p>
-              Optional llama.cpp CPU/Vulkan inference. Stable Diffusion
-              CPU/Vulkan is a constrained preview; model size and performance
-              depend on available memory and hardware.
-            </p>
-            <a href="/ternux/docs/WORKLOADS.html">AI workload notes ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-05</span>
-              <span class="ws-tag">ADB</span>
-            </div>
-            <h3>Android development</h3>
-            <p>
-              ADT is a separate ARM64 Android development toolchain that can be
-              used alongside Ternux. Its shared-host build-to-device workflow is
-              validated; use from the Xfce session is not formally qualified.
-            </p>
-            <a href="https://github.com/soobujmiah/adt">Explore ADT ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-06</span>
-              <span class="ws-tag">SYS</span>
-            </div>
-            <h3>System management</h3>
-            <p>
-              Use the Ternux CLI to manage guests, inspect status, verify setup,
-              diagnose problems, select graphics routes, and read live logs.
-            </p>
-            <a href="/ternux/docs/CLI.html">CLI reference ↗</a>
-          </article>
-        </div>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/capabilities/">
-            Full capability catalogue →
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================= HOW IT WORKS ========================= -->
-    <section class="section" id="how-it-works">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">03 / UNDER THE HOOD</span>
-          <div>
-            <h2>A clear route from Android to Linux.</h2>
-            <p>
-              Ternux works in user space. Android remains the host operating
-              system; Termux supplies the native ARM64 command environment, and
-              PRoot runs the Linux guest without replacing the Android kernel.
-            </p>
-          </div>
-        </header>
-        <ol class="ws-pipe">
-          <li>
-            <span class="ws-pipe-no">01</span>
-            <h3>Android host</h3>
-            <p>
-              The phone provides the kernel, CPU, memory, storage, and hardware
-              interfaces Android permits.
-            </p>
-          </li>
-          <li>
-            <span class="ws-pipe-no">02</span>
-            <h3>Termux environment</h3>
-            <p>
-              Native ARM64 packages, the Ternux CLI, installer, and host-side
-              integration.
-            </p>
-          </li>
-          <li>
-            <span class="ws-pipe-no">03</span>
-            <h3>Isolated PRoot guests</h3>
-            <p>
-              Debian, Ubuntu, Kali, and Alpine maintain their own userland and
-              package management.
-            </p>
-          </li>
-          <li>
-            <span class="ws-pipe-no">04</span>
-            <h3>Desktop and graphics</h3>
-            <p>
-              Termux:X11 displays Xfce; audio and graphics use the available
-              host/guest integration paths.
-            </p>
-          </li>
-        </ol>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/docs/ARCHITECTURE.html">
-            Read architecture ↗
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================= SYSTEM MAP ========================= -->
-    <section class="section" id="system-map">
-      <div class="container">
-        <div class="ws-frame">
-          <div class="ws-frame-bar">
-            <span>SYSTEM MAP / HOST TO GUEST</span>
-            <span>SCHEMATIC · 01</span>
-          </div>
-          <div class="ws-frame-body">
-            <WorkstationDiagram lang="en" />
-          </div>
-        </div>
-        <p class="ws-frame-caption">
-          <span>host → proot guest → desktop</span>
-          <span>no root · no kernel patch</span>
-        </p>
-      </div>
-    </section>
-
-    <!-- ====================== OPTIONAL COMPUTE ====================== -->
-    <section class="section">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">04 / OPTIONAL COMPUTE</span>
-          <div>
-            <h2>Add compute when the task needs it.</h2>
-            <p>
-              The base workstation stays focused. Development tools, 3D
-              software, and AI runtimes are optional additions rather than
-              mandatory background services.
-            </p>
-          </div>
-        </header>
-        <div class="ws-rack">
-          <article class="ws-unit">
-            <div class="ws-unit-head">
-              <span class="ws-mod-id">OPT-01</span>
-              <span class="ws-tag">Optional workloads</span>
-            </div>
-            <h3>Build, render, create.</h3>
-            <p>
-              Install developer toolchains, Blender, media utilities, and
-              graphics applications as needed. The installer groups workloads so
-              the base guest does not have to carry every package.
-            </p>
-            <ul class="ws-chiplist">
-              <li>Git / Node.js / Python</li>
-              <li>Android SDK / NDK tools</li>
-              <li>Blender / EEVEE</li>
-              <li>GIMP / FFmpeg / Audacity</li>
-            </ul>
-          </article>
-          <article class="ws-unit">
-            <div class="ws-unit-head">
-              <span class="ws-mod-id">OPT-02</span>
-              <span class="ws-tag">Preview and experimental</span>
-            </div>
-            <h3>Explore local AI paths.</h3>
-            <p>
-              llama.cpp CPU/Vulkan is an optional local inference path. Stable
-              Diffusion is a preview extension. Hexagon HTP/HMX and QNN
-              artifacts remain experimental and device-specific—not general NPU
-              support.
-            </p>
-            <ul class="ws-chiplist">
-              <li>CPU inference</li>
-              <li>Vulkan backend</li>
-              <li>Image-generation preview</li>
-              <li>HTP / QNN experimental</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================== COMPUTE EVIDENCE ====================== -->
-    <section class="section" id="compute-evidence">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">05 / DEVICE MEASUREMENTS</span>
-          <div>
-            <h2>One model. Three compute paths.</h2>
-            <p>
-              Interactive measurements from one documented Redmi Turbo 4 Pro
-              reference device. CPU and Vulkan results are distinct from the
-              experimental HTP route; these numbers are not a performance
-              guarantee for another phone.
-            </p>
-          </div>
-        </header>
-        <ComputeBench lang="en" />
-        <p class="section-note">
-          Model, backend, run order, correctness checks and experimental limits
-          are documented in the benchmark records.
-        </p>
-        <a class="button" href="/ternux/docs/BENCHMARKS.html">
-          Inspect benchmark methodology ↗
-        </a>
-      </div>
-    </section>
-
-    <!-- ======================= RENDER EVIDENCE ====================== -->
-    <section class="section" id="render-evidence">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">06 / 3D WORKFLOW</span>
-          <div>
-            <h2>From mesh to a rendered sequence.</h2>
-            <p>
-              A measured Blender/MPFB2 workflow on the reference setup—from base
-              mesh and character assembly to stills and a short animation
-              sequence.
-            </p>
-          </div>
-        </header>
-        <RenderBench lang="en" />
-        <p class="section-note">
-          These are captured workflow timings, not a general rendering-speed
-          guarantee.
-        </p>
-        <a class="button" href="/ternux/docs/BENCHMARKS.html">
-          Read rendering evidence ↗
-        </a>
-      </div>
-    </section>
-
-    <!-- ====================== RELATED PROJECT ======================= -->
-    <section class="section">
-      <div class="container ws-band">
+    <section class="product-proofbar">
+      <div class="container proofbar-grid">
         <div>
-          <span class="section-kicker">A RELATED PROJECT</span>
-          <h3>ADT — Android development on ARM64 Linux.</h3>
-          <p>
-            ADT grew from the practical need to build, sign, install, inspect,
-            and debug Android applications in an ARM64 environment. It is a
-            separate project, not a bundled Ternux feature.
-          </p>
+          <strong>4</strong>
+          <span>maintained desktop profiles</span>
         </div>
-        <div class="hero-actions">
-          <a class="button" href="https://github.com/soobujmiah/adt">
-            Visit ADT ↗
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================= PROJECT ORIGIN ===================== -->
-    <section class="section">
-      <div class="container ws-band">
         <div>
-          <span class="section-kicker">THE PROJECT ORIGIN</span>
-          <h2>A workstation shaped by a mobile-only workflow.</h2>
+          <strong>0</strong>
+          <span>root or bootloader changes</span>
+        </div>
+        <div>
+          <strong>ARM64</strong>
+          <span>native host environment</span>
+        </div>
+        <div>
+          <strong>Local</strong>
+          <span>optional AI and compute workloads</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="product-section" id="capabilities">
+      <div class="container">
+        <header class="product-section-head">
+          <div>
+            <span class="product-kicker">WHAT YOU CAN DO</span>
+            <h2>One phone. A surprisingly broad workspace.</h2>
+          </div>
           <p>
-            Ternux grew from years of doing professional work, learning,
-            research, and software building through mobile devices. The goal is
-            not only to run Linux, but to make a broader computing workflow
-            practical on Android.
+            Start with a Linux desktop. Add the tools and compute paths that
+            match the work — without treating every experimental component as a
+            finished feature.
           </p>
-        </div>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/docs/ORIGIN.html">
-            Read the origin story ↗
-          </a>
-          <a class="button" href="/ternux/about/">
-            About the project →
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================== EVIDENCE ========================== -->
-    <section class="section" id="evidence">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">05 / EVIDENCE, NOT PROMISES</span>
-          <div>
-            <h2>Know what is tested—and where the boundary is.</h2>
-            <p>
-              Compatibility depends on the Android build, SoC, GPU driver,
-              distro packages, and workload. Ternux separates a feature being
-              present from it being correctly executed or performance-measured.
-            </p>
-          </div>
         </header>
-        <div class="ws-claims">
-          <article class="ws-claim">
-            <b>Reference-device checks</b>
-            <p>
-              Four installed desktop profiles and Adreno 825 graphics paths have
-              been checked on the documented Redmi Turbo 4 Pro. This is not
-              universal Android certification.
-            </p>
-            <span class="ws-grade">device-qualified</span>
-          </article>
-          <article class="ws-claim">
-            <b>Different evidence depths</b>
-            <p>
-              Clean CI, source-level tests, installed-device observations, and
-              measured benchmarks are distinct. Kali's device evidence does not
-              imply the same clean-install CI coverage as other profiles.
-            </p>
-            <span class="ws-grade">tiered evidence</span>
-          </article>
-          <article class="ws-claim">
-            <b>Limits stay visible</b>
-            <p>
-              No root, no kernel containers, no universal NPU promise, and no
-              continuous Android camera stream into a guest. Android background
-              policy can still stop workloads.
-            </p>
-            <span class="ws-grade">declared limits</span>
-          </article>
+        <div class="capability-bento">
+          {capabilities.map((item) => (
+            <article class="capability-tile">
+              <div class="tile-top">
+                <span>
+                  {item.number} / {item.category}
+                </span>
+                <span class:list={["status-chip", "status-" + item.tone]}>
+                  {item.status}
+                </span>
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <a href={baseUrl(item.href)}>
+                Explore details <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+          ))}
         </div>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/docs/BENCHMARKS.html">
-            Read benchmarks ↗
-          </a>
-          <a class="button" href="/ternux/releases/">
-            Release history →
-          </a>
-          <a
-            class="button"
-            href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
-          >
-            Open feature matrix ↗
+        <div class="section-inline-link">
+          <a href={baseUrl("/capabilities/")}>
+            See the complete capability map <span aria-hidden="true">→</span>
           </a>
         </div>
       </div>
     </section>
 
-    <!-- ========================== INSTALL =========================== -->
-    <section class="section" id="install">
+    <section class="product-section product-section-muted" id="profiles">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">06 / GET STARTED</span>
+        <header class="product-section-head">
           <div>
-            <h2>Start with the documented route.</h2>
-            <p>
-              Install Termux and Termux:X11 from compatible sources, then run
-              the pinned source installer. The stable Termux APT package channel
-              is currently unavailable, so <code>pkg install ternux</code> is
-              not a valid route.
-            </p>
+            <span class="product-kicker">LINUX ENVIRONMENTS</span>
+            <h2>Four maintained profiles. Different tools, one workflow.</h2>
           </div>
+          <p>
+            These are the four Ternux desktop profiles maintained as the
+            supported baseline. Eleven additional named recipes and generic OCI
+            guests exist, but they do not inherit the same desktop
+            qualification.
+          </p>
         </header>
-        <div class="ws-install">
-          <div class="ws-install-copy">
-            <p>
-              <a href="https://f-droid.org/packages/com.termux/">
-                Termux on F-Droid
-              </a>{" "}
-              ·{" "}
-              <a href="https://github.com/termux/termux-app/releases">
-                Termux releases
-              </a>{" "}
-              ·{" "}
-              <a href="https://github.com/termux/termux-x11/releases/tag/nightly">
-                Termux:X11
-              </a>
-            </p>
-            <p>
-              <a href="https://f-droid.org/packages/com.termux.api/">
-                Termux:API
-              </a>{" "}
-              ·{" "}
-              <a href="https://f-droid.org/packages/com.termux.boot/">
-                Termux:Boot
-              </a>{" "}
-              ·{" "}
-              <a href="https://f-droid.org/packages/com.termux.styling/">
-                Termux:Styling
-              </a>{" "}
-              · <a href="/ternux/docs/MANUAL.html">Manual install</a> ·{" "}
-              <a href="/ternux/docs/TERMUX-APT.html">APT status</a>
-            </p>
-            <div class="hero-actions">
-              <a class="button primary" href="/ternux/installation/">
-                Full installation guide →
-              </a>
-              <a class="button" href="/ternux/docs/QUICK-START.html">
-                Read the complete quick start ↗
-              </a>
-            </div>
-          </div>
-          <div class="ws-terminal">
-            <div class="ws-terminal-bar">
-              <span>install · pinned source</span>
-              <span>62c12ec…</span>
-              <button type="button" data-copy data-copy-value={installCommand}>
-                COPY COMMAND
-              </button>
-            </div>
-            <pre data-copy-host><code>{installCommand}</code></pre>
-            <ul class="ws-log">
-              <li>
-                <b>1.</b>
-                <div>
-                  <strong>Prepare the Android host</strong>
-                  <p>
-                    Install Termux and Termux:X11 from compatible signing
-                    sources. Open Termux:X11 once before starting a desktop.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <b>2.</b>
-                <div>
-                  <strong>Run the pinned installer</strong>
-                  <p>
-                    The source snapshot is pinned so the command is inspectable
-                    and reproducible.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <b>3.</b>
-                <div>
-                  <strong>Start and verify</strong>
-                  <p>
-                    Run <code>tx start</code>, open Termux:X11, then use{" "}
-                    <code>ternux verify</code> and <code>glxinfo -B</code>{" "}
-                    inside the guest to inspect the active graphics route.
-                  </p>
-                </div>
-              </li>
-            </ul>
-          </div>
+        <div class="profile-bento">
+          {profiles.map((profile, index) => (
+            <article
+              class:list={["profile-tile", { "profile-featured": index === 0 }]}
+            >
+              <div class="profile-code">{profile.code}</div>
+              <div>
+                <span class="profile-status">{profile.status}</span>
+                <h3>{profile.name}</h3>
+                <p>{profile.detail}</p>
+              </div>
+            </article>
+          ))}
         </div>
-      </div>
-    </section>
-
-    <!-- ======================== BOUNDARIES ========================== -->
-    <section class="section">
-      <div class="container">
-        <p class="section-note">
-          The current source includes four read-only manager CLI commands; this
-          does not mean the complete native Android manager has shipped. The
-          command <code>pkg install ternux</code> is not a supported
-          installation route.
+        <p class="product-footnote">
+          A generic OCI image can provide a guest shell without a Ternux desktop
+          recipe. See the profile comparison before choosing a non-maintained
+          image.
         </p>
-        <header class="section-head">
-          <span class="section-kicker">07 / IMPORTANT BOUNDARIES</span>
+        <div class="section-inline-link">
+          <a href={baseUrl("/distributions/")}>
+            Compare Linux environments <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="product-section" id="evidence">
+      <div class="container">
+        <header class="product-section-head">
           <div>
-            <h2>Designed to be useful, not to overclaim.</h2>
-            <p>
-              These are real constraints of the current implementation and
-              Android platform—not fine print to hide below the fold.
-            </p>
+            <span class="product-kicker">MEASURED ON REAL HARDWARE</span>
+            <h2>Capability claims come with a device and a boundary.</h2>
           </div>
+          <p>
+            Published measurements use one configured Redmi Turbo 4 Pro / SM8735
+            / Adreno 825 reference device. They are evidence of specific
+            workloads, not a promise for every Android phone.
+          </p>
         </header>
-        <div class="limit-grid">
-          <div class="limit-item">
+        <div class="evidence-bento">
+          <article class="evidence-tile evidence-primary">
+            <span class="evidence-label">LLAMA.CPP / VULKAN · MEASURED</span>
+            <strong>
+              35.1 <small>tok/s</small>
+            </strong>
+            <h3>10-minute sustained local inference</h3>
+            <p>
+              Qwen2.5 0.5B-named Q4_0 · 600 seconds · 25/25 layers on Adreno 825
+              Vulkan. The run recovered to 102.8% of its baseline after
+              cooldown.
+            </p>
+          </article>
+          <article class="evidence-tile">
+            <span class="evidence-label">BLENDER EEVEE NEXT · MEASURED</span>
+            <strong>
+              1.49 <small>s/frame</small>
+            </strong>
+            <h3>600-frame render</h3>
+            <p>
+              Bounded EEVEE workload through Zink/Turnip on the reference
+              device. Not a multi-hour thermal qualification.
+            </p>
+          </article>
+          <article class="evidence-tile">
+            <span class="evidence-label">STABLE DIFFUSION · PREVIEW</span>
+            <strong>
+              92.91 <small>s</small>
+            </strong>
+            <h3>One valid 512 × 512 image</h3>
+            <p>
+              10 steps · user-provided SD1.5 model · Vulkan VAE tiling. One
+              model and device; not general image-quality qualification.
+            </p>
+          </article>
+          <article class="evidence-tile evidence-caution">
+            <span class="evidence-label">
+              HEXAGON HTP / QNN · RESEARCH ONLY
+            </span>
+            <strong>
+              50.5 <small>tok/s</small>
+            </strong>
+            <h3>Experimental HTP run</h3>
+            <p>
+              Locally assembled research path. Managed install is disabled;
+              probable thermal decline and numerical/operator correctness gates
+              remain open. This is not supported NPU acceleration.
+            </p>
+          </article>
+        </div>
+        <div class="section-inline-link">
+          <a href={baseUrl("/evidence/")}>
+            Open the full evidence overview <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="product-section product-section-muted" id="boundaries">
+      <div class="container">
+        <header class="product-section-head">
+          <div>
+            <span class="product-kicker">BUILT WITH BOUNDARIES</span>
+            <h2>What Ternux does not promise.</h2>
+          </div>
+          <p>
+            The constraints are part of the design. They matter as much as the
+            feature list when deciding what to run on your device.
+          </p>
+        </header>
+        <div class="boundary-grid">
+          <article>
             <b>01</b>
-            <span>
-              PRoot is a user-space Linux environment, not root access or
-              kernel-level container isolation.
-            </span>
-          </div>
-          <div class="limit-item">
+            <h3>Not root</h3>
+            <p>
+              PRoot is a user-space Linux environment, not a privileged
+              container or a security boundary.
+            </p>
+          </article>
+          <article>
             <b>02</b>
-            <span>
-              Graphics acceleration and workload performance vary by device,
-              Android build, and available driver path.
-            </span>
-          </div>
-          <div class="limit-item">
+            <h3>Not universal GPU support</h3>
+            <p>
+              Renderer availability depends on the Android build, GPU, guest
+              Mesa packages and driver path.
+            </p>
+          </article>
+          <article>
             <b>03</b>
-            <span>
-              HTP/HMX and QNN are experimental; device detection alone does not
-              prove a working NPU backend.
-            </span>
-          </div>
-          <div class="limit-item">
+            <h3>Not supported NPU acceleration</h3>
+            <p>
+              HTP/QNN work remains experimental and is not a managed, qualified
+              compute route.
+            </p>
+          </article>
+          <article>
             <b>04</b>
-            <span>
-              Camera support is on-demand still capture through Termux:API, not
-              a continuous webcam stream.
-            </span>
-          </div>
-          <div class="limit-item">
+            <h3>Not immune to Android policy</h3>
+            <p>
+              Battery optimisation, background limits, memory pressure and
+              vendor thermal policy still apply.
+            </p>
+          </article>
+          <article>
             <b>05</b>
-            <span>
-              The native manager and Control Center remain partial source
-              previews; they are not a complete native Android manager.
-            </span>
-          </div>
-          <div class="limit-item">
+            <h3>Not a live webcam bridge</h3>
+            <p>
+              Camera integration captures still images on demand through
+              Termux:API.
+            </p>
+          </article>
+          <article>
             <b>06</b>
-            <span>
-              Android battery and background policies can interrupt long-running
-              sessions; Ternux cannot override every vendor restriction.
-            </span>
-          </div>
+            <h3>Not an APT package install today</h3>
+            <p>
+              The stable Termux package channel is unavailable. Use the pinned
+              source installer in the installation guide.
+            </p>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- ========================== FINAL ============================= -->
-    <section class="section">
+    <section class="product-section">
       <div class="container">
-        <div class="ws-final">
-          <span class="section-kicker">EXPLORE THE PROJECT</span>
-          <h2>Understand the system. Then make it yours.</h2>
-          <p>
-            Start with the quick guide, inspect the architecture, or explore the
-            complete source and evidence records.
-          </p>
-          <div class="hero-actions">
-            <a class="button" href="/ternux/docs/">
-              Browse documentation ↗
+        <div class="product-cta">
+          <div>
+            <span class="product-kicker">START WITH THE BASE DESKTOP</span>
+            <h2>Build the workstation you actually need.</h2>
+            <p>
+              Check the device requirements, install the Termux host, choose a
+              maintained Linux profile and verify the active graphics route.
+              Optional workloads can come later.
+            </p>
+          </div>
+          <div class="product-actions">
+            <a class="button primary" href={baseUrl("/installation/")}>
+              Read the installation guide ↗
             </a>
-            <a class="button" href="https://github.com/soobujmiah/ternux">
-              Explore source ↗
+            <a class="button" href={baseUrl("/architecture/")}>
+              Understand the architecture →
             </a>
           </div>
         </div>

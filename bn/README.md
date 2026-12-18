@@ -17,7 +17,7 @@
 [![Audio](https://img.shields.io/badge/audio-PulseAudio-8b9dff?style=flat-square)](../docs/USAGE.md#android-microphone-input)
 [![Camera and recorder](https://img.shields.io/badge/camera%20%26%20recorder-Android%20integration-ffb86b?style=flat-square)](../docs/QUICK-START.md#first-gui-run-browser-and-video)
 [![Optional AI](https://img.shields.io/badge/local%20AI-optional%20extensions-c084fc?style=flat-square)](../docs/WORKLOADS.md#the-workloads)
-[![NPU](https://img.shields.io/badge/NPU-shudhu%20experimental-f59e0b?style=flat-square)](../docs/ACCELERATOR-RELEASE-PLAN.md)
+[![NPU](https://img.shields.io/badge/NPU-shudhu%20experimental-f59e0b?style=flat-square)](../docs/ACCELERATOR-QUALIFICATION.md)
 [![লাইসেন্স](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](../LICENSE)
 
 [ওয়েবসাইট](https://soobujmiah.github.io/ternux/) · [উৎপত্তির গল্প](docs/ORIGIN.md) · [English Origin Story](../docs/ORIGIN.md) · [দ্রুত শুরু](../docs/QUICK-START.md) · [সব নথি](../docs/README.md) · [কমান্ড-লাইন নির্দেশিকা](../docs/CLI.md) · [পরীক্ষার মাপজোখ](../docs/BENCHMARKS.md) · [ইংরেজি](../README.md) · [উৎস](https://github.com/soobujmiah/ternux)
@@ -26,22 +26,24 @@
 
 ## Ternux সম্পর্কে
 
-টার্নাক্স এআরএম৬৪ অ্যান্ড্রয়েড ফোনে রুট ছাড়াই লিনাক্স ডেস্কটপ চালায়; অ্যান্ড্রয়েডই
-হোস্ট থাকে। উৎস-ইনস্টলার নির্দিষ্ট source snapshot ব্যবহার করে। Termux-এর ভেতরে
-PRoot guest চলে, Termux:X11-এ Xfce desktop দেখা যায় এবং PulseAudio গেস্টের শব্দ
-অ্যান্ড্রয়েডে পাঠায়। একটি command-line tool দিয়ে guest, desktop session,
-graphics, diagnostics ও ঐচ্ছিক workload পরিচালনা করা যায়।
+টার্নাক্স এআরএম৬৪ অ্যান্ড্রয়েড ফোনে রুট ছাড়াই Linux workstation চালায়;
+অ্যান্ড্রয়েডই host ও kernel-এর নিয়ন্ত্রণে থাকে। নির্দিষ্ট source snapshot থেকে
+ইনস্টলার native Termux host এবং PRoot-managed Linux guest তৈরি করে। Termux:X11-এ
+Xfce desktop চলে, PulseAudio guest-এর শব্দ Android-এ পাঠায়। PRoot user-space
+পরিবেশ—এটি VM বা security boundary নয়।
 
-দৈনন্দিন ওয়েব দেখা, নথি সম্পাদনা, গান-ভিডিও চালানো, ছবি তোলা ও শব্দ ধারণের
-অ্যাপসহ টার্নাক্সে নিজস্ব রং-নকশা এবং ফোনের মাপের জানালা থাকে। নির্মাণ-সরঞ্জাম
-ও প্রসেসর/ভলকান-চালিত স্থানীয় কৃত্রিম বুদ্ধিমত্তার কাজ চাইলে আলাদাভাবে বসানো
-যায়। টার্মাক্সকে সংরক্ষণ-অনুমতি দিলে গেস্ট থেকে অ্যান্ড্রয়েডের ভাগ করা ফাইল
-ও মডেল সরাসরি ব্যবহার করা যায়।
+CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও loopback-only
+Browser Control Center সীমিত guest action দেয়; ঐচ্ছিক manager socket শুধু
+read-only status ও inventory প্রকাশ করে। দৈনন্দিন browser, document, media,
+camera ও audio tool-এর সঙ্গে বাংলা input এবং ফোনের মাপের window রয়েছে।
+Development toolchain, Blender workflow এবং local CPU/Vulkan AI ঐচ্ছিক workload।
+Termux storage permission থাকলে guest shared storage ব্যবহার করতে পারে; একবারের
+command-এ shared-storage mount বন্ধ রাখার বিকল্পও আছে।
 
 **বর্তমানে আমরা Debian, Ubuntu, Kali Linux এবং Alpine-এর চারটি desktop setup রক্ষণাবেক্ষণ করি।**
 যন্ত্রের অধিকাংশ পরীক্ষা Redmi Turbo 4 Pro / Android 16 / Adreno 825-এ হয়েছে;
 প্রতিটি distro ও feature-এর প্রমাণের গভীরতা আলাদা। নির্দিষ্ট পরীক্ষার সীমা
-[সুবিধা-তালিকায়](../docs/audit/FEATURE-MATRIX.md) দেখুন। Debian প্রস্তাবিত
+[বাস্তবায়নের বর্তমান অবস্থায়](docs/project/IMPLEMENTATION-STATUS.md) দেখুন। Debian প্রস্তাবিত
 প্রাথমিক পছন্দ। আরও ১১টি নামযুক্ত distro recipe চেষ্টা করা যায়, তবে একই
 পরীক্ষার প্রমাণ নেই। Ternux desktop recipe নেই এমন OCI image কেবল shell guest।
 
@@ -121,8 +123,7 @@ pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
 
 Termux package repository বর্তমানে অপ্রাপ্য, তাই `pkg install ternux` ইনস্টলের
 পথ নয়। উপরের pinned source installer ব্যবহার করুন। বিস্তারিত [package channel-এর
-অবস্থা](../docs/TERMUX-APT.md)-তে দেখুন। [পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md)
-ভবিষ্যতের ধারণা; প্রকাশিত সুবিধার দাবি নয়।
+অবস্থা](../docs/TERMUX-APT.md)-তে দেখুন।
 
 মূল ইনস্টলেশনে প্রায় ৪–৪.৬ জিবি জায়গা লাগে। ডাউনলোড ও প্যাকেজ ক্যাশের জন্য
 আরও কিছু খালি জায়গা রাখুন।
@@ -235,7 +236,7 @@ Xfwm ফ্রেম জানালার সীমানা ও শিরো�
 পরীক্ষামূলক; কোনো সম্প্রসারণে মডেল ফাইল থাকে না। ব্লেন্ডার ও পর্দাবিহীন
 ইইভিইই রেন্ডার-সরঞ্জামও ঐচ্ছিক। মডেল বসানো ও কম মেমোরিতে প্রসঙ্গ সীমিত
 রাখার জন্য [`llama.cpp` নির্দেশিকা](../guides/llama-vulkan-extension.md),
-সমর্থন ও যোগ্যতার সীমার জন্য [প্রকাশনা পরিকল্পনা](../docs/ACCELERATOR-RELEASE-PLAN.md) দেখুন।
+সমর্থন ও যোগ্যতার সীমার জন্য [qualification নির্দেশিকা](../docs/ACCELERATOR-QUALIFICATION.md) দেখুন।
 
 ## পরিচালনা ও সমস্যা সমাধান
 
@@ -276,23 +277,26 @@ ternux --help            # কমান্ডের তালিকা
 
 ## আরও সহায়তা
 
-- [বিস্তারিত নথি](../docs/README.md): ইনস্টল-বিকল্প, হাতে বসানো,
-  দৈনন্দিন ব্যবহার, বিন্যাস, সমস্যা সমাধান, স্থাপত্য ও কমান্ড-লাইন।
-- [পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md): সম্ভাব্য ব্যবস্থাপক,
-  কর্মক্ষেত্র, গণনা, কৃত্রিম বুদ্ধিমত্তা, যন্ত্র-সংযোগ, নিরাপত্তা ও ডিস্ট্রো পরিকল্পনা।
-  কিছু manager ও Control Center অংশ উৎসে আছে, তবে আংশিক preview। `tx control`
-  চালিয়ে স্থানীয় preview দেখা যায়।
+- [বর্তমান সক্ষমতা ও বাস্তবায়নের অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md): কী আছে, কীভাবে ব্যবহার হয় এবং কোথায় যাচাই সীমিত।
+- [প্রকল্পের বর্তমান দিকনির্দেশ](../docs/project/PROJECT-ROADMAP.md): অগ্রাধিকার, প্রমাণের ঘাটতি ও প্রকৌশল সিদ্ধান্ত।
+- [বিস্তারিত নথি](../docs/README.md): ইনস্টল-বিকল্প, হাতে বসানো, দৈনন্দিন ব্যবহার, বিন্যাস, সমস্যা সমাধান, স্থাপত্য ও কমান্ড-লাইন।
 - [দ্রুত শুরু](../docs/QUICK-START.md): প্রথম ইনস্টল, চালু ও রেন্ডারার যাচাই।
 - [পরীক্ষার মাপজোখ](../docs/BENCHMARKS.md): যন্ত্রে মাপা ফল ও সীমা।
-- [পরিবর্তনলগ](../CHANGELOG.md)
+- [package channel-এর অবস্থা](../docs/TERMUX-APT.md): কেন pinned source installer এখনকার বসানোর পথ।
 
 ইন্টারঅ্যাক্টিভ ইনস্টলে প্রথম তালিকা থেকে স্পেসবার/নম্বর দিয়ে এক বা একাধিক
 গেস্ট বেছে এন্টার চাপুন। পরের বিভাগভিত্তিক তালিকা থেকে ঐচ্ছিক সফটওয়্যার বাছুন;
 স্পেসবার বা নম্বর দিয়ে নির্বাচন বদলান, এন্টারে পরিকল্পনা দেখুন। `q` চাপলে
 শুধু মূল ডেস্কটপ থাকে। `--yes` প্রশ্ন বাদ দিয়ে ডেবিয়ানের মূল প্রোফাইল বসায়।
-Manager ও Control Center এখনো আংশিক preview; ভবিষ্যৎ পরিকল্পনাকে প্রকাশিত
-সুবিধা মনে করা যাবে না। [প্রকল্পের পরিকল্পনা](../docs/project/PROJECT-ROADMAP.md),
-[পরবর্তী সংস্করণের পরিকল্পনা](../docs/next/README.md) এবং
-[package channel-এর অবস্থা](../docs/TERMUX-APT.md) দেখুন।
-এইচটিপি/এইচএমএক্স, কিউএনএন ও বিস্তৃত ত্বরণ-যোগ্যতা পরীক্ষামূলক বা পরবর্তী
-কাজ; [ত্বরণ পরিকল্পনায়](../docs/ACCELERATOR-RELEASE-PLAN.md) বর্তমান সীমা আছে।
+
+Native GTK Manager থেকে স্থানীয় guest start/stop/restart, manager service ও
+boot control এবং graphics backend action করা যায়। Loopback-only Browser
+Control Center-এ confirmation-সহ guest start/stop, durable job ও cancellation
+আছে; এটি LAN administration service নয়। আলাদা manager socket service চারটি
+read-only operation দেয়। Configuration backup-এ guest root filesystem থাকে
+না, SSH শুধু loopback-এ এবং cron-এ বর্তমানে একটি Ternux-owned backup job আছে।
+বিস্তারিত [service architecture](../docs/project/SERVICE-ARCHITECTURE.md) ও
+[বর্তমান সক্ষমতার অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md) দেখুন।
+
+Hexagon HTP/QNN ও বিস্তৃত accelerator qualification এখনো পরীক্ষামূলক;
+[accelerator qualification plan](../docs/ACCELERATOR-QUALIFICATION.md)-এ সীমা দেখুন।
