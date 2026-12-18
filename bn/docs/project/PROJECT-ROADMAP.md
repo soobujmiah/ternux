@@ -32,7 +32,7 @@ Ternux Android-এর জন্য capability-led, rootless ARM64 Linux workstat
 | ক্ষেত্র | বর্তমান সীমা | কোন প্রমাণে অবস্থা বদলাবে |
 | --- | --- | --- |
 | আরও Android device | অধিকাংশ বাস্তব device evidence একটি Redmi Turbo 4 Pro / SM8735 / Adreno 825-এ | আরও SoC ও Android build-এ clean install, graphics, desktop lifecycle ও সীমিত workload পুনরায় পরীক্ষা। |
-| Hexagon HTP / QNN | শুধু পরীক্ষামূলক research; managed HTP extension বন্ধ | Operator coverage, numerical correctness, নিরাপদ lifecycle, thermal control, reproducible package এবং স্বাধীন clean-device test। |
+| Hexagon HTP / QNN | শুধু পরীক্ষামূলক research; managed HTP extension বন্ধ | Public extension package-এ broker/launcher যোগ করা, operator coverage, numerical correctness, নিরাপদ lifecycle, thermal control, reproducible package এবং স্বাধীন clean-device test এখনো বাকি। |
 | Stable Diffusion | সীমিত CPU/Vulkan preview | একাধিক model, memory budget, guest profile ও দীর্ঘ run-এ পুনরাবৃত্ত output validation। |
 | Xfce থেকে ADT | Shared Termux/PRoot host-এ build-to-device যাচাই; Xfce থেকে আনুষ্ঠানিকভাবে qualified নয় | Guest desktop-এর ভেতর থেকে build, signing, deploy ও device verification যাচাই। |
 | Native GTK Manager | Guest lifecycle, service/boot ও graphics action আছে | CLI-এর একই safety contract বজায় রেখে install/uninstall ও diagnostics flow সম্পূর্ণ করা—যদি প্রয়োজন হয়। |
