@@ -1,5 +1,5 @@
 ---
-title: Accelerator capability qualification
+title: ত্বরণ সক্ষমতার যোগ্যতা
 description: Local LLM, image generation, GPU ও Hexagon HTP/QNN workload-এর বর্তমান প্রমাণ এবং qualification gate।
 lang: bn
 alt_url: /docs/ACCELERATOR-QUALIFICATION.html
