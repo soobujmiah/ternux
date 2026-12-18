@@ -26,17 +26,20 @@
 
 ## About Ternux
 
-Ternux turns an ARM64 Android phone into a Linux desktop without rooting or
-replacing Android. The source installer below uses a pinned source snapshot.
-Termux hosts the Linux guest in PRoot, Termux:X11 displays the Xfce desktop, and
-PulseAudio connects guest audio to Android. A single CLI installs and manages
-guest systems, desktop sessions, graphics, diagnostics, and optional workloads.
+Ternux turns an ARM64 Android phone into a Linux workstation without rooting or
+replacing Android. The pinned source installer builds a native Termux host with
+PRoot-managed Linux guests; Termux:X11 displays Xfce and PulseAudio routes guest
+audio to Android. Android keeps control of the kernel, hardware drivers and
+power policy. PRoot is a user-space environment, not a VM or security boundary.
 
-The desktop comes with everyday tools for browsing, documents, media, photos,
-and audio recording, alongside Ternux's branded theme and phone-sized window
-handling. Developer tools and local CPU/Vulkan AI workloads are available as
-optional installs. Guest files and model weights can be read from Android
-shared storage when Termux storage access is enabled.
+The CLI is the complete operational interface. A Native GTK Manager and a
+loopback-only Browser Control Center expose narrower, confirmed guest actions;
+an optional supervised manager socket provides read-only status and inventory.
+The desktop includes everyday browsing, document, media, camera and audio tools,
+plus Bengali input and phone-sized window handling. Developer toolchains,
+Blender workflows and local CPU/Vulkan AI are optional workloads. Guest files
+can access Android shared storage only with Termux storage permission; one-off
+commands can opt out of the shared-storage mount.
 
 **The four desktop setups I currently maintain are Debian, Ubuntu, Kali Linux,
 and Alpine.** Most device checks were run on a Redmi Turbo 4 Pro with Android 16
