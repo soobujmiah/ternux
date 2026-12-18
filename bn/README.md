@@ -296,5 +296,5 @@ read-only operation দেয়। Configuration backup-এ guest root filesyst
 বিস্তারিত [service architecture](../docs/project/SERVICE-ARCHITECTURE.md) ও
 [বর্তমান সক্ষমতার অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md) দেখুন।
 
-HTP/HMX, QNN ও বিস্তৃত accelerator qualification এখনো পরীক্ষামূলক;
+Hexagon HTP/QNN ও বিস্তৃত accelerator qualification এখনো পরীক্ষামূলক;
 [accelerator qualification plan](../docs/ACCELERATOR-RELEASE-PLAN.md)-এ সীমা দেখুন।
