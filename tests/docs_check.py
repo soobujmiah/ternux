@@ -867,6 +867,9 @@ try:
     source_only = {
         ROOT / "docs/SEO.md", ROOT / "docs/index.md", ROOT / "CHANGELOG.md",
         ROOT / "docs/NEXT-ARCHITECTURE.md", ROOT / "docs/NEXT-PROPOSALS.md",
+        ROOT / "docs/V2-RELEASE-READINESS.md", ROOT / "docs/V3-RELEASE-READINESS.md",
+        ROOT / "docs/V2-RELEASE-REPORT.md", ROOT / "docs/V3-PROPOSALS.md",
+        ROOT / "docs/TERMUX-APT.md",
     }
     # docs/next/**, docs/release/** and docs/project/** are noindex and
     # are not included in the public sitemap.
