@@ -91,7 +91,10 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Ternux immersive engineering field system" />
+    <meta
+      property="og:image:alt"
+      content="Ternux immersive engineering field system"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:image"
@@ -99,7 +102,10 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     />
     <meta name="twitter:title" content={titleText} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image:alt" content="Ternux immersive engineering field system" />
+    <meta
+      name="twitter:image:alt"
+      content="Ternux immersive engineering field system"
+    />
     <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
     <script
       type="application/ld+json"
@@ -273,9 +279,9 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <script>
       document.body.classList.add("js-reveal");
       document.addEventListener("click", async (event) => {
-        const trigger = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-          "[data-copy]",
-        );
+        const trigger = (
+          event.target as HTMLElement | null
+        )?.closest<HTMLElement>("[data-copy]");
         if (!trigger) return;
         const value =
           trigger.dataset.copyValue ||
