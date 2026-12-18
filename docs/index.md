@@ -44,7 +44,7 @@ Ternux documentation is arranged around the questions you need to answer: how to
 <div class="doc-grid">
 <a class="doc-card" href="ARCHITECTURE.html"><span class="doc-card__icon">SYS</span><strong>System architecture</strong><span>Host/guest boundaries, PRoot, display, audio, storage and graphics routes.</span></a>
 <a class="doc-card" href="project/SERVICE-ARCHITECTURE.html"><span class="doc-card__icon">OPS</span><strong>Service architecture</strong><span>Manager daemon, GTK Manager, loopback Control Center and bounded operations.</span></a>
-<a class="doc-card" href="../capabilities/"><span class="doc-card__icon">MAP</span><strong>Capability map</strong><span>What is implemented, optional, measured, limited or experimental today.</span></a>
+<a class="doc-card" href="/capabilities/"><span class="doc-card__icon">MAP</span><strong>Capability map</strong><span>What is implemented, optional, measured, limited or experimental today.</span></a>
 <a class="doc-card" href="ANDROID-PHANTOM-PROCESS.html"><span class="doc-card__icon">OS</span><strong>Android background limits</strong><span>Understand vendor scheduling, process lifetime and foreground behavior.</span></a>
 </div>
 
