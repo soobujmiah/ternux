@@ -93,7 +93,10 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Ternux immersive engineering field system" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://soobujmiah.github.io/ternux/assets/img/og-card.png" />
+    <meta
+      name="twitter:image"
+      content="https://soobujmiah.github.io/ternux/assets/img/og-card.png"
+    />
     <meta name="twitter:title" content={titleText} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image:alt" content="Ternux immersive engineering field system" />
@@ -270,13 +273,18 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <script>
       document.body.classList.add("js-reveal");
       document.addEventListener("click", async (event) => {
-        const trigger = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-copy]");
+        const trigger = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+          "[data-copy]",
+        );
         if (!trigger) return;
-        const value = trigger.dataset.copyValue || trigger.closest(".code-block")?.querySelector("code")?.textContent || "";
+        const value =
+          trigger.dataset.copyValue ||
+          trigger.closest(".code-block")?.querySelector("code")?.textContent ||
+          "";
         if (!value) return;
         try {
           await navigator.clipboard.writeText(value);
-          trigger.textContent = trigger.dataset.copyLabel === "Copy" ? "Copied" : "Copied";
+          trigger.textContent = "Copied";
         } catch {
           trigger.textContent = "Copy unavailable";
         }
