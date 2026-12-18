@@ -72,7 +72,6 @@ function walk(dir) {
       if (
         rel === "404.html" ||
         rel.includes("/SEO.") ||
-        rel.includes("/ACCELERATOR-QUALIFICATION.") ||
         ["docs.html", "bn.html", "bn/docs.html"].includes(rel) ||
         /<meta\s+name="robots"\s+content="noindex,follow"/i.test(html)
       )
