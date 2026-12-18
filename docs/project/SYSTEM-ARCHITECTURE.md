@@ -1,14 +1,14 @@
 ---
 title: "Ternux system architecture (current)"
-description: "The actual shipped v3 system: host, PRoot guests, display allocation, GPU routing, and the management surfaces, as implemented today."
+description: "The current Ternux system: host, PRoot guests, display allocation, GPU routing and management surfaces."
 lang: "en"
 ---
 
 ## Ternux system architecture (current)
 
-This describes the **actual shipped v3 system**, inspected from source as of
-this writing. It is not a design proposal — see `docs/next/architecture/` for
-forward-looking work, which this document does not duplicate. Where current
+This describes the **current Ternux system**, inspected from source as of
+this writing. It is not a design proposal — the engineering proposal archive
+contains exploratory work, which this document does not duplicate. Where current
 behavior is device-verified, that is noted; where it is source-only, that is
 noted too (see [DEVICE-VERIFICATION.md](../audit/DEVICE-VERIFICATION.md) for
 exactly what has been checked on real hardware).
