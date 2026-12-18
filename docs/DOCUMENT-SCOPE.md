@@ -5,7 +5,7 @@ lang: "en"
 alt_url: "/bn/docs/DOCUMENT-SCOPE.html"
 ---
 
-**Reviewed:** 2026-11-20; file inventory refreshed 2026-12-03. This index classifies every Markdown document and every
+**Reviewed:** 2026-12-19; bilingual source mapping refreshed with the capability-first website redesign. This index classifies every Markdown document and every
 Astro route under `src/pages/`, plus the shared navigation source. It includes
 repository guidance, technical references, historical evidence, and research
 notes so missing translations and ownership questions remain visible.
