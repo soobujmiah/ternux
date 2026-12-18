@@ -19,7 +19,7 @@ This page describes the current Ternux source and the pinned source-installer pa
 | Blender and 3D | Optional Blender EEVEE Next, headless render helpers, MPFB2 character workflow, local Blender GPU MCP | Published performance is bounded to named scenes and the reference device. Cycles GPU is not established. |
 | Local LLM | Managed llama.cpp CPU and Adreno Vulkan extension; user-supplied GGUF weights | Measured Vulkan results are workload/device-specific. |
 | Image generation | Stable Diffusion CPU/Vulkan extension preview | One bounded successful output record; not general model or image-quality qualification. |
-| Hexagon HTP / QNN | Research tooling and local artifacts only | Managed HTP extension is disabled. Operator coverage, numerical correctness and thermal qualification remain open; do not call it supported NPU acceleration. |
+| Hexagon HTP / QNN | Research tooling and local artifacts only | The public extension package lacks its broker/launcher, so managed HTP installation is disabled. Operator coverage, numerical correctness and thermal qualification remain open; do not call it supported NPU acceleration. |
 | Native GTK Manager | Local guest start/stop/restart, manager service and boot controls, graphics backend actions | Not a complete guest install/uninstall wizard. |
 | Browser Control Center | Loopback-only guest start/stop with state-bound plan, explicit confirmation, durable jobs and cancellation | Not a LAN or remote administration service. |
 | Manager socket | Optional supervised Unix-socket service with four read-only operations: status, guests, displays, capabilities | Separate from the broader CLI manager operation registry. Termux:Boot integration is optional. |
