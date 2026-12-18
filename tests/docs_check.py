@@ -902,6 +902,7 @@ try:
         "architecture",
         "installation",
         "evidence",
+        "evidence/htp-soak",
         "community",
         "about",
     ]
