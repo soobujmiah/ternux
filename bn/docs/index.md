@@ -44,7 +44,7 @@ Ternux-এর নথি ব্যবহারকারীর প্রয়ো�
 <div class="doc-grid">
 <a class="doc-card" href="ARCHITECTURE.html"><span class="doc-card__icon">SYS</span><strong>System architecture</strong><span>Host/guest boundary, PRoot, display, audio, storage ও graphics route.</span></a>
 <a class="doc-card" href="project/SERVICE-ARCHITECTURE.html"><span class="doc-card__icon">OPS</span><strong>Service architecture</strong><span>Manager daemon, GTK Manager, loopback Control Center ও সীমাবদ্ধ operation.</span></a>
-<a class="doc-card" href="../capabilities/"><span class="doc-card__icon">MAP</span><strong>সক্ষমতার মানচিত্র</strong><span>বর্তমানে কী বাস্তবায়িত, ঐচ্ছিক, পরিমাপিত, সীমিত বা পরীক্ষামূলক।</span></a>
+<a class="doc-card" href="/bn/capabilities/"><span class="doc-card__icon">MAP</span><strong>সক্ষমতার মানচিত্র</strong><span>বর্তমানে কী বাস্তবায়িত, ঐচ্ছিক, পরিমাপিত, সীমিত বা পরীক্ষামূলক।</span></a>
 <a class="doc-card" href="ANDROID-PHANTOM-PROCESS.html"><span class="doc-card__icon">OS</span><strong>Android background সীমা</strong><span>Vendor scheduling, process lifetime ও foreground behavior বুঝুন।</span></a>
 </div>
 
