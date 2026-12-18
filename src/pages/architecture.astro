@@ -208,9 +208,10 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
             <span class="pill">SERVICE</span>
             <h3>Manager socket</h3>
             <p>
-              A foreground Unix-socket service exposes read-only status
-              snapshots, staged display migration, backup/restore helpers, and
-              SSH diagnostics through schema-checked requests.
+              An optional supervised Unix-socket service exposes four read-only
+              operations: manager status, guest inventory, display assignments
+              and declared capabilities. Backup/restore, SSH and cron controls,
+              and staged display migration remain separate CLI operations.
             </p>
             <a
               class="card-link"
@@ -220,12 +221,26 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
             </a>
           </article>
           <article class="info-card">
+          <article class="info-card">
+            <span class="pill">NATIVE UI</span>
+            <h3>GTK Manager</h3>
+            <p>
+              A local GTK3 window on the native Termux display provides guest
+              start, stop and restart, manager service and boot controls, and
+              graphics backend actions. Installation and removal stay in the
+              CLI.
+            </p>
+            <a class="card-link" href={baseUrl("/capabilities/")}>
+              Capability scope ↗
+            </a>
+          </article>
             <span class="pill">UI</span>
             <h3>Control Center</h3>
             <p>
-              A loopback browser dashboard that submits fixed CLI arguments with
-              confirmation for start and stop — a frontend over the core, never
-              a second implementation of it.
+              A loopback-only browser dashboard for guest start and stop. It creates
+              a state-bound plan, requires explicit confirmation, records a
+              durable job, verifies the requested state and supports
+              cancellation. It is not a LAN or remote administration service.
             </p>
             <a class="card-link" href={baseUrl("/docs/CLI.html#tx-control")}>
               tx control ↗
@@ -368,8 +383,8 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
           >
             System architecture notes ↗
           </a>
-          <a class="button" href={baseUrl("/docs/V3-ARCHITECTURE.html")}>
-            Next-version design ↗
+          <a class="button" href={baseUrl("/capabilities/")}>
+            Current capability map ↗
           </a>
         </div>
       </div>
