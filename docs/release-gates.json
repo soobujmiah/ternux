@@ -292,7 +292,7 @@
       "ci_status": "PASS",
       "device_status": "VERIFIED_ON_DEVICE",
       "evidence": [
-        "docs/ACCELERATOR-RELEASE-PLAN.md",
+        "docs/ACCELERATOR-QUALIFICATION.md",
         "guides/device-benchmark-evidence.md",
         "Exact-head llama CPU/Vulkan ARM64 artifact run 42707570564 passed; Adreno Vulkan verified on device.",
         "SM8735/Adreno 825 CPU and Vulkan known-answer, layer offload, bounded cancellation and reopen evidence is recorded; broad sustained/memory-pressure qualification remains open.",
@@ -327,7 +327,7 @@
       "ci_status": "PASS",
       "device_status": "VERIFIED_ON_DEVICE",
       "evidence": [
-        "docs/ACCELERATOR-RELEASE-PLAN.md: HMX MUL_MAT and FLASH_ATTN_EXT numerical failures remain visible.",
+        "docs/ACCELERATOR-QUALIFICATION.md: HMX MUL_MAT and FLASH_ATTN_EXT numerical failures remain visible.",
         "Exact-head HTP artifact 42707570651 and HMX capability build 42707570549 passed; publication skipped on draft PR. Build evidence does not clear numerical qualification failures.",
         "The retained candidate archive (Actions run 42783356495, artifact 13747701121; SHA-256 a139a6248356a44e89348ddbe1334edaad33f81a9efbe8f5b8fe3c5733dcf3de) was checksum/inventory verified but not executed on-device. Preflight battery was 35.7 C and peak sampled CPU thermal zone was 50.8 C; exact-archive inference is NOT_TESTED. Prior VERIFIED_ON_DEVICE evidence concerns earlier installed artifacts. HTP remains experimental and stable-release-excluded."
       ],
@@ -351,7 +351,7 @@
       "ci_status": "NOT_RUN",
       "device_status": "VERIFIED_ON_DEVICE",
       "evidence": [
-        "docs/ACCELERATOR-RELEASE-PLAN.md: QNN generation repeatability; independent stage tensors unverified",
+        "docs/ACCELERATOR-QUALIFICATION.md: QNN generation repeatability; independent stage tensors unverified",
         "Research generation ran on-device; production stage correctness remains unverified"
       ],
       "required_tests": [
@@ -468,7 +468,7 @@
       "device_status": "N_A",
       "evidence": [
         "Pre-publication documentation audit snapshot: source version 2.0.0 was awaiting tag/release; see the subsequent publication evidence below. The v2.0.0 tag and GitHub release are now published.",
-        "Required user guidance exists: docs/INSTALLATION.md contains install/update/uninstall flows; docs/TROUBLESHOOTING.md covers desktop, audio, graphics and package issues; docs/ACCELERATOR-RELEASE-PLAN.md distinguishes qualified, experimental and unqualified AI paths; docs/USAGE.md, docs/FAQ.md and SECURITY.md cover workloads, limitations, and storage/security. English/Bengali counterparts are maintained.",
+        "Required user guidance exists: docs/INSTALLATION.md contains install/update/uninstall flows; docs/TROUBLESHOOTING.md covers desktop, audio, graphics and package issues; docs/ACCELERATOR-QUALIFICATION.md distinguishes qualified, experimental and unqualified AI paths; docs/USAGE.md, docs/FAQ.md and SECURITY.md cover workloads, limitations, and storage/security. English/Bengali counterparts are maintained.",
         "PR #104 exact-head Validate run 42818230722 passed, including bilingual docs and site checks; local tests/docs_check.py passed 3,060 assertions, 312 links and 20 bilingual pairs. The current release report and README documentation explain that Pages production deployment is manual-only.",
         "The release surfaces now identify v2.0.0 as released; README links to the release/report, both changelogs date v2.0.0 to 2026-11-13, and the package version is derived from lib/core.sh.",
         "Against source baseline 97e2ac6, `python3 tests/docs_check.py` passed 3,072 assertions, 312 links, and 20 bilingual page pairs after these readiness-report edits.",
@@ -589,7 +589,7 @@
       "ci_status": "N_A",
       "device_status": "VERIFIED_ON_DEVICE",
       "evidence": [
-        "docs/ACCELERATOR-RELEASE-PLAN.md",
+        "docs/ACCELERATOR-QUALIFICATION.md",
         "docs/V2-RELEASE-READINESS.md: one SM8735/Adreno 825 device",
         "2026-11-13 live Debian :0, Ubuntu :1, Alpine :2 UX recheck on the same Redmi Turbo 4 Pro / SM8735 / Adreno 825: a synthetic Ctrl+Space event in a focused GTK entry switched to each guest’s Bengali engine; Ternux GTK/icon/Xfwm settings and window controls were checked; Ubuntu and Alpine Firefox screenshots showed visible close buttons; viewport probes stayed within the current display. This does not cover physical keyboard typing, every third-party app, other hardware, or close any v2 gate.",
         "2026-11-13 keyboard-event follow-up on the already-running guests: runtime theme/titlebar values and helper binding matched; direct helper switched Alpine's engine. A host-generated Ctrl+Space event changed Debian and Ubuntu but not Alpine, while an earlier focused GTK/XTest record had passed all three. Config was restored; no session or service restart occurred. This discrepancy does not establish physical Android keyboard behavior and is recorded in docs/audit/DEVICE-VERIFICATION.md."
