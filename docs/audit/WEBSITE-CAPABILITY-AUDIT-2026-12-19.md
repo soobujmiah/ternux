@@ -97,3 +97,19 @@ Source records: `docs/BENCHMARKS.md`, `docs/audit/DEVICE-VERIFICATION.md`, `expe
 - Do not describe the PRoot guest as a security boundary or claim universal compatibility.
 - Explain that the APT package channel is unavailable and that the pinned source installer is the current route.
 - Keep technical documentation, historical release records and detailed audit artifacts available without making version history the product's main narrative.
+
+## Redesign implementation record
+
+The findings above describe the baseline before the redesign branch. The implementation branch now addresses the public-site findings as follows:
+
+| Baseline finding | Redesign treatment |
+|---|---|
+| Version-led homepage and release navigation | Replaced the release-history route with /evidence/; the product navigation now leads with capabilities and measured workloads. Historical changelog and release archives remain in source control, not as public product routes. |
+| Inaccurate management-surface claims | Rewrote platform, architecture and service documentation to distinguish the complete CLI, Native GTK Manager, loopback Browser Control Center and optional read-only manager socket. |
+| Stale local-inference figures and HTP wording | Updated compute panels and evidence copy to the 2026-12-15 sustained Vulkan record; HTP remains research-only, managed installation disabled, with its broker/launcher and correctness/thermal gates disclosed. |
+| Installer pin duplication and drift | Removed installer commands from both homepages; they link to the canonical installation guide. English and Bengali installation routes now share the same pinned curl/wget fallback command. |
+| Bilingual route/navigation parity | Updated shared navigation, evidence and qualification routes, reciprocal language metadata and Bengali architecture/service documentation. |
+| SEO and archive discovery | Current accelerator qualification is a public documentation page; historical planning/release trees are source-only or noindex and excluded from sitemap/navigation. |
+| Legacy visual cascade | Added one responsive graphite/green identity layer across global navigation, homepage, overview pages, capability cards, architecture, distribution details, evidence panels, documentation cards, code blocks, footer and mobile layouts. |
+
+This implementation record is not a claim of production deployment. Build, source/documentation checks, browser qualification and repository contracts must pass on the final PR head; merge and GitHub Pages deployment remain separate actions.
