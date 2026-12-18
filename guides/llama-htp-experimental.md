@@ -32,7 +32,7 @@ optimized HTP configurations and sustained operation remain unqualified. There i
 failed HTP invocation returns an error.
 
 Current gates and dated device evidence stay in the single
-[accelerator release plan](../docs/ACCELERATOR-RELEASE-PLAN.md) and
+[accelerator qualification](../docs/ACCELERATOR-QUALIFICATION.md) and
 [device benchmark record](device-benchmark-evidence.md).
 
 An exploratory 2026-11-06 speculative-decoding test placed the Qwen2.5 1.5B
