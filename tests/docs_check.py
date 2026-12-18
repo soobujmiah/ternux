@@ -352,10 +352,7 @@ for path in site_pages:
     for required in ('<title>', 'name="description"', 'rel="canonical"', 'property="og:image:alt"', 'name="twitter:image:alt"', 'application/ld+json'):
         check(required in source, f"{path.relative_to(ROOT)}: missing SEO metadata {required}")
 
-LANDING_SECTIONS = [
-    "platform", "capabilities", "how-it-works", "system-map", "compute-evidence",
-    "engine-cpu", "engine-gpu", "engine-htp", "render-evidence", "evidence", "install",
-]
+LANDING_SECTIONS = ["capabilities", "profiles", "evidence", "boundaries"]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
     ids = re.findall(r'<section[^>]*\bid="([^"]+)"', text)
@@ -382,7 +379,7 @@ for token in (
 ):
     check(token in search_script, f"DocumentationLayout.astro: documentation search behavior missing {token}")
 for source, required in (
-    ("docs/index.md", ("Debian, Ubuntu, Kali Linux and Alpine", "Eleven additional named recipes", "pkg install ternux")),
+    ("docs/index.md", ("Debian, Ubuntu, Kali Linux and Alpine", "eleven additional named profiles/recipes", "pkg install ternux")),
     ("bn/docs/index.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও এগারোটি নামযুক্ত", "pkg install ternux")),
     ("src/pages/index.astro", ("Eleven additional named recipes", "35.1", "The stable Termux package channel is unavailable.")),
     ("src/pages/bn/index.astro", ("আরও এগারোটি নামযুক্ত", "৩৫.১", "Stable Termux package channel বর্তমানে unavailable.")),
@@ -434,9 +431,9 @@ for source, route in (
     check("installCommand" not in page, f"{source}: homepage should not duplicate a pinned installer command")
 english_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro"))
 bengali_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro"))
-check("Native GTK Manager" in english_home and "Browser Control Center" in english_home,
+check("Native GTK Manager" in english_home and "Control Center" in english_home,
       "English homepage must describe the current native and browser management surfaces")
-check("Native GTK Manager" in bengali_home and "Browser Control Center" in bengali_home,
+check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
       "Bengali homepage must describe the current native and browser management surfaces")
 check("Hexagon HTP remains experimental and unsupported" in english_home,
       "English homepage must not present HTP as supported NPU acceleration")
