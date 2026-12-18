@@ -2,14 +2,218 @@
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 ---
-<SiteLayout title="HTP Sustained Inference — Ternux Evidence" description="A measured ten-minute experimental Hexagon HTP0 inference run on Redmi Turbo 4 Pro, with thermal observations, recovery and qualification limits." canonical="/evidence/htp-soak/" altUrl="/bn/evidence/htp-soak/" article={true}>
+
+<SiteLayout
+  title="HTP Sustained Inference — Ternux Evidence"
+  description="A measured ten-minute experimental Hexagon HTP0 inference run on Redmi Turbo 4 Pro, with thermal observations, recovery and qualification limits."
+  canonical="/evidence/htp-soak/"
+  altUrl="/bn/evidence/htp-soak/"
+  article={true}
+>
   <main id="main">
-    <header class="report-hero"><span class="eyebrow">FIELD REPORT / ACCELERATOR RESEARCH / 2026-12-15</span><h1>Ten minutes on<br /><em style="color:var(--acid)">Hexagon HTP0.</em></h1><p>One resident model. 379 completion batches. 24,256 generated tokens. This report records what the experimental NPU path did under sustained load—and what the measurements cannot prove.</p><div class="hero-actions"><a class="action-secondary" href={baseUrl("/evidence/")}>← BACK TO EVIDENCE LAB</a><a class="action-primary" href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">SOURCE REPORT ↗</a></div></header>
-    <section class="content-section"><span class="section-code">01 / RUN SUMMARY</span><div class="report-stats"><div class="report-stat"><strong>50.53</strong><span>OVERALL TOK/S</span></div><div class="report-stat"><strong>379</strong><span>BATCHES</span></div><div class="report-stat"><strong>24,256</strong><span>TOKENS</span></div><div class="report-stat"><strong>600s</strong><span>DURATION</span></div></div><div class="warning-panel"><strong>Classification: probable thermal throttling, not confirmed.</strong> First-five-minute average was 52.01 tok/s; last-five-minute average was 48.93 tok/s. HVX/HMX thermal zones rose into the 60–73°C range. Concurrent YouTube, Chrome and Termux:X11 activity was reported but not instrumented or controlled, and HTP frequency telemetry was unavailable.</div></section>
-    <section class="content-section"><span class="section-code">02 / PERFORMANCE TRACE</span><h2>Throughput did not remain flat.</h2><figure class="chart-frame"><img src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png" alt="HTP generation speed over ten minutes" /><figcaption>GENERATION SPEED / 30-SECOND INTERVALS</figcaption></figure><div class="report-grid"><figure class="chart-frame"><img src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png" alt="Thermal zone timeline" /><figcaption>HEXAGON HVX / HMX / BATTERY TEMPERATURE</figcaption></figure><figure class="chart-frame"><img src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/recovery-comparison.png" alt="Baseline and post-cooldown recovery comparison" /><figcaption>BASELINE VS POST-COOLDOWN RECOVERY</figcaption></figure></div></section>
-    <section class="content-section"><span class="section-code">03 / DEVICE & MODEL</span><div class="report-grid"><div class="content-panel"><h3>Reference device</h3><p>Redmi Turbo 4 Pro · 25053RT47C · Snapdragon 8s Gen 4 · Hexagon V73 (HTP0). The model was loaded once and kept resident during the sustained window.</p></div><div class="content-panel"><h3>Model naming discrepancy</h3><p>GGUF filename and metadata label it 0.5B, while llama.cpp runtime identifies a 1B model type with 630.17M parameters. Treat results as specific to this exact file, not a verified 0.5B-class model.</p></div></div></section>
-    <section class="content-section"><span class="section-code">04 / BASELINE & RECOVERY</span><div class="table-wrap"><table><thead><tr><th>Measurement</th><th>Result</th></tr></thead><tbody><tr><td>HTP baseline median (3 runs)</td><td>51.3 tok/s</td></tr><tr><td>Same-day Vulkan median</td><td>35.7 tok/s</td></tr><tr><td>First 5-minute average</td><td>52.01 tok/s</td></tr><tr><td>Last 5-minute average</td><td>48.93 tok/s</td></tr><tr><td>After 300-second cooldown</td><td>51.4 tok/s median</td></tr><tr><td>Recovery vs original baseline</td><td>100.2%</td></tr></tbody></table></div><p>Three recovery runs were 50.1, 51.4 and 51.9 tok/s. Cooling and recovery are consistent with a reversible thermal mechanism, but do not isolate thermal effects from background-app contention.</p></section>
-    <section class="content-section"><span class="section-code">05 / QUALIFICATION BOUNDARY</span><h2>What this run does—and does not—establish.</h2><div class="report-grid"><div class="content-panel"><h3>Established in this run</h3><p>Known-answer prompt returned 4; all 25 model layers were offloaded to HTP0 in baseline; 379 sustained requests completed without failure; broker session closed cleanly; output was coherent and deterministic in baseline checks.</p></div><div class="content-panel"><h3>Not established</h3><p>Broad HTP operator correctness, attention/HMX correctness, stable frequency behavior, a clean thermal qualification, multi-device support, or a working public managed extension. The public release is missing broker/launcher components and remains disabled by the installer.</p></div></div><p class="fine-print">This is a single-device, single-session experiment. It must not be presented as a supported Ternux NPU feature or a general performance guarantee.</p></section>
-    <section class="content-section"><span class="section-code">06 / RAW MATERIAL</span><div class="report-links"><a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">FULL README ↗</a><a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">SUMMARY JSON ↗</a><a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">GENERATION CSV ↗</a><a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">THERMAL CSV ↗</a><a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">COOLDOWN CSV ↗</a></div><a class="text-link" href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md">READ THE COMPANION VULKAN EXPERIMENT ↗</a></section>
+    <header class="report-hero">
+      <span class="eyebrow">
+        FIELD REPORT / ACCELERATOR RESEARCH / 2026-12-15
+      </span>
+      <h1>
+        Ten minutes on
+        <br />
+        <em style="color:var(--acid)">Hexagon HTP0.</em>
+      </h1>
+      <p>
+        One resident model. 379 completion batches. 24,256 generated tokens.
+        This report records what the experimental NPU path did under sustained
+        load—and what the measurements cannot prove.
+      </p>
+      <div class="hero-actions">
+        <a class="action-secondary" href={baseUrl("/evidence/")}>
+          ← BACK TO EVIDENCE LAB
+        </a>
+        <a
+          class="action-primary"
+          href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md"
+        >
+          SOURCE REPORT ↗
+        </a>
+      </div>
+    </header>
+    <section class="content-section">
+      <span class="section-code">01 / RUN SUMMARY</span>
+      <div class="report-stats">
+        <div class="report-stat">
+          <strong>50.53</strong>
+          <span>OVERALL TOK/S</span>
+        </div>
+        <div class="report-stat">
+          <strong>379</strong>
+          <span>BATCHES</span>
+        </div>
+        <div class="report-stat">
+          <strong>24,256</strong>
+          <span>TOKENS</span>
+        </div>
+        <div class="report-stat">
+          <strong>600s</strong>
+          <span>DURATION</span>
+        </div>
+      </div>
+      <div class="warning-panel">
+        <strong>
+          Classification: probable thermal throttling, not confirmed.
+        </strong>{" "}
+        First-five-minute average was 52.01 tok/s; last-five-minute average was
+        48.93 tok/s. HVX/HMX thermal zones rose into the 60–73°C range.
+        Concurrent YouTube, Chrome and Termux:X11 activity was reported but not
+        instrumented or controlled, and HTP frequency telemetry was unavailable.
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">02 / PERFORMANCE TRACE</span>
+      <h2>Throughput did not remain flat.</h2>
+      <figure class="chart-frame">
+        <img
+          src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png"
+          alt="HTP generation speed over ten minutes"
+        />
+        <figcaption>GENERATION SPEED / 30-SECOND INTERVALS</figcaption>
+      </figure>
+      <div class="report-grid">
+        <figure class="chart-frame">
+          <img
+            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png"
+            alt="Thermal zone timeline"
+          />
+          <figcaption>HEXAGON HVX / HMX / BATTERY TEMPERATURE</figcaption>
+        </figure>
+        <figure class="chart-frame">
+          <img
+            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/recovery-comparison.png"
+            alt="Baseline and post-cooldown recovery comparison"
+          />
+          <figcaption>BASELINE VS POST-COOLDOWN RECOVERY</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">03 / DEVICE & MODEL</span>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>Reference device</h3>
+          <p>
+            Redmi Turbo 4 Pro · 25053RT47C · Snapdragon 8s Gen 4 · Hexagon V73
+            (HTP0). The model was loaded once and kept resident during the
+            sustained window.
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>Model naming discrepancy</h3>
+          <p>
+            GGUF filename and metadata label it 0.5B, while llama.cpp runtime
+            identifies a 1B model type with 630.17M parameters. Treat results as
+            specific to this exact file, not a verified 0.5B-class model.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">04 / BASELINE & RECOVERY</span>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Measurement</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HTP baseline median (3 runs)</td>
+              <td>51.3 tok/s</td>
+            </tr>
+            <tr>
+              <td>Same-day Vulkan median</td>
+              <td>35.7 tok/s</td>
+            </tr>
+            <tr>
+              <td>First 5-minute average</td>
+              <td>52.01 tok/s</td>
+            </tr>
+            <tr>
+              <td>Last 5-minute average</td>
+              <td>48.93 tok/s</td>
+            </tr>
+            <tr>
+              <td>After 300-second cooldown</td>
+              <td>51.4 tok/s median</td>
+            </tr>
+            <tr>
+              <td>Recovery vs original baseline</td>
+              <td>100.2%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Three recovery runs were 50.1, 51.4 and 51.9 tok/s. Cooling and recovery
+        are consistent with a reversible thermal mechanism, but do not isolate
+        thermal effects from background-app contention.
+      </p>
+    </section>
+    <section class="content-section">
+      <span class="section-code">05 / QUALIFICATION BOUNDARY</span>
+      <h2>What this run does—and does not—establish.</h2>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>Established in this run</h3>
+          <p>
+            Known-answer prompt returned 4; all 25 model layers were offloaded
+            to HTP0 in baseline; 379 sustained requests completed without
+            failure; broker session closed cleanly; output was coherent and
+            deterministic in baseline checks.
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>Not established</h3>
+          <p>
+            Broad HTP operator correctness, attention/HMX correctness, stable
+            frequency behavior, a clean thermal qualification, multi-device
+            support, or a working public managed extension. The public release
+            is missing broker/launcher components and remains disabled by the
+            installer.
+          </p>
+        </div>
+      </div>
+      <p class="fine-print">
+        This is a single-device, single-session experiment. It must not be
+        presented as a supported Ternux NPU feature or a general performance
+        guarantee.
+      </p>
+    </section>
+    <section class="content-section">
+      <span class="section-code">06 / RAW MATERIAL</span>
+      <div class="report-links">
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
+          FULL README ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
+          SUMMARY JSON ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
+          GENERATION CSV ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
+          THERMAL CSV ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
+          COOLDOWN CSV ↗
+        </a>
+      </div>
+      <a
+        class="text-link"
+        href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md"
+      >
+        READ THE COMPANION VULKAN EXPERIMENT ↗
+      </a>
+    </section>
   </main>
 </SiteLayout>

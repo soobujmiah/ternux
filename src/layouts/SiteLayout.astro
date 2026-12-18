@@ -25,20 +25,35 @@ const nav = [
 ];
 const normalized = canonical.replace(/index\.html$/, "");
 const links = nav.map((item) => {
-  const route = lang === "bn" ? `/bn${item.path === "/" ? "/" : item.path}` : item.path;
+  const route =
+    lang === "bn" ? `/bn${item.path === "/" ? "/" : item.path}` : item.path;
   return {
     ...item,
     href: baseUrl(route),
     label: lang === "bn" ? item.bn : item.en,
-    active: normalized === route || normalized === route.replace(/\/$/, "") ||
-      (["/docs/", "/evidence/", "/distributions/"].includes(item.path) && normalized.startsWith(route)),
+    active:
+      normalized === route ||
+      normalized === route.replace(/\/$/, "") ||
+      (["/docs/", "/evidence/", "/distributions/"].includes(item.path) &&
+        normalized.startsWith(route)),
   };
 });
-const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io").href;
-const englishUrl = lang === "bn" ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href : canonicalUrl;
-const bengaliUrl = lang === "bn" ? canonicalUrl : altUrl ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href : "";
+const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
+  .href;
+const englishUrl =
+  lang === "bn"
+    ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href
+    : canonicalUrl;
+const bengaliUrl =
+  lang === "bn"
+    ? canonicalUrl
+    : altUrl
+      ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
+      : "";
 const isHome = canonical === "/" || canonical === "/bn/";
-const titleText = /ternux|টার্নাক্স/i.test(title) ? title : `${title} · ${lang === "bn" ? "Ternux" : "Ternux"}`;
+const titleText = /ternux|টার্নাক্স/i.test(title)
+  ? title
+  : `${title} · ${lang === "bn" ? "Ternux" : "Ternux"}`;
 const home = baseUrl(lang === "bn" ? "/bn/" : "/");
 ---
 
@@ -46,13 +61,21 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#07110f" />
     <meta name="color-scheme" content="dark" />
     <title>{titleText}</title>
     <meta name="description" content={description} />
     <meta name="author" content={lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"} />
-    <meta name="robots" content={noIndex ? "noindex,follow" : "index,follow,max-image-preview:large"} />
+    <meta
+      name="robots"
+      content={
+        noIndex ? "noindex,follow" : "index,follow,max-image-preview:large"
+      }
+    />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="en" href={englishUrl} />
     {bengaliUrl && <link rel="alternate" hreflang="bn" href={bengaliUrl} />}
@@ -62,73 +85,181 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <meta property="og:title" content={titleText} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content="https://soobujmiah.github.io/ternux/assets/img/og-card.png" />
+    <meta
+      property="og:image"
+      content="https://soobujmiah.github.io/ternux/assets/img/og-card.png"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={titleText} />
     <meta name="twitter:description" content={description} />
     <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": article ? "TechArticle" : isHome ? "SoftwareApplication" : "WebPage",
-      name: isHome ? "Ternux" : title,
-      headline: title,
-      description,
-      inLanguage: lang,
-      url: canonicalUrl,
-      ...(isHome ? { applicationCategory: "DeveloperApplication", operatingSystem: "Android", sameAs: "https://github.com/soobujmiah/ternux" } : {}),
-      isPartOf: { "@type": "WebSite", name: "Ternux", url: "https://soobujmiah.github.io/ternux/" },
-      author: { "@type": "Person", name: lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah", url: "https://soobujmiah.github.io/" },
-      codeRepository: "https://github.com/soobujmiah/ternux",
-      license: "https://www.gnu.org/licenses/gpl-3.0.html",
-    })}></script>
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": article
+          ? "TechArticle"
+          : isHome
+            ? "SoftwareApplication"
+            : "WebPage",
+        name: isHome ? "Ternux" : title,
+        headline: title,
+        description,
+        inLanguage: lang,
+        url: canonicalUrl,
+        ...(isHome
+          ? {
+              applicationCategory: "DeveloperApplication",
+              operatingSystem: "Android",
+              sameAs: "https://github.com/soobujmiah/ternux",
+            }
+          : {}),
+        isPartOf: {
+          "@type": "WebSite",
+          name: "Ternux",
+          url: "https://soobujmiah.github.io/ternux/",
+        },
+        author: {
+          "@type": "Person",
+          name: lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah",
+          url: "https://soobujmiah.github.io/",
+        },
+        codeRepository: "https://github.com/soobujmiah/ternux",
+        license: "https://www.gnu.org/licenses/gpl-3.0.html",
+      })}
+    ></script>
   </head>
   <body class:list={["lang-" + lang, { "article-page": article }]}>
-    <a class="skip" href="#main">{lang === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to content"}</a>
+    <a class="skip" href="#main">
+      {lang === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to content"}
+    </a>
     <div class="ambient ambient-one"></div>
     <div class="ambient ambient-two"></div>
-    <aside class="system-rail" aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}>
+    <aside
+      class="system-rail"
+      aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}
+    >
       <a class="identity" href={home} aria-label="Ternux home">
-        <span class="identity-glyph">T<span>/</span></span>
-        <span class="identity-name">TERNUX<small>FIELD SYSTEM / 01</small></span>
+        <span class="identity-glyph">
+          T<span>/</span>
+        </span>
+        <span class="identity-name">
+          TERNUX<small>FIELD SYSTEM / 01</small>
+        </span>
       </a>
-      <div class="rail-label">{lang === "bn" ? "নেভিগেশন" : "NAVIGATION"} <i></i></div>
+      <div class="rail-label">
+        {lang === "bn" ? "নেভিগেশন" : "NAVIGATION"} <i></i>
+      </div>
       <nav class="rail-nav">
         {links.map((item) => (
-          <a class:list={["rail-link", { active: item.active }]} href={item.href} aria-current={item.active ? "page" : undefined}>
-            <span class="rail-code">{item.code}</span><span>{item.label}</span><span class="rail-arrow">↗</span>
+          <a
+            class:list={["rail-link", { active: item.active }]}
+            href={item.href}
+            aria-current={item.active ? "page" : undefined}
+          >
+            <span class="rail-code">{item.code}</span>
+            <span>{item.label}</span>
+            <span class="rail-arrow">↗</span>
           </a>
         ))}
       </nav>
       <div class="rail-bottom">
-        <div class="rail-status"><span class="status-pulse"></span><span>{lang === "bn" ? "স্থানীয়ভাবে চলে" : "LOCAL-FIRST SYSTEM"}</span></div>
-        <a class="rail-github" href="https://github.com/soobujmiah/ternux" target="_blank" rel="noreferrer">SOURCE REPOSITORY ↗</a>
+        <div class="rail-status">
+          <span class="status-pulse"></span>
+          <span>
+            {lang === "bn" ? "স্থানীয়ভাবে চলে" : "LOCAL-FIRST SYSTEM"}
+          </span>
+        </div>
+        <a
+          class="rail-github"
+          href="https://github.com/soobujmiah/ternux"
+          target="_blank"
+          rel="noreferrer"
+        >
+          SOURCE REPOSITORY ↗
+        </a>
       </div>
     </aside>
     <div class="workspace">
       <header class="command-bar">
         <div class="command-context">
           <span class="context-dot"></span>
-          <span>{lang === "bn" ? "টার্নাক্স / প্রকৌশল ক্ষেত্র" : "TERNUX / ENGINEERING FIELD"}</span>
-          {breadcrumbs.length > 1 && <span class="context-current">/ {breadcrumbs[breadcrumbs.length - 1].label}</span>}
+          <span>
+            {lang === "bn"
+              ? "টার্নাক্স / প্রকৌশল ক্ষেত্র"
+              : "TERNUX / ENGINEERING FIELD"}
+          </span>
+          {breadcrumbs.length > 1 && (
+            <span class="context-current">
+              / {breadcrumbs[breadcrumbs.length - 1].label}
+            </span>
+          )}
         </div>
         <div class="command-actions">
-          <span class="system-chip"><i></i> ARM64 · ANDROID</span>
-          {altUrl && <a class="language-switch" href={baseUrl(altUrl)} hreflang={lang === "bn" ? "en" : "bn"}>{lang === "bn" ? "EN" : "বাং"}</a>}
-          <a class="launch-link" href={baseUrl(lang === "bn" ? "/bn/installation/" : "/installation/")}>{lang === "bn" ? "শুরু করুন" : "INITIALIZE"} <span>↗</span></a>
+          <span class="system-chip">
+            <i></i> ARM64 · ANDROID
+          </span>
+          {altUrl && (
+            <a
+              class="language-switch"
+              href={baseUrl(altUrl)}
+              hreflang={lang === "bn" ? "en" : "bn"}
+            >
+              {lang === "bn" ? "EN" : "বাং"}
+            </a>
+          )}
+          <a
+            class="launch-link"
+            href={baseUrl(
+              lang === "bn" ? "/bn/installation/" : "/installation/",
+            )}
+          >
+            {lang === "bn" ? "শুরু করুন" : "INITIALIZE"} <span>↗</span>
+          </a>
         </div>
       </header>
       <div class="mobile-rail">
-        <a class="identity" href={home}><span class="identity-glyph">T<span>/</span></span><span class="identity-name">TERNUX<small>FIELD SYSTEM / 01</small></span></a>
+        <a class="identity" href={home}>
+          <span class="identity-glyph">
+            T<span>/</span>
+          </span>
+          <span class="identity-name">
+            TERNUX<small>FIELD SYSTEM / 01</small>
+          </span>
+        </a>
         <details class="mobile-menu">
-          <summary>{lang === "bn" ? "মেনু" : "INDEX"} <span>＋</span></summary>
-          <nav>{links.map((item) => <a href={item.href}>{item.code} / {item.label}</a>)}</nav>
+          <summary>
+            {lang === "bn" ? "মেনু" : "INDEX"} <span>＋</span>
+          </summary>
+          <nav>
+            {links.map((item) => (
+              <a href={item.href}>
+                {item.code} / {item.label}
+              </a>
+            ))}
+          </nav>
         </details>
       </div>
-      <div class="workspace-content"><slot /></div>
+      <div class="workspace-content">
+        <slot />
+      </div>
       <footer class="system-footer">
-        <div><b>TERNUX</b><span>{lang === "bn" ? "একটি রুটলেস Linux workstation project" : "A rootless Linux workstation project"}</span></div>
-        <div class="footer-meta"><span>GPL-3.0-OR-LATER</span><span>ANDROID · ARM64</span><a href="https://github.com/soobujmiah/ternux">SOURCE ↗</a></div>
-        <span class="copyright">© 2026 {lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"}</span>
+        <div>
+          <b>TERNUX</b>
+          <span>
+            {lang === "bn"
+              ? "একটি রুটলেস Linux workstation project"
+              : "A rootless Linux workstation project"}
+          </span>
+        </div>
+        <div class="footer-meta">
+          <span>GPL-3.0-OR-LATER</span>
+          <span>ANDROID · ARM64</span>
+          <a href="https://github.com/soobujmiah/ternux">SOURCE ↗</a>
+        </div>
+        <span class="copyright">
+          © 2026 {lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"}
+        </span>
       </footer>
     </div>
   </body>

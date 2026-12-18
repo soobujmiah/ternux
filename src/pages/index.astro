@@ -3,85 +3,336 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import { baseUrl } from "../lib/content";
 const crumbs = [{ label: "Overview", path: "/" }, { label: "Ternux" }];
 const capabilities = [
-  { code: "ENV / 01", title: "Linux environments", text: "Four maintained ARM64 desktop profiles, each with its own guest lifecycle and package ecosystem.", state: "MAINTAINED", href: "/distributions/" },
-  { code: "DESK / 02", title: "A usable Linux desktop", text: "Xfce through Termux:X11, with the host Android system remaining in control.", state: "AVAILABLE", href: "/platform/" },
-  { code: "GPU / 03", title: "Graphics and 3D", text: "Zink, Turnip and VirGL routes, plus measured Blender EEVEE workflows on the reference device.", state: "DEVICE-DEPENDENT", href: "/evidence/" },
-  { code: "DEV / 04", title: "Development on-device", text: "Git, Python, Node.js, compilers and Android tooling as optional workloads.", state: "OPTIONAL", href: "/docs/WORKLOADS.html" },
-  { code: "AI / 05", title: "Local inference", text: "Managed CPU and Vulkan paths. Experimental Hexagon HTP research is disclosed separately, not sold as supported.", state: "EXPERIMENTAL EDGE", href: "/evidence/htp-soak/" },
-  { code: "SYS / 06", title: "System control", text: "CLI, Native GTK Manager, loopback Control Center and bounded service operations.", state: "SCOPED CONTROL", href: "/architecture/" },
+  {
+    code: "ENV / 01",
+    title: "Linux environments",
+    text: "Four maintained ARM64 desktop profiles, each with its own guest lifecycle and package ecosystem.",
+    state: "MAINTAINED",
+    href: "/distributions/",
+  },
+  {
+    code: "DESK / 02",
+    title: "A usable Linux desktop",
+    text: "Xfce through Termux:X11, with the host Android system remaining in control.",
+    state: "AVAILABLE",
+    href: "/platform/",
+  },
+  {
+    code: "GPU / 03",
+    title: "Graphics and 3D",
+    text: "Zink, Turnip and VirGL routes, plus measured Blender EEVEE workflows on the reference device.",
+    state: "DEVICE-DEPENDENT",
+    href: "/evidence/",
+  },
+  {
+    code: "DEV / 04",
+    title: "Development on-device",
+    text: "Git, Python, Node.js, compilers and Android tooling as optional workloads.",
+    state: "OPTIONAL",
+    href: "/docs/WORKLOADS.html",
+  },
+  {
+    code: "AI / 05",
+    title: "Local inference",
+    text: "Managed CPU and Vulkan paths. Experimental Hexagon HTP research is disclosed separately, not sold as supported.",
+    state: "EXPERIMENTAL EDGE",
+    href: "/evidence/htp-soak/",
+  },
+  {
+    code: "SYS / 06",
+    title: "System control",
+    text: "CLI, Native GTK Manager, loopback Control Center and bounded service operations.",
+    state: "SCOPED CONTROL",
+    href: "/architecture/",
+  },
 ];
 ---
-<SiteLayout title="Ternux — A Linux system, unfolded from Android" description="Ternux is a rootless ARM64 Linux workstation for Android: managed Linux environments, Xfce, graphics, development workloads and evidence-led local compute." canonical="/" altUrl="/bn/" breadcrumbs={crumbs}>
+
+<SiteLayout
+  title="Ternux — A Linux system, unfolded from Android"
+  description="Ternux is a rootless ARM64 Linux workstation for Android: managed Linux environments, Xfce, graphics, development workloads and evidence-led local compute."
+  canonical="/"
+  altUrl="/bn/"
+  breadcrumbs={crumbs}
+>
   <main id="main">
     <section class="hero-grid">
       <div class="hero-copy">
-        <span class="eyebrow">A DIFFERENT KIND OF COMPUTING SURFACE / ANDROID × ARM64</span>
-        <h1>Your phone.<br /><em>Another dimension</em><br />of Linux.</h1>
-        <p class="lede">Ternux unfolds a practical Linux workstation from an Android device—without root, without replacing Android, and without pretending the hardware has no limits. A system you can inspect, shape and understand.</p>
+        <span class="eyebrow">
+          A DIFFERENT KIND OF COMPUTING SURFACE / ANDROID × ARM64
+        </span>
+        <h1>
+          Your phone.
+          <br />
+          <em>Another dimension</em>
+          <br />
+          of Linux.
+        </h1>
+        <p class="lede">
+          Ternux unfolds a practical Linux workstation from an Android
+          device—without root, without replacing Android, and without pretending
+          the hardware has no limits. A system you can inspect, shape and
+          understand.
+        </p>
         <div class="hero-actions">
-          <a class="action-primary" href={baseUrl("/installation/")}>INITIALIZE YOUR SYSTEM <span>↗</span></a>
-          <a class="action-secondary" href={baseUrl("/architecture/")}>TRACE THE ARCHITECTURE <span>→</span></a>
+          <a class="action-primary" href={baseUrl("/installation/")}>
+            INITIALIZE YOUR SYSTEM <span>↗</span>
+          </a>
+          <a class="action-secondary" href={baseUrl("/architecture/")}>
+            TRACE THE ARCHITECTURE <span>→</span>
+          </a>
         </div>
-        <div class="hero-meta"><span>ROOTLESS BY DESIGN</span><span>OPEN SOURCE</span><span>EVIDENCE BEFORE CLAIMS</span></div>
+        <div class="hero-meta">
+          <span>ROOTLESS BY DESIGN</span>
+          <span>OPEN SOURCE</span>
+          <span>EVIDENCE BEFORE CLAIMS</span>
+        </div>
       </div>
-      <div class="orbit-stage" aria-label="Abstract diagram of the Ternux system">
-        <div class="orbit-core"><strong>TERNUX</strong><small>LOCAL SYSTEM / 01</small></div>
-        <div class="orbit-node node-a"><b>ANDROID</b>HOST KERNEL</div>
-        <div class="orbit-node node-b"><b>TERMUX</b>NATIVE LAYER</div>
-        <div class="orbit-node node-c"><b>LINUX GUESTS</b>PRoot / ARM64</div>
-        <div class="orbit-node node-d"><b>COMPUTE</b>CPU · GPU · HTP*</div>
-        <i class="orbit-cross cross-a"></i><i class="orbit-cross cross-b"></i>
+      <div
+        class="orbit-stage"
+        aria-label="Abstract diagram of the Ternux system"
+      >
+        <div class="orbit-core">
+          <strong>TERNUX</strong>
+          <small>LOCAL SYSTEM / 01</small>
+        </div>
+        <div class="orbit-node node-a">
+          <b>ANDROID</b>HOST KERNEL
+        </div>
+        <div class="orbit-node node-b">
+          <b>TERMUX</b>NATIVE LAYER
+        </div>
+        <div class="orbit-node node-c">
+          <b>LINUX GUESTS</b>PRoot / ARM64
+        </div>
+        <div class="orbit-node node-d">
+          <b>COMPUTE</b>CPU · GPU · HTP*
+        </div>
+        <i class="orbit-cross cross-a"></i>
+        <i class="orbit-cross cross-b"></i>
         <span class="orbit-caption">A SYSTEM OF LAYERS / NOT A PHONE SKIN</span>
       </div>
     </section>
     <section class="data-strip" aria-label="Ternux system facts">
-      <div class="data-cell"><strong>04</strong><span>maintained desktop profiles</span></div>
-      <div class="data-cell"><strong>0</strong><span>root or bootloader changes</span></div>
-      <div class="data-cell"><strong>ARM64</strong><span>native target architecture</span></div>
-      <div class="data-cell"><strong>LOCAL</strong><span>your device, your workloads</span></div>
+      <div class="data-cell">
+        <strong>04</strong>
+        <span>maintained desktop profiles</span>
+      </div>
+      <div class="data-cell">
+        <strong>0</strong>
+        <span>root or bootloader changes</span>
+      </div>
+      <div class="data-cell">
+        <strong>ARM64</strong>
+        <span>native target architecture</span>
+      </div>
+      <div class="data-cell">
+        <strong>LOCAL</strong>
+        <span>your device, your workloads</span>
+      </div>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="section-code">01 / SYSTEM CAPABILITIES</span><h2>Not a list of promises.<br />A map of working parts.</h2></div><p>Every capability has a boundary. Maintained profiles, device-dependent graphics, optional workloads and experimental research are deliberately separated.</p></div>
+      <div class="section-heading">
+        <div>
+          <span class="section-code">01 / SYSTEM CAPABILITIES</span>
+          <h2>
+            Not a list of promises.
+            <br />A map of working parts.
+          </h2>
+        </div>
+        <p>
+          Every capability has a boundary. Maintained profiles, device-dependent
+          graphics, optional workloads and experimental research are
+          deliberately separated.
+        </p>
+      </div>
       <div class="capability-grid">
-        {capabilities.map((item, i) => <a class="capability-card" data-index={String(i + 1).padStart(2, "0")} href={baseUrl(item.href)}><span class="card-code">{item.code}</span><h3>{item.title}</h3><p>{item.text}</p><span class="card-state">{item.state}</span></a>)}
+        {capabilities.map((item, i) => (
+          <a
+            class="capability-card"
+            data-index={String(i + 1).padStart(2, "0")}
+            href={baseUrl(item.href)}
+          >
+            <span class="card-code">{item.code}</span>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+            <span class="card-state">{item.state}</span>
+          </a>
+        ))}
       </div>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="section-code">02 / ENVIRONMENT MATRIX</span><h2>Four Linux worlds.<br />One controlled host.</h2></div><p>These are the maintained desktop profiles. Additional recipes and generic OCI guests do not automatically inherit the same desktop qualification.</p></div>
+      <div class="section-heading">
+        <div>
+          <span class="section-code">02 / ENVIRONMENT MATRIX</span>
+          <h2>
+            Four Linux worlds.
+            <br />
+            One controlled host.
+          </h2>
+        </div>
+        <p>
+          These are the maintained desktop profiles. Additional recipes and
+          generic OCI guests do not automatically inherit the same desktop
+          qualification.
+        </p>
+      </div>
       <div class="profile-grid">
-        <article class="profile-card"><span class="profile-symbol">D/</span><h3>Debian</h3><p>Recommended starting point · APT · Xfce</p><small>MAINTAINED DEFAULT</small></article>
-        <article class="profile-card"><span class="profile-symbol">U/</span><h3>Ubuntu</h3><p>Ubuntu userland · APT · desktop recipe</p><small>MAINTAINED PROFILE</small></article>
-        <article class="profile-card"><span class="profile-symbol">K/</span><h3>Kali Linux</h3><p>Security-focused package ecosystem</p><small>MAINTAINED PROFILE</small></article>
-        <article class="profile-card"><span class="profile-symbol">A/</span><h3>Alpine</h3><p>Compact userland · APK · lightweight</p><small>MAINTAINED PROFILE</small></article>
+        <article class="profile-card">
+          <span class="profile-symbol">D/</span>
+          <h3>Debian</h3>
+          <p>Recommended starting point · APT · Xfce</p>
+          <small>MAINTAINED DEFAULT</small>
+        </article>
+        <article class="profile-card">
+          <span class="profile-symbol">U/</span>
+          <h3>Ubuntu</h3>
+          <p>Ubuntu userland · APT · desktop recipe</p>
+          <small>MAINTAINED PROFILE</small>
+        </article>
+        <article class="profile-card">
+          <span class="profile-symbol">K/</span>
+          <h3>Kali Linux</h3>
+          <p>Security-focused package ecosystem</p>
+          <small>MAINTAINED PROFILE</small>
+        </article>
+        <article class="profile-card">
+          <span class="profile-symbol">A/</span>
+          <h3>Alpine</h3>
+          <p>Compact userland · APK · lightweight</p>
+          <small>MAINTAINED PROFILE</small>
+        </article>
       </div>
-      <a class="text-link" href={baseUrl("/distributions/")}>OPEN ENVIRONMENT MATRIX ↗</a>
+      <a class="text-link" href={baseUrl("/distributions/")}>
+        OPEN ENVIRONMENT MATRIX ↗
+      </a>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="section-code">03 / RESEARCH SIGNAL</span><h2>Compute claims are tied<br />to measured evidence.</h2></div><p>One reference device. Named models and backends. Raw runs and thermal observations. No universal performance claims.</p></div>
+      <div class="section-heading">
+        <div>
+          <span class="section-code">03 / RESEARCH SIGNAL</span>
+          <h2>
+            Compute claims are tied
+            <br />
+            to measured evidence.
+          </h2>
+        </div>
+        <p>
+          One reference device. Named models and backends. Raw runs and thermal
+          observations. No universal performance claims.
+        </p>
+      </div>
       <div class="evidence-feature">
-        <div><span class="micro-label evidence-caution">EXPERIMENTAL / HEXAGON HTP0 / 2026-12-15</span><h3>Ten minutes of on-device inference.<br />And what happened to performance.</h3><p>379 requests, 24,256 generated tokens and a 50.53 tok/s overall average. The run showed a step-wise decline consistent with probable thermal throttling, but concurrent apps were an uncontrolled confound. HTP remains experimental and the managed extension is not enabled.</p><a class="text-link" href={baseUrl("/evidence/htp-soak/")}>OPEN THE FULL HTP FIELD REPORT ↗</a></div>
+        <div>
+          <span class="micro-label evidence-caution">
+            EXPERIMENTAL / HEXAGON HTP0 / 2026-12-15
+          </span>
+          <h3>
+            Ten minutes of on-device inference.
+            <br />
+            And what happened to performance.
+          </h3>
+          <p>
+            379 requests, 24,256 generated tokens and a 50.53 tok/s overall
+            average. The run showed a step-wise decline consistent with probable
+            thermal throttling, but concurrent apps were an uncontrolled
+            confound. HTP remains experimental and the managed extension is not
+            enabled.
+          </p>
+          <a class="text-link" href={baseUrl("/evidence/htp-soak/")}>
+            OPEN THE FULL HTP FIELD REPORT ↗
+          </a>
+        </div>
         <div class="metric-pair">
-          <div class="metric"><strong>50.53</strong><span>OVERALL TOKENS / SEC</span></div>
-          <div class="metric"><strong>379</strong><span>COMPLETION BATCHES</span></div>
-          <div class="metric"><strong>24,256</strong><span>GENERATED TOKENS</span></div>
-          <div class="metric"><strong>100.2%</strong><span>BASELINE AFTER COOLDOWN</span></div>
+          <div class="metric">
+            <strong>50.53</strong>
+            <span>OVERALL TOKENS / SEC</span>
+          </div>
+          <div class="metric">
+            <strong>379</strong>
+            <span>COMPLETION BATCHES</span>
+          </div>
+          <div class="metric">
+            <strong>24,256</strong>
+            <span>GENERATED TOKENS</span>
+          </div>
+          <div class="metric">
+            <strong>100.2%</strong>
+            <span>BASELINE AFTER COOLDOWN</span>
+          </div>
         </div>
       </div>
-      <p class="fine-print">* HTP is a research path, not a supported Ternux workload. The GGUF filename says 0.5B, while llama.cpp runtime reports a 1B model type / 630.17M parameters. Results apply to this exact file and configuration only.</p>
+      <p class="fine-print">
+        * HTP is a research path, not a supported Ternux workload. The GGUF
+        filename says 0.5B, while llama.cpp runtime reports a 1B model type /
+        630.17M parameters. Results apply to this exact file and configuration
+        only.
+      </p>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="section-code">04 / HOW IT FITS TOGETHER</span><h2>Android stays the host.<br />Ternux builds the workspace.</h2></div><p>Each layer has a distinct responsibility. Ternux does not replace the Android kernel or bypass its security model.</p></div>
-      <div class="architecture-flow">
-        <div class="architecture-node"><small>01 / HARDWARE</small><strong>Android</strong><p>Kernel, drivers, memory and app sandbox.</p></div>
-        <div class="architecture-node"><small>02 / NATIVE LAYER</small><strong>Termux</strong><p>Packages, services, display bridge and host tools.</p></div>
-        <div class="architecture-node"><small>03 / CONTROL</small><strong>Ternux</strong><p>Profiles, guest lifecycle, workloads and policy.</p></div>
-        <div class="architecture-node"><small>04 / USERSPACE</small><strong>Linux guests</strong><p>Desktop, development and local compute.</p></div>
+      <div class="section-heading">
+        <div>
+          <span class="section-code">04 / HOW IT FITS TOGETHER</span>
+          <h2>
+            Android stays the host.
+            <br />
+            Ternux builds the workspace.
+          </h2>
+        </div>
+        <p>
+          Each layer has a distinct responsibility. Ternux does not replace the
+          Android kernel or bypass its security model.
+        </p>
       </div>
-      <a class="text-link" href={baseUrl("/architecture/")}>EXPLORE THE SYSTEM ARCHITECTURE ↗</a>
+      <div class="architecture-flow">
+        <div class="architecture-node">
+          <small>01 / HARDWARE</small>
+          <strong>Android</strong>
+          <p>Kernel, drivers, memory and app sandbox.</p>
+        </div>
+        <div class="architecture-node">
+          <small>02 / NATIVE LAYER</small>
+          <strong>Termux</strong>
+          <p>Packages, services, display bridge and host tools.</p>
+        </div>
+        <div class="architecture-node">
+          <small>03 / CONTROL</small>
+          <strong>Ternux</strong>
+          <p>Profiles, guest lifecycle, workloads and policy.</p>
+        </div>
+        <div class="architecture-node">
+          <small>04 / USERSPACE</small>
+          <strong>Linux guests</strong>
+          <p>Desktop, development and local compute.</p>
+        </div>
+      </div>
+      <a class="text-link" href={baseUrl("/architecture/")}>
+        EXPLORE THE SYSTEM ARCHITECTURE ↗
+      </a>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="section-code">05 / GET STARTED</span><h2>Start with the system.<br />Grow only what you need.</h2></div><p>Install the native Termux foundation first. Add a Linux profile and optional workloads as your device and workflow require.</p></div>
-      <div class="hero-actions"><a class="action-primary" href={baseUrl("/installation/")}>READ INSTALLATION GUIDE ↗</a><a class="action-secondary" href="https://github.com/soobujmiah/ternux">INSPECT THE SOURCE ↗</a></div>
+      <div class="section-heading">
+        <div>
+          <span class="section-code">05 / GET STARTED</span>
+          <h2>
+            Start with the system.
+            <br />
+            Grow only what you need.
+          </h2>
+        </div>
+        <p>
+          Install the native Termux foundation first. Add a Linux profile and
+          optional workloads as your device and workflow require.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <a class="action-primary" href={baseUrl("/installation/")}>
+          READ INSTALLATION GUIDE ↗
+        </a>
+        <a class="action-secondary" href="https://github.com/soobujmiah/ternux">
+          INSPECT THE SOURCE ↗
+        </a>
+      </div>
     </section>
   </main>
 </SiteLayout>
