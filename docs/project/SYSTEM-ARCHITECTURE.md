@@ -34,9 +34,11 @@ Android (host OS, kernel, GPU driver)
                artix, chimera, deepin, manjaro, pardus, rockylinux, adelie)
 ```
 
-No root is required anywhere in this stack. "Guest" means a PRoot container,
-not a VM — it shares the host kernel; isolation is filesystem/namespace-level
-via `proot-distro`, not hardware virtualization.
+No root is required anywhere in this stack. A "guest" is a PRoot-managed
+user-space root filesystem, not a VM or a kernel container. It shares the
+Android host kernel; PRoot mediates the guest's process and filesystem view
+from user space. It is not a kernel-enforced security boundary or namespace
+isolation mechanism.
 
 ## Display allocation (ADR-0005)
 
