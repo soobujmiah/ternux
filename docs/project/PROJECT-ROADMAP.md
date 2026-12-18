@@ -1,44 +1,50 @@
 ---
-title: "Ternux project roadmap"
-description: "Current project status and the proposal-only Next Version planning boundary."
+title: "Ternux current project direction"
+description: "Current engineering priorities, evidence gaps and capability boundaries for Ternux."
 lang: "en"
 alt_url: "/bn/docs/project/PROJECT-ROADMAP.html"
 ---
 
 ## Current direction
 
-Keep the current source and user-facing support claims evidence-based.
-**v3.0.0 has shipped** as a tagged, published GitHub pre-release — the
-earlier "do not present a numbered future version as a release" rule
-applied to it before it shipped and is now superseded for it; it still
-applies to anything *beyond* v3.0.0. Future architecture and feature
-proposals beyond v3.0.0 belong under **Next Version / পরবর্তী সংস্করণ**.
+Ternux is developed as a capability-led, rootless ARM64 Linux workstation for Android. The public product story should describe what users can do, what has been verified, and where the limits remain—not a numbered release or a promise about a future release.
 
-### Current facts
+The maintained baseline remains Debian, Ubuntu, Kali Linux and Alpine. The source also contains additional distribution recipes, desktop integrations, optional developer and creative workloads, local compute extensions, and management surfaces. Availability and qualification are not interchangeable; the [implementation status](IMPLEMENTATION-STATUS.html) is the current summary.
 
-- v1.4.0 release artifacts and documentation remain unchanged.
-- **v3.0.0 is the current latest release**, published as a GitHub
-  pre-release (not through the full v2.0.0-style 20-gate qualification).
-  See the [changelog](../../CHANGELOG.html) for what it ships and
-  [release status](RELEASE-STATUS.md) for the current evidence record.
-- v2.0.0's GitHub Release entry was withdrawn; v2.0.1 was published to
-  replace it, then v2.0.1's own entry was *also* later withdrawn. Both
-  source tags remain in Git for provenance only.
-- The Termux APT/package channel is unavailable; `pkg install ternux` does not
-  currently work. Use the pinned source route documented in
-  [installation](../INSTALLATION.md).
-- Debian, Ubuntu, Kali Linux, and Alpine remain the named desktop setup targets.
-  Report recipe availability separately from physical-device qualification.
-- Preserve APT timeout/dpkg recovery behavior and its tests.
+## Engineering priorities
 
-### Next Version planning
+1. **Keep the base workstation dependable.** Protect the pinned source installer, Termux host setup, resumable guest provisioning, Xfce lifecycle, audio, input, logs and safe recovery.
+2. **Keep the four maintained desktop profiles honest.** Test clean installs and upgrades for Debian, Ubuntu, Kali Linux and Alpine; label other recipes as additional and unqualified until equivalent evidence exists.
+3. **Preserve graphics correctness.** Detect the actual renderer, protect the Zink/Turnip package route from silent Mesa replacement, and keep VirGL and llvmpipe clearly distinguished.
+4. **Publish repeatable workload evidence.** Record the device, model or scene, backend, run duration, temperature conditions, output validation and known limitations for AI and 3D results.
+5. **Keep management operations bounded.** The CLI is the primary operational interface. GTK Manager, browser Control Center and the read-only manager socket each keep their own narrow scope and trust boundary.
+6. **Keep optional workloads optional.** Large AI, media, graphics and development packages should not inflate the base desktop or silently access host resources.
+7. **Maintain bilingual documentation and automated checks.** English and Bengali routes should describe the same capabilities and limitations, with matching navigation and examples.
 
-The bilingual [Next Version index](../next/README.md) collects proposals,
-architecture notes, and acceptance gates. These materials do not promise a
-release, package channel, or device support. See also the
-[implementation status](IMPLEMENTATION-STATUS.md),
-[known limitations](KNOWN-LIMITATIONS.md), and
-[release status](RELEASE-STATUS.md).
+## Open qualification work
 
-Dated historical evidence and source-tag provenance remain in the
-[release archive](../release/README.md).
+| Area | Current boundary | What would change the status |
+| --- | --- | --- |
+| Wider Android device coverage | Most real-device evidence is from one Redmi Turbo 4 Pro / SM8735 / Adreno 825 | Repeat clean installs, graphics checks, desktop lifecycle and bounded workloads across more SoCs and Android builds. |
+| Hexagon HTP / QNN | Experimental research only; managed HTP extension is disabled | Operator coverage, numerical correctness, safe lifecycle, thermal control, reproducible packaging and independent clean-device tests. |
+| Stable Diffusion | Constrained CPU/Vulkan preview | Repeatable output validation across models, memory budgets, guest profiles and longer runs. |
+| ADT from Xfce | Shared Termux/PRoot build-to-device path is validated; Xfce-originated workflow is not formally qualified | Validate the same build, signing, deploy and device verification flow from inside the guest desktop. |
+| Native GTK Manager | Guest lifecycle, service/boot and graphics actions exist | Complete install/uninstall and diagnostics flows only if they can preserve the same CLI safety contracts. |
+| Browser Control Center | Loopback-only guest start/stop with confirmation and durable cancellable jobs | Additional actions require separate threat modelling, explicit typed plans and independent tests; remote/LAN access is not a target. |
+| Termux package channel | Stable APT package channel unavailable | A future package route requires a reproducible build, signing, repository metadata, update/rollback tests and a separately verified publishing process. |
+
+## Evidence before expansion
+
+A feature should not be described as supported merely because a script, package, API or device library exists. The evidence ladder is:
+
+- **Implemented:** source and a reachable command path exist.
+- **Verified:** a bounded automated or manual test reaches the expected result.
+- **Measured:** a named workload produces a recorded result with conditions and output validation.
+- **Qualified:** the behavior is repeatable across the stated device/profile scope, including failure and recovery paths.
+- **Experimental:** one or more qualification gates remain open.
+
+See [benchmarks](../BENCHMARKS.html), [known limitations](KNOWN-LIMITATIONS.html), [service architecture](SERVICE-ARCHITECTURE.html), and the [capability implementation matrix](IMPLEMENTATION-STATUS.html).
+
+## Planning archive
+
+Exploratory architecture proposals and historical acceptance notes remain in the repository for engineering context. They are not the current product specification and do not promise a feature, package channel, release or device support.
