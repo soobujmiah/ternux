@@ -123,6 +123,6 @@ full threat-model writeup.
 - The installer's own bootstrap/verification mechanism — see
   [INSTALLER-ARCHITECTURE.md](INSTALLER-ARCHITECTURE.md).
 - Theme/palette plumbing — see [THEME-ARCHITECTURE.md](THEME-ARCHITECTURE.md).
-- Anything under `docs/next/architecture/` — those are proposals for a
-  *future* version, gated behind v3 reaching stable and explicit owner
-  authorization (see [V3-RELEASE-READINESS.md](../V3-RELEASE-READINESS.md)).
+- Exploratory material under `docs/next/architecture/` is an archived
+  engineering proposal, not part of the current system specification. See the
+  [current project direction](PROJECT-ROADMAP.md) for active qualification work.
