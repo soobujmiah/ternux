@@ -36,7 +36,7 @@ Ternux-এর নথি ব্যবহারকারীর প্রয়ো�
 <a class="doc-card" href="WORKLOADS.html"><span class="doc-card__icon">DEV</span><strong>Development ও software workload</strong><span>ঐচ্ছিক toolchain, Android SDK/NDK utility, media tool ও desktop software.</span></a>
 <a class="doc-card" href="GRAPHICS-PERSISTENCE.html"><span class="doc-card__icon">GPU</span><strong>Graphics স্থায়িত্ব</strong><span>Mesa, Zink/Turnip, VirGL এবং update-এর পর driver টিকিয়ে রাখার পদ্ধতি।</span></a>
 <a class="doc-card" href="BLENDER-MCP.html"><span class="doc-card__icon">3D</span><strong>Blender GPU MCP</strong><span>নথিভুক্ত headless rendering route ও তার evidence দেখুন।</span></a>
-<a class="doc-card" href="ACCELERATOR-RELEASE-PLAN.html"><span class="doc-card__icon">AI</span><strong>AI ও accelerator qualification</strong><span>ঐচ্ছিক CPU/Vulkan workload, image-generation preview এবং experimental HTP/QNN আলাদা করে বুঝুন।</span></a>
+<a class="doc-card" href="ACCELERATOR-QUALIFICATION.html"><span class="doc-card__icon">AI</span><strong>AI ও accelerator qualification</strong><span>ঐচ্ছিক CPU/Vulkan workload, image-generation preview এবং experimental HTP/QNN আলাদা করে বুঝুন।</span></a>
 </div>
 
 ## ০৪ — Platform বুঝে নিন
