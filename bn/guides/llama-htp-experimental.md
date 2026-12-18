@@ -31,7 +31,7 @@ bাকি। Restart, অন্য model/SoC, optimized HTP configuration ও s
 হলে error return করে।
 
 বর্তমান gate ও dated device evidence একক
-[accelerator release plan](../../docs/ACCELERATOR-RELEASE-PLAN.md) এবং
+[accelerator release plan](../../docs/ACCELERATOR-QUALIFICATION.md) এবং
 [device benchmark record](device-benchmark-evidence.md)-এ আছে।
 
 ২০২৬-১১-০৬-এর exploratory speculative-decoding test-এ Qwen2.5 1.5B Q4_0 main
