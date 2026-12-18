@@ -60,7 +60,7 @@ renderer depends on the device and Android graphics stack, so check it with
 ### Start here
 
 - **New to Ternux?** Follow the [quick start](docs/QUICK-START.md).
-- **Want to understand the tested guest setups?** Read the [support matrix](docs/audit/FEATURE-MATRIX.md).
+- **Want the current support boundaries?** Read the [implementation status](docs/project/IMPLEMENTATION-STATUS.md).
 - **Want measurements?** Read [benchmarks and their limits](docs/BENCHMARKS.md).
 - **Need a command?** Open the [CLI reference](docs/CLI.md).
 
