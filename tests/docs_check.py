@@ -297,7 +297,11 @@ for prefix in ("", "bn/"):
 
 # Current project documentation is generated for maintainers but marked noindex.
 # Historical planning/release archives remain in source control only.
-nested_pages = sorted((ROOT / "docs/project").rglob("*.md"))
+nested_pages = [
+    page
+    for page in sorted((ROOT / "docs/project").rglob("*.md"))
+    if page.name not in {"DEVICE-VERIFICATION.md", "NEXT-ACTIONS.md", "RELEASE-STATUS.md"}
+]
 bn_next_overview = ROOT / "bn/docs/V3-ARCHITECTURE.md"
 check(bn_next_overview.exists(), "historical Bengali architecture source must remain in the repository archive")
 for source in nested_pages:
@@ -315,7 +319,25 @@ for archived_page in (
     "docs/V3-ARCHITECTURE.html",
     "bn/docs/V3-ARCHITECTURE.html",
     "docs/NEXT-ARCHITECTURE.html",
+    "bn/docs/NEXT-ARCHITECTURE.html",
     "docs/NEXT-PROPOSALS.html",
+    "bn/docs/NEXT-PROPOSALS.html",
+    "docs/V2-RELEASE-READINESS.html",
+    "bn/docs/V2-RELEASE-READINESS.html",
+    "docs/V3-RELEASE-READINESS.html",
+    "bn/docs/V3-RELEASE-READINESS.html",
+    "docs/V2-RELEASE-REPORT.html",
+    "bn/docs/V2-RELEASE-REPORT.html",
+    "docs/V3-PROPOSALS.html",
+    "bn/docs/V3-PROPOSALS.html",
+    "docs/TERMUX-APT.html",
+    "bn/docs/TERMUX-APT.html",
+    "docs/project/DEVICE-VERIFICATION.html",
+    "bn/docs/project/DEVICE-VERIFICATION.html",
+    "docs/project/NEXT-ACTIONS.html",
+    "bn/docs/project/NEXT-ACTIONS.html",
+    "docs/project/RELEASE-STATUS.html",
+    "bn/docs/project/RELEASE-STATUS.html",
 ):
     check(not (ROOT / "dist" / archived_page).exists(),
           f"version-led architecture archive must not be published: {archived_page}")
@@ -428,7 +450,7 @@ for source, required in (
     ("docs/index.md", ("Debian, Ubuntu, Kali Linux and Alpine", "eleven additional named profiles/recipes", "pkg install ternux")),
     ("bn/docs/index.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও এগারোটি নামযুক্ত", "pkg install ternux")),
     ("src/pages/index.astro", ("Eleven additional named recipes", "35.1", "The stable Termux package channel is unavailable.")),
-    ("src/pages/bn/index.astro", ("আরও এগারোটি নামযুক্ত", "৩৫.১", "Stable Termux package channel বর্তমানে unavailable.")),
+    ("src/pages/bn/index.astro", ("আরও এগারোটি নামযুক্ত", "৩৫.১", "Stable Termux package channel বর্তমানে unavailable")),
 ):
     # Prettier reflows long lines, so match against whitespace-normalized
     # source instead of raw line-broken text.
@@ -874,7 +896,7 @@ try:
         "capabilities",
         "architecture",
         "installation",
-        "releases",
+        "evidence",
         "community",
         "about",
     ]
