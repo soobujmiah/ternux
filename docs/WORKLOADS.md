@@ -178,7 +178,7 @@ setup, use [Quick start](QUICK-START.html#optional-local-cpu--vulkan-language-mo
 for automatic and manual release installation, use the
 [repository extension guide](https://github.com/soobujmiah/ternux/blob/main/guides/llama-vulkan-extension.md).
 The prerelease does not make the next stable Ternux release qualified; see the
-[accelerator release plan](ACCELERATOR-RELEASE-PLAN.html) for open gates.
+[accelerator qualification](ACCELERATOR-QUALIFICATION.html) for open gates.
 
 Model files are not installed by any workload. Keep them where you already have
 them and point llama.cpp at the path; ternux neither copies nor manages model
