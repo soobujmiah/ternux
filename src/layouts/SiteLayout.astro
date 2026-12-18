@@ -167,7 +167,12 @@ const docsPath = baseUrl(lang === "bn" ? "/bn/docs/" : "/docs/");
           : canonical === "/" || canonical === "/bn/"
             ? "SoftwareApplication"
             : "WebPage",
-        name: title,
+        name:
+          canonical === "/" || canonical === "/bn/"
+            ? lang === "bn"
+              ? "টার্নাক্স"
+              : "Ternux"
+            : title,
         headline: title,
         description,
         inLanguage: lang,
