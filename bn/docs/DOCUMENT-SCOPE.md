@@ -5,7 +5,7 @@ lang: "bn"
 alt_url: "/docs/DOCUMENT-SCOPE.html"
 ---
 
-**পর্যালোচনা:** 2026-11-20; ফাইলের তালিকা 2026-12-03-এ হালনাগাদ। এই তালিকায় প্রতিটি Markdown নথি, `src/pages/`-এর প্রতিটি
+**পর্যালোচনা:** 2026-12-19; capability-first website redesign অনুযায়ী বাংলা-ইংরেজি source mapping হালনাগাদ। এই তালিকায় প্রতিটি Markdown নথি, `src/pages/`-এর প্রতিটি
 Astro route এবং shared navigation source-এর শ্রেণি রয়েছে। এতে repository নির্দেশনা,
 technical reference, ঐতিহাসিক প্রমাণ ও research note রাখা হয়েছে, যাতে অনুবাদ ও
 মালিকানার ঘাটতি চিহ্নিত থাকে।
