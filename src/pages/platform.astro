@@ -85,8 +85,10 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
               <code>tx</code> and <code>ternux</code> enter the same dispatcher
               and command libraries, so lifecycle, validation, state, and
               recovery behave identically no matter which entry point you use.
-              The Control Center submits fixed CLI arguments through the same
-              core rather than reimplementing it.
+              The loopback-only Control Center builds a state-bound plan,
+              requires explicit confirmation, then submits the fixed CLI
+              arguments through the same core. Durable jobs can be inspected
+              and cancelled; the web UI is not exposed to the LAN.
             </p>
             <ul>
               <li>Guest lifecycle, diagnostics, safe repair and log inspection</li>
