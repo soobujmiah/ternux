@@ -1,111 +1,27 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
-
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "সক্ষমতা" }];
-const capabilities = [
-  {
-    tag: "যাচাইকৃত",
-    kind: "pill ok",
-    title: "রুটহীন লিনাক্স ওয়ার্কস্টেশন",
-    body: "পূর্ণ ARM64 লিনাক্স ইউজারল্যান্ড PRoot-এ চলে — রুট, বুটলোডার পরিবর্তন বা কার্নেল প্যাচ ছাড়াই; যেকোনো অ্যাপের মতো ইনস্টল ও সরানো যায়।",
-    href: "/bn/docs/FAQ.html",
-    link: "রুট-সম্পর্কিত প্রশ্নের উত্তর ↗",
-  },
-  {
-    tag: "যাচাইকৃত",
-    kind: "pill ok",
-    title: "চারটি পরিচালিত ডিস্ট্রিবিউশন",
-    body: "Debian, Ubuntu, Kali Linux ও Alpine পরিচালিত ডেস্কটপ প্রোফাইল হিসেবে — প্রতিটির নিজস্ব প্যাকেজ, স্টেট ও লাইফসাইকেল।",
-    href: "/bn/distributions/",
-    link: "প্রোফাইল তুলনা ↗",
-  },
-  {
-    tag: "যাচাইকৃত",
-    kind: "pill ok",
-    title: "ফোনের ডিসপ্লেতে Xfce ডেস্কটপ",
-    body: "Termux:X11-এর মাধ্যমে Xfce সেশন, ফোন-আকার উইন্ডো ব্যবস্থাপনা, অডিও রুটিং, ব্রাউজার, ডকুমেন্ট ও মিডিয়া টুলসহ।",
-    href: "/bn/docs/QUICK-START.html",
-    link: "প্রথম ডেস্কটপ রান ↗",
-  },
-  {
-    tag: "যাচাইকৃত",
-    kind: "pill ok",
-    title: "GPU-এক্সেলারেটেড গ্রাফিক্স",
-    body: "Adreno-তে গেস্টের Mesa স্ট্যাকে Zink/Turnip, সামঞ্জস্যের জন্য VirGL — glxinfo -B দিয়ে সবসময় যাচাইযোগ্য।",
-    href: "/bn/docs/GRAPHICS-PERSISTENCE.html",
-    link: "গ্রাফিক্স রুট ↗",
-  },
-  {
-    tag: "পরিমাপিত",
-    kind: "pill warm",
-    title: "৩ডি মডেলিং ও রেন্ডারিং",
-    body: "হেডলেস EEVEE ওয়ার্কফ্লোসহ Blender — ডেস্কটপ থেকে বা নথিভুক্ত MCP পথ দিয়ে চালানো যায়, রেফারেন্স ডিভাইসে সময়-মাপা ফলসহ।",
-    href: "/bn/docs/BENCHMARKS.html",
-    link: "রেন্ডারিং প্রমাণ ↗",
-  },
-  {
-    tag: "ঐচ্ছিক",
-    kind: "pill",
-    title: "লোকাল AI ইনফারেন্স",
-    body: "CPU ও Vulkan ব্যাকএন্ডসহ llama.cpp চেকসাম-যাচাইকৃত এক্সটেনশন হিসেবে ইনস্টল হয়; Stable Diffusion CPU/Vulkan প্রকাশিত ডিভাইস-ফলসহ একটি সংকীর্ণ প্রিভিউ।",
-    href: "/bn/docs/WORKLOADS.html",
-    link: "AI ওয়ার্কলোড নোট ↗",
-  },
-  {
-    tag: "পরীক্ষামূলক",
-    kind: "pill accent",
-    title: "NPU এক্সেলারেশন (HTP/QNN)",
-    body: "Hexagon HTP ও QNN আর্টিফ্যাক্ট একটি Snapdragon ডিভাইসের জন্য আছে এবং আজ নমুনা-সঠিকতা গেটে ব্যর্থ হয়। এগুলো পুনরাবৃত্তি-যাচাইয়ের প্রোব, সাধারণ NPU সমর্থন নয়।",
-    href: "/bn/docs/ACCELERATOR-RELEASE-PLAN.html",
-    link: "অ্যাকসেলারেটর অবস্থা ↗",
-  },
-  {
-    tag: "ঐচ্ছিক",
-    kind: "pill",
-    title: "ডেভেলপমেন্ট পরিবেশ",
-    body: "Git, Node.js, Python, কম্পাইলার আর Android SDK/NDK ইউটিলিটি গোষ্ঠীভুক্ত ওয়ার্কলোড হিসেবে আসে — বেস গেস্ট হালকা থাকে।",
-    href: "/bn/docs/WORKLOADS.html",
-    link: "ওয়ার্কলোড তালিকা ↗",
-  },
-  {
-    tag: "ঐচ্ছিক",
-    kind: "pill",
-    title: "মিডিয়া ও সৃজনশীল টুল",
-    body: "FFmpeg, GIMP, Audacity, ImageMagick ও Blender ঐচ্ছিক গোষ্ঠী হিসেবে আসে — কাজ দরকার হলেই ইনস্টল হয়, ডিফল্টে নয়।",
-    href: "/bn/docs/WORKLOADS.html",
-    link: "মিডিয়া ওয়ার্কলোড ↗",
-  },
-  {
-    tag: "যাচাইকৃত",
-    kind: "pill ok",
-    title: "অ্যান্ড্রয়েড ইন্টিগ্রেশন",
-    body: "Termux-এর মাধ্যমে চাহিদা-নির্ভর মাইক্রোফোন ক্যাপচার, Termux:API দিয়ে ক্যামেরা, শেয়ারড-স্টোরেজ অ্যাক্সেস এবং Android কী-জন্য টার্মিনাল শর্টকাট।",
-    href: "/bn/docs/USAGE.html",
-    link: "দৈনন্দিন ব্যবহার ↗",
-  },
-  {
-    tag: "ঐচ্ছিক",
-    kind: "pill",
-    title: "নেটওয়ার্কিং ল্যাব",
-    body: "অনুমোদিত পরীক্ষার জন্য নেটওয়ার্ক ওয়ার্কলোডেসহ nmap ও tmux — স্ক্যান করার আগে অনুমতি আছে বলেই প্রকল্পটি ধরে নেয়।",
-    href: "/bn/docs/WORKLOADS.html",
-    link: "নেটওয়ার্ক ওয়ার্কলোড ↗",
-  },
-  {
-    tag: "যাচাইকৃত",
-    kind: "pill ok",
-    title: "ব্যাকআপ, মেরামত ও SSH ডায়াগনস্টিক",
-    body: "পুরো-গেস্ট tar ব্যাকআপ, জার্নালড CLI আপডেটার, নিরাপদ মেরামত পথ এবং tx manager ssh-র পঠন-মাত্র OpenSSH স্টেট ডায়াগনস্টিক।",
-    href: "/bn/docs/CLI.html",
-    link: "CLI নির্দেশিকা ↗",
-  },
+const items = [
+  { tag: "মূল সক্ষমতা", tone: "available", title: "ARM64-তে রুটহীন Linux", body: "Native Termux host-এর ওপর PRoot-managed Linux userland। Android-এর kernel, hardware driver ও power policy Android-এর নিয়ন্ত্রণেই থাকে; root বা bootloader পরিবর্তনের দরকার হয় না।" },
+  { tag: "৪টি পরিচালিত", tone: "available", title: "পরিচালিত Linux desktop profile", body: "Debian, Ubuntu, Kali Linux ও Alpine-এর Ternux desktop recipe, আলাদা guest filesystem এবং lifecycle control রয়েছে।" },
+  { tag: "ডেস্কটপ", tone: "available", title: "Termux:X11 দিয়ে Xfce", body: "Window fitting, audio routing, বাংলা input, প্রথমবারের Welcome Center এবং দৈনন্দিন desktop application-সহ desktop session চালান।" },
+  { tag: "ডিভাইসভেদে", tone: "measured", title: "Mesa graphics route", body: "সমর্থিত হলে Zink/Freedreno/Turnip; compatibility route হিসেবে VirGL; software fallback হিসেবে llvmpipe। Guest-এর ভেতরে renderer যাচাই করুন।" },
+  { tag: "ঐচ্ছিক", tone: "optional", title: "Development toolchain", body: "Git, Python, Node.js, compiler, editor, Android SDK/NDK tool, network utility ও অন্যান্য workload setup-এর সময় বা পরে বেছে নিন।" },
+  { tag: "পরিমাপিত", tone: "measured", title: "Blender ও EEVEE rendering", body: "Blender EEVEE Next, headless render helper, character workflow এবং local Blender GPU MCP রয়েছে। প্রকাশিত ফল নির্দিষ্ট ডিভাইস ও scene-এর মধ্যে সীমাবদ্ধ।" },
+  { tag: "ঐচ্ছিক / Vulkan", tone: "optional", title: "লোকাল LLM inference", body: "পরিচালিত llama.cpp extension-এ CPU ও Adreno Vulkan route রয়েছে। Model weight ব্যবহারকারীকে দিতে হয়; base runtime-এ থাকে না।" },
+  { tag: "PREVIEW", tone: "experimental", title: "Stable Diffusion image generation", body: "CPU/Vulkan extension preview-এ সীমিত সফল output-এর প্রমাণ আছে। এটি সব model, image quality বা দীর্ঘ সময়ের stability নিশ্চিত করে না।" },
+  { tag: "শুধু গবেষণা", tone: "experimental", title: "Hexagon HTP ও QNN", body: "Research tooling ও local artifact আছে, কিন্তু managed HTP extension বন্ধ। Operator coverage, numerical correctness এবং thermal qualification অসম্পূর্ণ।" },
+  { tag: "চালু · সীমিত পরিসরে", tone: "available", title: "Native GTK Manager", body: "স্থানীয় GTK3 window থেকে guest start/stop/restart, supervised manager service ও boot setting control, এবং graphics backend পরিবর্তন করা যায়। এটি পূর্ণ install/uninstall wizard নয়।" },
+  { tag: "শুধু loopback", tone: "available", title: "Browser Control Center", body: "Local browser interface-এ state-bound plan, explicit confirmation, durable job ও cancellation-সহ guest start/stop করা যায়। LAN বা remote administration নয়।" },
+  { tag: "সীমিত operation", tone: "optional", title: "Backup, SSH, cron ও manager service", body: "CLI-তে configuration backup/restore, loopback-only SSH service, একটি Ternux-owned backup cron job, display migration এবং supervised read-only manager socket আছে।" },
+  { tag: "Android integration", tone: "available", title: "Audio, camera ও shared storage", body: "Termux host দিয়ে audio route, Termux:API দিয়ে প্রয়োজনমতো still image capture এবং Android permission-সহ shared storage ব্যবহার করা যায়। একবারের guest command-এ storage বন্ধ করা যায়।" },
+  { tag: "ব্যক্তিগতকরণ", tone: "available", title: "Theme ও wallpaper", body: "Green ও Crimson colorway, live theme switching, দুই colorway-এ ১৫টি wallpaper concept এবং প্রতি guest-এ আলাদা wallpaper নির্বাচন।" },
 ];
 ---
-
 <SiteLayout
-  title="সক্ষমতা"
-  description="Ternux আজ যা করে — রুটহীন লিনাক্স প্রোফাইল, Xfce ডেস্কটপ, GPU রুট, পরিমাপিত ৩ডি ওয়ার্কফ্লো, ঐচ্ছিক লোকাল AI, ডেভেলপমেন্ট ওয়ার্কলোড ও অ্যান্ড্রয়েড ইন্টিগ্রেশন — প্রতিটি প্রমাণ-স্থিতিসহ।"
+  title="Ternux-এর সক্ষমতা — বর্তমানে কী করা যায়"
+  description="Ternux-এর বর্তমান সক্ষমতার উৎসভিত্তিক তালিকা: রুটহীন Linux, desktop profile, Xfce, graphics, development, local AI, Blender, management ও Android integration."
   lang="bn"
   canonical="/bn/capabilities/"
   altUrl="/capabilities/"
@@ -114,148 +30,55 @@ const capabilities = [
   <main id="main" class="interior-page">
     <section class="page-hero">
       <div class="container">
-        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
-          <a href={baseUrl("/bn/")}>হোম</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">সক্ষমতা</span>
-        </nav>
-        <span class="eyebrow">সক্ষমতা / প্রমাণ-লেবেলসহ</span>
-        <h1>আজ যা কাজ করে — এবং কতটা জানা আছে।</h1>
-        <p class="lede">
-          নিচের প্রতিটি সক্ষমতার সঙ্গে তার প্রমাণ-অবস্থা লেখা। Ternux কোনো
-          ফিচারের "আছে" এবং "সঠিকভাবে কাজ করে বা পরিমাপ হয়েছে" — এ দুটিকে আলাদা
-          করে, যাতে কিছু ইনস্টল করার আগেই কোনটিকে নির্ভরযোগ্য ধরবেন ঠিক করতে
-          পারেন।
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="#catalog">
-            সক্ষমতা দেখুন →
-          </a>
-          <a
-            class="button"
-            href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
-          >
-            পূর্ণ ফিচার ম্যাট্রিক্স ↗
-          </a>
-        </div>
-        <div class="page-toc">
-          <span class="pill ok">যাচাইকৃত</span>
-          <span class="pill warm">পরিমাপিত</span>
-          <span class="pill">ঐচ্ছিক</span>
-          <span class="pill accent">পরীক্ষামূলক</span>
-        </div>
+        <nav class="crumb" aria-label="Breadcrumb"><a href={baseUrl("/bn/")}>হোম</a><span aria-hidden="true">/</span><span aria-current="page">সক্ষমতা</span></nav>
+        <span class="eyebrow">CAPABILITY MAP / বর্তমান বাস্তবায়ন</span>
+        <h1>আজ Ternux দিয়ে কী কী করা যায়।</h1>
+        <p class="lede">এই পৃষ্ঠায় বর্তমান repository-তে বাস্তবায়িত সক্ষমতা তুলে ধরা হয়েছে—কোনো roadmap বা ভবিষ্যৎ পরিকল্পনা নয়। প্রতিটি সক্ষমতার পাশে তার বাস্তব প্রাপ্যতা ও প্রমাণের সীমা উল্লেখ আছে।</p>
+        <div class="hero-actions"><a class="button primary" href="#capability-map">সক্ষমতার তালিকা দেখুন →</a><a class="button" href={baseUrl("/bn/docs/BENCHMARKS.html")}>পরিমাপ করা ফলাফল ↗</a></div>
+        <div class="page-toc"><a href="#capability-map">সক্ষমতার মানচিত্র</a><a href="#management">ব্যবস্থাপনা</a><a href="#limits">সীমা ও যাচাই</a></div>
       </div>
     </section>
 
-    <section class="section" id="catalog">
+    <section class="section" id="capability-map">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০১ / তালিকা</span>
-          <div>
-            <h2>বারোটি সক্ষমতা, সৎ লেবেলসহ।</h2>
-            <p>
-              অবস্থা-লেবেল প্রকল্পের নিজস্ব রীতি অনুসরণ করে: যাচাইকৃত মানে
-              বাস্তবায়িত ও পরীক্ষিত; পরিমাপিত মানে নামযুক্ত ডিভাইসে সময় ধার
-              করা হয়েছে; ঐচ্ছিক মানে আলাদাভাবে ইনস্টল হয়; পরীক্ষামূলক মানে গেট
-              এখনো খোলা।
-            </p>
-          </div>
-        </header>
+        <header class="section-head"><span class="section-kicker">০১ / বাস্তবায়িত ব্যবস্থা</span><div><h2>একটি runtime, কাজের একাধিক ধরন।</h2><p>মূল ব্যবস্থা Linux environment ও desktop lifecycle দেয়। Graphics, development stack, local AI এবং creative workload প্রয়োজন অনুযায়ী আলাদাভাবে যোগ করা যায়।</p></div></header>
         <div class="card-grid">
-          {capabilities.map((item) => (
-            <article class="info-card">
-              <span class={item.kind}>{item.tag}</span>
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-              <a class="card-link" href={baseUrl(item.href)}>
-                {item.link}
-              </a>
+          {items.map((item) => (
+            <article class="info-card capability-detail-card">
+              <span class:list={["status-chip", "status-" + item.tone]}>{item.tag}</span>
+              <h3>{item.title}</h3><p>{item.body}</p>
             </article>
           ))}
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="management">
       <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০২ / সীমা</span>
-          <div>
-            <h2>Ternux যা নয়।</h2>
-            <p>
-              একই সৎতা উল্টো দিকেও প্রযোজ্য। বর্তমান বাস্তবায়ন ও নিজেই
-              অ্যান্ড্রয়েডের এই স্থায়ী সীমাগুলো — ক্ষুদ্র অক্ষরে লুকানো শর্ত
-              নয়।
-            </p>
-          </div>
-        </header>
-        <div class="limit-grid">
-          <div class="limit-item">
-            <b>০১</b>
-            <span>
-              রুট নয়, কার্নেল কনটেইনারও নয় — PRoot ইউজার-স্পেসে পাথ পুনর্লিখন
-              করে, অ্যান্ড্রয়েড যা বাধা দেয় তা কোনোটাই দেয় না।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০২</b>
-            <span>
-              সার্বজনীন NPU স্ট্যাক নয় — HTP/QNN সমর্থন ডিভাইস-নির্ভর এবং
-              বর্তমানে নমুনা-সঠিকতা গেটে ব্যর্থ হয়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৩</b>
-            <span>
-              ক্রমাগত ওয়েবক্যাম নয় — Termux:API-তে চাহিদা-নির্ভর স্থির ছবি
-              ক্যাপচার, গেস্টে লাইভ ভিডিও স্ট্রিম নয়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৪</b>
-            <span>
-              Windows বা macOS সামঞ্জস্য স্তর নয় — লিনাক্স সফটওয়্যারই চলে, যা
-              তার প্যাকেজ সরবরাহ করে।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৫</b>
-            <span>
-              অ্যান্ড্রয়েড নীতির কাছে অপ্রতিরক্ষিত নয় — ব্যাকগ্রাউন্ড সীমা,
-              ব্যাটারি অপ্টিমাইজেশন ও ভেন্ডর থ্রটলিং দীর্ঘ সেশনেও প্রযোজ্য।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৬</b>
-            <span>
-              পারফরম্যান্স গ্যারান্টি নয় — এখানে প্রকাশিত প্রতিটি সংখ্যা একটি
-              নামযুক্ত রেফারেন্স ডিভাইস থেকে এসেছে।
-            </span>
-          </div>
+        <header class="section-head"><span class="section-kicker">০২ / ব্যবস্থাপনার interface</span><div><h2>তিনটি interface. কাজ ও নিরাপত্তার সীমা আলাদা।</h2><p>CLI হলো প্রধান operational interface। GTK Manager ও Browser Control Center নির্দিষ্ট কিছু operation-এর জন্য focused interface দেয়।</p></div></header>
+        <div class="split-2">
+          <article class="panel"><span class="pill accent">প্রধান interface</span><h3>Ternux CLI</h3><p>Guest install ও resume, desktop start/stop/restart, status, doctor/verify/repair, graphics ও extension management, log এবং নির্বাচিত manager operation। সমর্থিত command-এ machine-readable output রয়েছে।</p><p><a href={baseUrl("/bn/docs/CLI.html")}>CLI নির্দেশিকা পড়ুন ↗</a></p></article>
+          <article class="panel"><span class="pill accent">Native Termux display</span><h3>GTK Manager</h3><p>Native GTK3 window থেকে guest state দেখা, guest lifecycle, manager service/boot control এবং GPU backend action করা যায়। Guest install ও uninstall এখনো CLI workflow।</p></article>
+          <article class="panel"><span class="pill accent">Local browser</span><h3>Control Center</h3><p>Loopback-only web UI থেকে installed Ternux desktop guest start বা stop করা যায়। State-bound plan, confirmation, durable job ও cancellation রয়েছে। Remote web service নয়।</p></article>
+          <article class="panel"><span class="pill">ঐচ্ছিক background service</span><h3>Manager daemon</h3><p>Supervised local Unix-socket service চারটি read-only operation দেয়: status, guests, displays ও capabilities। Termux:Boot integration ঐচ্ছিক এবং আলাদাভাবে নিয়ন্ত্রিত।</p></article>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="limits">
       <div class="container">
-        <div class="cta-band">
-          <div>
-            <span class="section-kicker">চালু হয়ে দেখুন</span>
-            <h2>সক্ষমতা থেকে কাজ-করা ডেস্কটপ — একটি গাইডে।</h2>
-            <p>
-              ইনস্টলেশন যাত্রা পূর্বশর্ত, পিনড ইনস্টলার, প্রথম লঞ্চ ও যাচাই কভার
-              করে — প্রতিটি ধাপে প্রত্যাশিত আউটপুটসহ।
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a class="button primary" href={baseUrl("/bn/installation/")}>
-              ইনস্টল শুরু করুন →
-            </a>
-            <a class="button" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
-              প্রমাণ পড়ুন ↗
-            </a>
-          </div>
+        <header class="section-head"><span class="section-kicker">০৩ / সীমা ও যোগ্যতা</span><div><h2>চালু থাকা মানেই সর্বত্র সমর্থিত নয়।</h2><p>কোন সক্ষমতা থেকে কী আশা করা যায়, তা বুঝতে status label ব্যবহার করুন। বর্তমান device evidence মূলত একটি reference phone-এ কেন্দ্রীভূত।</p></div></header>
+        <div class="limit-grid">
+          <div class="limit-item"><b>০১</b><span><strong>চারটি পরিচালিত desktop profile।</strong> আরও এগারোটি নামযুক্ত recipe আছে, কিন্তু সেগুলো সমানভাবে maintained বা fully qualified desktop environment নয়।</span></div>
+          <div class="limit-item"><b>০২</b><span><strong>PRoot security boundary নয়।</strong> এটি user-space Linux environment; Android-এর app sandbox ও kernel-ই নিয়ন্ত্রণে থাকে।</span></div>
+          <div class="limit-item"><b>০৩</b><span><strong>Graphics ডিভাইসভেদে বদলায়।</strong> বাস্তব renderer পরীক্ষা করুন। Software rendering দিয়েও desktop চালু হতে পারে।</span></div>
+          <div class="limit-item"><b>০৪</b><span><strong>HTP/QNN সমর্থিত নয়।</strong> Experimental HTP managed extension বন্ধ; গবেষণার throughput-কে supported feature বলা যাবে না।</span></div>
+          <div class="limit-item"><b>০৫</b><span><strong>Android policy প্রযোজ্য।</strong> Background limit, battery optimisation, memory pressure ও thermal management workload বন্ধ করতে পারে।</span></div>
+          <div class="limit-item"><b>০৬</b><span><strong>Camera webcam নয়।</strong> Termux:API দিয়ে প্রয়োজনমতো still capture করা যায়; continuous V4L2 video stream নয়।</span></div>
+          <div class="limit-item"><b>০৭</b><span><strong>APT package channel unavailable।</strong> বর্তমান installation route হলো pinned source installer; <code>pkg install ternux</code> নয়।</span></div>
+          <div class="limit-item"><b>০৮</b><span><strong>ADT-এর qualification আংশিক।</strong> Shared Termux/PRoot host-এ build-to-device যাচাই করা; Xfce-এর ভেতর থেকে ব্যবহার আনুষ্ঠানিকভাবে qualified নয়।</span></div>
         </div>
+        <div class="cta-band"><div><span class="section-kicker">পরবর্তী ধাপ</span><h2>Workload বেছে নেওয়ার আগে প্রমাণ দেখুন।</h2><p>ডিভাইসভিত্তিক benchmark পড়ুন, তারপর পরিচালিত baseline profile-এর installation guide অনুসরণ করুন।</p></div><div class="hero-actions"><a class="button primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>Benchmark ও প্রমাণ →</a><a class="button" href={baseUrl("/bn/installation/")}>ইনস্টলেশন নির্দেশিকা ↗</a></div></div>
       </div>
     </section>
   </main>
