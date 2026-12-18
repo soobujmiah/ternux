@@ -297,6 +297,12 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <span>/sdcard access when Termux storage permission is granted</span>
           </div>
         </div>
+        <p class="section-note">
+          Ternux configuration backup excludes guest root filesystems.
+          <code>proot-distro backup</code> is a separate operation for a full
+          guest snapshot. Use <code>--no-shared-storage</code> on a one-off
+          guest command when Android shared storage should not be mounted.
+        </p>
       </div>
     </section>
 
