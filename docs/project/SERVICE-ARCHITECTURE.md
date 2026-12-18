@@ -100,14 +100,9 @@ poll, not as the GUI/browser surfaces' transport.
 
 The three surfaces independently wrap the same CLI core instead of sharing
 one typed operation/capability contract and consistent plan/job/audit
-semantics. The SKB audit's recommended future direction — one Ternux
-Manager product with GTK Desktop and Browser Web Console as two clients of
-a single contract, with `managerd.py` clarified as *the optional local API
-daemon*, not the thing either client is built on — is forward-looking work,
-not current state. **Owner decision, 2026-12-16: this consolidation is in
-v3 scope**, tracked as MANAGER-013 in
-[REQUIREMENTS-TRACKER.md](REQUIREMENTS-TRACKER.md) (`NOT_STARTED`) —
-distinct from the much larger `docs/next/` Native Android Workstation
-vision (PR #400), which does stay gated to after v3 stable. This document
-still describes the *current*, three-separate-surface design; it will need
-a rewrite once MANAGER-013 lands.
+semantics. A future consolidation proposal would define one Ternux Manager
+contract with GTK Desktop and Browser Web Console as clients, while keeping
+`managerd.py` as the optional local API daemon rather than the transport for
+either client. That consolidation is **not implemented**. The current system
+is intentionally described as three separate surfaces; any change must first
+preserve their distinct trust boundaries and pass independent regression tests.
