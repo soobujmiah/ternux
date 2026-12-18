@@ -643,3 +643,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid v
 @media (prefers-reduced-motion:reduce) {
   .product-home *, .interior-page *, .docs-shell * { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
 }
+
+/* Documentation hub cards embedded in Markdown content. */
+.docs-article>article .doc-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:22px 0 34px; }
+.docs-article>article .doc-card { display:grid;grid-template-columns:38px minmax(0,1fr);gap:4px 12px;align-content:start;min-height:132px;padding:17px;border:1px solid var(--line);border-radius:var(--r-md);background:linear-gradient(145deg,rgba(18,31,22,.94),rgba(9,15,11,.97));text-decoration:none!important;transition:transform .2s,border-color .2s; }
+.docs-article>article .doc-card:hover { transform:translateY(-2px);border-color:var(--line-strong); }
+.docs-article>article .doc-card__icon { grid-row:span 2;display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(163,243,107,.25);border-radius:10px;background:rgba(163,243,107,.055);color:var(--accent);font:600 9px var(--mono); }
+.docs-article>article .doc-card strong { color:var(--text);font:600 15px/1.25 var(--display); }
+.docs-article>article .doc-card span:last-child { color:var(--muted);font-size:10px;line-height:1.65; }
+.docs-article>article .doc-card:hover strong { color:var(--accent-strong); }
+@media (max-width:560px) {
+  .docs-article>article .doc-grid { grid-template-columns:1fr; }
+  .docs-article>article .doc-card { min-height:0; }
+}
