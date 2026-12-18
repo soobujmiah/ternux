@@ -96,7 +96,7 @@ poll, not as the GUI/browser surfaces' transport.
 - Has its own single-instance pidfile guard layered on top (the underlying
   GTK app has none); see Component Architecture.
 
-## Why not one shared backend (yet)
+## Current boundary and future consolidation
 
 The three surfaces independently wrap the same CLI core instead of sharing
 one typed operation/capability contract and consistent plan/job/audit
