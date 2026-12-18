@@ -478,10 +478,10 @@ for source in ("README.md", "bn/README.md", "CHANGELOG.md", "bn/CHANGELOG.md"):
     product_labels = re.findall(r"\bv[23](?:\.\d+)*\b", text, re.I)
     product_labels = [label for label in product_labels if label.lower() != "v3.5.1"]
     check(not product_labels,
-          f"{source}: project version labels must use release history or Next Version wording")
+          f"{source}: obsolete major-version product labels must not define the current product")
 check((ROOT / "docs/next/README.md").is_file() and
       (ROOT / "bn/docs/next/README.md").is_file(),
-      "English and Bengali Next Version indexes must exist")
+      "English and Bengali historical planning archives must remain in source control")
 for page in ("docs/INSTALLATION.md", "bn/docs/INSTALLATION.md"):
     text = read(ROOT / page)
     check("--distros debian,ubuntu,kali,alpine" in text,
@@ -730,7 +730,7 @@ check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTR
       "install.sh: --distros is not forwarded to the multi-profile installer")
 check(".js-reveal [data-reveal]" in read(ROOT / "src/styles/foundation.css"), "foundation.css: no-JavaScript reveal fallback missing")
 check('document.body.classList.add("js-reveal")' in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: reveal enhancement marker missing")
-for rel in ("dist/docs/ACCELERATOR-RELEASE-PLAN.html", "dist/bn/docs/ACCELERATOR-RELEASE-PLAN.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
+for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
 social_source = read(ROOT / "src/layouts/SiteLayout.astro")
@@ -820,7 +820,6 @@ try:
     entries = sitemap.findall("s:url", namespace)
     source_only = {
         ROOT / "docs/SEO.md", ROOT / "docs/index.md", ROOT / "CHANGELOG.md",
-        ROOT / "docs/ACCELERATOR-RELEASE-PLAN.md", ROOT / "docs/V3-ARCHITECTURE.md",
         ROOT / "docs/NEXT-ARCHITECTURE.md", ROOT / "docs/NEXT-PROPOSALS.md",
     }
     # docs/next/**, docs/release/** and docs/project/** are noindex and
