@@ -2,6 +2,7 @@
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { baseUrl } from "../lib/content";
 const crumbs = [{ label: "Overview", path: "/" }, { label: "Evidence lab" }];
+const crumbs = [{ label: "Overview", path: "/" }, { label: "Evidence lab" }];
 ---
 
 <SiteLayout
@@ -9,6 +10,7 @@ const crumbs = [{ label: "Overview", path: "/" }, { label: "Evidence lab" }];
   description="Measured Ternux workloads, experimental accelerator tests, raw data and explicit qualification boundaries."
   canonical="/evidence/"
   altUrl="/bn/evidence/"
+  breadcrumbs={crumbs}
 >
   <main id="main">
     <header class="page-intro">
