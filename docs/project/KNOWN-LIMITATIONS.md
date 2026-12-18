@@ -13,7 +13,7 @@ alt_url: "/bn/docs/project/KNOWN-LIMITATIONS.html"
 - PRoot provides a user-space Linux environment; it is not a security boundary, privileged container or virtual machine. Android retains control of the kernel and hardware.
 - Graphics acceleration is device- and guest-dependent. Zink/Turnip, VirGL and llvmpipe are different routes; a working desktop does not prove that hardware acceleration is active.
 - Android background limits, battery optimisation, memory pressure and vendor thermal policy can interrupt long-running sessions and workloads.
-- The managed Hexagon HTP extension is disabled. HTP/QNN remains experimental research; operator coverage, numerical correctness, safe lifecycle and thermal qualification are incomplete. It is not supported NPU acceleration.
+- The managed Hexagon HTP extension is disabled because the public extension package lacks its broker/launcher. HTP/QNN remains experimental research; operator coverage, numerical correctness, safe lifecycle and thermal qualification are incomplete. A local soak showed probable thermal decline under uncontrolled concurrent workloads. It is not supported NPU acceleration.
 - Stable Diffusion is a constrained CPU/Vulkan preview with bounded output evidence, not a general model-coverage or image-quality guarantee.
 - The native GTK Manager covers guest start/stop/restart, manager service and boot controls, and graphics backend actions. It is not a complete guest installation or removal wizard.
 - The browser Control Center is loopback-only and currently exposes confirmed guest start/stop actions with durable, cancellable jobs. It is not a LAN or remote administration service.
