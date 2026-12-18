@@ -7,7 +7,7 @@ alt_url: "/bn/docs/"
 
 Ternux documentation is arranged around the questions you need to answer: how to get started, how to use the workstation, what you can add, how the platform works, and what the evidence actually establishes.
 
-> **Current installation route:** the stable Termux APT channel is unavailable. The command <code>pkg install ternux</code> is not a supported installation route. Follow the pinned source installer in the [Quick start](QUICK-START.html) or [Installation guide](INSTALLATION.html). The current product overview is the [capability map](../capabilities/).
+> **Current installation route:** the stable Termux APT channel is unavailable. The command <code>pkg install ternux</code> is not a supported installation route. Follow the pinned source installer in the [Quick start](QUICK-START.html) or [Installation guide](INSTALLATION.html). The current product overview is the [capability map](/capabilities/).
 
 **Maintained desktop profiles:** Debian, Ubuntu, Kali Linux and Alpine. Debian is the recommended starting point. The repository also contains eleven additional named profiles/recipes; these are not part of the four-profile maintained desktop baseline and do not share the same qualification status. Consult the [feature and qualification matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md).
 
