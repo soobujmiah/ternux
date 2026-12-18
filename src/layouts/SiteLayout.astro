@@ -89,8 +89,11 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
       property="og:image"
       content="https://soobujmiah.github.io/ternux/assets/img/og-card.png"
     />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Ternux immersive engineering field system" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://soobujmiah.github.io/ternux/assets/img/og-card.png" />
     <meta name="twitter:title" content={titleText} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image:alt" content="Ternux immersive engineering field system" />
@@ -265,6 +268,7 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
       </footer>
     </div>
     <script>
+      document.body.classList.add("js-reveal");
       document.addEventListener("click", async (event) => {
         const trigger = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-copy]");
         if (!trigger) return;
