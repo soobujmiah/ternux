@@ -13,7 +13,7 @@ alt_url: "/docs/project/KNOWN-LIMITATIONS.html"
 - PRoot user-space Linux environment; এটি security boundary, privileged container বা virtual machine নয়। Kernel ও hardware-এর নিয়ন্ত্রণ Android-এর কাছেই থাকে।
 - Graphics acceleration device ও guest-নির্ভর। Zink/Turnip, VirGL ও llvmpipe আলাদা route; desktop চালু হওয়া hardware acceleration-এর প্রমাণ নয়।
 - Android background limit, battery optimisation, memory pressure এবং নির্মাতার thermal policy দীর্ঘ session বা workload বন্ধ করতে পারে।
-- Managed Hexagon HTP extension বন্ধ। HTP/QNN পরীক্ষামূলক গবেষণা; operator coverage, numerical correctness, নিরাপদ lifecycle ও thermal qualification অসম্পূর্ণ। এটি supported NPU acceleration নয়।
+- Public extension package-এ broker/launcher না থাকায় managed Hexagon HTP extension বন্ধ। HTP/QNN পরীক্ষামূলক গবেষণা; operator coverage, numerical correctness, নিরাপদ lifecycle ও thermal qualification অসম্পূর্ণ। এক স্থানীয় soak-এ একসঙ্গে অনিয়ন্ত্রিত workload চলার সময় সম্ভাব্য thermal decline দেখা গেছে। এটি supported NPU acceleration নয়।
 - Stable Diffusion সীমিত CPU/Vulkan preview; কিছু output-এর প্রমাণ আছে, কিন্তু সব model বা image quality নিশ্চিত নয়।
 - Native GTK Manager থেকে guest start/stop/restart, manager service ও boot control এবং graphics backend action করা যায়। এটি পূর্ণ guest installation বা removal wizard নয়।
 - Browser Control Center শুধু loopback-এ চলে এবং বর্তমানে confirmation-সহ guest start/stop, durable job ও cancellation দেয়। এটি LAN বা remote administration service নয়।
