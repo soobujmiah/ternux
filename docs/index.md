@@ -19,7 +19,7 @@ Ternux documentation is arranged around the questions you need to answer: how to
 | Compare guest profiles and installer options | [Installation guide](INSTALLATION.html) |
 | Install manually and inspect each command | [Manual installation](MANUAL.html) |
 | Check prerequisites, compatibility and common questions | [FAQ](FAQ.html) |
-| Understand why the package channel is unavailable | [Termux package status](TERMUX-APT.html) |
+| Install from the current supported source | [Installation guide](INSTALLATION.html) |
 
 ## 02 — Use and manage your environment
 
