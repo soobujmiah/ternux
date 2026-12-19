@@ -30,6 +30,9 @@ The repository tree at the baseline contained 2,330 entries. The review used the
 | WEB-07 | Low | Breadcrumb data passed by pages was not emitted as `BreadcrumbList` structured data. | Added breadcrumb JSON-LD for pages with breadcrumb trails. |
 | WEB-08 | Low | Open Graph locale metadata was absent, and unpaired pages could receive an incorrect fallback English alternate. | Added localized Open Graph locale metadata and emit language alternates only when a counterpart exists. |
 | WEB-09 | Low | Mobile navigation lacked its own localized accessible name and current-page indication. | Added localized navigation labels and `aria-current` state. |
+| WEB-10 | Medium | The homepage repeated the four-profile summary in both the capability cards and the profile section, while a separate architecture summary repeated the architecture page. | Reduced the homepage to three user-facing capability cards, kept the four profiles in one dedicated section, and removed the repeated architecture block. |
+| WEB-11 | Medium | The documentation landing page repeated the installation link and split the guide index into five dense sections with long technical descriptions. | Rebuilt it around four plain-language tasks: get started, use/fix, add tools, and understand Ternux. Each guide now appears once in the index. |
+| WEB-12 | Low | Documentation pages used a three-column layout with a right-side heading index, previous/next cards and a second bottom navigation block. On mobile, the full guide list opened by default. | Removed the redundant right-side index and bottom navigation block, retained previous/next reading, and made the mobile guide list collapsible by default.
 
 ## Duplication assessment
 
@@ -54,4 +57,4 @@ The repository validation checks generated routes and internal links, fragment t
 
 ## Acceptance
 
-The changes in PR #428 address the concrete source-level findings above. Final acceptance requires the full validation workflow to pass, merge to `main`, and a successful GitHub Pages deployment followed by a live check of the updated English and Bengali routes.
+The changes in PR #428 address the concrete source-level findings above, including the additional readability pass on the homepage and documentation index. The documentation layout is now two-column on desktop and collapsible on mobile. Final acceptance requires the full validation workflow to pass, merge to `main`, and a successful GitHub Pages deployment followed by a live check of the updated English and Bengali routes.
