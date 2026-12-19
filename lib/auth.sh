@@ -139,7 +139,7 @@ case '$family' in
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends argon2
     ;;
   apk) apk add argon2 ;;
-  pacman) pacman -Sy --noconfirm --needed argon2 ;;
+  pacman) pacman -S --noconfirm --needed argon2 ;;
   dnf) dnf install -y argon2 ;;
   zypper) zypper --non-interactive install -y argon2 ;;
   xbps) xbps-install -Sy argon2 ;;
