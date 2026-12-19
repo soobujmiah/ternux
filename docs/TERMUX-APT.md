@@ -23,7 +23,10 @@ build and verify a v3.1.0 signed candidate and to support three manual modes:
   apt-release and github-pages environments.
 
 This workflow change prepares the publication path; it does not publish
-anything. No stable publication has been triggered as part of this change.
+anything. RC candidates can be published from main. Stable publication can
+only be triggered from the immutable v3.1.0 tag by the repository owner with
+explicit confirmation and protected environment approval. No stable
+publication has been triggered as part of this change.
 Until the owner explicitly runs and approves the stable workflow and the
 published key, signed index, package metadata and URLs are verified, stable
 APT remains unavailable. Do not use pkg install ternux yet. The pinned source
