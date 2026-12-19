@@ -5,7 +5,7 @@ lang: "bn"
 alt_url: "/docs/next/native-android-workstation/PLAN.html"
 ---
 
-# Native Android Workstation — স্থাপত্য ও বাস্তবায়ন পরিকল্পনা
+## Native Android Workstation — স্থাপত্য ও বাস্তবায়ন পরিকল্পনা
 
 **অবস্থা: PROPOSED — শুধু পরিকল্পনা। এই নথি বাস্তবায়নের অনুমতি নয়।**
 
