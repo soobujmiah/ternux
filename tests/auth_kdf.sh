@@ -24,6 +24,10 @@ _tnx_argon2_verify 'correct horse' "$phc" || fail "Argon2id correct-password ver
 if _tnx_argon2_verify 'wrong horse' "$phc"; then fail "Argon2id wrong-password rejection"; fi
 pass "Argon2id v=19 PHC generation and verification"
 
+probe="$(printf '%s' 'ternux-kdf-contract-check' | argon2 "$salt" -id -t 1 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null)" || fail "guest CLI contract probe"
+printf '%s\\n' "$probe" | awk -F '\\044' 'NF == 6 && $1 == "" && $2 == "argon2id" && $3 == "v=19" && $4 == "m=32768,t=1,p=1" && length($5) == 43 && length($6) == 43 { ok=1 } END { exit !ok }' || fail "guest CLI PHC contract"
+pass "guest Argon2 CLI stdin and PHC contract probe"
+
 legacy_salt=abcdef0123456789abcdef0123456789
 legacy_digest="$(printf '%s:%s' "$legacy_salt" 'legacy password' | sha256sum | awk '{print $1}')"
 printf '%s %s\n' "$legacy_salt" "$legacy_digest" > "$file"
