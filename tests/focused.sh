@@ -405,6 +405,17 @@ else
   not_ok "native Vulkan diagnostics are included in the default Termux package set"
 fi
 
+# Host startup-password creation and verification require the Argon2 CLI.
+if bash -c '
+  . "$1/lib/phases.sh"
+  tnx_termux_pkg(){ printf "%s\\n" "$*"; }
+  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])argon2($|[[:space:]])"
+' _ "$ROOT"; then
+  ok "Argon2 is included in the default native Termux package set"
+else
+  not_ok "Argon2 is included in the default native Termux package set"
+fi
+
 # With no DISPLAY and no Termux:X11 server, renderer is an inactive-state
 # diagnosis rather than an unexplained unknown value.
 if env TERNUX_STATE_DIR="$TMP/state-renderer-stopped" HOME="$TMP/home-renderer-stopped" \
@@ -4854,6 +4865,9 @@ check "known and verified distributions are separate claims" bash -c '
   exit 0
 ' _ "$ROOT"
 check "generated distro desktop and locale scripts parse for all named profiles" bash "$ROOT/tests/distro_recipes.sh"
+check "Argon2id host record and migration invariants" bash "$ROOT/tests/auth_kdf.sh"
+check "guest startup verifier v1/v2 behavior and terminal echo restoration" python3 "$ROOT/tests/guest_auth_pty.py"
+check "host startup-password prompts restore terminal echo on Ctrl+C" python3 "$ROOT/tests/auth_prompt_pty.py"
 check "PRoot Glycin shim preserves the loader fd and delegates unrelated bwrap calls" bash "$ROOT/tests/proot_bwrap.sh"
 check "Debian, Ubuntu and Alpine shell command files dispatch user/root shortcuts" bash "$ROOT/tests/guest_shell_shortcuts.sh"
 check "distro shell/root commands preserve identity and explicit command boundaries" bash "$ROOT/tests/distro_shell_commands.sh"

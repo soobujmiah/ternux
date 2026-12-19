@@ -38,6 +38,8 @@ tnx_help() {
   tnx_help_tree_row install '[--distro NAME|--distros LIST|--resume|--yes|--all|--with-*]'
   tnx_help_tree_row distro '[list|search|find|install|uninstall|remove|image-install|shell|root|exec]'
   tnx_help_tree_row manager '[status|guests|displays|capabilities|adb|backup [create|restore|recover]|ssh|cron|migrate|serve]'
+  tnx_help_tree_row auth '[startup|migrate]'
+  tnx_help_tree_row password '[startup|sudo]'
   tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
   tnx_help_tree_row control '[--no-open]'
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
@@ -446,4 +448,16 @@ Examples:
   ternux storage list
   ternux storage revoke /sdcard/Llms
 HELP
+}
+
+tnx_help_auth() {
+  echo "Usage: tx auth startup | migrate"
+  echo "startup — verify the current startup password; upgrade a legacy record only when all managed guests are ready."
+  echo "migrate — prepare Argon2 in installed guests and atomically migrate the legacy verifier on the Termux host."
+}
+
+tnx_help_password() {
+  echo "Usage: tx password startup | sudo"
+  echo "startup — set or replace the shared Argon2id v2 startup password."
+  echo "sudo — change the selected guest user's and root account's password."
 }

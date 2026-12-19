@@ -176,6 +176,8 @@ def check_guest(distro: str) -> None:
             report(f"{distro} source mismatch: {source.relative_to(ROOT)} -> {target}")
     helper = ROOT / "lib/ternux-assets/bin/ternux-configure-prompt"
     check_bytes(f"{distro}:prompt-configurator", helper, guest_run(distro, "cat", "/usr/local/bin/ternux-configure-prompt"))
+    auth_verifier = ROOT / "lib/ternux-assets/bin/ternux-authenticate"
+    check_bytes(f"{distro}:startup-auth-verifier", auth_verifier, guest_run(distro, "cat", "/usr/local/bin/ternux-authenticate"))
     template = block(helper.read_text()).replace(r"\$", "$")
     for name in (".bashrc", ".zshrc"):
         target = f"/home/{user}/{name}"
