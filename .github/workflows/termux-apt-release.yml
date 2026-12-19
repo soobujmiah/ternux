@@ -11,12 +11,12 @@ on:
           - verify-signing
           - publish-rc
           - publish-stable
-        confirm_stable_release:
-          description: Confirm v3.1.0 stable publication (owner-only; requires protected environment approval)
-          required: true
-          type: boolean
-          default: false
         default: verify-signing
+      confirm_stable_release:
+        description: Confirm v3.1.0 stable publication (owner-only; requires protected environment approval)
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
