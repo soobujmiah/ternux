@@ -34,7 +34,11 @@ const statusClass =
 ---
 
 <SiteLayout
-  title={isBengali ? `অ্যান্ড্রয়েডে ${name} — Linux প্রোফাইল` : `${name} on Android`}
+  title={
+    isBengali
+      ? `অ্যান্ড্রয়েডে ${name} — Linux প্রোফাইল`
+      : `${name} on Android`
+  }
   description={t(distro.lede)}
   lang={lang}
   canonical={canonical}
