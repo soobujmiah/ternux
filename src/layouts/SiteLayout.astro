@@ -161,28 +161,30 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
         },
         codeRepository: "https://github.com/soobujmiah/ternux",
         license: "https://www.gnu.org/licenses/gpl-3.0.html",
-        ...(breadcrumbs.length
-          ? {
-              breadcrumb: {
-                "@type": "BreadcrumbList",
-                itemListElement: breadcrumbs.map((item, index) => ({
-                  "@type": "ListItem",
-                  position: index + 1,
-                  name: item.label,
-                  ...(item.path
-                    ? {
-                        item: new URL(
-                          baseUrl(item.path),
-                          "https://soobujmiah.github.io",
-                        ).href,
-                      }
-                    : {}),
-                })),
-              },
-            }
-          : {}),
       })}
     ></script>
+    {breadcrumbs.length > 0 && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: breadcrumbs.map((item, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: item.label,
+            ...(item.path
+              ? {
+                  item: new URL(
+                    baseUrl(item.path),
+                    "https://soobujmiah.github.io",
+                  ).href,
+                }
+              : {}),
+          })),
+        })}
+      ></script>
+    )}
   </head>
   <body class:list={["lang-" + lang, { "article-page": article }]}>
     <a class="skip" href="#main">
