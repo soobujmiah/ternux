@@ -127,21 +127,17 @@ Legacy records remain recognized only in the exact existing
 
 ## 5. Runtime and packaging requirements
 
-The upstream `argon2` CLI reads passwords from stdin and supports Argon2id,
-time/memory/parallelism/output parameters, encoded PHC output and explicit
-version 13. Package metadata confirms the `argon2` executable exists in the
-following ARM64 package families; this is repository evidence, not proof that
-every named profile's configured mirror is reachable or installable at runtime.
+The upstream [Argon2 reference CLI](https://github.com/P-H-C/phc-winner-argon2) reads passwords from stdin and supports Argon2id, time/memory/parallelism/output parameters, encoded PHC output and explicit version 13. The following sources establish package recipes or metadata for the base families; they do not prove every derivative profile's configured mirror is reachable or installable at runtime.
 
 | Runtime/package family | Named Ternux profiles | Package | Evidence |
 |---|---|---|---|
 | Termux host | Native Termux | `argon2` | [Termux package recipe](https://github.com/termux/termux-packages/tree/master/packages/argon2) |
-| APT | Debian, Ubuntu, Kali, Deepin, Pardus | `argon2` | [Debian ARM64 package](https://packages.debian.org/bookworm/arm64/argon2) |
-| APK | Alpine, Chimera, Adélie | `argon2` | [Alpine ARM64 package](https://pkgs.alpinelinux.org/package/v3.22/main/aarch64/argon2), [Chimera package template](https://github.com/chimera-linux/cports/tree/master/main/argon2) |
-| pacman | Arch Linux ARM, Artix, Manjaro | `argon2` | [Arch Linux ARM aarch64 package](https://archlinuxarm.org/packages/aarch64/argon2), [Artix package metadata](https://packages.neoarchlinux.org/argon2) |
-| DNF | Fedora, Rocky Linux | `argon2` | [Fedora package](https://packages.fedoraproject.org/pkgs/argon2/argon2/) |
+| APT | Debian, Ubuntu, Kali, Deepin, Pardus | `argon2` | [Debian ARM64 package](https://packages.debian.org/bookworm/arm64/argon2); each derivative repository is checked during preflight |
+| APK | Alpine, Chimera, Adélie | `argon2` | [Alpine ARM64 package](https://pkgs.alpinelinux.org/package/v3.22/main/aarch64/argon2), [Chimera package template](https://github.com/chimera-linux/cports/tree/master/main/argon2); Adélie repository availability remains a runtime preflight gate |
+| pacman | Arch Linux ARM, Artix, Manjaro | `argon2` | [Arch Linux ARM aarch64 package](https://archlinuxarm.org/packages/aarch64/argon2); Artix and Manjaro repositories are checked during preflight |
+| DNF | Fedora, Rocky Linux | `argon2` | [Fedora package](https://packages.fedoraproject.org/pkgs/argon2/argon2/); Rocky/EPEL availability is checked during preflight |
 | Zypper | openSUSE | `argon2` | [openSUSE ARM64 repository package index](https://download.opensuse.org/pub/opensuse/distribution/openSUSE-current/repo/oss/aarch64/) |
-| XBPS | Void | `argon2` | [Void upstream package template](https://github.com/void-linux/void-packages/blob/master/srcpkgs/argon2/template) |
+| XBPS | Void | `argon2` | [Void upstream package template](https://github.com/void-linux/void-packages/blob/master/srcpkgs/argon2/template); the configured ARM64 repository transaction is checked during preflight |
 
 The installer and migration preflight must still run the actual package-manager
 transaction and verify `command -v argon2` plus the CLI contract in each
