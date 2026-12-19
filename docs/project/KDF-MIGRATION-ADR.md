@@ -6,16 +6,18 @@ lang: "en"
 
 ## Startup-password KDF migration
 
-**Status: DESIGN BASELINE — implementation not started.**
+**Status: IMPLEMENTATION IN PROGRESS — Draft PR #437; not shipped.**
 **Requirement:** SECURITY-006, v3.1.0.
 
 ## 1. Current state
 
-The current startup verifier stores a 32-character hexadecimal salt and a
+The released baseline still stores a 32-character hexadecimal salt and a
 64-character SHA-256 digest in `~/.config/ternux/startup-password`.
-`lib/password.sh` creates the record; `lib/auth.sh` verifies it; generated
-Bash, Zsh and Alpine shell hooks repeat the verification inside PRoot guests.
-The record is selectively bind-mounted into managed guest sessions.
+Draft PR #437 changes the record writer/verifier to Argon2id v2 while retaining
+legacy verification, and replaces duplicated inline guest checks with one
+shared POSIX verifier helper. The host record remains selectively
+bind-mounted into managed guest sessions. This PR is not shipped until review
+and validation complete.
 
 This is a salted one-round digest, not a password KDF. It is not an OS
 security boundary and must not be described as one.
