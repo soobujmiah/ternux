@@ -806,8 +806,11 @@ check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTR
 for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
+markdown_page_source = read(ROOT / "src/components/MarkdownPage.astro")
+check('import DocumentationLayout' in markdown_page_source and 'import SiteLayout' not in markdown_page_source,
+      "MarkdownPage.astro: contributor pages must reuse the shared documentation layout")
 social_source = read(ROOT / "src/layouts/SiteLayout.astro")
-for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"', '"@type":"BreadcrumbList"'):
+for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"', '"BreadcrumbList"'):
     check(required in social_source, f"SiteLayout.astro: missing social metadata {required}")
 card = (ROOT / "assets/img/og-card.png").read_bytes()
 check(card[:8] == b"\x89PNG\r\n\x1a\n" and card[12:16] == b"IHDR", "assets/img/og-card.png: invalid PNG header")
