@@ -156,6 +156,7 @@ refresh it only through its supported synchronization workflow.
 | `docs/audit/REPOSITORY-FULL-AUDIT-2026-11-20.md` | REPOSITORY_AUDIT | Missing BN mirror |
 | `docs/audit/REPOSITORY-STATE.md` | HISTORICAL_RELEASE | Missing BN mirror |
 | `docs/audit/WEBSITE-CAPABILITY-AUDIT-2026-12-19.md` | REPOSITORY_AUDIT | Current website baseline and redesign remediation record |
+| `docs/audit/WEBSITE-FULL-AUDIT-2026-12-19.md` | REPOSITORY_AUDIT | Full website review and remediation record; no Bengali mirror |
 | `docs/index.md` | PUBLISHED_SOURCE | `bn/docs/index.md` |
 | `docs/project/CLI-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/COMPONENT-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
