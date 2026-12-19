@@ -1,6 +1,6 @@
 ---
 title: "Native Android Workstation — স্থাপত্য ও বাস্তবায়ন পরিকল্পনা"
-description: "Ternux-কে Native Android-নিয়ন্ত্রিত Mobile Workstation-এ উন্নীত করার প্রস্তাব; বর্তমান V3 stable release-এর আগে গবেষণা ও বাস্তবায়ন শুরু হবে না।"
+description: "Ternux v3.1.0-এর অন্তর্ভুক্ত মালিক-অনুমোদিত Native Android Workstation উদ্যোগের পরিকল্পনা।"
 lang: "bn"
 alt_url: "/docs/next/native-android-workstation/PLAN.html"
 ---
@@ -9,7 +9,7 @@ alt_url: "/docs/next/native-android-workstation/PLAN.html"
 
 **অবস্থা: PROPOSED — শুধু পরিকল্পনা। এই নথি বাস্তবায়নের অনুমতি নয়।**
 
-**কাজ শুরুর শর্ত:** বর্তমান Ternux V3-এর কাজ, পূর্ণ audit, PR reconciliation, regression/device testing, documentation এবং stable-release qualification শেষ করে V3 stable release প্রকাশ করতে হবে। এরপরও গবেষণা শুরু করতে মালিকের স্পষ্ট অনুমোদন লাগবে। এই PR তার আগে merge করা যাবে না। শুধু এই প্রস্তাব থাকার কারণে V3-এর কাজ থামানো, scope বদলানো বা implementation শুরু করা যাবে না।
+**মালিকের scope সংশোধন (২০ ডিসেম্বর ২০২৬):** এই PR-এর Native Android Workstation উদ্যোগটি স্পষ্টভাবে Ternux v3.1.0-এর অন্তর্ভুক্ত। V3 stable release-এর পর শুরু করার আগের শর্তটি বাতিল হয়েছে। বাস্তবায়ন v3.1.0 execution plan অনুসরণ করবে; Unified Typed Management API (MANAGER-013), security model এবং বর্তমান Termux/PRoot পরিবেশ সংরক্ষণ prerequisite। এই সিদ্ধান্ত PR merge, Termux প্রতিস্থাপন, user data migration/delete, heavyweight runtime install বা বিদ্যমান environment পরিবর্তনের স্বয়ংক্রিয় অনুমতি নয়। ছোট reviewable ধাপে কাজ হবে; destructive বা network-exposed operation-এর জন্য স্পষ্ট অনুমোদন লাগবে।
 
 এই নথিতে Native Android Workstation নিয়ে আলোচনা করা সিদ্ধান্ত, architecture, সীমাবদ্ধতা, গবেষণা, ধাপ ও ভবিষ্যৎ agent-এর নির্দেশনা একত্র করা হয়েছে। এটি release promise, বর্তমান support claim বা বিদ্যমান installation পরিবর্তনের অনুমতি নয়।
 
@@ -21,10 +21,10 @@ Native App হবে মূল entry point ও control plane। Graphical Dashbo
 
 ## ২. কাজের ক্রম ও সীমা
 
-1. আগে বর্তমান V3-এর audit, implementation scope, PR reconciliation, regression/device test, documentation ও stable-release qualification শেষ করতে হবে।
-2. এই পরিকল্পনা আলাদা branch ও Draft PR-এ থাকবে; V3 stable release-এর আগে merge হবে না।
-3. Release gate-এর আগে Native App, manager, runtime, migration বা existing environment পরিবর্তন করা যাবে না।
-4. Release-এর পর আগে research, audit, ADR, threat model, compatibility matrix ও prototype; তারপর implementation।
+1. এই উদ্যোগ v3.1.0-এর অংশ; requirements tracker ও execution plan-এর সঙ্গে এর scope সমন্বয় করতে হবে।
+2. Architecture ও scope review না হওয়া পর্যন্ত এই proposal আলাদা Draft PR-এ থাকবে; আগের post-stable gate আর প্রযোজ্য নয়।
+3. আগে repository/source audit, ADR, threat model, compatibility matrix ও সীমিত prototype করতে হবে। UI integration-এর আগে shared typed Management API প্রস্তুত করতে হবে।
+4. বর্তমান Termux এবং Debian/Ubuntu/Kali/Alpine PRoot environment সংরক্ষণ করতে হবে। reviewed migration plan ও স্পষ্ট অনুমোদন ছাড়া Termux প্রতিস্থাপন, data migration, heavyweight runtime install বা বিদ্যমান environment পরিবর্তন করা যাবে না।
 5. Debian, Ubuntu, Kali ও Alpine PRoot এবং data সংরক্ষণ করতে হবে। নীরবে reinstall, overwrite, delete বা migrate নয়। Migration opt-in, reversible ও verified হবে।
 6. Termux independence দীর্ঘমেয়াদি লক্ষ্য। Proven replacement ও অনুমোদিত migration না হওয়া পর্যন্ত বর্তমান Termux/PRoot adapter থাকবে।
 7. Android/OEM/kernel/PRoot/GPU/NPU/runtime ভেদে support আলাদা করে detect ও qualify করতে হবে।
@@ -240,7 +240,7 @@ Status: DETECTED, AVAILABLE, EXECUTED, CORRECTNESS_VERIFIED, MEASURED, QUALIFIED
 
 Test layers: unit, API/schema contract, fake-adapter integration, fault injection, security, reference ও second-OEM device test, long-duration soak, backup/restore, upgrade/downgrade, accessibility, localization, low-memory ও battery test। প্রতিটি report-এ commit/device/Android/runtime/steps/expected/actual/artifact থাকবে। CI physical-device qualification-এর বিকল্প নয়।
 
-## ১৬. V3 Stable-এর পর বাস্তবায়নের ধাপ
+## ১৬. v3.1.0-এর ধাপে ধাপে বাস্তবায়ন
 
 Feasibility ও resource baseline মাপার আগে তারিখ নির্ধারণ নয়।
 
@@ -256,15 +256,15 @@ Feasibility ও resource baseline মাপার আগে তারিখ ন�
 | 7. Hosting & Automation | SSH/web/DB, local/remote hosting, scheduler, visual workflow, MCP | Private default, authenticated access, reboot/recovery, NAT docs |
 | 8. Hardening & Release | Security, accessibility, performance, battery/thermal, migration, docs/support | Exact commit gates pass, restore/rollback proven, owner approval |
 
-## ১৭. Release-এর পর প্রয়োজনীয় ADR
+## ১৭. v3.1.0-এর জন্য প্রয়োজনীয় ADR
 
 Native app/core language ও process; API transport/authentication; Termux migration; Storage URI ও model registry; Terminal/shell ownership; Wayland/Surface/XWayland/X11; GPU compute বনাম graphics; Qualcomm NPU/QNN/QAIRT; runtime adapter ও extension security; scheduler ও Android background execution; hosting/remote access; state migration/backup encryption/recovery; package provenance/signing/update/rollback।
 
 প্রতিটি ADR-এ context, constraint, alternative, chosen/rejected option, security impact, test evidence, migration ও revisit condition থাকবে।
 
-## ১৮. ভবিষ্যৎ Agent-এর নিয়ম
+## ১৮. v3.1.0 বাস্তবায়ন নির্দেশনা
 
-Release gate-এর পর lead agent:
+Lead agent:
 1. বর্তমান AI_ASSISTANT.md, AGENT-INSTRUCTIONS.md, master assignment ও requirements tracker পড়বে।
 2. Stable release-এর পর repository state যাচাই করবে।
 3. Code-এর আগে manager, Control Center, display, workload, accelerator, QNN/Vulkan, installer ও migration audit করবে।
@@ -290,7 +290,7 @@ Release gate-এর পর lead agent:
 - Background: Dashboard/Desktop থেকে independent নির্বাচিত service, AI ও automation; Android limits মানতে হবে।
 - L.AI: Native GPU, graphics ও NPU কাজ audit ও selective reuse অনুমোদিত; verification/license review বাধ্যতামূলক।
 - Visual: Black/dark foundation, crimson accents, accessible UI।
-- Sequence: আগে V3 stable release; পরে explicit authorization নিয়ে এই plan শুরু।
+- Scope: ২০ ডিসেম্বর ২০২৬-এর স্পষ্ট মালিক-সিদ্ধান্ত অনুযায়ী Native Android Workstation v3.1.0-এর অন্তর্ভুক্ত; MANAGER-013, security review ও preservation gate মেনে ধাপে ধাপে বাস্তবায়ন করতে হবে।
 
 ## ২০. Non-goals ও unresolved research
 
