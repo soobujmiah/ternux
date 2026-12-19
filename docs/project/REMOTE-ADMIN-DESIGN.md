@@ -6,7 +6,7 @@ lang: "en"
 
 ## LAN and remote administration design
 
-**Status: DESIGN BASELINE — implementation not started.**  
+**Status: DESIGN BASELINE — implementation not started.**
 **Requirement:** REMOTE-001, v3.1.0.
 
 ## 1. Current boundary
