@@ -77,6 +77,7 @@ def read_snapshot() -> dict:
     if not isinstance(descriptors, list):
         raise RuntimeError("The manager capability catalog is invalid.")
     commands = []
+    selected_descriptors = []
     seen = set()
     for descriptor in descriptors:
         if not isinstance(descriptor, dict):
@@ -100,8 +101,10 @@ def read_snapshot() -> dict:
             raise RuntimeError("The manager capability catalog contains duplicate operations.")
         seen.add(command)
         commands.append(command)
+        selected_descriptors.append(descriptor)
     if not REQUIRED_SNAPSHOT_COMMANDS.issubset(seen):
         raise RuntimeError("The manager capability catalog is missing required snapshot operations.")
+    capabilities = {**capabilities, "operations": selected_descriptors, "count": len(selected_descriptors)}
     snapshot = {"capabilities": capabilities}
     for command in sorted(commands):
         if command == "capabilities":
