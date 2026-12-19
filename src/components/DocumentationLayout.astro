@@ -148,7 +148,9 @@ const nextPage =
   </div>
 
   <script>
-    const details = document.querySelector<HTMLDetailsElement>("[data-doc-details]");
+    const details = document.querySelector<HTMLDetailsElement>(
+      "[data-doc-details]",
+    );
     if (window.matchMedia("(min-width: 801px)").matches) {
       details?.setAttribute("open", "");
     }
