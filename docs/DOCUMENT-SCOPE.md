@@ -223,7 +223,7 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `bn/docs/next/README.md` | NEXT_ACTIVE | `docs/next/README.md` |
-| `docs/next/native-android-workstation/PLAN.md` | PUBLIC_REFERENCE | Native Android Workstation architecture and phased delivery plan; owner-approved v3.1.0 scope |
+| `docs/next/native-android-workstation/PLAN.md` | NEXT_FUTURE | Native Android Workstation architecture and phased delivery plan; owner-approved v3.1.0 scope |
 | `bn/docs/project/KNOWN-LIMITATIONS.md` | SHARED_REFERENCE | `docs/project/KNOWN-LIMITATIONS.md` |
 | `docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `bn/docs/NEXT-ARCHITECTURE.md` |
 | `docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `bn/docs/NEXT-PROPOSALS.md` |
