@@ -97,12 +97,20 @@ _tnx_auth_write_v2() {
 }
 
 _tnx_auth_guest_ready() {
-  local distro _TNX_DISTRO
+  local distro _TNX_DISTRO user
   while IFS= read -r distro; do
     [ -n "$distro" ] || continue
-    _TNX_DISTRO="$distro" tnx_guest_login --no-shared-storage --user root -- sh -c \
-      'command -v argon2 >/dev/null 2>&1 && [ -x /usr/local/bin/ternux-authenticate ] && [ -x /usr/local/bin/ternux-configure-prompt ]' \
-      >/dev/null 2>&1 || return 1
+    user="$(tnx_distro_user "$distro")"
+    _TNX_DISTRO="$distro" tnx_guest_login --no-shared-storage --user root -- sh -c '
+      U="$1"; D="$2"; H="$(getent passwd "$U" | cut -d: -f6)"
+      command -v argon2 >/dev/null 2>&1 &&
+        [ -x /usr/local/bin/ternux-authenticate ] &&
+        [ -x /usr/local/bin/ternux-configure-prompt ] &&
+        [ -n "$H" ] && [ ! -L "$H/.bashrc" ] && [ ! -L "$H/.zshrc" ] &&
+        grep -Fq "/usr/local/bin/ternux-authenticate" "$H/.bashrc" &&
+        grep -Fq "/usr/local/bin/ternux-authenticate" "$H/.zshrc" &&
+        { [ "$D" != alpine ] || grep -Fq "/usr/local/bin/ternux-authenticate" "$H/.profile"; }
+    ' sh "$user" "$distro" >/dev/null 2>&1 || return 1
   done < <(tnx_distro_installed_managed_list)
 }
 
