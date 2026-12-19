@@ -1069,6 +1069,13 @@ td {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Preserve a visible gap around inline commands in prose cards. */
+.info-card p code,
+.panel p code,
+.section-note code {
+  margin-inline: 0.16em;
+}
 .evidence-primary {
   border-color: rgba(185, 243, 107, 0.28);
 }
