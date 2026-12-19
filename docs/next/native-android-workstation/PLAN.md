@@ -11,7 +11,7 @@ alt_url: "/bn/docs/next/native-android-workstation/PLAN.html"
 
 **Owner scope amendment (2026-12-20):** The Native Android Workstation initiative represented by this PR is explicitly included in Ternux v3.1.0. The former post-v3-stable sequencing gate is superseded. Work must proceed through the v3.1.0 execution plan, with the Unified Typed Management API (MANAGER-013), security model, and existing Termux/PRoot preservation as prerequisites. This proposal is not permission to bypass review, merge this PR, replace Termux, migrate or delete user data, install heavyweight runtimes, or change existing environments. Deliver in small, reviewable slices and require owner approval for destructive or externally exposed operations.
 
-This is the durable record of the owner's decisions and technical discussion. It is not a release promise, current support claim, V3 implementation requirement, or permission to modify existing installations.
+This is the durable record of the owner's decisions and technical discussion. It records approved v3.1.0 scope and architecture intent, but is not evidence that any feature is implemented, qualified, or shipped, and is not permission to modify existing installations.
 
 ## 1. Product goal
 
