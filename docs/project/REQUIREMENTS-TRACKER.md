@@ -18,6 +18,28 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTING`,
 its acceptance criteria and required tests actually passed — not merely
 because source exists.
 
+## v3.1.0 owner-approved scope expansion
+
+The owner has confirmed that v3.1.0 includes the following work beyond the
+previous baseline: KDF migration; Native Android Workstation (PR #400);
+HTP/QNN production readiness; Stable Diffusion full hardware-acceleration
+qualification; a general-purpose cron scheduler; LAN/remote administration;
+and an explicit PRoot security-model hardening/review. MANAGER-013 and the
+full GUI-002 scope remain included, and stable Termux APT republication is
+required. The only excluded scope item is broad qualification/support for
+additional SoCs and device families. Testing the current reference device for
+in-scope features is still required. Inclusion is not evidence of completion.
+
+| ID | Requirement | Acceptance | Status |
+|---|---|---|---|
+| SECURITY-006 | Versioned startup-password KDF migration | Safe legacy verification and rehash-on-success; vetted KDF and bounded parameters; no plaintext persistence/logging; compatibility, malformed-record, interruption, recovery and performance tests | NOT_STARTED |
+| NATIVE-001 | Native Android Workstation initiative (PR #400) | Reconciled architecture/sequence; typed Management API integration; native Dashboard and optional Terminal; lifecycle/storage ownership; reversible migration and PRoot preservation; reference-device evidence | NOT_STARTED |
+| ACCEL-HTP-001 | HTP/QNN production readiness | Managed broker/launcher; runtime/model/operator matrix; numerical correctness; lifecycle/cancellation; thermal/resource controls; failure/fallback and reproducible device evidence | NOT_STARTED |
+| ACCEL-SD-001 | Stable Diffusion full hardware-acceleration qualification | Demonstrated hardware backend for named model/precision combinations; output correctness; memory/cancellation/thermal tests; repeatable benchmark and honest fallback | NOT_STARTED |
+| SCHED-001 | General-purpose cron scheduler | Multiple named jobs; validated schedule/timezone semantics; durable registry/history; concurrency and missed-run policy; cancellation; bounded resources; explicit execution authority and security tests | NOT_STARTED |
+| REMOTE-001 | LAN/remote administration | Disabled by default; explicit exposure opt-in; authenticated least-privilege access; TLS; rate limiting; session expiry/revocation; audit; browser CSRF/Origin protections and negative security tests | NOT_STARTED |
+| PROOT-SEC-001 | PRoot security-model hardening | Explicitly state PRoot is not an OS security boundary; document host/guest data flow, mounts and shared storage; least-exposure defaults; adversarial tests and limitations | NOT_STARTED |
+
 ## Phase 0 — Audit and Documentation
 
 | ID | Requirement | Files | Acceptance | Status | Evidence |
@@ -34,7 +56,7 @@ because source exists.
 | ID | Requirement | Files | Acceptance | Status | Evidence |
 |---|---|---|---|---|---|
 | SECURITY-001 | Pin uninstaller's remote-fetch path (was mutable `main`, no digest) | `uninstall.sh` | Pinned+SHA-256-verified codeload archive, matching install.sh's pattern | COMPLETED | PR #359, merged `aab38ab` |
-| SECURITY-002 | Constant-time startup-password comparison | `lib/auth.sh` | No early-exit timing on mismatch | COMPLETED | PR #359. Full KDF upgrade explicitly DEFERRED — see open question below |
+| SECURITY-002 | Constant-time startup-password comparison | `lib/auth.sh` | No early-exit timing on mismatch | COMPLETED | PR #359. Full KDF migration is now tracked by SECURITY-006 and is in v3.1.0 scope |
 | SECURITY-003 | Verify Firefox ESR download against an authoritative source | `lib/ternux-install-firefox-esr.sh` | Resolved alias verified against Mozilla's own SHA256SUMS; archive extraction sanitized | COMPLETED | PR #359, includes a Codex-review fix (HEAD vs. GET for alias resolution) |
 | SECURITY-004 | Pin Powerlevel10k clone to a verified commit | `lib/phases.sh` | Tagged release + HEAD-commit verification, matching llama.cpp pattern | COMPLETED | PR #359 |
 | SECURITY-005 | Bound update-backup retention | `lib/update.sh` | Quota/pruning logic added | COMPLETED | PR #359, keeps 5 most recent |
@@ -92,7 +114,7 @@ because source exists.
 | DEVICE-001 | Fresh installs of all 4 profiles on the actual v3.0.0 release | device | All 4 guests pass `ternux doctor` on v3.0.0 | COMPLETED | 2026-12-02 session: 54 OK/0 fail across debian/ubuntu/kali/alpine, see `~/ternux-audit/docs/V3-PROGRESS.md`. This remains the only evidence meeting this item's actual acceptance criteria (the v3.0.0 release, verified with `ternux doctor`) — see the separate current-`main` install smoke test noted under DEVICE-002, which is not a substitute for this and should not be read as re-qualifying v3.0.0 itself. |
 | DEVICE-002 | Sustained-use device testing (desktop lifecycle, audio, storage, new features under multi-hour use) | device | Real multi-hour session, not just fresh install | COMPLETED | A second device got a **current-`main` install smoke test 2026-12-16** (not DEVICE-001 re-qualification: this is v3.1.0-dev, not the tagged v3.0.0 release, and no `ternux doctor` pass was run) — debian was already installed; ubuntu, kali, and alpine were freshly installed via `tx install --distro NAME --resume`, each reaching `tx distro list`'s `installed · ready · qualified` state (`qualified` there reflects the static `TERNUX_DISTRO_VERIFIED` list, not a per-device doctor pass). Two real-device/environment issues were hit and resolved, neither a code defect: intermittent IPv6 connectivity to the Ubuntu mirror, and this session's own sandboxed-shell `/usr/bin/env` artifact blocking the installer's self-verification step (confirmed via direct `bash`-invoked `tx --version` that the CLI genuinely loads; see `tests/audio_fonts_recovery.sh`'s same documented artifact). Owner confirmed 2026-12-16: actively using all 4 guests in real multi-hour sessions on this device, everything working — owner self-report, accepted as the completion evidence for this item. |
 | DEVICE-003 | Real-device update-transaction verification (2.0.1→3.0.0) | device | Actual upgrade path exercised, not just the local fixture | DEFERRED | **Owner decision, 2026-12-16: not needed.** New installs go straight to v3 (strictly newer/better than v2); the real-world 2.0.1→3.0.0 in-place upgrade path this item was testing has no actual user demand. The local fixture test (`tests/update_transaction.sh`) remains as regression coverage for the upgrade *mechanism* itself, which is unaffected by this decision. |
-| RELEASE-001 | APT-channel republication decision for v3.0.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | IN_PROGRESS | **Owner decision, 2026-12-16: republish the APT channel.** Decision made; the actual republication engineering (package build/signing/hosting for v3, plus the docs update this entry's acceptance criteria calls for) has not been done yet — tracked here as the next concrete piece of work, not yet `COMPLETED`. |
+| RELEASE-001 | Stable Termux APT republication for v3.1.0 | `docs/TERMUX-APT.md` | Owner decision recorded and acted on | IN_PROGRESS | **Owner decision, 2026-12-16: republish the APT channel.** Decision made; the actual republication engineering (package build/signing/hosting for v3, plus the docs update this entry's acceptance criteria calls for) has not been done yet — tracked here as the next concrete piece of work, not yet `COMPLETED`. |
 
 ## Phase 7 — Website and Documentation Publication
 
@@ -102,7 +124,7 @@ because source exists.
 | WEBSITE-002 | Fix bn/en GPU-stage naming mismatch | same files | Consistent terminology both languages | IMPLEMENTED | Same |
 | WEBSITE-003 | Remove stale root `sitemap.xml` (unused by the real build pipeline) | `sitemap.xml` | Removed or confirmed intentionally kept | COMPLETED | Confirmed unused: `scripts/finalize-site.mjs` generates `dist/sitemap.xml` at build time and both `robots.txt` files point at the deployed URL, not the repo-root file. The tracked copy's `<lastmod>` was 2026-08-17, ~4 months stale. Removed; `tests/docs_check.py` still passes (11,212 assertions). |
 | WEBSITE-004 | Confirm Google Search Console verification setup | n/a | Owner reconfirms the portfolio-property assumption, or a token is added | BLOCKED | No independent Ternux GSC token found in-repo; needs owner input, not invented |
-| DOC-005 | `docs/audit/` + `docs/project/` bn-mirror scope decision | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
+| DOC-005 | Documentation language policy | `docs/`, `bn/docs/` | Owner decides translate-or-English-only; parity enforced per decision | NOT_STARTED | Codex review on PR #364: an unenforced gap (`docs/project/TECHNICAL-DEBT.md` etc. lacking a mirror) isn't the same as a deliberate policy decision — reverted the earlier "resolved by convention" call, that reasoning was weaker than it looked. Still genuinely open. |
 
 ## Phase 8 — Final Qualification
 
@@ -112,7 +134,7 @@ Not started. Depends on Phases 2-7.
 
 | ID | Requirement | Status | Note |
 |---|---|---|---|
-| DOC-006 | Current-state System/Component/Repo-Structure/Native-Android/CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and a Risk Register | COMPLETED | Owner-authorized 2026-12-10. All 10 documents written from direct source inspection (not copied from `docs/next/architecture/`'s forward-looking proposals, which remain a separate tree): [SYSTEM-ARCHITECTURE.md](SYSTEM-ARCHITECTURE.md), [COMPONENT-ARCHITECTURE.md](COMPONENT-ARCHITECTURE.md), [REPOSITORY-STRUCTURE.md](REPOSITORY-STRUCTURE.md), [NATIVE-ANDROID-ARCHITECTURE.md](NATIVE-ANDROID-ARCHITECTURE.md), [CLI-ARCHITECTURE.md](CLI-ARCHITECTURE.md), [INSTALLER-ARCHITECTURE.md](INSTALLER-ARCHITECTURE.md), [THEME-ARCHITECTURE.md](THEME-ARCHITECTURE.md), [SERVICE-ARCHITECTURE.md](SERVICE-ARCHITECTURE.md), [SECURITY-MODEL.md](SECURITY-MODEL.md), [RISK-REGISTER.md](RISK-REGISTER.md). English-only for now, consistent with `docs/project/`'s existing convention — DOC-005 (bn-mirror policy for this tree) remains its own open decision, not resolved by this entry. `tests/docs_check.py` (full Astro build + link/H1 checks) and `tests/document_scope.py` both pass with all 10 registered. |
+| DOC-006 | Current-state System/Component/Repo-Structure/Native-Android/CLI/Installer/Theme/Service-Architecture docs, a current Security Model, and a Risk Register | COMPLETED | Owner-authorized 2026-12-10. All 10 documents written from direct source inspection (not copied from `docs/next/architecture/`'s forward-looking proposals, which remain a separate tree): [SYSTEM-ARCHITECTURE.md](SYSTEM-ARCHITECTURE.md), [COMPONENT-ARCHITECTURE.md](COMPONENT-ARCHITECTURE.md), [REPOSITORY-STRUCTURE.md](REPOSITORY-STRUCTURE.md), [NATIVE-ANDROID-ARCHITECTURE.md](NATIVE-ANDROID-ARCHITECTURE.md), [CLI-ARCHITECTURE.md](CLI-ARCHITECTURE.md), [INSTALLER-ARCHITECTURE.md](INSTALLER-ARCHITECTURE.md), [THEME-ARCHITECTURE.md](THEME-ARCHITECTURE.md), [SERVICE-ARCHITECTURE.md](SERVICE-ARCHITECTURE.md), [SECURITY-MODEL.md](SECURITY-MODEL.md), [RISK-REGISTER.md](RISK-REGISTER.md). English-only for now, consistent with `docs/project/`'s existing convention — DOC-005 follows the owner-approved policy: engineering/audit/project docs English-only; public user-facing docs bilingual. `tests/docs_check.py` (full Astro build + link/H1 checks) and `tests/document_scope.py` both pass with all 10 registered. |
 
 ## Resolved questions
 
@@ -173,18 +195,10 @@ Not started. Depends on Phases 2-7.
 
 ## Open questions (owner decision needed — do not invent)
 
-1. **SECURITY-002's full scope**: constant-time comparison is done; a real
-   KDF upgrade (PBKDF2/Argon2/multi-round) was deliberately deferred — no
-   guaranteed `openssl`/`python3` host dependency, and per-round forking
-   benchmarked too slow. Revisit only if the owner wants this pursued
-   despite the format-migration cost.
-2. **WEBSITE-004** (GSC verification) — the master assignment itself
+1. **WEBSITE-004** (GSC verification) — the master assignment itself
    explicitly says to ask about this one rather than infer it (section
    4.11: "if it cannot be located, record the issue and request owner
    input").
-3. **DOC-005** (bn-mirror scope for `docs/audit/`/`docs/project/`) —
-   not blocking anything else; low priority, but genuinely needs an
-   owner decision, not an inferred one.
 
 ## Follow-up: reported Debian locale/font failure (2026-12-03)
 
