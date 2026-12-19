@@ -32,7 +32,8 @@ SESSION_TTL_SECONDS = 3600
 PLAN_TTL_SECONDS = 120
 GUEST_NAME = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
 IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]{16,128}$")
-COMMANDS = ("status", "guests", "displays", "capabilities")
+REQUIRED_SNAPSHOT_COMMANDS = frozenset(("status", "guests", "displays", "capabilities"))
+SNAPSHOT_CLIENT_ID = "control_center_snapshot"
 
 
 def cli_path() -> Path:
@@ -43,31 +44,69 @@ def cli_path() -> Path:
     raise RuntimeError("Ternux CLI is missing from PREFIX/bin.")
 
 
+def _read_manager_command(cli: Path, command: str) -> dict:
+    try:
+        completed = subprocess.run(
+            [str(cli), "manager", command, "--json"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=12,
+            check=False,
+            env={**{key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}, "TERNUX_JSON": "1"},
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("A manager read operation timed out.") from exc
+    if completed.returncode != 0:
+        raise RuntimeError("A manager read operation failed.")
+    if len(completed.stdout) > MAX_SNAPSHOT:
+        raise RuntimeError("The manager snapshot exceeded its size limit.")
+    try:
+        value = json.loads(completed.stdout.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("The manager returned invalid JSON.") from exc
+    if not isinstance(value, dict) or value.get("command") != f"manager.{command}":
+        raise RuntimeError("The manager returned an unexpected response.")
+    return value
+
+
 def read_snapshot() -> dict:
     cli = cli_path()
-    snapshot = {}
-    for command in COMMANDS:
-        try:
-            completed = subprocess.run(
-                [str(cli), "manager", command, "--json"],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                timeout=12,
-                check=False,
-                env={**{key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}, "TERNUX_JSON": "1"},
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise RuntimeError("A manager read operation timed out.") from exc
-        if len(completed.stdout) > MAX_SNAPSHOT:
-            raise RuntimeError("The manager snapshot exceeded its size limit.")
-        try:
-            value = json.loads(completed.stdout.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise RuntimeError("The manager returned invalid JSON.") from exc
-        if not isinstance(value, dict) or value.get("command") != f"manager.{command}":
-            raise RuntimeError("The manager returned an unexpected response.")
-        snapshot[command] = value
+    capabilities = _read_manager_command(cli, "capabilities")
+    descriptors = capabilities.get("operations")
+    if not isinstance(descriptors, list):
+        raise RuntimeError("The manager capability catalog is invalid.")
+    commands = []
+    seen = set()
+    for descriptor in descriptors:
+        if not isinstance(descriptor, dict):
+            raise RuntimeError("The manager capability catalog is invalid.")
+        operation_id = descriptor.get("id")
+        clients = descriptor.get("clients")
+        access = descriptor.get("access")
+        argument_count = descriptor.get("argument_count")
+        if not isinstance(operation_id, str) or not operation_id.startswith("manager."):
+            raise RuntimeError("The manager capability catalog is invalid.")
+        if not isinstance(clients, list) or any(not isinstance(item, str) for item in clients):
+            raise RuntimeError("The manager capability catalog is invalid.")
+        if SNAPSHOT_CLIENT_ID not in clients:
+            continue
+        command = operation_id.removeprefix("manager.")
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", command):
+            raise RuntimeError("The manager capability catalog contains an invalid operation.")
+        if access != "read-only" or argument_count != 0:
+            raise RuntimeError("The Control Center snapshot catalog contains a mutating operation.")
+        if command in seen:
+            raise RuntimeError("The manager capability catalog contains duplicate operations.")
+        seen.add(command)
+        commands.append(command)
+    if not REQUIRED_SNAPSHOT_COMMANDS.issubset(seen):
+        raise RuntimeError("The manager capability catalog is missing required snapshot operations.")
+    snapshot = {"capabilities": capabilities}
+    for command in sorted(commands):
+        if command == "capabilities":
+            continue
+        snapshot[command] = _read_manager_command(cli, command)
     payload = {"schema_version": "1.0.0", "read_only": True, "snapshot": snapshot}
     if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_SNAPSHOT:
         raise RuntimeError("The combined manager snapshot exceeded its size limit.")
