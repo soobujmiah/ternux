@@ -165,6 +165,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/project/SECURITY-MODEL.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SERVICE-ARCHITECTURE.md` |
 | `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SYSTEM-ARCHITECTURE.md` |
+| `docs/project/V3.1.0-EXECUTION-PLAN.md` | SHARED_REFERENCE | English-only engineering/release plan — no Bengali mirror by owner policy |
 | `docs/project/THEME-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/ARCHITECTURE-DECISIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/DEVICE-VERIFICATION.md` | HISTORICAL_RELEASE | Missing BN mirror |
