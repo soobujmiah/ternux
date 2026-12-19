@@ -6,7 +6,7 @@ lang: "en"
 
 ## Unified Ternux Management API design
 
-**Status: OWNER-APPROVED FOR v3.1.0 — design baseline; implementation not started.**
+**Status: OWNER-APPROVED FOR v3.1.0 — implementation in progress; first slice is Draft PR #435 and is not merged.**
 **Requirement:** MANAGER-013.
 
 ## 1. Current implementation boundary
@@ -23,7 +23,7 @@ The current manager is not one shared API across all surfaces:
 - lib/ternux-gui.py is a native GTK client that invokes CLI commands and
   renders its own UI.
 
-These are useful foundations, not proof of a unified management contract.
+These are useful foundations, not proof of a unified management contract. The first implementation slice in Draft PR #435 adds client-surface metadata to the central operation catalog and makes the Control Center snapshot and managerd read-only allowlist derive from it. That slice is not yet merged and does not complete MANAGER-013.
 The existing socket must not be widened or repurposed as the GUI transport
 without a separate reviewed decision.
 
