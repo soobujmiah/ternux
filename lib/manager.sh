@@ -23,74 +23,136 @@ declare -ag TNX_MANAGER_BACKUP_LINES=()
 declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
   [manager.backup]=tnx_manager_backup
+  [manager.backup.create]=tnx_manager_op_backup_create
+  [manager.backup.recover]=tnx_manager_op_backup_recover
+  [manager.backup.restore]=tnx_manager_op_backup_restore
+  [manager.boot.disable]=tnx_manager_op_boot_disable
+  [manager.boot.enable]=tnx_manager_op_boot_enable
+  [manager.boot.status]=tnx_manager_op_boot_status
   [manager.capabilities]=tnx_manager_capabilities
   [manager.cron]=tnx_manager_cron
+  [manager.cron.disable]=tnx_manager_op_cron_disable
+  [manager.cron.enable]=tnx_manager_op_cron_enable
   [manager.displays]=tnx_manager_displays
   [manager.guests]=tnx_manager_guests
+  [manager.migrate.apply]=tnx_manager_op_migrate_apply
+  [manager.migrate.recover]=tnx_manager_op_migrate_recover
+  [manager.restart]=tnx_manager_op_restart
   [manager.ssh]=tnx_manager_ssh
+  [manager.ssh.enroll]=tnx_manager_op_ssh_enroll
+  [manager.ssh.start]=tnx_manager_op_ssh_start
+  [manager.ssh.stop]=tnx_manager_op_ssh_stop
+  [manager.start]=tnx_manager_op_start
   [manager.status]=tnx_manager_status
+  [manager.stop]=tnx_manager_op_stop
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
-  [manager.adb]="Read-only, loopback-only ADB server diagnostic (host:version probe; never invokes adb, never starts or stops a server)."
-  [manager.backup]="Read-only inventory of allowlisted configuration state and any existing backup archives; creates or restores nothing."
-  [manager.capabilities]="List implemented manager operations and declared execution safety features."
-  [manager.cron]="Read-only cron daemon diagnostic (install/running state, a ternux-owned job registry inventory, and whether a personal crontab exists); never reads crontab job content."
+  [manager.adb]="Read-only, loopback-only ADB server diagnostic; never invokes adb or changes server state."
+  [manager.backup]="Read-only inventory of allowlisted configuration state and existing backup archives."
+  [manager.backup.create]="Create a configuration backup archive."
+  [manager.backup.recover]="Recover an interrupted configuration restore journal."
+  [manager.backup.restore]="Restore a previously inspected backup using its exact manifest digest."
+  [manager.boot.disable]="Disable optional Termux:Boot autostart for the manager service."
+  [manager.boot.enable]="Enable optional Termux:Boot autostart for the manager service."
+  [manager.boot.status]="Read optional Termux:Boot autostart state for the manager service."
+  [manager.capabilities]="List registered manager operations and declared execution safety features."
+  [manager.cron]="Read-only cron daemon and Ternux-owned job registry diagnostic."
+  [manager.cron.disable]="Disable the specified Ternux-owned scheduled job."
+  [manager.cron.enable]="Enable the specified Ternux-owned scheduled job."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
-  [manager.ssh]="Read-only OpenSSH diagnostic (install/running state, effective port and listen addresses, host-key and authorized_keys presence); never reads key or credential content."
-  [manager.migrate]="Apply or recover a staged display migration plan (tx manager migrate --apply sha256:PLAN_ID | --recover)."
+  [manager.migrate.apply]="Apply an exact, current display migration plan."
+  [manager.migrate.recover]="Recover interrupted display migration journals."
+  [manager.restart]="Restart the supervised manager service."
+  [manager.ssh]="Read-only OpenSSH diagnostic; never reads key or credential content."
+  [manager.ssh.enroll]="Enroll a validated public SSH key."
+  [manager.ssh.start]="Start the loopback-restricted SSH service."
+  [manager.ssh.stop]="Stop the managed SSH service."
+  [manager.start]="Start the optional manager service under its crash-restart supervisor."
   [manager.status]="Read Native Termux manager and desktop status."
-  [manager.start]="Start the optional manager service under a crash-restart supervisor (tx manager start)."
-  [manager.stop]="Stop the supervised manager service (tx manager stop)."
-  [manager.restart]="Restart the supervised manager service (tx manager restart)."
-  [manager.boot]="Enable, disable, or report Termux:Boot autostart for the manager service (tx manager boot enable|disable|status)."
+  [manager.stop]="Stop the supervised manager service."
 )
-# manager.migrate/start/stop/restart/boot take their own flag/subaction-based
-# arguments (or none) and are dispatched directly from tnx_cmd_manager rather
-# than through TNX_MANAGER_OPERATION_HANDLER's uniform zero-arg read-only
-# shape, so their access level and argument count are listed separately here
-# rather than assumed from the handler table. Anything not listed defaults to
-# read-only/0 args, matching every operation actually in the handler table.
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.adb]="cli"
   [manager.backup]="cli"
+  [manager.backup.create]="cli"
+  [manager.backup.recover]="cli"
+  [manager.backup.restore]="cli"
+  [manager.boot.disable]="cli,gtk"
+  [manager.boot.enable]="cli,gtk"
+  [manager.boot.status]="cli,gtk"
   [manager.capabilities]="cli,managerd,control_center_snapshot"
   [manager.cron]="cli"
+  [manager.cron.disable]="cli"
+  [manager.cron.enable]="cli"
   [manager.displays]="cli,gtk,managerd,control_center_snapshot"
   [manager.guests]="cli,managerd,control_center_snapshot"
-  [manager.ssh]="cli"
-  [manager.migrate]="cli"
-  [manager.start]="cli,gtk"
-  [manager.stop]="cli,gtk"
+  [manager.migrate.apply]="cli"
+  [manager.migrate.recover]="cli"
   [manager.restart]="cli"
-  [manager.boot]="cli,gtk"
+  [manager.ssh]="cli"
+  [manager.ssh.enroll]="cli"
+  [manager.ssh.start]="cli"
+  [manager.ssh.stop]="cli"
+  [manager.start]="cli,gtk"
   [manager.status]="cli,gtk,managerd,control_center_snapshot"
+  [manager.stop]="cli,gtk"
 )
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
-  [manager.migrate]="mutating"
+  [manager.backup.create]="mutating"
+  [manager.backup.recover]="mutating"
+  [manager.backup.restore]="mutating"
+  [manager.boot.disable]="mutating"
+  [manager.boot.enable]="mutating"
+  [manager.cron.disable]="mutating"
+  [manager.cron.enable]="mutating"
+  [manager.migrate.apply]="mutating"
+  [manager.migrate.recover]="mutating"
+  [manager.restart]="mutating"
+  [manager.ssh.enroll]="mutating"
+  [manager.ssh.start]="mutating"
+  [manager.ssh.stop]="mutating"
   [manager.start]="mutating"
   [manager.stop]="mutating"
-  [manager.restart]="mutating"
-  [manager.boot]="mutating"
-  [manager.backup]="mutating"
-  [manager.ssh]="mutating"
-  [manager.cron]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
-  [manager.migrate]="variable"
-  [manager.start]=0
-  [manager.stop]=0
-  [manager.restart]=0
-  [manager.boot]="variable"
-  [manager.backup]="variable"
-  [manager.ssh]="variable"
-  [manager.cron]="variable"
+  [manager.backup.restore]=1
+  [manager.cron.disable]=1
+  [manager.cron.enable]=1
+  [manager.migrate.apply]=1
+  [manager.ssh.enroll]=1
 )
-
+declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
+  [manager.backup.restore]="sha256-manifest"
+  [manager.cron.disable]="cron-job"
+  [manager.cron.enable]="cron-job"
+  [manager.migrate.apply]="sha256-plan"
+  [manager.ssh.enroll]="ssh-public-key"
+)
 . "$(dirname "${BASH_SOURCE[0]}")/manager/adb.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/manager/backup.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/manager/ssh.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/manager/cron.sh"
+
+# Compatibility adapters: every manager mutation is registered above and
+# reaches its existing implementation through the same typed dispatcher.
+tnx_manager_op_backup_create() { tnx_manager_backup_create; }
+tnx_manager_op_backup_recover() { tnx_manager_backup_recover_pending; }
+tnx_manager_op_backup_restore() { tnx_manager_backup_restore "$1"; }
+tnx_manager_op_boot_disable() { tnx_cmd_manager_boot disable; }
+tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
+tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
+tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
+tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
+tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
+tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
+tnx_manager_op_restart() { tnx_cmd_manager_restart; }
+tnx_manager_op_ssh_enroll() { tnx_manager_ssh_enroll "$1"; }
+tnx_manager_op_ssh_start() { tnx_cmd_manager_ssh_start; }
+tnx_manager_op_ssh_stop() { tnx_cmd_manager_ssh_stop; }
+tnx_manager_op_start() { tnx_cmd_manager_start; }
+tnx_manager_op_stop() { tnx_cmd_manager_stop; }
+
 
 tnx_manager_load_guests() {
   local listing="" name
@@ -415,7 +477,7 @@ tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action d
 tnx_manager_capabilities() {
   local operation first=1 operations="[" access arg_count clients_json client
   local -a ids=() client_list=()
-  mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" "manager.migrate" "manager.start" "manager.stop" "manager.restart" "manager.boot" | LC_ALL=C sort)
+  mapfile -t ids < <(printf "%s\n" "${!TNX_MANAGER_OPERATION_HANDLER[@]}" | LC_ALL=C sort)
   for operation in "${ids[@]}"; do
     [ "$first" -eq 1 ] || operations+=","; first=0
     access="${TNX_MANAGER_OPERATION_ACCESS[$operation]:-read-only}"
@@ -452,11 +514,40 @@ tnx_manager_capabilities() {
 }
 
 tnx_manager_dispatch() {
-  local operation="$1" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
+  local operation="${1:-}" client="" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
+  local expected="${TNX_MANAGER_OPERATION_ARGUMENT_COUNT[${1:-}]:-0}"
+  local kind="${TNX_MANAGER_OPERATION_ARGUMENT_KIND[${1:-}]:-none}"
+  local allowed_client=0 declared
+  local -a clients=()
   shift || true
-  [ -n "$handler" ] || { tnx_manager_error "UNKNOWN_OPERATION" "Unsupported manager operation '${operation:-}'."; return $?; }
-  [ "$#" -eq 0 ] || { tnx_manager_error "INVALID_ARGUMENTS" "Manager operation '$operation' accepts no arguments."; return $?; }
-  "$handler"
+  client="${1:-cli}"
+  shift || true
+  [ -n "$handler" ] || { tnx_manager_error "UNKNOWN_OPERATION" "Unsupported manager operation '${operation:-}'."; return 2; }
+  IFS=',' read -r -a clients <<< "${TNX_MANAGER_OPERATION_CLIENTS[$operation]:-cli}"
+  for declared in "${clients[@]}"; do [ "$declared" = "$client" ] && allowed_client=1; done
+  [ "$allowed_client" -eq 1 ] || { tnx_manager_error "CLIENT_NOT_ALLOWED" "Client '$client' cannot invoke '$operation'."; return 2; }
+  [[ "$expected" =~ ^[0-9]+$ ]] || { tnx_manager_error "INVALID_OPERATION_SCHEMA" "Operation '$operation' has an invalid argument contract."; return 2; }
+  [ "$#" -eq "$expected" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Operation '$operation' expects $expected argument(s)."; return 2; }
+  case "$kind" in
+    none) ;;
+    sha256-manifest)
+      [[ "$1" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Backup manifest identity must be a lowercase SHA-256 digest."; return 2; }
+      ;;
+    sha256-plan)
+      [[ "$1" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Migration plan identity must be a lowercase SHA-256 digest."; return 2; }
+      ;;
+    cron-job)
+      [ "$1" = backup-create ] || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown Ternux scheduled job."; return 2; }
+      ;;
+    ssh-public-key)
+      [ -n "$1" ] && [ "${#1}" -le 16384 ] && [[ "$1" != *$'\\n'* && "$1" != *$'\\r'* ]] || {
+        tnx_manager_error "INVALID_ARGUMENTS" "SSH public key input is empty, oversized, or contains a line break."
+        return 2
+      }
+      ;;
+    *) tnx_manager_error "INVALID_OPERATION_SCHEMA" "Operation '$operation' has an unsupported argument type."; return 2 ;;
+  esac
+  "$handler" "$@"
 }
 
 # ---------------------------------------------------------------------------
@@ -942,91 +1033,95 @@ EOF
 }
 
 tnx_cmd_manager() {
-  local action="${1:-}"
+  local action="${1:-}" operation=""
   [ -n "$action" ] || { tnx_fail "Usage: tx manager status|guests|displays|capabilities [--json]"; return 2; }
-  shift
-  if [ "$action" = migrate ]; then
-    if [ "$#" -eq 1 ] && [ "$1" = --recover ]; then
-      tnx_manager_migration_recover_locked
-      return $?
-    fi
-    [ "$#" -eq 2 ] && [ "$1" = --apply ] || { tnx_fail "Usage: tx manager migrate --apply sha256:PLAN_ID | --recover"; return 2; }
-    shift
-    tnx_manager_migration_apply "$1"
-    return $?
-  fi
-  if [ "$action" = backup ] && [ "$#" -gt 0 ]; then
-    case "$1" in
-      recover)
-        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup recover"; return 2; }
-        tnx_manager_backup_recover_pending
-        return $?
-        ;;
-      create)
-        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup create"; return 2; }
-        tnx_manager_backup_create
-        return $?
-        ;;
-      restore)
-        [ "$#" -eq 3 ] && [ "$2" = --apply ] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
-        tnx_manager_backup_restore "$3"
-        return $?
-        ;;
-      *) tnx_fail "Usage: tx manager backup [create|restore --apply sha256:MANIFEST_HASH]"; return 2 ;;
-    esac
-  fi
-  if [ "$action" = ssh ] && [ "$#" -gt 0 ]; then
-    case "$1" in
-      start)
-        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager ssh start"; return 2; }
-        tnx_cmd_manager_ssh_start
-        return $?
-        ;;
-      stop)
-        [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager ssh stop"; return 2; }
-        tnx_cmd_manager_ssh_stop
-        return $?
-        ;;
-      enroll)
-        [ "$#" -eq 3 ] && [ "$2" = --key ] || { tnx_fail 'Usage: tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
-        tnx_manager_ssh_enroll "$3"
-        return $?
-        ;;
-      *) tnx_fail 'Usage: tx manager ssh [start|stop|enroll --key "..."]'; return 2 ;;
-    esac
-  fi
-  if [ "$action" = cron ] && [ "$#" -gt 0 ]; then
-    case "$1" in
-      enable)
-        [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx manager cron enable --job backup-create"; return 2; }
-        tnx_manager_cron_enable "$3"
-        return $?
-        ;;
-      disable)
-        [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
-        tnx_manager_cron_disable "$3"
-        return $?
-        ;;
-      *) tnx_fail "Usage: tx manager cron [enable|disable] --job backup-create"; return 2 ;;
-    esac
-  fi
-  if [ "$action" = serve ]; then
-    [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager serve"; return 2; }
-    local daemon="${_TNX_LIB_DIR}/managerd.py"
-    [ -f "$daemon" ] || { tnx_fail "Manager service is missing: $daemon"; return 69; }
-    if ! command -v python3 >/dev/null 2>&1; then
-      tnx_fail "The optional manager service needs Python 3. Install it with: pkg install python"
-      return 69
-    fi
-    exec python3 "$daemon" serve
-  fi
+  shift || true
   case "$action" in
-    start) tnx_cmd_manager_start "$@"; return $? ;;
-    stop) tnx_cmd_manager_stop "$@"; return $? ;;
-    restart) tnx_cmd_manager_restart "$@"; return $? ;;
-    boot) tnx_cmd_manager_boot "$@"; return $? ;;
+    migrate)
+      if [ "$#" -eq 1 ] && [ "$1" = --recover ]; then
+        operation=manager.migrate.recover
+        shift
+      elif [ "$#" -eq 2 ] && [ "$1" = --apply ]; then
+        operation=manager.migrate.apply
+        shift
+      else
+        tnx_fail "Usage: tx manager migrate --apply sha256:PLAN_ID | --recover"
+        return 2
+      fi
+      ;;
+    backup)
+      if [ "$#" -eq 0 ]; then operation=manager.backup
+      else
+        case "$1" in
+          recover|create)
+            [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup [create|recover|restore --apply sha256:MANIFEST_HASH]"; return 2; }
+            operation="manager.backup.$1"
+            shift
+            ;;
+          restore)
+            [ "$#" -eq 3 ] && [ "$2" = --apply ] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
+            operation=manager.backup.restore
+            shift 2
+            ;;
+          *) tnx_fail "Usage: tx manager backup [create|recover|restore --apply sha256:MANIFEST_HASH]"; return 2 ;;
+        esac
+      fi
+      ;;
+    ssh)
+      if [ "$#" -eq 0 ]; then operation=manager.ssh
+      else
+        case "$1" in
+          start|stop)
+            [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager ssh [start|stop|enroll --key PUBLIC_KEY]"; return 2; }
+            operation="manager.ssh.$1"
+            shift
+            ;;
+          enroll)
+            [ "$#" -eq 3 ] && [ "$2" = --key ] || { tnx_fail 'Usage: tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
+            operation=manager.ssh.enroll
+            shift 2
+            ;;
+          *) tnx_fail 'Usage: tx manager ssh [start|stop|enroll --key "ssh-ed25519 AAAA... [comment]"]'; return 2 ;;
+        esac
+      fi
+      ;;
+    cron)
+      if [ "$#" -eq 0 ]; then operation=manager.cron
+      else
+        case "$1" in
+          enable|disable)
+            [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx manager cron enable|disable --job backup-create"; return 2; }
+            operation="manager.cron.$1"
+            shift 2
+            ;;
+          *) tnx_fail "Usage: tx manager cron [enable|disable --job backup-create]"; return 2 ;;
+        esac
+      fi
+      ;;
+    boot)
+      [ "$#" -eq 1 ] && [[ "$1" =~ ^(enable|disable|status)$ ]] || { tnx_fail "Usage: tx manager boot enable|disable|status"; return 2; }
+      operation="manager.boot.$1"
+      shift
+      ;;
+    serve)
+      [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager serve"; return 2; }
+      local daemon="${_TNX_LIB_DIR}/managerd.py"
+      [ -f "$daemon" ] || { tnx_fail "Manager service is missing: $daemon"; return 69; }
+      if ! command -v python3 >/dev/null 2>&1; then
+        tnx_fail "The optional manager service needs Python 3. Install it with: pkg install python"
+        return 69
+      fi
+      exec python3 "$daemon" serve
+      ;;
+    start|stop|restart|status|guests|displays|capabilities|adb)
+      operation="manager.$action"
+      ;;
+    *)
+      tnx_fail "Unknown manager operation '$action'."
+      return 2
+      ;;
   esac
-  tnx_manager_dispatch "manager.$action" "$@"
+  tnx_manager_dispatch "$operation" cli "$@"
 }
 
 # Journal phase changes use atomic replacement so recovery never observes a
@@ -1082,14 +1177,19 @@ tnx_manager_migration_restore() {
 }
 
 tnx_manager_migration_recover_locked() {
-  local lock_fd
+  local lock_fd had_pending=no
+  tnx_manager_migration_pending && had_pending=yes
   [ ! -L "$TERNUX_STATE_DIR/migrations" ] || { tnx_fail "Migration journal path must not be a symlink."; return 1; }
   mkdir -p "$TERNUX_STATE_DIR/migrations" || return 1
   exec {lock_fd}<"$TERNUX_STATE_DIR" || return 1
   flock -xn "$lock_fd" || { exec {lock_fd}>&-; tnx_fail "A guest start/stop or another migration is in progress; retry recovery after it finishes."; return 1; }
   tnx_manager_migration_recover || { exec {lock_fd}>&-; tnx_fail "Display migration recovery could not restore the journal."; return 1; }
   exec {lock_fd}>&-
-  tnx_ok "Interrupted display migration journals recovered. Review 'tx manager displays --json'."
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.migrate.recover" "ok" "recovered" "$had_pending"
+  else
+    tnx_ok "Interrupted display migration journals recovered. Review 'tx manager displays --json'."
+  fi
 }
 
 tnx_manager_migration_recover() {
@@ -1173,5 +1273,9 @@ tnx_manager_migration_apply() {
   }
   rm -rf "$journal"
   exec {lock_fd}>&-
-  tnx_ok "Migrated ${#names[@]} stopped guest assignment(s). Review with 'tx manager displays --json'."
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.migrate.apply" "ok" "plan_id" "$expected" "migrated_guest_count" "${#names[@]}"
+  else
+    tnx_ok "Migrated ${#names[@]} stopped guest assignment(s). Review with 'tx manager displays --json'."
+  fi
 }

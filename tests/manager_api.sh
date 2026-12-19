@@ -20,6 +20,10 @@ if env TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home" TMPDIR="$TMP/tmp" bash -c 
   displays="$(TERNUX_JSON=1 tnx_cmd_manager displays)" || exit 1
   status="$(TERNUX_JSON=1 tnx_cmd_manager status)" || exit 1
   capabilities="$(TERNUX_JSON=1 tnx_cmd_manager capabilities)" || exit 1
+  if tnx_manager_dispatch manager.status cli extra >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.not_registered cli >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.backup.create managerd >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.cron.enable cli not-a-real-job >/dev/null 2>&1; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ] || exit 1
   [ "$(tnx_workspace_registry_get debian display)" = 0 ] || exit 1
   [ "$(tnx_workspace_registry_get debian lifecycle)" = READY ] || exit 1
@@ -95,19 +99,28 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.guests','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
-assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
-assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
-assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']['argument_count']=='variable'
-assert by_id['manager.ssh']['access']=='mutating' and by_id['manager.ssh']['argument_count']=='variable'
-assert by_id['manager.cron']['access']=='mutating' and by_id['manager.cron']['argument_count']=='variable'
+assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
+assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
+assert by_id['manager.ssh']['access']=='read-only' and by_id['manager.ssh']['argument_count']==0
+assert by_id['manager.backup.create']['access']=='mutating' and by_id['manager.backup.create']['argument_count']==0
+assert by_id['manager.backup.recover']['access']=='mutating' and by_id['manager.backup.recover']['argument_count']==0
+assert by_id['manager.backup.restore']['access']=='mutating' and by_id['manager.backup.restore']['argument_count']==1
+assert by_id['manager.migrate.apply']['access']=='mutating' and by_id['manager.migrate.apply']['argument_count']==1
+assert by_id['manager.migrate.recover']['access']=='mutating' and by_id['manager.migrate.recover']['argument_count']==0
+assert by_id['manager.cron.enable']['access']=='mutating' and by_id['manager.cron.enable']['argument_count']==1
+assert by_id['manager.cron.disable']['access']=='mutating' and by_id['manager.cron.disable']['argument_count']==1
+assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
+assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
+assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
+assert by_id['manager.boot.status']['access']=='read-only'
 assert by_id['manager.status']['clients']==['cli','gtk','managerd','control_center_snapshot']
 assert by_id['manager.backup']['clients']==['cli']
 assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.boot']['clients']==['cli','gtk']
+assert by_id['manager.boot.enable']['clients']==['cli','gtk'] and by_id['manager.boot.disable']['clients']==['cli','gtk'] and by_id['manager.boot.status']['clients']==['cli','gtk']
 assert by_id['manager.start']['clients']==['cli','gtk']
 assert by_id['manager.restart']['clients']==['cli']
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
@@ -276,7 +289,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-stale" HOME="$TMP/home-migration-s
   TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
   old="sha256:$TNX_MANAGER_PLAN_ID"
   tnx_distro_state_set debian display 4 || exit 1
-  if tnx_manager_migration_apply "$old"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "$old"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 4 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'stale migration plan is refused without changing the profile'; else not_ok 'stale migration plan is refused without changing the profile'; fi
@@ -294,7 +307,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-lock" HOME="$TMP/home-migration-lo
   plan="sha256:$TNX_MANAGER_PLAN_ID"
   exec 8<"$TERNUX_STATE_DIR"
   flock -s 8 || exit 1
-  if tnx_manager_migration_apply "$plan"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "$plan"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'migration fails fast without writes while a managed start/stop holds the shared lock'; else not_ok 'migration fails fast without writes while a managed start/stop holds the shared lock'; fi
@@ -311,7 +324,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-active" HOME="$TMP/home-migration-
   TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
   [ "$TNX_MANAGER_PLAN_BLOCKED" = true ] || exit 1
   [ "${TNX_MANAGER_BLOCKED_NAMES[0]}" = debian ] || exit 1
-  if tnx_manager_migration_apply "sha256:$TNX_MANAGER_PLAN_ID"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "sha256:$TNX_MANAGER_PLAN_ID"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'active managed desktop blocks migration and preserves its saved display'; else not_ok 'active managed desktop blocks migration and preserves its saved display'; fi
@@ -328,7 +341,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-rollback" HOME="$TMP/home-migratio
   TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
   plan="sha256:$TNX_MANAGER_PLAN_ID"
   tnx_workspace_registry_update(){ return 1; }
-  if tnx_manager_migration_apply "$plan"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "$plan"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ] || exit 1
   [ "$(cat "$(tnx_workspace_registry_path)" | tail -n 1 | cut -f3)" = 0 ]
 ' _ "$ROOT" >/dev/null 2>&1
@@ -367,7 +380,7 @@ if env TERNUX_STATE_DIR="$TMP/state-errors" HOME="$TMP/home-errors" bash -c '
   . "$1/lib/manager.sh"
   run_error(){
     local output="" rc=0
-    output="$(TERNUX_JSON=1 tnx_manager_dispatch "$1" "${@:2}")" || rc=$?
+    output="$(TERNUX_JSON=1 tnx_manager_dispatch "$1" cli "${@:2}")" || rc=$?
     [ "$rc" -eq 2 ] || return 1
     printf "%s\n" "$output"
   }
@@ -506,7 +519,7 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -
   printf "display=2\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
   printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
   : > "$TERNUX_STATE_DIR/managed-guests/debian"
-  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  create="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
   hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
   # Simulate drift after the backup, including removing a guest entirely --
   # the restore must not recreate a guest that no longer exists.
@@ -514,7 +527,7 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -
   printf "display=9\nstatus=broken\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
   rm -f "$TERNUX_STATE_DIR/profiles/one"
   rm -rf "$TERNUX_STATE_DIR/distros/debian"
-  restore="$(TERNUX_JSON=1 tnx_manager_backup_restore "$hash")" || exit 1
+  restore="$(TERNUX_JSON=1 tnx_cmd_manager backup restore --apply "$hash")" || exit 1
   printf "%s\n---STATE---\n%s\n---RESTORE---\n%s\n" "$create" "$(cat "$TERNUX_STATE_DIR/state")" "$restore"
   printf "%s" "$(cat "$TERNUX_STATE_DIR/profiles/one" 2>/dev/null)" > "$2/restored-profile-one"
   ls "$TERNUX_STATE_DIR/distros" > "$2/distros-after"
@@ -537,11 +550,11 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-block" HOME="$TMP/home-backup-block" 
   . "$1/lib/manager.sh"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
   printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
-  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  create="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
   hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
   printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-09T12:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
   # The helper reads and validates the persisted registry rather than trusting a shell mock.
-  if tnx_manager_backup_restore "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
+  if tnx_cmd_manager backup restore --apply "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
 ' _ "$ROOT" "$TMP"; then
   grep -q "Restore blocked for guests with active manager lifecycle: debian" "$TMP/restore-block-err" && ok 'backup restore refuses to overwrite a running guest profile' || not_ok 'backup restore refuses to overwrite a running guest profile'
 else not_ok 'backup restore refuses to overwrite a running guest profile'; fi
@@ -550,8 +563,8 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" 
   . "$1/lib/manager.sh"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
   printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
-  TERNUX_JSON=1 tnx_manager_backup_create >/dev/null || exit 1
-  if tnx_manager_backup_restore "sha256:0000000000000000000000000000000000000000000000000000000000000000" >"$2/restore-stale-err" 2>&1; then exit 1; fi
+  TERNUX_JSON=1 tnx_cmd_manager backup create >/dev/null || exit 1
+  if tnx_cmd_manager backup restore --apply "sha256:0000000000000000000000000000000000000000000000000000000000000000" >"$2/restore-stale-err" 2>&1; then exit 1; fi
 ' _ "$ROOT" "$TMP"; then
   grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
 else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
@@ -597,11 +610,11 @@ chmod +x "$TMP_SSHBIN/sshd"
 
 if env PATH="$TMP_SSHBIN:$PATH" PREFIX="$TMP/prefix-ssh-lifecycle" HOME="$TMP/home-ssh-lifecycle" TMPDIR="$TMP/tmp-ssh-lifecycle" bash -c '
   . "$1/lib/manager.sh"
-  first="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
+  first="$(TERNUX_JSON=1 tnx_cmd_manager ssh start)" || exit 1
   pid1="$(printf "%s" "$first" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"pid\"])")"
   kill -0 "$pid1" 2>/dev/null || { echo "pid not alive after start" >&2; exit 1; }
   again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
-  stop="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
+  stop="$(TERNUX_JSON=1 tnx_cmd_manager ssh stop)" || exit 1
   sleep 0.3
   if kill -0 "$pid1" 2>/dev/null; then echo "pid still alive after stop" >&2; exit 1; fi
   stop_again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
@@ -648,15 +661,15 @@ chmod +x "$TMP_CRONBIN/crontab"
 
 if env PATH="$TMP_CRONBIN:$PATH" TERNUX_STATE_DIR="$TMP/state-cron-enable" HOME="$TMP/home-cron-enable" PREFIX="$TMP/prefix-cron-enable" bash -c '
   . "$1/lib/manager.sh"
-  enable1="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
+  enable1="$(TERNUX_JSON=1 tnx_cmd_manager cron enable --job backup-create)" || exit 1
   after_enable="$(crontab -l)"
   registry_after_enable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
   enable2="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
-  disable1="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
+  disable1="$(TERNUX_JSON=1 tnx_cmd_manager cron disable --job backup-create)" || exit 1
   after_disable="$(crontab -l)"
   registry_after_disable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
   disable2="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
-  if tnx_manager_cron_enable not-a-real-job >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager cron enable --job not-a-real-job >/dev/null 2>&1; then exit 1; fi
   printf "%s\n---AE---\n%s\n---RAE---\n%s\n---E2---\n%s\n---D1---\n%s\n---AD---\n%s\n---RAD---\n%s\n---D2---\n%s\n" \
     "$enable1" "$after_enable" "$registry_after_enable" "$enable2" "$disable1" "$after_disable" "$registry_after_disable" "$disable2"
 ' _ "$ROOT" > "$TMP/cron-mutation-result" 2>/dev/null; then
