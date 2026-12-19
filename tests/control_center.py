@@ -417,7 +417,7 @@ class ControlCenterTest(unittest.TestCase):
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified'}]},\n"
             "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
-            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[]},\n"
+            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[\n {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']} ]},\n"
             "}\n"
             "print(json.dumps(rows[command]))\n"
         )
@@ -493,9 +493,12 @@ class ControlCenterTest(unittest.TestCase):
         cli.write_text(
             "#!/usr/bin/env python3\nimport json,sys\n"
             "command=sys.argv[2]\n"
-            "payload={'schema_version':'1.0.0','command':'manager.'+command,'status':'error','code':'GUEST_MANAGER_UNAVAILABLE','message':'proot-distro is not installed.'}\n"
+            "if command == 'capabilities':\n"
+            " payload={'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[{'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},{'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},{'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},{'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']}] }\n"
+            "else:\n"
+            " payload={'schema_version':'1.0.0','command':'manager.'+command,'status':'error','code':'GUEST_MANAGER_UNAVAILABLE','message':'proot-distro is not installed.'}\n"
             "print(json.dumps(payload))\n"
-            "sys.exit(1)\n"
+            "sys.exit(0 if command == 'capabilities' else 1)\n"
         )
         cli.chmod(0o755)
         response = self.request("/api/v1/snapshot", token="test-session-key")
