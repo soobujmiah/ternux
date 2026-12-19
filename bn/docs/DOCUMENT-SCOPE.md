@@ -316,6 +316,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/project/AGENT-INSTRUCTIONS.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/MASTER-ASSIGNMENT.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/REQUIREMENTS-TRACKER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/REMOTE-ADMIN-DESIGN.md` | SHARED_REFERENCE | English-only security engineering design — no Bengali mirror by owner policy |
 
 ## পর্যালোচনার বাকি বিষয়
 
