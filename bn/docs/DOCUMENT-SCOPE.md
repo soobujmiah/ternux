@@ -275,6 +275,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `bn/docs/next/README.md` | NEXT_ACTIVE | `docs/next/README.md` |
+| `docs/next/native-android-workstation/PLAN.md` | NEXT_ACTIVE | Native Android Workstation architecture and phased delivery plan; owner-approved v3.1.0 scope |
+| `bn/docs/next/native-android-workstation/PLAN.md` | NEXT_ACTIVE | Bengali Native Android Workstation plan; owner-approved v3.1.0 scope |
 | `bn/docs/project/KNOWN-LIMITATIONS.md` | SHARED_REFERENCE | `docs/project/KNOWN-LIMITATIONS.md` |
 | `docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `bn/docs/NEXT-ARCHITECTURE.md` |
 | `docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `bn/docs/NEXT-PROPOSALS.md` |
