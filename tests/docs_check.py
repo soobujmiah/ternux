@@ -513,19 +513,21 @@ for source, route in (
     check("installCommand" not in page, f"{source}: homepage should not duplicate a pinned installer command")
 english_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro"))
 bengali_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro"))
-check(english_home.count("generic OCI guests") == 1,
-      "English homepage: duplicate generic OCI guest phrase")
-check("generic OCI guests" not in english_home.split("generic OCI guests", 1)[1],
-      "English homepage: generic OCI phrase should appear once")
-check("Native GTK Manager" in english_home and "Control Center" in english_home,
-      "English homepage must describe the current native and browser management surfaces")
+check("generic OCI guests" not in english_home,
+      "English homepage: remove unnecessary OCI qualification detail from the overview")
+check(english_home.count('code: "') == 3 and bengali_home.count('code: "') == 3,
+      "Bilingual homepages should show only three concise capability cards")
+check('id="boundaries"' not in english_home and 'id="boundaries"' not in bengali_home,
+      "Homepages should link to the architecture page instead of repeating its summary")
+check("Native GTK Manager" in read(ROOT / "src/pages/architecture.astro") and "Control Center" in read(ROOT / "src/pages/architecture.astro"),
+      "English architecture page must describe the current management surfaces")
 check("প্রস্তাবিত ডিফল্ট" in bengali_home and "পরিচালিত প্রোফাইল" in bengali_home,
       "Bengali homepage: profile status labels must be localized")
-check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
-      "Bengali homepage must describe the current native and browser management surfaces")
-check("Hexagon HTP remains experimental and unsupported" in english_home,
+check("GTK Manager" in read(ROOT / "src/pages/bn/architecture.astro") and "Control Center" in read(ROOT / "src/pages/bn/architecture.astro"),
+      "Bengali architecture page must describe the current management surfaces")
+check("HTP remains experimental and is not a supported feature" in english_home,
       "English homepage must not present HTP as supported NPU acceleration")
-check("Hexagon HTP এখনো পরীক্ষামূলক এবং সমর্থিত নয়" in bengali_home,
+check("HTP এখনো পরীক্ষামূলক; সাধারণ ব্যবহারের জন্য চালু নয়" in bengali_home,
       "Bengali homepage must not present HTP as supported NPU acceleration")
 english_install_page = read(ROOT / "src/pages/installation.astro")
 bengali_install_page = read(ROOT / "src/pages/bn/installation.astro")
@@ -810,6 +812,19 @@ check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTR
 for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
+english_docs_index = read(ROOT / "docs/index.md")
+bengali_docs_index = read(ROOT / "bn/docs/index.md")
+for required in ("## Get started", "## Use and fix your system", "## Add tools and workloads", "## Understand Ternux"):
+    check(required in english_docs_index, f"English docs index missing simple task group: {required}")
+for required in ("## শুরু করুন", "## ব্যবহার করুন ও সমস্যা ঠিক করুন", "## প্রয়োজনীয় টুল যোগ করুন", "## Ternux কীভাবে কাজ করে"):
+    check(required in bengali_docs_index, f"Bengali docs index missing simple task group: {required}")
+check(english_docs_index.count("(INSTALLATION.html)") == 1 and bengali_docs_index.count("(INSTALLATION.html)") == 1,
+      "Documentation indexes must not repeat the installation link")
+docs_layout_source = read(ROOT / "src/components/DocumentationLayout.astro")
+check('class="docs-toc"' not in docs_layout_source and 'class="article-pagination"' not in docs_layout_source,
+      "Documentation pages should not repeat the right-side TOC and bottom navigation")
+check("<details data-doc-details>" in docs_layout_source,
+      "Documentation navigation should be collapsible on mobile")
 markdown_page_source = read(ROOT / "src/components/MarkdownPage.astro")
 check('import DocumentationLayout' in markdown_page_source and 'import SiteLayout' not in markdown_page_source,
       "MarkdownPage.astro: contributor pages must reuse the shared documentation layout")
