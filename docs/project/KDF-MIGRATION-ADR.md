@@ -4,7 +4,7 @@ description: "Design constraints and proposed Argon2id migration for Ternux v3.1
 lang: "en"
 ---
 
-# Startup-password KDF migration
+## Startup-password KDF migration
 
 **Status: DESIGN BASELINE — implementation not started.**  
 **Requirement:** SECURITY-006, v3.1.0.
