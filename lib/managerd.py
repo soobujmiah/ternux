@@ -119,7 +119,7 @@ def load_operation_catalog() -> dict[str, str]:
         operation = descriptor.get("id")
         access = descriptor.get("access")
         argument_count = descriptor.get("argument_count")
-        if not isinstance(operation, str) or not re.fullmatch(r"manager\\.[a-z][a-z0-9_]*", operation):
+        if not isinstance(operation, str) or not re.fullmatch(r"manager\.[a-z][a-z0-9_]*", operation):
             raise RuntimeError("managerd catalog contains an invalid operation ID")
         if access != "read-only" or argument_count != 0:
             raise RuntimeError("managerd catalog attempted to expose a mutating or parameterized operation")
