@@ -4,7 +4,7 @@ description: "Typed, auditable and resource-bounded scheduling for Ternux v3.1.0
 lang: "en"
 ---
 
-# General-purpose scheduler design
+## General-purpose scheduler design
 
 **Status: DESIGN BASELINE — implementation not started.**  
 **Requirement:** SCHED-001, v3.1.0.
