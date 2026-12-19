@@ -1,15 +1,15 @@
 ---
 title: "Native Android Workstation — Architecture and Delivery Plan"
-description: "Owner-directed proposal for a native Android-managed Ternux mobile workstation. Work is gated until the current V3 stable release."
+description: "Owner-approved Native Android Workstation initiative included in the Ternux v3.1.0 delivery scope."
 lang: "en"
 alt_url: "/bn/docs/next/native-android-workstation/PLAN.html"
 ---
 
 # Native Android Workstation — Architecture and Delivery Plan
 
-**Status: PROPOSED — planning only. This document does not authorize implementation.**
+**Status: OWNER-APPROVED FOR v3.1.0 — staged implementation scope; this proposal remains Draft pending review.**
 
-**Hard gate:** Finish the active Ternux V3 work, full repository audit, PR reconciliation, regression and device testing, documentation, and stable-release qualification first. Publish the V3 stable release. Only afterwards, and with further explicit owner authorization, may an agent merge this planning PR and begin research. Do not merge this PR into the active V3 line, start implementation, or divert V3 agents because this proposal exists. The eventual stable version number must follow actual release readiness; this plan does not prescribe a suffix.
+**Owner scope amendment (2026-12-20):** The Native Android Workstation initiative represented by this PR is explicitly included in Ternux v3.1.0. The former post-v3-stable sequencing gate is superseded. Work must proceed through the v3.1.0 execution plan, with the Unified Typed Management API (MANAGER-013), security model, and existing Termux/PRoot preservation as prerequisites. This proposal is not permission to bypass review, merge this PR, replace Termux, migrate or delete user data, install heavyweight runtimes, or change existing environments. Deliver in small, reviewable slices and require owner approval for destructive or externally exposed operations.
 
 This is the durable record of the owner's decisions and technical discussion. It is not a release promise, current support claim, V3 implementation requirement, or permission to modify existing installations.
 
@@ -21,10 +21,10 @@ The native app is the main entry point and control plane. A polished graphical D
 
 ## 2. Scope boundaries and sequencing
 
-1. Current V3 comes first: audit, current scope, PR reconciliation, tests, documentation and stable release.
-2. This proposal stays on a separate branch and Draft PR. It is not part of V3 and must not be merged before V3 stable.
-3. Before the gate, do not build the Android app, alter the current manager, migrate data, install runtimes, replace Termux, or modify user environments for this initiative.
-4. After the gate, research and audit first. Produce ADRs, threat model, compatibility matrix and prototypes before architecture freeze or implementation.
+1. This initiative is part of v3.1.0 and must be reconciled with the v3.1.0 requirements tracker and execution plan.
+2. This proposal remains a separate Draft PR until its scope and architecture are reviewed; its former post-stable gate is no longer applicable.
+3. Start with repository/source audit, ADRs, threat model, compatibility matrix and bounded prototypes. The shared typed Management API is a prerequisite for UI integration.
+4. Preserve current Termux and Debian/Ubuntu/Kali/Alpine PRoot environments. Do not replace Termux, migrate data, install heavyweight runtimes, or modify existing user environments without a reviewed migration plan and explicit approval.
 5. Preserve Debian, Ubuntu, Kali and Alpine PRoot environments and all user data. No silent reinstall, overwrite, deletion or migration. Migration must be opt-in, reversible and verified.
 6. Termux independence is a long-term goal, not a big-bang replacement. Existing Termux/PRoot adapters remain until a replacement is proven and migration is approved.
 7. Android/OEM/kernel/PRoot/GPU/NPU/codec/runtime differences require capability detection and per-device qualification. Never promise universal support.
@@ -256,7 +256,7 @@ Testing layers: unit tests for state machines/parsers/manifests/paths/policy; AP
 
 Each report names commit, device, Android build, runtime versions, steps, expected/actual results and artifacts. CI does not replace physical-device qualification.
 
-## 16. Phased delivery — only after V3 stable release
+## 16. Phased delivery — v3.1.0 staged work
 
 No dates before feasibility and resource baselines are measured. Phases overlap only after interfaces/dependencies are accepted.
 
@@ -272,16 +272,16 @@ No dates before feasibility and resource baselines are measured. Phases overlap 
 | 7. Hosting and automation | SSH/web/DB, local hosting, optional secure remote access, scheduler, visual workflows, MCP | Private-by-default, authenticated access, reboot/recovery, NAT limits documented, backup verified |
 | 8. Hardening and release | Security, accessibility, performance, battery/thermal, migration, docs and support matrix | Blocking gates pass on exact commit; restore/rollback proven; owner approves release |
 
-## 17. Required ADRs after the gate
+## 17. Required ADRs for v3.1.0
 
 Create ADRs for native app/core language and process model; API transport/authentication; native runtime independence and Termux migration; storage URI grants and model-root registry; terminal emulator and shell/session ownership; Wayland/Android Surface/XWayland/X11; GPU compute versus graphics arbitration; Qualcomm NPU/QNN/QAIRT; runtime adapter and extension security; scheduler and Android background execution; local/public hosting; state migration, backup encryption and recovery; package provenance, signing, update and rollback.
 
 Each ADR records context, constraints, alternatives, chosen/rejected option, security impact, test evidence, migration and revisit conditions.
 
-## 18. Future agent instructions
+## 18. v3.1.0 implementation instructions
 
-After the release gate, the lead agent must:
-1. Read current AI_ASSISTANT.md, AGENT-INSTRUCTIONS.md, master assignment and requirements tracker; reconcile them with the stable release and later owner instructions.
+The lead agent must:
+1. Read current AI_ASSISTANT.md, AGENT-INSTRUCTIONS.md, master assignment, v3.1.0 execution plan and requirements tracker; reconcile all changes with current source.
 2. Verify the merged plan commit and current repository state.
 3. Audit manager, Control Center, display allocation, workload manifests, accelerator guides, QNN/Vulkan evidence, installer and migration before coding.
 4. Locate the exact L.AI source repository confirmed by the owner; do not guess its identity.
@@ -306,7 +306,7 @@ After the release gate, the lead agent must:
 - Background: selected services, AI and automation can continue independently of Dashboard/Desktop, subject to Android limits.
 - L.AI: audit and selective reuse of relevant native GPU, graphics and NPU work is authorized after verification and license review.
 - Visual: black/dark foundation, crimson accents and accessible UI.
-- Order: current V3 stable release first; work begins only after that gate and explicit owner authorization.
+- Scope: Native Android Workstation is included in v3.1.0 by explicit owner decision on 2026-12-20; delivery is staged behind MANAGER-013, security review and preservation gates.
 
 ## 20. Explicit non-goals and unresolved research
 
