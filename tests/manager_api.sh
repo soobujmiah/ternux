@@ -289,7 +289,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-stale" HOME="$TMP/home-migration-s
   TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
   old="sha256:$TNX_MANAGER_PLAN_ID"
   tnx_distro_state_set debian display 4 || exit 1
-  if tnx_manager_migration_apply "$old"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "$old"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 4 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'stale migration plan is refused without changing the profile'; else not_ok 'stale migration plan is refused without changing the profile'; fi
@@ -307,7 +307,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-lock" HOME="$TMP/home-migration-lo
   plan="sha256:$TNX_MANAGER_PLAN_ID"
   exec 8<"$TERNUX_STATE_DIR"
   flock -s 8 || exit 1
-  if tnx_manager_migration_apply "$plan"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "$plan"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'migration fails fast without writes while a managed start/stop holds the shared lock'; else not_ok 'migration fails fast without writes while a managed start/stop holds the shared lock'; fi
@@ -324,7 +324,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-active" HOME="$TMP/home-migration-
   TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
   [ "$TNX_MANAGER_PLAN_BLOCKED" = true ] || exit 1
   [ "${TNX_MANAGER_BLOCKED_NAMES[0]}" = debian ] || exit 1
-  if tnx_manager_migration_apply "sha256:$TNX_MANAGER_PLAN_ID"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "sha256:$TNX_MANAGER_PLAN_ID"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'active managed desktop blocks migration and preserves its saved display'; else not_ok 'active managed desktop blocks migration and preserves its saved display'; fi
@@ -341,7 +341,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-rollback" HOME="$TMP/home-migratio
   TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
   plan="sha256:$TNX_MANAGER_PLAN_ID"
   tnx_workspace_registry_update(){ return 1; }
-  if tnx_manager_migration_apply "$plan"; then exit 1; fi
+  if tnx_cmd_manager migrate --apply "$plan"; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ] || exit 1
   [ "$(cat "$(tnx_workspace_registry_path)" | tail -n 1 | cut -f3)" = 0 ]
 ' _ "$ROOT" >/dev/null 2>&1
@@ -519,7 +519,7 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -
   printf "display=2\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
   printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
   : > "$TERNUX_STATE_DIR/managed-guests/debian"
-  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  create="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
   hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
   # Simulate drift after the backup, including removing a guest entirely --
   # the restore must not recreate a guest that no longer exists.
@@ -527,7 +527,7 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -
   printf "display=9\nstatus=broken\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
   rm -f "$TERNUX_STATE_DIR/profiles/one"
   rm -rf "$TERNUX_STATE_DIR/distros/debian"
-  restore="$(TERNUX_JSON=1 tnx_manager_backup_restore "$hash")" || exit 1
+  restore="$(TERNUX_JSON=1 tnx_cmd_manager backup restore --apply "$hash")" || exit 1
   printf "%s\n---STATE---\n%s\n---RESTORE---\n%s\n" "$create" "$(cat "$TERNUX_STATE_DIR/state")" "$restore"
   printf "%s" "$(cat "$TERNUX_STATE_DIR/profiles/one" 2>/dev/null)" > "$2/restored-profile-one"
   ls "$TERNUX_STATE_DIR/distros" > "$2/distros-after"
@@ -550,11 +550,11 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-block" HOME="$TMP/home-backup-block" 
   . "$1/lib/manager.sh"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
   printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
-  create="$(TERNUX_JSON=1 tnx_manager_backup_create)" || exit 1
+  create="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
   hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")"
   printf "ternux-workspace-registry-v1\\ndebian\\tdebian\\t1\\t1\\tREADY\\t2026-12-09T12:00:00Z\\n" > "$TERNUX_STATE_DIR/workspaces.tsv"
   # The helper reads and validates the persisted registry rather than trusting a shell mock.
-  if tnx_manager_backup_restore "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
+  if tnx_cmd_manager backup restore --apply "$hash" >"$2/restore-block-err" 2>&1; then exit 1; fi
 ' _ "$ROOT" "$TMP"; then
   grep -q "Restore blocked for guests with active manager lifecycle: debian" "$TMP/restore-block-err" && ok 'backup restore refuses to overwrite a running guest profile' || not_ok 'backup restore refuses to overwrite a running guest profile'
 else not_ok 'backup restore refuses to overwrite a running guest profile'; fi
@@ -563,8 +563,8 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" 
   . "$1/lib/manager.sh"
   mkdir -p "$TERNUX_STATE_DIR/distros/debian"
   printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
-  TERNUX_JSON=1 tnx_manager_backup_create >/dev/null || exit 1
-  if tnx_manager_backup_restore "sha256:0000000000000000000000000000000000000000000000000000000000000000" >"$2/restore-stale-err" 2>&1; then exit 1; fi
+  TERNUX_JSON=1 tnx_cmd_manager backup create >/dev/null || exit 1
+  if tnx_cmd_manager backup restore --apply "sha256:0000000000000000000000000000000000000000000000000000000000000000" >"$2/restore-stale-err" 2>&1; then exit 1; fi
 ' _ "$ROOT" "$TMP"; then
   grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
 else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
