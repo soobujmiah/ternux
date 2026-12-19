@@ -139,12 +139,14 @@ The upstream [Argon2 reference CLI](https://github.com/P-H-C/phc-winner-argon2) 
 | Zypper | openSUSE | `argon2` | [openSUSE ARM64 repository package index](https://download.opensuse.org/pub/opensuse/distribution/openSUSE-current/repo/oss/aarch64/) |
 | XBPS | Void | `argon2` | [Void upstream package template](https://github.com/void-linux/void-packages/blob/master/srcpkgs/argon2/template); the configured ARM64 repository transaction is checked during preflight |
 
-The installer and migration preflight must still run the actual package-manager
-transaction and verify `command -v argon2` plus the CLI contract in each
-installed guest. If a profile's repository does not provide the package or
-the CLI contract differs, migration must stop before the v2 record is
-promoted. Do not infer package availability for an individual profile solely
-from its package-manager family.
+The installer and migration preflight must run the actual package-manager
+transaction and verify `command -v argon2` in each installed guest. It then
+runs a fixed, non-secret stdin probe using Argon2id v=19, m=32768 KiB, t=1,
+p=1, 32-byte output and encoded PHC output. The probe validates the exact
+version/parameter prefix and 43-character Base64 salt/hash fields. If a
+profile's repository does not provide the package or the CLI contract differs,
+migration must stop before the v2 record is promoted. Do not infer package
+availability for an individual profile solely from its package-manager family.
 
 - Validate the CLI version, stdin handling, PHC output and error behavior on
   Termux, Debian, Ubuntu, Kali and Alpine first; then verify the remaining
