@@ -105,10 +105,12 @@ for the full before/after.
 
 ## Known, deferred security debt
 
-- **Startup-password hashing is a single salted SHA-256 round**
-  (`lib/auth.sh`, `lib/password.sh`) — not a proper password KDF
-  (PBKDF2/bcrypt/argon2/scrypt). This is tracked as deferred technical
-  debt, not an oversight; see [RISK-REGISTER.md](RISK-REGISTER.md).
+- **Startup-password hashing is currently a single salted SHA-256 round**
+  (`lib/auth.sh`, `lib/password.sh`) — not a proper password KDF.
+  The owner has moved migration into v3.1.0 scope (SECURITY-006), but the
+  current implementation remains unchanged until the versioned format,
+  legacy verification/rehash path, recovery behavior and tests are delivered.
+  See [RISK-REGISTER.md](RISK-REGISTER.md).
 - **`backup_restore.py`'s own real-device-only bug** (fixed this session):
   it assumed `os.open()` on the filesystem root succeeds, which Android's
   app sandbox denies — not a security defect in the narrow sense (it
