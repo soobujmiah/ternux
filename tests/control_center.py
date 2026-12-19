@@ -61,7 +61,7 @@ class ControlCenterTest(unittest.TestCase):
             " {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
             " {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
             " {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
-            " {'id':'manager.backup','access':'mutating','argument_count':'variable','clients':['cli','control_center_snapshot']},\n"
+            " {'id':'manager.backup','access':'mutating','argument_count':'variable','clients':['cli','gtk']},\n"
             " {'id':'manager.adb','access':'read-only','argument_count':0,'clients':['cli']} ]},\n"
             "}\n"
             "print(json.dumps(rows[command]))\n"
