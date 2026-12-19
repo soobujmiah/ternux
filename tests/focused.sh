@@ -405,6 +405,17 @@ else
   not_ok "native Vulkan diagnostics are included in the default Termux package set"
 fi
 
+# Host startup-password creation and verification require the Argon2 CLI.
+if bash -c '
+  . "$1/lib/phases.sh"
+  tnx_termux_pkg(){ printf "%s\\n" "$*"; }
+  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])argon2($|[[:space:]])"
+' _ "$ROOT"; then
+  ok "Argon2 is included in the default native Termux package set"
+else
+  not_ok "Argon2 is included in the default native Termux package set"
+fi
+
 # With no DISPLAY and no Termux:X11 server, renderer is an inactive-state
 # diagnosis rather than an unexplained unknown value.
 if env TERNUX_STATE_DIR="$TMP/state-renderer-stopped" HOME="$TMP/home-renderer-stopped" \
