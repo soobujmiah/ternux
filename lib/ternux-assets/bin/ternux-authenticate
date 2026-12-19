@@ -10,7 +10,7 @@ auth_file=/run/ternux/startup-password
   printf '%s\n' 'Ternux startup password is not configured or is unsafe.' >&2
   exit 1
 }
-auth_bytes=$(wc -c < "$auth_file" | tr -d ' ')
+auth_bytes=$(wc -c < "$auth_file" | tr -d '[:space:]')
 auth_lines=$(wc -l < "$auth_file" | tr -d ' ')
 [ "$auth_bytes" -le 512 ] && [ "$auth_lines" -eq 1 ] || {
   printf '%s\n' 'Ternux startup password record is invalid.' >&2
