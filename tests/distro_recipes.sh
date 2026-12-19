@@ -32,10 +32,12 @@ tnx_guest_login() {
 
 profiles="debian ubuntu kali alpine archlinux fedora opensuse void artix chimera deepin manjaro pardus rockylinux adelie"
 auth_helper="$ROOT/lib/ternux-assets/bin/ternux-configure-prompt"
+auth_verifier="$ROOT/lib/ternux-assets/bin/ternux-authenticate"
 grep -Fq '# TERNUX STARTUP AUTH BEGIN' "$auth_helper" || { echo 'Shared guest startup authentication hook missing.' >&2; exit 1; }
-grep -Fq '_tnx_auth_file=/run/ternux/startup-password' "$auth_helper" || { echo 'Guest startup verifier bind path missing.' >&2; exit 1; }
-grep -Fq 'read -r -s _tnx_auth_entered </dev/tty' "$auth_helper" || { echo 'TTY password input is not portable across guest shells.' >&2; exit 1; }
-! grep -Fq 'read -r -s -u 3' "$auth_helper" || { echo 'Guest startup hook still uses Bash-only fd input.' >&2; exit 1; }
+grep -Fq '/usr/local/bin/ternux-authenticate' "$auth_helper" || { echo 'Guest shell hook does not invoke the shared verifier.' >&2; exit 1; }
+grep -Fq 'auth_file=/run/ternux/startup-password' "$auth_verifier" || { echo 'Guest startup verifier bind path missing.' >&2; exit 1; }
+grep -Fq 'stty -echo' "$auth_verifier" && grep -Fq 'restore_echo' "$auth_verifier" || { echo 'Guest TTY echo restoration is missing.' >&2; exit 1; }
+! grep -Fq 'read -r -s -u 3' "$auth_verifier" || { echo 'Guest startup helper still uses Bash-only fd input.' >&2; exit 1; }
 grep -Fq 'case "\$-" in' "$auth_helper" || { echo 'Alpine profile auth must be gated on an interactive shell.' >&2; exit 1; }
 grep -Fq 'tnx_guest_login --user "$user_name" -- /usr/local/bin/ternux --version' "$ROOT/lib/phases.sh" || {
   echo 'Guest companion verification must not start a profile-reading login shell.' >&2; exit 1;
@@ -70,6 +72,12 @@ for distro in $profiles; do
   }
   grep -q 'ternux-configure-prompt' "$TMP/guest-${distro}-"*.sh || {
     echo "Distro-specific prompt setup missing from $distro recipe" >&2; exit 1;
+  }
+  grep -q 'argon2' "$TMP/guest-${distro}-"*.sh || {
+    echo "Argon2 runtime package missing from $distro recipe" >&2; exit 1;
+  }
+  grep -q 'ternux-authenticate' "$TMP/guest-${distro}-"*.sh || {
+    echo "Shared startup verifier deployment missing from $distro recipe" >&2; exit 1;
   }
   grep -q "printf '%s' .*base64 -d > /usr/local/bin/terfetch" "$TMP/guest-${distro}-"*.sh || {
     echo "Terfetch binary setup missing from $distro recipe" >&2; exit 1;
