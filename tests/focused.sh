@@ -4867,6 +4867,7 @@ check "known and verified distributions are separate claims" bash -c '
 check "generated distro desktop and locale scripts parse for all named profiles" bash "$ROOT/tests/distro_recipes.sh"
 check "Argon2id host record and migration invariants" bash "$ROOT/tests/auth_kdf.sh"
 check "guest startup verifier v1/v2 behavior and terminal echo restoration" python3 "$ROOT/tests/guest_auth_pty.py"
+check "host startup-password prompts restore terminal echo on Ctrl+C" python3 "$ROOT/tests/auth_prompt_pty.py"
 check "PRoot Glycin shim preserves the loader fd and delegates unrelated bwrap calls" bash "$ROOT/tests/proot_bwrap.sh"
 check "Debian, Ubuntu and Alpine shell command files dispatch user/root shortcuts" bash "$ROOT/tests/guest_shell_shortcuts.sh"
 check "distro shell/root commands preserve identity and explicit command boundaries" bash "$ROOT/tests/distro_shell_commands.sh"
