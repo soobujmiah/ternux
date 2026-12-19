@@ -1,8 +1,8 @@
 # Ternux public website — full review
 
-**Audit date:** 2026-12-19  
-**Baseline:** `main` at `10f91c3cea2298d5aecb6f9bb58bddd5afdeb617`  
-**Remediation:** PR [#428](https://github.com/soobujmiah/ternux/pull/428)  
+**Audit date:** 2026-12-19
+**Baseline:** `main` at `10f91c3cea2298d5aecb6f9bb58bddd5afdeb617`
+**Remediation:** PR [#428](https://github.com/soobujmiah/ternux/pull/428)
 **Scope:** public English/Bengali website and its generated documentation routes. This is a product/content/UX/SEO/maintainability review, not a new runtime security audit or a fresh physical-device qualification.
 
 ## Review coverage
