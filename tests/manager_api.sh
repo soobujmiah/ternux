@@ -105,8 +105,11 @@ assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']
 assert by_id['manager.ssh']['access']=='mutating' and by_id['manager.ssh']['argument_count']=='variable'
 assert by_id['manager.cron']['access']=='mutating' and by_id['manager.cron']['argument_count']=='variable'
 assert by_id['manager.status']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.backup']['clients']==['cli','gtk']
+assert by_id['manager.backup']['clients']==['cli']
 assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot']
+assert by_id['manager.boot']['clients']==['cli','gtk']
+assert by_id['manager.start']['clients']==['cli','gtk']
+assert by_id['manager.restart']['clients']==['cli']
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
