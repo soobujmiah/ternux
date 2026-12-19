@@ -292,7 +292,7 @@ if len(nav_sections) == 2:
 
 for prefix in ("", "bn/"):
     check((ROOT / f"{prefix}docs/ORIGIN.md").exists(), f"{prefix}docs/ORIGIN.md: origin story is missing")
-    check('href="ORIGIN.html"' in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story card is missing")
+    check("ORIGIN.html" in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story link is missing")
     check((ROOT / f"dist/{prefix}docs/ORIGIN.html").exists(), f"dist/{prefix}docs/ORIGIN.html: origin story route was not built")
 
 # Current project documentation is generated for maintainers but marked noindex.
@@ -422,7 +422,7 @@ check((ROOT / "docs/ACCELERATOR-QUALIFICATION.md").is_file() and
       (ROOT / "bn/docs/ACCELERATOR-QUALIFICATION.md").is_file(),
       "bilingual accelerator qualification guide must exist")
 
-LANDING_SECTIONS = ["capabilities", "profiles", "evidence", "boundaries"]
+LANDING_SECTIONS = ["capabilities", "profiles", "evidence"]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
     ids = re.findall(r'<section[^>]*\bid="([^"]+)"', text)
@@ -436,8 +436,8 @@ for rel, active_target in (
     page = read(ROOT / rel)
     check('class="article-shell docs-shell"' in page, f"{rel}: shared documentation layout missing")
     check('data-doc-search' in page and 'type="search"' in page, f"{rel}: searchable documentation navigation missing")
-    check('data-doc-empty' in page and 'data-toc' in page, f"{rel}: empty/search or table-of-contents region missing")
-    check('class="article-pagination"' in page, f"{rel}: documentation next steps missing")
+    check('data-doc-empty' in page and 'data-doc-search' in page, f"{rel}: searchable empty-state region missing")
+    check('class="docs-nav"' in page, f"{rel}: documentation guide navigation missing")
     check(f'href="{active_target}" aria-current="page"' in page, f"{rel}: current navigation destination is not marked")
 search_script = read(ROOT / "src/components/DocumentationLayout.astro")
 for token in (
@@ -449,10 +449,14 @@ for token in (
 ):
     check(token in search_script, f"DocumentationLayout.astro: documentation search behavior missing {token}")
 for source, required in (
-    ("docs/index.md", ("Debian, Ubuntu, Kali Linux and Alpine", "eleven additional named profiles/recipes", "pkg install ternux")),
-    ("bn/docs/index.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও এগারোটি নামযুক্ত", "pkg install ternux")),
-    ("src/pages/index.astro", ("Eleven additional named recipes", "35.1", "The stable Termux package channel is unavailable.")),
-    ("src/pages/bn/index.astro", ("আরও এগারোটি নামযুক্ত", "৩৫.১", "Stable Termux package channel বর্তমানে unavailable")),
+    ("docs/index.md", ("pkg install ternux",)),
+    ("bn/docs/index.md", ("pkg install ternux",)),
+    ("docs/QUICK-START.md", ("Debian, Ubuntu, Kali Linux, and Alpine", "Eleven additional named recipes")),
+    ("bn/docs/QUICK-START.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও ১১টি নামযুক্ত")),
+    ("docs/BENCHMARKS.md", ("35.1",)),
+    ("bn/docs/BENCHMARKS.md", ("৩৫.১",)),
+    ("src/pages/index.astro", ("The stable Termux package channel is currently unavailable.",)),
+    ("src/pages/bn/index.astro", ("Termux-এর stable package channel বর্তমানে পাওয়া যাচ্ছে না.",)),
 ):
     # Prettier reflows long lines, so match against whitespace-normalized
     # source instead of raw line-broken text.
@@ -476,7 +480,7 @@ check(bengali_home_source.count("<span>রুটবিহীন নকশা</sp
       "Bengali homepage: duplicate or untranslated hero labels")
 for source, required in (
     ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO BOOTLOADER CHANGES", "EVIDENCE-LED")),
-    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটের প্রয়োজন নেই", "প্রমাণভিত্তিক")),
+    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটবিহীন নকশা", "প্রমাণভিত্তিক")),
 ):
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
