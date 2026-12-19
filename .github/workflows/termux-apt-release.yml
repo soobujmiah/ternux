@@ -156,6 +156,7 @@ jobs:
           set -euo pipefail
           test "${GITHUB_ACTOR}" = soobujmiah
           bash packaging/termux/preserve-pages-apt.sh dist rc
+          test ! -L dist/apt
           install -d dist/apt
           cp -a artifacts/ternux-apt/repository/. dist/apt/
           test -s dist/apt/dists/stable/InRelease
