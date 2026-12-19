@@ -14,6 +14,7 @@ assert 'ternux_${version}_all.deb' in workflow
 assert 'test "$(dpkg-deb --field "$deb" Version)" = "$version"' in workflow
 assert "printf 'package_version=%s\\n' \"$version\"" in workflow
 assert "preserve-pages-apt.sh dist rc" in workflow
+assert "test ! -L dist/apt" in workflow
 assert "install -d dist/apt" in workflow
 assert "cp -a artifacts/ternux-apt/repository/. dist/apt/" in workflow
 assert "test -s dist/apt/dists/stable/InRelease" in workflow
