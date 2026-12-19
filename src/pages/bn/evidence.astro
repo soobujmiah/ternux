@@ -9,11 +9,15 @@ const experimentBase =
   "https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
 const reportBase =
   "https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
+const vulkanReport =
+  "https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md";
+const pageDescription =
+  "Ternux-এর পরীক্ষার ফল, ব্যবহৃত device এবং পরীক্ষামূলক ফিচারের সীমা।";
 ---
 
 <SiteLayout
   title="পরিমাপিত Ternux সক্ষমতা — পরীক্ষার প্রমাণ"
-  description="Ternux-এর পরীক্ষার ফল, ব্যবহৃত device এবং পরীক্ষামূলক ফিচারের সীমা।"
+  description={pageDescription}
   canonical="/bn/evidence/"
   altUrl="/evidence/"
   lang="bn"
@@ -244,7 +248,7 @@ const reportBase =
       </p>
       <a
         class="text-link"
-        href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md"
+        href={vulkanReport}
       >
         দীর্ঘস্থায়ী Vulkan পরীক্ষার প্রতিবেদন ↗
       </a>
