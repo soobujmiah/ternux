@@ -49,6 +49,7 @@ The repository validation checks generated routes and internal links, fragment t
 - The live-site inspection was a content/route spot-check, not a screenshot-by-screenshot visual review of every page at every viewport width.
 - No independent screen-reader audit or physical-device browser session was performed in this review.
 - External links were not exhaustively crawled for availability; repository-local links and generated internal routes are covered by the automated checks.
+- Thirteen English-only engineering notes under `docs/project/` are generated as `noindex` pages and remain reachable by direct URL. `noindex` prevents search indexing; it is not access control. The source repository is public, so this is not a secret leak, but the website should move to an explicit publication allowlist if those notes are intended to remain maintainer-only. This policy decision was not made unilaterally in this pass.
 - Runtime capability claims and benchmark values were not re-measured on hardware; they remain bounded by the project's existing evidence records.
 
 ## Acceptance
