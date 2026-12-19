@@ -514,12 +514,14 @@ tnx_manager_capabilities() {
 }
 
 tnx_manager_dispatch() {
-  local operation="${1:-}" client="${2:-cli}" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
+  local operation="${1:-}" client="" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
   local expected="${TNX_MANAGER_OPERATION_ARGUMENT_COUNT[${1:-}]:-0}"
   local kind="${TNX_MANAGER_OPERATION_ARGUMENT_KIND[${1:-}]:-none}"
   local allowed_client=0 declared
   local -a clients=()
-  shift 2 || true
+  shift || true
+  client="${1:-cli}"
+  shift || true
   [ -n "$handler" ] || { tnx_manager_error "UNKNOWN_OPERATION" "Unsupported manager operation '${operation:-}'."; return 2; }
   IFS=',' read -r -a clients <<< "${TNX_MANAGER_OPERATION_CLIENTS[$operation]:-cli}"
   for declared in "${clients[@]}"; do [ "$declared" = "$client" ] && allowed_client=1; done
