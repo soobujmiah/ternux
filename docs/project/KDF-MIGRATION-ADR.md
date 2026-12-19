@@ -36,7 +36,10 @@ Reasons:
   availability and exact CLI behavior during implementation.
 - Passwords remain on stdin rather than in command-line arguments or logs.
 - The encoded PHC record carries algorithm/version, cost parameters, salt and
-  derived hash, avoiding a custom cryptographic serialization format.
+  derived hash, avoiding a custom cryptographic serialization format. Generate
+  the 16-byte random salt as 32 lowercase hexadecimal ASCII characters; the
+  PHC base64 salt field then decodes to that fixed 32-character salt argument.
+  This avoids placing binary salt bytes in argv.
 
 References:
 - [Argon2 reference implementation and CLI](https://github.com/P-H-C/phc-winner-argon2)
@@ -81,9 +84,11 @@ Legacy records remain recognized only in the exact existing
 
 1. Read the record without printing it. Validate file type, owner/permissions,
    line count, format and parameter bounds.
-2. For v2, extract and validate the encoded salt, decode the salt string, then
-   run the fixed Argon2id parameters with the entered password on stdin.
-   Compare the complete encoded result with the stored PHC value.
+2. For v2, extract and validate the encoded salt, base64-decode it to the
+   fixed 32-character hexadecimal salt, then run the fixed Argon2id
+   parameters with the entered password on stdin and explicit version 13.
+   Compare every character of the complete encoded result with the stored PHC
+   value; do not use a first-difference shell utility as the password check.
 3. For a legacy record, verify the existing SHA-256 construction exactly as
    before. A failed password never changes any record.
 4. After a successful legacy verification, create a v2 record using a fresh
