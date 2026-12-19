@@ -52,17 +52,17 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
 # rather than assumed from the handler table. Anything not listed defaults to
 # read-only/0 args, matching every operation actually in the handler table.
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
-  [manager.adb]="cli,gtk"
-  [manager.backup]="cli,gtk"
-  [manager.capabilities]="cli,gtk,managerd,control_center_snapshot"
-  [manager.cron]="cli,gtk"
+  [manager.adb]="cli"
+  [manager.backup]="cli"
+  [manager.capabilities]="cli,managerd,control_center_snapshot"
+  [manager.cron]="cli"
   [manager.displays]="cli,gtk,managerd,control_center_snapshot"
-  [manager.guests]="cli,gtk,managerd,control_center_snapshot"
-  [manager.ssh]="cli,gtk"
-  [manager.migrate]="cli,gtk"
+  [manager.guests]="cli,managerd,control_center_snapshot"
+  [manager.ssh]="cli"
+  [manager.migrate]="cli"
   [manager.start]="cli,gtk"
   [manager.stop]="cli,gtk"
-  [manager.restart]="cli,gtk"
+  [manager.restart]="cli"
   [manager.boot]="cli,gtk"
   [manager.status]="cli,gtk,managerd,control_center_snapshot"
 )
