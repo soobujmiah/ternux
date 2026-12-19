@@ -97,8 +97,8 @@ command-এ shared-storage mount বন্ধ রাখার বিকল্প
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/ba7b0f37d1d43681863ff8446837086c8208894a/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/ba7b0f37d1d43681863ff8446837086c8208894a/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

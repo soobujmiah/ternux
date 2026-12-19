@@ -43,6 +43,14 @@
           },
           "argument_count": {
             "type": ["integer", "string"]
+          },
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["cli", "gtk", "managerd", "control_center_snapshot"]
+            },
+            "uniqueItems": true
           }
         },
         "additionalProperties": true

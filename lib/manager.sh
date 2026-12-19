@@ -51,6 +51,21 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
 # shape, so their access level and argument count are listed separately here
 # rather than assumed from the handler table. Anything not listed defaults to
 # read-only/0 args, matching every operation actually in the handler table.
+declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
+  [manager.adb]="cli"
+  [manager.backup]="cli"
+  [manager.capabilities]="cli,managerd,control_center_snapshot"
+  [manager.cron]="cli"
+  [manager.displays]="cli,gtk,managerd,control_center_snapshot"
+  [manager.guests]="cli,managerd,control_center_snapshot"
+  [manager.ssh]="cli"
+  [manager.migrate]="cli"
+  [manager.start]="cli,gtk"
+  [manager.stop]="cli,gtk"
+  [manager.restart]="cli"
+  [manager.boot]="cli,gtk"
+  [manager.status]="cli,gtk,managerd,control_center_snapshot"
+)
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.migrate]="mutating"
   [manager.start]="mutating"
@@ -398,8 +413,8 @@ tnx_manager_guests() { _tnx_manager_action guests; }
 tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action displays; }
 
 tnx_manager_capabilities() {
-  local operation first=1 operations="[" access arg_count
-  local -a ids=()
+  local operation first=1 operations="[" access arg_count clients_json client
+  local -a ids=() client_list=()
   mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" "manager.migrate" "manager.start" "manager.stop" "manager.restart" "manager.boot" | LC_ALL=C sort)
   for operation in "${ids[@]}"; do
     [ "$first" -eq 1 ] || operations+=","; first=0
@@ -407,7 +422,15 @@ tnx_manager_capabilities() {
     arg_count="${TNX_MANAGER_OPERATION_ARGUMENT_COUNT[$operation]:-0}"
     [[ "$arg_count" =~ ^(0|[1-9][0-9]*|variable)$ ]] || arg_count=0
     if [ "$arg_count" = "variable" ]; then arg_count='"variable"'; fi
-    operations+="{\"id\":\"$operation\",\"access\":\"$access\",\"argument_count\":${arg_count},\"description\":\"${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}\"}"
+    clients_json="["; client_list=(); IFS=',' read -r -a client_list <<< "${TNX_MANAGER_OPERATION_CLIENTS[$operation]:-cli}"
+    local client_first=1
+    for client in "${client_list[@]}"; do
+      [[ "$client" =~ ^[a-z][a-z0-9_]*$ ]] || continue
+      [ "$client_first" -eq 1 ] || clients_json+=","; client_first=0
+      clients_json+="\"$client\""
+    done
+    clients_json+="]"
+    operations+="{\"id\":\"$operation\",\"access\":\"$access\",\"argument_count\":${arg_count},\"clients\":${clients_json},\"description\":\"${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}\"}"
   done
   operations+="]"
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
