@@ -44,6 +44,80 @@ ones, and both are opt-in:
   socket) plus a Linux peer-credential check, and its protocol is
   read-only regardless.
 
+## PRoot and host/guest trust boundary
+
+**PRoot is not a security boundary and does not provide kernel isolation.**
+A guest's apparent root identity is emulated in user space; guest processes
+remain processes of the Termux Android application and share its Android app
+UID and SELinux domain. PRoot does not create a separate Android UID, SELinux
+domain, kernel namespace, cgroup security boundary, or independent permission
+principal. A guest compromise must therefore be treated as compromise of the
+Termux app's reachable data and capabilities.
+
+The current isolation choices reduce accidental exposure; they do not turn
+PRoot into a sandbox:
+
+- Managed guest commands use PRoot-Distro's isolated login mode and do not
+  bind the complete Termux HOME as the guest HOME.
+- The startup verifier is selectively bind-mounted for the interactive
+  startup prompt. This is convenience authentication, not protection against
+  a process already executing under the same Termux app UID.
+- Android shared storage may be available at `/sdcard` when the user has
+  granted Termux storage permission. The explicit `--no-shared-storage`
+  option denies the canonical shared-storage bind and scoped allowlist binds
+  for that command. Scoped subdirectory grants are separate user-selected
+  entries; Ternux must not scan the SD card to discover them.
+- GPU device nodes and other host resources are exposed only where the
+  selected workload/backend requires them. Their presence does not confer
+  permission to claim hardware execution or unrestricted device access.
+- Termux:API bridges are invoked on demand by host-side Ternux commands;
+  guests do not receive direct Android camera/microphone API access.
+- The Android app sandbox and SELinux remain the real OS-level boundaries.
+  Ternux relies on them and does not claim to replace or audit them.
+
+The v3.1.0 PRoot security work must keep an explicit host/guest data-flow
+inventory, test each bind and permission transition, make host exposure
+visible to the user, and preserve deny-by-default behavior for new host paths.
+A feature must not silently add a HOME, storage, device, socket, or credential
+bind. Shared storage defaults and existing compatibility behavior must be
+changed only through a reviewed migration with an explicit owner decision.
+
+## v3.1.0 LAN and remote-administration boundary
+
+Current Ternux-managed browser Control Center and SSH management remain
+loopback-only. A user manually launching an unmanaged network service is
+outside the managed service guarantee and must not be presented as a Ternux
+remote-admin feature.
+
+Any v3.1.0 LAN/remote-admin implementation must be a separate, explicit
+opt-in capability. Its minimum design constraints are:
+
+- No LAN/public listener by default; loopback remains the default.
+- Explicit bind-address and exposure preview, including the actual interface
+  and port, before enabling a listener.
+- TLS for network transport, authenticated sessions, least-privilege
+  operation authorization, short session expiry, credential rotation and
+  revocation.
+- Rate limits, bounded request sizes, replay/idempotency controls, audit logs,
+  and fail-closed behavior on malformed requests.
+- Browser adapters retain exact Origin and CSRF protections; bearer tokens
+  are not placed in URLs or logs.
+- No arbitrary shell text, unrestricted filesystem paths, or caller-selected
+  environment maps. Mutations use typed operations, immutable plans,
+  confirmation bound to the exact plan, and durable jobs.
+- Exposure diagnostics and a clear disable/revoke path must be available
+  before the feature can be called production-ready.
+
+## v3.1.0 scheduler boundary
+
+The current manager cron operation manages one Ternux-owned backup job; it is
+not a general-purpose scheduler. The v3.1.0 scheduler must not become an
+unrestricted command runner. Jobs require named, typed operations and explicit
+execution authority; schedule grammar, timezone, missed-run behavior,
+concurrency, resource limits, cancellation, audit history and recovery must
+be defined before enabling multiple jobs. User-supplied arbitrary shell
+commands are not an acceptable default execution model.
+
 ## The shared mutation-safety discipline
 
 Every `manager.*` operation that can actually destroy or overwrite state
