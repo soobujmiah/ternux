@@ -158,6 +158,11 @@ jobs:
           npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro src/pages/bn/installation.astro src/components/DistroDetail.astro src/components/DocumentationLayout.astro src/layouts/SiteLayout.astro src/pages/bn/architecture.astro src/pages/bn/evidence.astro src/pages/bn/evidence/htp-soak.astro src/pages/platform.astro src/pages/bn/platform.astro
           git diff -- src/pages/index.astro src/pages/bn/index.astro src/pages/bn/installation.astro src/components/DistroDetail.astro src/components/DocumentationLayout.astro src/layouts/SiteLayout.astro src/pages/bn/architecture.astro src/pages/bn/evidence.astro src/pages/bn/evidence/htp-soak.astro src/pages/platform.astro src/pages/bn/platform.astro
 
+      - name: Print Prettier-normalized APT workflow
+        run: |
+          npx prettier --write .github/workflows/termux-apt-release.yml
+          cat .github/workflows/termux-apt-release.yml
+
       - name: Check website source formatting
         run: npm run format:check
 
