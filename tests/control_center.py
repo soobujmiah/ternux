@@ -141,6 +141,25 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(payload["snapshot"]["displays"]["migration_preview"]["status"], "preview-only")
         self.assertEqual(self.log.read_text().splitlines(), ["manager capabilities --json", "manager displays --json", "manager guests --json", "manager status --json"])
 
+    def test_snapshot_filters_capabilities_to_declared_read_only_surface(self):
+        payload = control.read_snapshot()
+        ids = [item["id"] for item in payload["snapshot"]["capabilities"]["operations"]]
+        self.assertEqual(ids, ["manager.capabilities", "manager.displays", "manager.guests", "manager.status"])
+
+    def test_snapshot_rejects_mutating_operation_advertised_to_read_only_surface(self):
+        original = control._read_manager_command
+        def corrupt(cli, command):
+            value = original(cli, command)
+            if command == "capabilities":
+                value = json.loads(json.dumps(value))
+                for item in value["operations"]:
+                    if item["id"] == "manager.backup":
+                        item["clients"].append("control_center_snapshot")
+            return value
+        with patch.object(control, "_read_manager_command", side_effect=corrupt):
+            with self.assertRaises(RuntimeError):
+                control.read_snapshot()
+
     def test_manager_command_help_documents_dashboard_and_python_requirement(self):
         completed = subprocess.run(
             ["bash", str(ROOT / "bin/ternux"), "--help", "control"],
