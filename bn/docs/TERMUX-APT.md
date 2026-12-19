@@ -20,7 +20,10 @@ package path এখনো কার্যকর install পথ নয়; আগ
   সুরক্ষিত apt-release ও github-pages environment approval প্রয়োজন।
 
 এই workflow পরিবর্তন প্রকাশের পথ প্রস্তুত করে; নিজে থেকে কিছু প্রকাশ করে না।
-এই পরিবর্তনের অংশ হিসেবে stable publication চালানো হয়নি। মালিক স্পষ্টভাবে
+RC candidate main branch থেকে প্রকাশ করা যায়। Stable publication কেবল
+অপরিবর্তনীয় v3.1.0 tag থেকে repository owner-এর explicit confirmation ও
+protected environment approval নিয়ে চালানো যাবে। এই পরিবর্তনের অংশ হিসেবে
+stable publication চালানো হয়নি। মালিক স্পষ্টভাবে
 workflow চালিয়ে অনুমোদন না দেওয়া এবং প্রকাশিত key, signed index, package
 metadata ও URL যাচাই না হওয়া পর্যন্ত stable APT অনুপলব্ধ থাকবে। এখনই
 pkg install ternux ব্যবহার করবেন না। আপাতত [প্রধান installation guide](../README.md)-এর
