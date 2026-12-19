@@ -97,6 +97,7 @@ _tnx_auth_write_v2() {
   fi
   sync "$tmp" 2>/dev/null || true
   mv -f -- "$tmp" "$file" || { rm -f -- "$tmp"; return 1; }
+  sync "$config" 2>/dev/null || true
 }
 
 _tnx_auth_guest_ready() {
