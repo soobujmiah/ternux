@@ -475,7 +475,7 @@ check(bengali_home_source.count("<span>রুটবিহীন নকশা</sp
       "OPEN SOURCE" not in bengali_home_source,
       "Bengali homepage: duplicate or untranslated hero labels")
 for source, required in (
-    ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO ROOT REQUIRED", "EVIDENCE-LED")),
+    ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO BOOTLOADER CHANGES", "EVIDENCE-LED")),
     ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটের প্রয়োজন নেই", "প্রমাণভিত্তিক")),
 ):
     page = re.sub(r"\s+", " ", read(ROOT / source))
@@ -513,6 +513,8 @@ for source, route in (
     check("installCommand" not in page, f"{source}: homepage should not duplicate a pinned installer command")
 english_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro"))
 bengali_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro"))
+check(english_home.count("generic OCI guests") == 1,
+      "English homepage: duplicate generic OCI guest phrase")
 check("Native GTK Manager" in english_home and "Control Center" in english_home,
       "English homepage must describe the current native and browser management surfaces")
 check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
@@ -805,7 +807,7 @@ for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATO
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
 social_source = read(ROOT / "src/layouts/SiteLayout.astro")
-for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"'):
+for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"', '"@type":"BreadcrumbList"'):
     check(required in social_source, f"SiteLayout.astro: missing social metadata {required}")
 card = (ROOT / "assets/img/og-card.png").read_bytes()
 check(card[:8] == b"\x89PNG\r\n\x1a\n" and card[12:16] == b"IHDR", "assets/img/og-card.png: invalid PNG header")
