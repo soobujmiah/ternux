@@ -41,9 +41,9 @@ const nextPage =
 >
   <div class="article-shell docs-shell">
     <aside class="sidebar docs-sidebar">
-      <details open>
+      <details data-doc-details>
         <summary>
-          {isBengali ? "ডকুমেন্টেশন নেভিগেশন" : "DOCUMENTATION"}
+          {isBengali ? "গাইডের তালিকা" : "BROWSE GUIDES"}
           <span class="sidebar-toggle" aria-hidden="true">
             +
           </span>
@@ -141,48 +141,17 @@ const nextPage =
           )}
         </nav>
       )}
-      <nav
-        class="article-pagination"
-        aria-label={isBengali ? "নথি সহায়তা" : "Documentation help"}
-      >
-        <a href={indexPath}>
-          <span>{isBengali ? "নথির সূচি" : "Browse all documentation"}</span>
-          <strong>
-            {isBengali ? "সব গাইড দেখুন" : "Return to the guide index"} →
-          </strong>
-        </a>
-        <a href="https://github.com/soobujmiah/ternux/issues/new/choose">
-          <span>
-            {isBengali
-              ? "সংশোধন বা নতুন প্রমাণ"
-              : "Corrections or new device evidence"}
-          </span>
-          <strong>
-            {isBengali ? "GitHub-এ জানান" : "Open a GitHub issue"} ↗
-          </strong>
-        </a>
-      </nav>
+
     </main>
 
-    <aside class="toc docs-toc">
-      <b>{isBengali ? "এই পৃষ্ঠায়" : "ON THIS PAGE"}</b>
-      <nav
-        data-toc
-        aria-label={isBengali ? "এই পৃষ্ঠার শিরোনাম" : "Page headings"}
-      ></nav>
-    </aside>
+
   </div>
 
   <script>
-    const toc = document.querySelector("[data-toc]");
-    document.querySelectorAll(".article h2,.article h3").forEach((heading) => {
-      if (!heading.id || !toc) return;
-      const link = document.createElement("a");
-      link.href = `#${heading.id}`;
-      link.textContent = heading.textContent || "";
-      toc.append(link);
-    });
-
+    const details = document.querySelector<HTMLDetailsElement>("[data-doc-details]");
+    if (window.matchMedia("(min-width: 801px)").matches) {
+      details?.setAttribute("open", "");
+    }
     const search =
       document.querySelector<HTMLInputElement>("[data-doc-search]");
     const rows = [...document.querySelectorAll<HTMLElement>("[data-doc-item]")];
