@@ -61,8 +61,8 @@ ls -l /dev/kgsl-3d0 2>&1              # ডেবিয়ান ও অ্য�
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/eeb7087c14347433b13d83eeaf7f022d68dc150e/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/eeb7087c14347433b13d83eeaf7f022d68dc150e/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/de770074abed6c0c14e31bddf4878f926faaf34f/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/de770074abed6c0c14e31bddf4878f926faaf34f/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
