@@ -1864,7 +1864,7 @@ td {
 .article .ai-report-grid {
   grid-template-columns: 1fr;
 }
- .adjacent-nav {
+.adjacent-nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
