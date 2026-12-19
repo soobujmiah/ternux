@@ -27,7 +27,7 @@ service-backed HTTP API, event stream, cancellation, and workload/device
 mutation endpoints remain designed contracts. The owner has approved MANAGER-013 for v3.1.0. The current partial read-only
 implementation remains as described here; the target shared registry and
 dispatcher are specified in [MANAGER-API-DESIGN.md](../../project/MANAGER-API-DESIGN.md)
-and are not implemented yet. The optional managerd transport remains narrow
+and are in progress: Draft PR #435 adds catalog-driven client-surface metadata and derives the Control Center snapshot and managerd read-only allowlist from it. The PR is not merged and does not complete the shared typed mutation dispatcher. The optional managerd transport remains narrow
 and read-only in the first slice.
 
 Run `tx manager serve` to start the optional foreground socket service. It
