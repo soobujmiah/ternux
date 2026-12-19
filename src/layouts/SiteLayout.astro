@@ -43,19 +43,25 @@ const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
   .href;
 const englishUrl =
   lang === "bn"
-    ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href
+    ? altUrl
+      ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
+      : ""
     : canonicalUrl;
 const bengaliUrl =
   lang === "bn"
-    ? canonicalUrl
+    ? altUrl
+      ? canonicalUrl
+      : ""
     : altUrl
       ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
       : "";
 const isHome = canonical === "/" || canonical === "/bn/";
-const titleText = /ternux|টার্নাক্স/i.test(title)
-  ? title
-  : `${title} · ${lang === "bn" ? "Ternux" : "Ternux"}`;
+const titleText = /ternux|টার্নাক্স/i.test(title) ? title : `${title} · Ternux`;
 const home = baseUrl(lang === "bn" ? "/bn/" : "/");
+const socialImageAlt =
+  lang === "bn"
+    ? "Ternux-এর প্রকৌশলভিত্তিক Linux workstation"
+    : "Ternux immersive engineering field system";
 ---
 
 <!doctype html>
@@ -78,11 +84,20 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
       }
     />
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang="en" href={englishUrl} />
+    {englishUrl && <link rel="alternate" hreflang="en" href={englishUrl} />}
     {bengaliUrl && <link rel="alternate" hreflang="bn" href={bengaliUrl} />}
-    <link rel="alternate" hreflang="x-default" href={englishUrl} />
+    {englishUrl && (
+      <link rel="alternate" hreflang="x-default" href={englishUrl} />
+    )}
     <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:site_name" content="Ternux" />
+    <meta property="og:locale" content={lang === "bn" ? "bn_BD" : "en_US"} />
+    {altUrl && (
+      <meta
+        property="og:locale:alternate"
+        content={lang === "bn" ? "en_US" : "bn_BD"}
+      />
+    )}
     <meta property="og:title" content={titleText} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
@@ -94,7 +109,7 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Ternux immersive engineering field system"
+      content={socialImageAlt}
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
@@ -105,7 +120,7 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
     <meta name="twitter:description" content={description} />
     <meta
       name="twitter:image:alt"
-      content="Ternux immersive engineering field system"
+      content={socialImageAlt}
     />
     <link rel="icon" type="image/svg+xml" href={baseUrl("/favicon.svg")} />
     <link
@@ -159,6 +174,28 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
         license: "https://www.gnu.org/licenses/gpl-3.0.html",
       })}
     ></script>
+    {breadcrumbs.length > 0 && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: breadcrumbs.map((item, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: item.label,
+            ...(item.path
+              ? {
+                  item: new URL(
+                    baseUrl(item.path),
+                    "https://soobujmiah.github.io",
+                  ).href,
+                }
+              : {}),
+          })),
+        })}
+      ></script>
+    )}
   </head>
   <body class:list={["lang-" + lang, { "article-page": article }]}>
     <a class="skip" href="#main">
@@ -170,7 +207,11 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
       class="system-rail"
       aria-label={lang === "bn" ? "প্রধান নেভিগেশন" : "Primary navigation"}
     >
-      <a class="identity" href={home} aria-label="Ternux home">
+      <a
+        class="identity"
+        href={home}
+        aria-label={lang === "bn" ? "Ternux-এর মূল পাতা" : "Ternux home"}
+      >
         <span class="identity-glyph">
           T<span>/</span>
         </span>
@@ -207,7 +248,7 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
           target="_blank"
           rel="noreferrer"
         >
-          SOURCE REPOSITORY ↗
+          {lang === "bn" ? "উৎস রিপোজিটরি ↗" : "SOURCE REPOSITORY ↗"}
         </a>
       </div>
     </aside>
@@ -236,7 +277,7 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
               href={baseUrl(altUrl)}
               hreflang={lang === "bn" ? "en" : "bn"}
             >
-              {lang === "bn" ? "EN" : "বাং"}
+              {lang === "bn" ? "ইং" : "BN"}
             </a>
           )}
           <a
@@ -262,9 +303,14 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
           <summary>
             {lang === "bn" ? "মেনু" : "INDEX"} <span>＋</span>
           </summary>
-          <nav>
+          <nav
+            aria-label={lang === "bn" ? "মোবাইল নেভিগেশন" : "Mobile navigation"}
+          >
             {links.map((item) => (
-              <a href={item.href}>
+              <a
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+              >
                 {item.code} / {item.label}
               </a>
             ))}
@@ -286,7 +332,9 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
         <div class="footer-meta">
           <span>GPL-3.0-OR-LATER</span>
           <span>ANDROID · ARM64</span>
-          <a href="https://github.com/soobujmiah/ternux">SOURCE ↗</a>
+          <a href="https://github.com/soobujmiah/ternux">
+            {lang === "bn" ? "উৎস ↗" : "SOURCE ↗"}
+          </a>
         </div>
         <span class="copyright">
           © 2026 {lang === "bn" ? "সবুজ মিয়া" : "Sobuj Miah"}

@@ -1,60 +1,52 @@
 ---
 title: "Ternux documentation"
-description: "A task-oriented guide to installing, operating, understanding and verifying the Ternux Android Linux workstation."
+description: "Simple guides to install, use and understand Ternux on Android."
 lang: "en"
 alt_url: "/bn/docs/"
 ---
 
-Ternux documentation is arranged around the questions you need to answer: how to get started, how to use the workstation, what you can add, how the platform works, and what the evidence actually establishes.
+Start with the task you want to do. Each guide focuses on one job and links to the next useful step.
 
-> **Current installation route:** the stable Termux APT channel is unavailable. The command <code>pkg install ternux</code> is not a supported installation route. Follow the pinned source installer in the [Quick start](QUICK-START.html) or [Installation guide](INSTALLATION.html). The current product overview is the [capability map](/capabilities/).
+> **Before you install:** the stable Termux APT package is not available. Do not use `pkg install ternux`. Follow the pinned source installer in [Quick start](QUICK-START.html). Debian is the recommended first desktop.
 
-**Maintained desktop profiles:** Debian, Ubuntu, Kali Linux and Alpine. Debian is the recommended starting point. The repository also contains eleven additional named profiles/recipes; these are not part of the four-profile maintained desktop baseline and do not share the same qualification status. See the [current implementation status](project/IMPLEMENTATION-STATUS.html) for the live capability and support boundaries.
+## Get started
 
-## 01 — Start with the workstation
-
-| Your goal | Start here |
+| What you want to do | Guide |
 |---|---|
 | Install the recommended Debian desktop | [Quick start](QUICK-START.html) |
-| Compare guest profiles and installer options | [Installation guide](INSTALLATION.html) |
-| Install manually and inspect each command | [Manual installation](MANUAL.html) |
-| Check prerequisites, compatibility and common questions | [FAQ](FAQ.html) |
-| Install from the current supported source | [Installation guide](INSTALLATION.html) |
+| Compare the four maintained Linux profiles | [Installation guide](INSTALLATION.html) |
+| Install step by step | [Manual installation](MANUAL.html) |
+| Check common questions first | [FAQ](FAQ.html) |
 
-## 02 — Use and manage your environment
-
-<div class="doc-grid">
-<a class="doc-card" href="USAGE.html"><span class="doc-card__icon">01</span><strong>Daily use</strong><span>Start and stop desktops, switch guests, manage files and use the phone display.</span></a>
-<a class="doc-card" href="CLI.html"><span class="doc-card__icon">02</span><strong>CLI reference</strong><span>Commands, aliases, options, exit behavior and machine-readable output.</span></a>
-<a class="doc-card" href="CONFIGURATION.html"><span class="doc-card__icon">03</span><strong>Configuration</strong><span>Environment variables, audio, fonts, locale, storage and graphics selection.</span></a>
-<a class="doc-card" href="TROUBLESHOOTING.html"><span class="doc-card__icon">04</span><strong>Troubleshooting</strong><span>Diagnose failures, inspect logs, run safe repair and protect guest data.</span></a>
-</div>
-
-## 03 — Extend the workstation
+## Use and fix your system
 
 <div class="doc-grid">
-<a class="doc-card" href="WORKLOADS.html"><span class="doc-card__icon">DEV</span><strong>Development and software workloads</strong><span>Optional toolchains, Android SDK/NDK utilities, media tools and desktop software.</span></a>
-<a class="doc-card" href="GRAPHICS-PERSISTENCE.html"><span class="doc-card__icon">GPU</span><strong>Graphics persistence</strong><span>Understand Mesa, Zink/Turnip, VirGL and driver persistence after updates.</span></a>
-<a class="doc-card" href="BLENDER-MCP.html"><span class="doc-card__icon">3D</span><strong>Blender GPU MCP</strong><span>Use the documented headless rendering route and inspect its evidence.</span></a>
-<a class="doc-card" href="ACCELERATOR-QUALIFICATION.html"><span class="doc-card__icon">AI</span><strong>AI and accelerator qualification</strong><span>Separate optional CPU/Vulkan workloads, preview image generation and experimental HTP/QNN.</span></a>
+<a class="doc-card" href="USAGE.html"><strong>Daily use</strong><span>Start a desktop, switch profiles and manage files.</span></a>
+<a class="doc-card" href="CLI.html"><strong>Command reference</strong><span>Find commands and see what each one does.</span></a>
+<a class="doc-card" href="CONFIGURATION.html"><strong>Settings</strong><span>Configure display, audio, storage and graphics.</span></a>
+<a class="doc-card" href="TROUBLESHOOTING.html"><strong>Fix a problem</strong><span>Check logs, diagnose common issues and repair safely.</span></a>
 </div>
 
-## 04 — Understand the platform
+## Add tools and workloads
 
 <div class="doc-grid">
-<a class="doc-card" href="ARCHITECTURE.html"><span class="doc-card__icon">SYS</span><strong>System architecture</strong><span>Host/guest boundaries, PRoot, display, audio, storage and graphics routes.</span></a>
-<a class="doc-card" href="project/SERVICE-ARCHITECTURE.html"><span class="doc-card__icon">OPS</span><strong>Service architecture</strong><span>Manager daemon, GTK Manager, loopback Control Center and bounded operations.</span></a>
-<a class="doc-card" href="/capabilities/"><span class="doc-card__icon">MAP</span><strong>Capability map</strong><span>What is implemented, optional, measured, limited or experimental today.</span></a>
-<a class="doc-card" href="ANDROID-PHANTOM-PROCESS.html"><span class="doc-card__icon">OS</span><strong>Android background limits</strong><span>Understand vendor scheduling, process lifetime and foreground behavior.</span></a>
+<a class="doc-card" href="WORKLOADS.html"><strong>Development tools</strong><span>Install optional programming and desktop tools.</span></a>
+<a class="doc-card" href="GRAPHICS-PERSISTENCE.html"><strong>Graphics drivers</strong><span>Understand graphics options and updates.</span></a>
+<a class="doc-card" href="BLENDER-MCP.html"><strong>Blender</strong><span>Follow the tested GPU rendering workflow.</span></a>
+<a class="doc-card" href="ACCELERATOR-QUALIFICATION.html"><strong>AI and accelerators</strong><span>See what works, what is experimental and what is not supported.</span></a>
 </div>
 
-## 05 — Project and evidence
+## Understand Ternux
 
 <div class="doc-grid">
-<a class="doc-card" href="ORIGIN.html"><span class="doc-card__icon">STORY</span><strong>Origin story</strong><span>The mobile-only workflow that led to Ternux and the separate ADT project.</span></a>
-<a class="doc-card" href="project/IMPLEMENTATION-STATUS.html"><span class="doc-card__icon">STATE</span><strong>Implementation status</strong><span>Current source capabilities, support scope and qualification boundaries.</span></a>
-<a class="doc-card" href="project/KNOWN-LIMITATIONS.html"><span class="doc-card__icon">LIMIT</span><strong>Known limitations</strong><span>Device, graphics, workload, storage and Android policy boundaries.</span></a>
-<a class="doc-card" href="BENCHMARKS.html"><span class="doc-card__icon">DATA</span><strong>Benchmarks and evidence</strong><span>Measured results, device context, test methods and explicit limitations.</span></a>
+<a class="doc-card" href="/capabilities/"><strong>What works today</strong><span>A plain-language map of available and limited features.</span></a>
+<a class="doc-card" href="ARCHITECTURE.html"><strong>How it works</strong><span>Understand Android, Termux and Linux guest roles.</span></a>
+<a class="doc-card" href="project/SERVICE-ARCHITECTURE.html"><strong>Background services</strong><span>Learn what the manager and Control Center can do.</span></a>
+<a class="doc-card" href="ANDROID-PHANTOM-PROCESS.html"><strong>Android background limits</strong><span>Understand why Android may stop long-running tasks.</span></a>
+<a class="doc-card" href="BENCHMARKS.html"><strong>Test results</strong><span>Read measured results with their device and test limits.</span></a>
+<a class="doc-card" href="project/KNOWN-LIMITATIONS.html"><strong>Known limitations</strong><span>Check current device, graphics and workload boundaries.</span></a>
 </div>
 
-The repository retains historical release records and exploratory engineering proposals for provenance. They are not the current product specification. Use the capability map and implementation status for current behavior.
+For project history and contribution guidance, see [Origin](ORIGIN.html), [Implementation status](project/IMPLEMENTATION-STATUS.html) and [Contributing](../CONTRIBUTING.md).
+
+Older release records and research proposals are kept for reference. They are not the current product guide.

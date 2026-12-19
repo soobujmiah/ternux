@@ -64,18 +64,18 @@ export const nav = {
       items: [
         ["দৈনন্দিন ব্যবহার", "/bn/docs/USAGE.html"],
         ["CLI নির্দেশিকা", "/bn/docs/CLI.html"],
-        ["Workload", "/bn/docs/WORKLOADS.html"],
+        ["ওয়ার্কলোড", "/bn/docs/WORKLOADS.html"],
         ["কনফিগারেশন", "/bn/docs/CONFIGURATION.html"],
         ["সমস্যা সমাধান", "/bn/docs/TROUBLESHOOTING.html"],
       ],
     },
     {
-      label: "গ্রাফিক্স ও Compute",
+      label: "গ্রাফিক্স ও গণনা",
       items: [
         ["গ্রাফিক্স স্থায়িত্ব", "/bn/docs/GRAPHICS-PERSISTENCE.html"],
         ["Blender GPU MCP", "/bn/docs/BLENDER-MCP.html"],
         ["ত্বরণ সক্ষমতার যোগ্যতা", "/bn/docs/ACCELERATOR-QUALIFICATION.html"],
-        ["Benchmark ও প্রমাণ", "/bn/docs/BENCHMARKS.html"],
+        ["কর্মক্ষমতা পরীক্ষা ও প্রমাণ", "/bn/docs/BENCHMARKS.html"],
       ],
     },
     {
@@ -84,7 +84,10 @@ export const nav = {
         ["সক্ষমতার মানচিত্র", "/bn/capabilities/"],
         ["ব্যবস্থার স্থাপত্য", "/bn/docs/ARCHITECTURE.html"],
         ["সেবা স্থাপত্য", "/bn/docs/project/SERVICE-ARCHITECTURE.html"],
-        ["Android background সীমা", "/bn/docs/ANDROID-PHANTOM-PROCESS.html"],
+        [
+          "Android-এর ব্যাকগ্রাউন্ড সীমা",
+          "/bn/docs/ANDROID-PHANTOM-PROCESS.html",
+        ],
       ],
     },
     {

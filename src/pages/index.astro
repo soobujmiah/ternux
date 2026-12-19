@@ -4,46 +4,25 @@ import { baseUrl } from "../lib/content";
 const crumbs = [{ label: "Overview", path: "/" }, { label: "Ternux" }];
 const capabilities = [
   {
-    code: "ENV / 01",
-    title: "Linux environments",
-    text: "Four maintained ARM64 desktop profiles, each with its own guest lifecycle and package ecosystem.",
-    state: "MAINTAINED",
-    href: "/distributions/",
-  },
-  {
     code: "DESK / 02",
-    title: "A usable Linux desktop",
-    text: "Xfce through Termux:X11, with the host Android system remaining in control.",
+    title: "A Linux desktop on Android",
+    text: "Use an Xfce desktop through Termux:X11 while Android stays in control.",
     state: "AVAILABLE",
     href: "/platform/",
   },
   {
-    code: "GPU / 03",
-    title: "Graphics and 3D",
-    text: "Zink, Turnip and VirGL routes, plus measured Blender EEVEE workflows on the reference device.",
+    code: "DEV / 03",
+    title: "Graphics and development",
+    text: "Add optional programming tools, GPU graphics and 3D workflows.",
     state: "DEVICE-DEPENDENT",
     href: "/evidence/",
   },
   {
-    code: "DEV / 04",
-    title: "Development on-device",
-    text: "Git, Python, Node.js, compilers and Android tooling as optional workloads.",
-    state: "OPTIONAL",
-    href: "/docs/WORKLOADS.html",
-  },
-  {
-    code: "AI / 05",
-    title: "Local inference",
-    text: "Managed CPU and Vulkan paths. Experimental Hexagon HTP research is disclosed separately, not sold as supported.",
-    state: "EXPERIMENTAL EDGE",
+    code: "AI / 04",
+    title: "Local AI research",
+    text: "CPU and Vulkan workloads are available; Hexagon HTP remains experimental.",
+    state: "EXPERIMENTAL",
     href: "/evidence/htp-soak/",
-  },
-  {
-    code: "SYS / 06",
-    title: "System control",
-    text: "CLI, Native GTK Manager, loopback Control Center and bounded service operations.",
-    state: "SCOPED CONTROL",
-    href: "/architecture/",
   },
 ];
 ---
@@ -59,7 +38,7 @@ const capabilities = [
     <section class="hero-grid">
       <div class="hero-copy">
         <span class="eyebrow">
-          ANDROID / ARM64 / ROOTLESS LINUX · NO ROOT REQUIRED · EVIDENCE-LED
+          ANDROID / ARM64 / ROOTLESS LINUX · EVIDENCE-LED
         </span>
         <h1>
           Your phone.
@@ -69,10 +48,7 @@ const capabilities = [
           of Linux.
         </h1>
         <p class="lede">
-          Ternux unfolds a practical Linux workstation from an Android
-          device—without root, without replacing Android, and without pretending
-          the hardware has no limits. A system you can inspect, shape and
-          understand.
+          Ternux turns an Android phone into a practical Linux workstation—without root or replacing Android. Start with a desktop, then add only the tools you need.
         </p>
         <div class="hero-actions">
           <a class="action-primary" href={baseUrl("/installation/")}>
@@ -85,7 +61,7 @@ const capabilities = [
         <div class="hero-meta">
           <span>ROOTLESS BY DESIGN</span>
           <span>OPEN SOURCE</span>
-          <span>EVIDENCE BEFORE CLAIMS</span><span>NO ROOT REQUIRED</span>
+          <span>EVIDENCE BEFORE CLAIMS</span><span>NO BOOTLOADER CHANGES</span>
         </div>
       </div>
       <div
@@ -115,10 +91,6 @@ const capabilities = [
     </section>
     <section class="data-strip" aria-label="Ternux system facts">
       <div class="data-cell">
-        <strong>04</strong>
-        <span>maintained desktop profiles</span>
-      </div>
-      <div class="data-cell">
         <strong>0</strong>
         <span>root or bootloader changes</span>
       </div>
@@ -136,8 +108,7 @@ const capabilities = [
         <div>
           <span class="section-code">01 / SYSTEM CAPABILITIES</span>
           <h2>
-            Not a list of promises.
-            <br />A map of working parts.
+            A practical Linux workstation for your phone.
           </h2>
         </div>
         <p>
@@ -172,9 +143,7 @@ const capabilities = [
           </h2>
         </div>
         <p>
-          These are the maintained desktop profiles. Eleven additional named recipes remain unqualified; generic OCI guests and
-          generic OCI guests do not automatically inherit the same desktop
-          qualification.
+          These four profiles are maintained as the desktop baseline. Other recipes may have different support levels.
         </p>
       </div>
       <div class="profile-grid">
@@ -218,8 +187,7 @@ const capabilities = [
           </h2>
         </div>
         <p>
-          One reference device. Named models and backends. Raw runs and thermal
-          observations. The sustained Adreno 825 Vulkan run averaged 35.1 tok/s. No universal performance claims. The stable Termux package channel is unavailable.
+          Tests use a named device and setup, so results can vary by phone. The stable Termux package channel is currently unavailable.
         </p>
       </div>
       <div class="evidence-feature">
@@ -233,11 +201,7 @@ const capabilities = [
             And what happened to performance.
           </h3>
           <p>
-            379 requests, 24,256 generated tokens and a 50.53 tok/s overall
-            average. The run showed a step-wise decline consistent with probable
-            thermal throttling, but concurrent apps were an uncontrolled
-            confound. Hexagon HTP remains experimental and unsupported; the managed extension is not
-            enabled.
+            One ten-minute test completed 379 requests. Other apps were active, so the cause of the performance change is not confirmed. HTP remains experimental and is not a supported feature.
           </p>
           <a class="text-link" href={baseUrl("/evidence/htp-soak/")}>
             OPEN THE FULL HTP FIELD REPORT ↗
@@ -268,47 +232,6 @@ const capabilities = [
         630.17M parameters. Results apply to this exact file and configuration
         only.
       </p>
-    </section>
-    <section class="section-block" id="boundaries">
-      <div class="section-heading">
-        <div>
-          <span class="section-code">04 / HOW IT FITS TOGETHER</span>
-          <h2>
-            Android stays the host.
-            <br />
-            Ternux builds the workspace.
-          </h2>
-        </div>
-        <p>
-          Each layer has a distinct responsibility. Ternux does not replace the
-          Android kernel or bypass its security model.
-        </p>
-      </div>
-      <div class="architecture-flow">
-        <div class="architecture-node">
-          <small>01 / HARDWARE</small>
-          <strong>Android</strong>
-          <p>Kernel, drivers, memory and app sandbox.</p>
-        </div>
-        <div class="architecture-node">
-          <small>02 / NATIVE LAYER</small>
-          <strong>Termux</strong>
-          <p>Packages, services, display bridge and host tools.</p>
-        </div>
-        <div class="architecture-node">
-          <small>03 / CONTROL</small>
-          <strong>Ternux</strong>
-          <p>Profiles, guest lifecycle, workloads and policy.</p>
-        </div>
-        <div class="architecture-node">
-          <small>04 / USERSPACE</small>
-          <strong>Linux guests</strong>
-          <p>Desktop, development and local compute.</p>
-        </div>
-      </div>
-      <a class="text-link" href={baseUrl("/architecture/")}>
-        EXPLORE THE SYSTEM ARCHITECTURE ↗
-      </a>
     </section>
     <section class="section-block">
       <div class="section-heading">

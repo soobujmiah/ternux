@@ -292,7 +292,7 @@ if len(nav_sections) == 2:
 
 for prefix in ("", "bn/"):
     check((ROOT / f"{prefix}docs/ORIGIN.md").exists(), f"{prefix}docs/ORIGIN.md: origin story is missing")
-    check('href="ORIGIN.html"' in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story card is missing")
+    check("ORIGIN.html" in read(ROOT / f"{prefix}docs/index.md"), f"{prefix}docs/index.md: origin story link is missing")
     check((ROOT / f"dist/{prefix}docs/ORIGIN.html").exists(), f"dist/{prefix}docs/ORIGIN.html: origin story route was not built")
 
 # Current project documentation is generated for maintainers but marked noindex.
@@ -422,7 +422,7 @@ check((ROOT / "docs/ACCELERATOR-QUALIFICATION.md").is_file() and
       (ROOT / "bn/docs/ACCELERATOR-QUALIFICATION.md").is_file(),
       "bilingual accelerator qualification guide must exist")
 
-LANDING_SECTIONS = ["capabilities", "profiles", "evidence", "boundaries"]
+LANDING_SECTIONS = ["capabilities", "profiles", "evidence"]
 for rel in ("dist/index.html", "dist/bn/index.html"):
     text = read(ROOT / rel)
     ids = re.findall(r'<section[^>]*\bid="([^"]+)"', text)
@@ -436,8 +436,8 @@ for rel, active_target in (
     page = read(ROOT / rel)
     check('class="article-shell docs-shell"' in page, f"{rel}: shared documentation layout missing")
     check('data-doc-search' in page and 'type="search"' in page, f"{rel}: searchable documentation navigation missing")
-    check('data-doc-empty' in page and 'data-toc' in page, f"{rel}: empty/search or table-of-contents region missing")
-    check('class="article-pagination"' in page, f"{rel}: documentation next steps missing")
+    check('data-doc-empty' in page and 'data-doc-search' in page, f"{rel}: searchable empty-state region missing")
+    check('class="docs-nav"' in page, f"{rel}: documentation guide navigation missing")
     check(f'href="{active_target}" aria-current="page"' in page, f"{rel}: current navigation destination is not marked")
 search_script = read(ROOT / "src/components/DocumentationLayout.astro")
 for token in (
@@ -449,10 +449,14 @@ for token in (
 ):
     check(token in search_script, f"DocumentationLayout.astro: documentation search behavior missing {token}")
 for source, required in (
-    ("docs/index.md", ("Debian, Ubuntu, Kali Linux and Alpine", "eleven additional named profiles/recipes", "pkg install ternux")),
-    ("bn/docs/index.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও এগারোটি নামযুক্ত", "pkg install ternux")),
-    ("src/pages/index.astro", ("Eleven additional named recipes", "35.1", "The stable Termux package channel is unavailable.")),
-    ("src/pages/bn/index.astro", ("আরও এগারোটি নামযুক্ত", "৩৫.১", "Stable Termux package channel বর্তমানে unavailable")),
+    ("docs/index.md", ("pkg install ternux",)),
+    ("bn/docs/index.md", ("pkg install ternux",)),
+    ("docs/QUICK-START.md", ("Debian, Ubuntu, Kali Linux, and Alpine", "Eleven additional named recipes")),
+    ("bn/docs/QUICK-START.md", ("ডেবিয়ান, উবুন্টু, কালি লিনাক্স ও আল্পাইন", "আরও ১১টি নামযুক্ত")),
+    ("docs/BENCHMARKS.md", ("35.1",)),
+    ("bn/docs/BENCHMARKS.md", ("৩৫.১",)),
+    ("src/pages/index.astro", ("The stable Termux package channel is currently unavailable.",)),
+    ("src/pages/bn/index.astro", ("Termux-এর stable package channel বর্তমানে পাওয়া যাচ্ছে না",)),
 ):
     # Prettier reflows long lines, so match against whitespace-normalized
     # source instead of raw line-broken text.
@@ -475,8 +479,8 @@ check(bengali_home_source.count("<span>রুটবিহীন নকশা</sp
       "OPEN SOURCE" not in bengali_home_source,
       "Bengali homepage: duplicate or untranslated hero labels")
 for source, required in (
-    ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO ROOT REQUIRED", "EVIDENCE-LED")),
-    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটের প্রয়োজন নেই", "প্রমাণভিত্তিক")),
+    ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO BOOTLOADER CHANGES", "EVIDENCE-LED")),
+    ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটবিহীন নকশা", "প্রমাণভিত্তিক")),
 ):
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
@@ -513,13 +517,21 @@ for source, route in (
     check("installCommand" not in page, f"{source}: homepage should not duplicate a pinned installer command")
 english_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro"))
 bengali_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro"))
-check("Native GTK Manager" in english_home and "Control Center" in english_home,
-      "English homepage must describe the current native and browser management surfaces")
-check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
-      "Bengali homepage must describe the current native and browser management surfaces")
-check("Hexagon HTP remains experimental and unsupported" in english_home,
+check("generic OCI guests" not in english_home,
+      "English homepage: remove unnecessary OCI qualification detail from the overview")
+check(english_home.count('code: "') == 3 and bengali_home.count('code: "') == 3,
+      "Bilingual homepages should show only three concise capability cards")
+check('id="boundaries"' not in english_home and 'id="boundaries"' not in bengali_home,
+      "Homepages should link to the architecture page instead of repeating its summary")
+check("Native GTK Manager" in read(ROOT / "src/pages/architecture.astro") and "Control Center" in read(ROOT / "src/pages/architecture.astro"),
+      "English architecture page must describe the current management surfaces")
+check("প্রস্তাবিত ডিফল্ট" in bengali_home and "পরিচালিত প্রোফাইল" in bengali_home,
+      "Bengali homepage: profile status labels must be localized")
+check("GTK Manager" in read(ROOT / "src/pages/bn/architecture.astro") and "Control Center" in read(ROOT / "src/pages/bn/architecture.astro"),
+      "Bengali architecture page must describe the current management surfaces")
+check("HTP remains experimental and is not a supported feature" in english_home,
       "English homepage must not present HTP as supported NPU acceleration")
-check("Hexagon HTP এখনো পরীক্ষামূলক এবং সমর্থিত নয়" in bengali_home,
+check("HTP এখনো পরীক্ষামূলক; সাধারণ ব্যবহারের জন্য চালু নয়" in bengali_home,
       "Bengali homepage must not present HTP as supported NPU acceleration")
 english_install_page = read(ROOT / "src/pages/installation.astro")
 bengali_install_page = read(ROOT / "src/pages/bn/installation.astro")
@@ -804,8 +816,36 @@ check('    --distros)' in installer_source and 'INSTALL_ARGS+=(--distros "$DISTR
 for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATOR-QUALIFICATION.html", "dist/docs/GRAPHICS-PERSISTENCE.html"):
     check('<div class="table-scroll"><table>' in read(ROOT / rel), f"{rel}: wide tables need a scroll container")
 
+english_docs_index = read(ROOT / "docs/index.md")
+bengali_docs_index = read(ROOT / "bn/docs/index.md")
+for required in ("## Get started", "## Use and fix your system", "## Add tools and workloads", "## Understand Ternux"):
+    check(required in english_docs_index, f"English docs index missing simple task group: {required}")
+for required in ("## শুরু করুন", "## ব্যবহার করুন ও সমস্যা ঠিক করুন", "## প্রয়োজনীয় টুল যোগ করুন", "## Ternux কীভাবে কাজ করে"):
+    check(required in bengali_docs_index, f"Bengali docs index missing simple task group: {required}")
+check(english_docs_index.count("(INSTALLATION.html)") == 1 and bengali_docs_index.count("(INSTALLATION.html)") == 1,
+      "Documentation indexes must not repeat the installation link")
+docs_layout_source = read(ROOT / "src/components/DocumentationLayout.astro")
+check('class="docs-toc"' not in docs_layout_source and 'class="article-pagination"' not in docs_layout_source,
+      "Documentation pages should not repeat the right-side TOC and bottom navigation")
+check("<details data-doc-details>" in docs_layout_source,
+      "Documentation navigation should be collapsible on mobile")
+markdown_page_source = read(ROOT / "src/components/MarkdownPage.astro")
+check('import DocumentationLayout' in markdown_page_source and 'import SiteLayout' not in markdown_page_source,
+      "MarkdownPage.astro: contributor pages must reuse the shared documentation layout")
+distro_detail_source = read(ROOT / "src/components/DistroDetail.astro")
+check('অ্যান্ড্রয়েডে ${name}' in distro_detail_source,
+      "DistroDetail.astro: Bengali profile heading must be localized")
+check("চারটি মূল স্তর, ছয়টি কার্যকর উপাদান" in read(ROOT / "src/pages/bn/architecture.astro"),
+      "Bengali architecture page must explain the four-layer/six-component hierarchy")
+for required in ("পরীক্ষার সারাংশ", "কর্মক্ষমতার রেখাচিত্র", "ডিভাইস ও মডেল", "যোগ্যতার সীমা"):
+    check(required in read(ROOT / "src/pages/bn/evidence/htp-soak.astro"),
+          f"Bengali HTP report missing localized section label: {required}")
 social_source = read(ROOT / "src/layouts/SiteLayout.astro")
-for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"'):
+check('lang === "bn" ? "ইং" : "BN"' in social_source,
+      "SiteLayout.astro: language switcher labels must match the active UI language")
+check('property="og:locale"' in social_source,
+      "SiteLayout.astro: localized Open Graph locale missing")
+for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"', '"BreadcrumbList"'):
     check(required in social_source, f"SiteLayout.astro: missing social metadata {required}")
 card = (ROOT / "assets/img/og-card.png").read_bytes()
 check(card[:8] == b"\x89PNG\r\n\x1a\n" and card[12:16] == b"IHDR", "assets/img/og-card.png: invalid PNG header")
