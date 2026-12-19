@@ -22,6 +22,10 @@ tnx_cmd_password() {
   local TNX_AUTH_LOCK_FD
   case "$what" in
     startup)
+      [ -t 0 ] || {
+        tnx_fail "Startup password changes need an interactive terminal; no guest packages were changed."
+        return 1
+      }
       command -v argon2 >/dev/null 2>&1 || {
         tnx_fail "Argon2 is required on the Termux host. Install it with: pkg install argon2"
         return 1
