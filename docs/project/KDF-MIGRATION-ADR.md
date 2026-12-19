@@ -174,7 +174,7 @@ from its package-manager family.
 - Pending migration promotion, stale source fingerprint, concurrent password
   change, concurrent guest logins, interrupted pending write and atomic
   promotion recovery.
-- Host CLI, Bash, Zsh and Alpine shell-hook parity.
+- Host CLI, Bash, Zsh and Alpine shell-hook parity; guest hooks never mutate the bound verifier.
 - Secret-leak tests for stdout, stderr, argv, environment, state and logs.
 - Package presence and CLI contract across each named distro family.
 - Reference-device latency, memory, thermal and repeated-login evidence.
