@@ -12,6 +12,18 @@ _tnx_const_time_eq() {
   return "$diff"
 }
 
+_tnx_auth_lock() {
+  local config="$1" lock
+  mkdir -p -m 0700 "$config" || return 1
+  [ ! -L "$config" ] || return 1
+  lock="$config/startup-password.lock"
+  [ ! -L "$lock" ] || return 1
+  exec {TNX_AUTH_LOCK_FD}>"$lock" || return 1
+  chmod 0600 "$lock" || return 1
+  command -v flock >/dev/null 2>&1 || return 127
+  flock "$TNX_AUTH_LOCK_FD"
+}
+
 _tnx_argon2_hash() {
   local password="$1" salt="$2" encoded
   [[ "$salt" =~ ^[0-9a-f]{32}$ ]] || return 2
@@ -64,7 +76,7 @@ _tnx_auth_verify_record() {
 }
 
 _tnx_auth_write_v2() {
-  local file="$1" password="$2" config salt encoded tmp
+  local file="$1" password="$2" expected_source_hash="${3:-}" config salt encoded tmp current_hash
   config="${file%/*}"
   [ -d "$config" ] && [ ! -L "$config" ] || return 1
   [ ! -L "$file" ] || return 1
@@ -75,6 +87,10 @@ _tnx_auth_write_v2() {
   if ! printf 'v2 %s\n' "$encoded" > "$tmp" || ! chmod 0600 "$tmp"; then
     rm -f -- "$tmp"
     return 1
+  fi
+  if [ -n "$expected_source_hash" ]; then
+    current_hash="$(sha256sum "$file" 2>/dev/null | awk '{print $1}')" || { rm -f -- "$tmp"; return 1; }
+    [ "$current_hash" = "$expected_source_hash" ] || { rm -f -- "$tmp"; return 1; }
   fi
   sync "$tmp" 2>/dev/null || true
   mv -f -- "$tmp" "$file" || { rm -f -- "$tmp"; return 1; }
@@ -140,12 +156,14 @@ EOF
 }
 
 tnx_cmd_auth() {
-  local action="${1:-}" file="$HOME/.config/ternux/startup-password"
+  local action="${1:-}" config="$HOME/.config/ternux" file="$HOME/.config/ternux/startup-password"
+  local TNX_AUTH_LOCK_FD source_hash
   case "$action" in
     startup|migrate) ;;
     *) tnx_fail "Usage: tx auth startup | migrate"; return 2 ;;
   esac
 
+  _tnx_auth_lock "$config" || { tnx_fail "Could not acquire the startup-authentication lock."; return 1; }
   if [ "$action" = migrate ] && [ ! -e "$file" ]; then
     command -v argon2 >/dev/null 2>&1 || { tnx_fail "Argon2 is required on the Termux host. Install it with: pkg install argon2"; return 1; }
     _tnx_auth_prepare_guests || return 1
@@ -159,6 +177,7 @@ tnx_cmd_auth() {
 
   local record entered tty_fd="" is_v2=0
   record="$(_tnx_auth_read_record "$file")" || { tnx_fail "Startup password file is invalid or unsafe."; return 1; }
+  source_hash="$(sha256sum "$file" 2>/dev/null | awk '{print $1}')" || { tnx_fail "Could not fingerprint the startup password record."; return 1; }
   [[ "$record" == "v2 "* ]] && is_v2=1
   if [ "$action" = migrate ] && [ "$is_v2" -eq 1 ]; then
     tnx_info "Startup password is already using Argon2id."
@@ -196,7 +215,7 @@ tnx_cmd_auth() {
     tnx_info "Legacy startup password authenticated. Run 'tx auth migrate' to prepare all managed guests before upgrading."
     return 0
   fi
-  if ! _tnx_auth_write_v2 "$file" "$entered"; then
+  if ! _tnx_auth_write_v2 "$file" "$entered" "$source_hash"; then
     unset entered
     tnx_fail "Could not atomically upgrade the startup password verifier; the legacy record was preserved."
     return 1
