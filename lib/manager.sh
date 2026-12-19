@@ -1177,14 +1177,19 @@ tnx_manager_migration_restore() {
 }
 
 tnx_manager_migration_recover_locked() {
-  local lock_fd
+  local lock_fd had_pending=no
+  tnx_manager_migration_pending && had_pending=yes
   [ ! -L "$TERNUX_STATE_DIR/migrations" ] || { tnx_fail "Migration journal path must not be a symlink."; return 1; }
   mkdir -p "$TERNUX_STATE_DIR/migrations" || return 1
   exec {lock_fd}<"$TERNUX_STATE_DIR" || return 1
   flock -xn "$lock_fd" || { exec {lock_fd}>&-; tnx_fail "A guest start/stop or another migration is in progress; retry recovery after it finishes."; return 1; }
   tnx_manager_migration_recover || { exec {lock_fd}>&-; tnx_fail "Display migration recovery could not restore the journal."; return 1; }
   exec {lock_fd}>&-
-  tnx_ok "Interrupted display migration journals recovered. Review 'tx manager displays --json'."
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.migrate.recover" "ok" "recovered" "$had_pending"
+  else
+    tnx_ok "Interrupted display migration journals recovered. Review 'tx manager displays --json'."
+  fi
 }
 
 tnx_manager_migration_recover() {
@@ -1268,5 +1273,9 @@ tnx_manager_migration_apply() {
   }
   rm -rf "$journal"
   exec {lock_fd}>&-
-  tnx_ok "Migrated ${#names[@]} stopped guest assignment(s). Review with 'tx manager displays --json'."
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.migrate.apply" "ok" "plan_id" "$expected" "migrated_guest_count" "${#names[@]}"
+  else
+    tnx_ok "Migrated ${#names[@]} stopped guest assignment(s). Review with 'tx manager displays --json'."
+  fi
 }
