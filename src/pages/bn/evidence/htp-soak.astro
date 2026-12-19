@@ -2,7 +2,7 @@
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../../lib/content";
 const crumbs = [
-  { label: "Evidence lab", path: "/bn/evidence/" },
+  { label: "পরীক্ষার প্রমাণ", path: "/bn/evidence/" },
   { label: "HTP sustained report" },
 ];
 ---
@@ -19,7 +19,7 @@ const crumbs = [
   <main id="main">
     <header class="report-hero">
       <span class="eyebrow">
-        FIELD REPORT / ACCELERATOR RESEARCH / ২০২৬-১২-১৫
+        ক্ষেত্র প্রতিবেদন / ত্বরণ গবেষণা / ২০২৬-১২-১৫
       </span>
       <h1>
         Hexagon HTP0-তে
@@ -33,7 +33,7 @@ const crumbs = [
       </p>
       <div class="hero-actions">
         <a class="action-secondary" href={baseUrl("/bn/evidence/")}>
-          ← EVIDENCE LAB
+          ← পরীক্ষার প্রমাণ
         </a>
         <a
           class="action-primary"
@@ -44,23 +44,23 @@ const crumbs = [
       </div>
     </header>
     <section class="content-section">
-      <span class="section-code">০১ / RUN SUMMARY</span>
+      <span class="section-code">০১ / পরীক্ষার সারাংশ</span>
       <div class="report-stats">
         <div class="report-stat">
           <strong>50.53</strong>
-          <span>OVERALL TOK/S</span>
+          <span>গড় টোকেন/সেকেন্ড</span>
         </div>
         <div class="report-stat">
           <strong>379</strong>
-          <span>BATCHES</span>
+          <span>ব্যাচ</span>
         </div>
         <div class="report-stat">
           <strong>24,256</strong>
-          <span>TOKENS</span>
+          <span>টোকেন</span>
         </div>
         <div class="report-stat">
           <strong>600s</strong>
-          <span>DURATION</span>
+          <span>সময়কাল</span>
         </div>
       </div>
       <div class="warning-panel">
@@ -72,14 +72,14 @@ const crumbs = [
       </div>
     </section>
     <section class="content-section">
-      <span class="section-code">০২ / PERFORMANCE TRACE</span>
+      <span class="section-code">০২ / কর্মক্ষমতার রেখাচিত্র</span>
       <h2>Generation speed স্থির থাকেনি।</h2>
       <figure class="chart-frame">
         <img
           src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png"
           alt="দশ মিনিটে HTP generation speed"
         />
-        <figcaption>GENERATION SPEED / ৩০-সেকেন্ড INTERVAL</figcaption>
+        <figcaption>টোকেন তৈরির গতি / ৩০-সেকেন্ডের ব্যবধান</figcaption>
       </figure>
       <div class="report-grid">
         <figure class="chart-frame">
@@ -87,19 +87,19 @@ const crumbs = [
             src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png"
             alt="Thermal zone timeline"
           />
-          <figcaption>HEXAGON HVX / HMX / BATTERY TEMPERATURE</figcaption>
+          <figcaption>Hexagon HVX / HMX / ব্যাটারির তাপমাত্রা</figcaption>
         </figure>
         <figure class="chart-frame">
           <img
             src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/recovery-comparison.png"
             alt="Baseline ও cooldown-এর পর recovery তুলনা"
           />
-          <figcaption>BASELINE VS POST-COOLDOWN RECOVERY</figcaption>
+          <figcaption>প্রাথমিক মান ও ঠান্ডা করার পর পুনরুদ্ধার</figcaption>
         </figure>
       </div>
     </section>
     <section class="content-section">
-      <span class="section-code">০৩ / DEVICE & MODEL</span>
+      <span class="section-code">০৩ / ডিভাইস ও মডেল</span>
       <div class="report-grid">
         <div class="content-panel">
           <h3>Reference device</h3>
@@ -120,7 +120,7 @@ const crumbs = [
       </div>
     </section>
     <section class="content-section">
-      <span class="section-code">০৪ / BASELINE & RECOVERY</span>
+      <span class="section-code">০৪ / প্রাথমিক মান ও পুনরুদ্ধার</span>
       <div class="table-wrap">
         <table>
           <thead>
@@ -164,7 +164,7 @@ const crumbs = [
       </p>
     </section>
     <section class="content-section">
-      <span class="section-code">০৫ / QUALIFICATION BOUNDARY</span>
+      <span class="section-code">০৫ / যোগ্যতার সীমা</span>
       <h2>এই পরীক্ষা কী প্রমাণ করে, আর কী করে না।</h2>
       <div class="report-grid">
         <div class="content-panel">
@@ -191,22 +191,22 @@ const crumbs = [
       </p>
     </section>
     <section class="content-section">
-      <span class="section-code">০৬ / RAW MATERIAL</span>
+      <span class="section-code">০৬ / মূল উপাত্ত</span>
       <div class="report-links">
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
           পূর্ণ README ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
-          SUMMARY JSON ↗
+          সারাংশ JSON ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
-          GENERATION CSV ↗
+          টোকেন তৈরির CSV ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
-          THERMAL CSV ↗
+          তাপমাত্রার CSV ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
-          COOLDOWN CSV ↗
+          শীতলীকরণের CSV ↗
         </a>
       </div>
       <a
