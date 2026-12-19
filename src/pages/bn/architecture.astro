@@ -3,12 +3,17 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import WorkstationDiagram from "../../components/WorkstationDiagram.astro";
 import { baseUrl } from "../../lib/content";
 
-const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থাপত্য" }];
+const breadcrumbs = [
+  { label: "হোম", path: "/bn/" },
+  { label: "স্থাপত্য" },
+];
+const description =
+  "Ternux Android-কে host হিসেবেই রাখে। Termux, Linux guest ও desktop কীভাবে একসঙ্গে কাজ করে, এই পাতায় তা সহজভাবে দেখানো হয়েছে।";
 ---
 
 <SiteLayout
   title="স্থাপত্য"
-  description="কীভাবে Ternux কাজ করে: Termux হোস্ট, PRoot গেস্ট, ডিসপ্লে সার্ভার, মেশ-শাসিত CLI, রানটাইম স্তর এবং প্রতিটি সীমার উল্লেখসহ।"
+  description={description}
   lang="bn"
   canonical="/bn/architecture/"
   altUrl="/architecture/"
@@ -56,7 +61,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
           <div>
             <h2>চারটি মূল স্তর, ছয়টি কার্যকর উপাদান।</h2>
             <p>
-              স্থাপত্যের চারটি মূল স্তরকে নিচে ছয়টি কার্যকর উপাদানে ভেঙে দেখানো হয়েছে। প্রতিটি উপাদানের নির্দিষ্ট কাজ ও সীমা আছে; কোনোটি Android-এর অনুমতির বাইরে যেতে পারে না।
+              চারটি মূল স্তর আছে। নিচের ছকে সেগুলোর ছয়টি প্রধান অংশ দেখানো হয়েছে। প্রতিটি অংশ Android-এর অনুমতির মধ্যেই কাজ করে।
             </p>
           </div>
         </header>
