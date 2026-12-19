@@ -477,7 +477,7 @@ tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action d
 tnx_manager_capabilities() {
   local operation first=1 operations="[" access arg_count clients_json client
   local -a ids=() client_list=()
-  mapfile -t ids < <(printf '%s\n' "${!TNX_MANAGER_OPERATION_HANDLER[@]}" "manager.migrate" "manager.start" "manager.stop" "manager.restart" "manager.boot" | LC_ALL=C sort)
+  mapfile -t ids < <(printf "%s\n" "${!TNX_MANAGER_OPERATION_HANDLER[@]}" | LC_ALL=C sort)
   for operation in "${ids[@]}"; do
     [ "$first" -eq 1 ] || operations+=","; first=0
     access="${TNX_MANAGER_OPERATION_ACCESS[$operation]:-read-only}"
