@@ -43,18 +43,20 @@ const canonicalUrl = new URL(baseUrl(canonical), "https://soobujmiah.github.io")
   .href;
 const englishUrl =
   lang === "bn"
-    ? new URL(baseUrl(altUrl || "/"), "https://soobujmiah.github.io").href
+    ? altUrl
+      ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
+      : ""
     : canonicalUrl;
 const bengaliUrl =
   lang === "bn"
-    ? canonicalUrl
+    ? altUrl
+      ? canonicalUrl
+      : ""
     : altUrl
       ? new URL(baseUrl(altUrl), "https://soobujmiah.github.io").href
       : "";
 const isHome = canonical === "/" || canonical === "/bn/";
-const titleText = /ternux|টার্নাক্স/i.test(title)
-  ? title
-  : `${title} · ${lang === "bn" ? "Ternux" : "Ternux"}`;
+const titleText = /ternux|টার্নাক্স/i.test(title) ? title : `${title} · Ternux`;
 const home = baseUrl(lang === "bn" ? "/bn/" : "/");
 ---
 
@@ -78,9 +80,9 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
       }
     />
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang="en" href={englishUrl} />
+    {englishUrl && <link rel="alternate" hreflang="en" href={englishUrl} />}
     {bengaliUrl && <link rel="alternate" hreflang="bn" href={bengaliUrl} />}
-    <link rel="alternate" hreflang="x-default" href={englishUrl} />
+    {englishUrl && <link rel="alternate" hreflang="x-default" href={englishUrl} />}
     <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:site_name" content="Ternux" />
     <meta property="og:title" content={titleText} />
@@ -157,6 +159,26 @@ const home = baseUrl(lang === "bn" ? "/bn/" : "/");
         },
         codeRepository: "https://github.com/soobujmiah/ternux",
         license: "https://www.gnu.org/licenses/gpl-3.0.html",
+        ...(breadcrumbs.length
+          ? {
+              breadcrumb: {
+                "@type": "BreadcrumbList",
+                itemListElement: breadcrumbs.map((item, index) => ({
+                  "@type": "ListItem",
+                  position: index + 1,
+                  name: item.label,
+                  ...(item.path
+                    ? {
+                        item: new URL(
+                          baseUrl(item.path),
+                          "https://soobujmiah.github.io",
+                        ).href,
+                      }
+                    : {}),
+                })),
+              },
+            }
+          : {}),
       })}
     ></script>
   </head>
