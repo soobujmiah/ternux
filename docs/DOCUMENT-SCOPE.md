@@ -80,6 +80,7 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/WORKLOADS.md` | PUBLISHED_SOURCE | `docs/WORKLOADS.md` |
 | `bn/docs/index.md` | PUBLISHED_SOURCE | `docs/index.md` |
 | `bn/docs/project/IMPLEMENTATION-STATUS.md` | SHARED_REFERENCE | `docs/project/IMPLEMENTATION-STATUS.md` |
+| `docs/project/KDF-MIGRATION-ADR.md` | SHARED_REFERENCE | English-only security engineering ADR — no Bengali mirror by owner policy |
 | `bn/docs/project/NEXT-ACTIONS.md` | SHARED_REFERENCE | `docs/project/NEXT-ACTIONS.md` |
 | `bn/docs/project/PROJECT-ROADMAP.md` | SHARED_REFERENCE | `docs/project/PROJECT-ROADMAP.md` |
 | `bn/docs/project/RELEASE-STATUS.md` | SHARED_REFERENCE | `docs/project/RELEASE-STATUS.md` |
