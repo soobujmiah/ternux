@@ -33,6 +33,8 @@ tnx_guest_login() {
 profiles="debian ubuntu kali alpine archlinux fedora opensuse void artix chimera deepin manjaro pardus rockylinux adelie"
 auth_helper="$ROOT/lib/ternux-assets/bin/ternux-configure-prompt"
 auth_verifier="$ROOT/lib/ternux-assets/bin/ternux-authenticate"
+sh -n "$auth_verifier" || { echo 'Guest Argon2 verifier has invalid POSIX shell syntax.' >&2; exit 1; }
+bash -n "$ROOT/lib/auth.sh" "$ROOT/lib/password.sh" || { echo 'Host KDF scripts have invalid Bash syntax.' >&2; exit 1; }
 grep -Fq '# TERNUX STARTUP AUTH BEGIN' "$auth_helper" || { echo 'Shared guest startup authentication hook missing.' >&2; exit 1; }
 grep -Fq '/usr/local/bin/ternux-authenticate' "$auth_helper" || { echo 'Guest shell hook does not invoke the shared verifier.' >&2; exit 1; }
 grep -Fq 'auth_file=/run/ternux/startup-password' "$auth_verifier" || { echo 'Guest startup verifier bind path missing.' >&2; exit 1; }
