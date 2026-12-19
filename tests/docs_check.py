@@ -515,6 +515,8 @@ english_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/index.astro"))
 bengali_home = re.sub(r"\s+", " ", read(ROOT / "src/pages/bn/index.astro"))
 check(english_home.count("generic OCI guests") == 1,
       "English homepage: duplicate generic OCI guest phrase")
+check("generic OCI guests" not in english_home.split("generic OCI guests", 1)[1],
+      "English homepage: generic OCI phrase should appear once")
 check("Native GTK Manager" in english_home and "Control Center" in english_home,
       "English homepage must describe the current native and browser management surfaces")
 check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
@@ -809,7 +811,19 @@ for rel in ("dist/docs/ACCELERATOR-QUALIFICATION.html", "dist/bn/docs/ACCELERATO
 markdown_page_source = read(ROOT / "src/components/MarkdownPage.astro")
 check('import DocumentationLayout' in markdown_page_source and 'import SiteLayout' not in markdown_page_source,
       "MarkdownPage.astro: contributor pages must reuse the shared documentation layout")
+distro_detail_source = read(ROOT / "src/components/DistroDetail.astro")
+check('অ্যান্ড্রয়েডে ${name}' in distro_detail_source,
+      "DistroDetail.astro: Bengali profile heading must be localized")
+check("চারটি মূল স্তর, ছয়টি কার্যকর উপাদান" in read(ROOT / "src/pages/bn/architecture.astro"),
+      "Bengali architecture page must explain the four-layer/six-component hierarchy")
+for required in ("পরীক্ষার সারাংশ", "কর্মক্ষমতার রেখাচিত্র", "ডিভাইস ও মডেল", "যোগ্যতার সীমা"):
+    check(required in read(ROOT / "src/pages/bn/evidence/htp-soak.astro"),
+          f"Bengali HTP report missing localized section label: {required}")
 social_source = read(ROOT / "src/layouts/SiteLayout.astro")
+check('lang === "bn" ? "ইং" : "BN"' in social_source,
+      "SiteLayout.astro: language switcher labels must match the active UI language")
+check('property="og:locale"' in social_source,
+      "SiteLayout.astro: localized Open Graph locale missing")
 for required in ('property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"', 'name="twitter:image"', 'name="twitter:image:alt"', '"BreadcrumbList"'):
     check(required in social_source, f"SiteLayout.astro: missing social metadata {required}")
 card = (ROOT / "assets/img/og-card.png").read_bytes()
