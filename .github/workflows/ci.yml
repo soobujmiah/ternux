@@ -130,6 +130,9 @@ jobs:
       - name: Test signed APT preservation in website deploys
         run: bash tests/termux_apt_pages_preservation.sh
 
+      - name: Verify v3.1.0 APT release workflow contract
+        run: python3 tests/termux_apt_release_workflow_contract.py
+
       - name: Run Bats smoke suite
         run: bats tests/smoke.bats
 
