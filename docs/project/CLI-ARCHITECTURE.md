@@ -14,9 +14,12 @@ inside a loaded module.
 
 ## Naming convention
 
-- One function per command: `tnx_cmd_<name>` is what `_tnx_dispatch` calls.
-  `tx manager backup create` isn't three functions — it's `tnx_cmd_manager`
-  parsing `backup create` itself and calling `tnx_manager_backup_create`.
+- One function per top-level command: `tnx_cmd_<name>` is what `_tnx_dispatch` calls.
+  For manager operations, `tnx_cmd_manager` normalizes the established CLI
+  syntax (for example `backup create`) to a registered operation ID and calls
+  `tnx_manager_dispatch`; the registered handler then delegates to the
+  existing domain implementation. This preserves user-facing CLI spellings
+  without keeping a second dispatch path for each mutation.
 - Internal helpers that aren't directly dispatchable are `tnx_<noun>_<verb>`
   (`tnx_manager_backup_create`) or, for module-private helpers never called
   from outside their file, `_tnx_<...>` (`_tnx_manager_control_dir`).
