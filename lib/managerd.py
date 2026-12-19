@@ -23,11 +23,12 @@ MAX_REQUEST = 8192
 MAX_RESPONSE = 262144
 MAX_CLIENTS = 8
 READ_TIMEOUT = 5.0
-OPERATIONS = {
-    "manager.displays": "displays",
-    "manager.status": "status",
-    "manager.guests": "guests",
-    "manager.capabilities": "capabilities",
+OPERATIONS: dict[str, str] = {}
+REQUIRED_OPERATIONS = {
+    "manager.displays",
+    "manager.status",
+    "manager.guests",
+    "manager.capabilities",
 }
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 stop_event = threading.Event()
@@ -78,6 +79,56 @@ def validate_request(value: object) -> tuple[str, str]:
 def cli_path() -> str:
     prefix = os.environ.get("PREFIX", "/data/data/com.termux/files/usr")
     return str(Path(prefix) / "bin/ternux")
+
+
+def load_operation_catalog() -> dict[str, str]:
+    env = os.environ.copy()
+    env["TERNUX_JSON"] = "1"
+    try:
+        completed = subprocess.run(
+            [cli_path(), "manager", "capabilities", "--json"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+            check=False,
+            env=env,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("manager capability catalog timed out") from exc
+    if completed.returncode != 0 or len(completed.stdout) > MAX_RESPONSE:
+        raise RuntimeError("manager capability catalog is unavailable")
+    try:
+        catalog = json.loads(completed.stdout.decode("utf-8"), object_pairs_hook=strict_json_object)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise RuntimeError("manager capability catalog is invalid") from exc
+    if not isinstance(catalog, dict) or catalog.get("command") != "manager.capabilities":
+        raise RuntimeError("manager capability catalog is invalid")
+    descriptors = catalog.get("operations")
+    if not isinstance(descriptors, list):
+        raise RuntimeError("manager capability catalog is invalid")
+    operations: dict[str, str] = {}
+    for descriptor in descriptors:
+        if not isinstance(descriptor, dict):
+            raise RuntimeError("manager capability descriptor is invalid")
+        clients = descriptor.get("clients")
+        if not isinstance(clients, list) or any(not isinstance(client, str) for client in clients):
+            raise RuntimeError("manager capability descriptor has invalid clients")
+        if "managerd" not in clients:
+            continue
+        operation = descriptor.get("id")
+        access = descriptor.get("access")
+        argument_count = descriptor.get("argument_count")
+        if not isinstance(operation, str) or not re.fullmatch(r"manager\\.[a-z][a-z0-9_]*", operation):
+            raise RuntimeError("managerd catalog contains an invalid operation ID")
+        if access != "read-only" or argument_count != 0:
+            raise RuntimeError("managerd catalog attempted to expose a mutating or parameterized operation")
+        if operation in operations:
+            raise RuntimeError("managerd catalog contains a duplicate operation")
+        operations[operation] = operation.split(".", 1)[1]
+    if set(operations) != REQUIRED_OPERATIONS:
+        raise RuntimeError("managerd catalog does not match the reviewed read-only operation set")
+    return operations
 
 
 def handle_payload(payload: bytes) -> bytes:
@@ -234,8 +285,10 @@ def acquire_instance_lock(path: Path) -> int:
 
 
 def serve() -> int:
+    global OPERATIONS
     path = socket_path()
     prepare_parent(path)
+    OPERATIONS = load_operation_catalog()
     lock_fd = acquire_instance_lock(path)
     if path.is_symlink() or (path.exists() and not stat.S_ISSOCK(path.lstat().st_mode)):
         os.close(lock_fd)
