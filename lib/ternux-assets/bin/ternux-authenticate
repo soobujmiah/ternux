@@ -6,8 +6,14 @@ LC_ALL=C
 export LC_ALL
 
 auth_file=/run/ternux/startup-password
-[ -r "$auth_file" ] || {
-  printf '%s\n' 'Ternux startup password is not configured.' >&2
+[ -f "$auth_file" ] && [ ! -L "$auth_file" ] && [ -r "$auth_file" ] || {
+  printf '%s\n' 'Ternux startup password is not configured or is unsafe.' >&2
+  exit 1
+}
+auth_bytes=$(wc -c < "$auth_file" | tr -d ' ')
+auth_lines=$(wc -l < "$auth_file" | tr -d ' ')
+[ "$auth_bytes" -le 512 ] && [ "$auth_lines" -eq 1 ] || {
+  printf '%s\n' 'Ternux startup password record is invalid.' >&2
   exit 1
 }
 IFS= read -r record < "$auth_file" || {
@@ -27,7 +33,7 @@ case "$record" in
     printf '%s\n' "$phc" | awk -F '\\$' '
       NF == 6 && $1 == "" && $2 == "argon2id" && $3 == "v=19" &&
       $4 == "m=32768,t=3,p=1" &&
-      $5 ~ /^[A-Za-z0-9+\\/]+$/ && $6 ~ /^[A-Za-z0-9+\\/]+$/ { ok=1 }
+      $5 ~ /^[A-Za-z0-9+\\/]{43}$/ && $6 ~ /^[A-Za-z0-9+\\/]{43}$/ { ok=1 }
       END { exit !ok }
     ' || {
       printf '%s\n' 'Ternux startup password record is invalid.' >&2
@@ -79,12 +85,13 @@ if [ "$format" = argon2id ]; then
   }
 fi
 
-restore_echo() { stty echo < /dev/tty 2>/dev/null || :; }
+tty_state=$(stty -g < /dev/tty) || exit 1
+restore_echo() { stty "$tty_state" < /dev/tty 2>/dev/null || :; }
 trap 'restore_echo; exit 130' INT
 trap 'restore_echo; exit 143' TERM
 trap 'restore_echo; exit 129' HUP
 printf '%s' 'Ternux startup password: ' > /dev/tty
-stty -echo < /dev/tty || exit 1
+if ! stty -echo < /dev/tty; then restore_echo; exit 1; fi
 IFS= read -r entered < /dev/tty
 read_status=$?
 restore_echo
