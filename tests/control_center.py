@@ -56,7 +56,13 @@ class ControlCenterTest(unittest.TestCase):
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified'}]},\n"
             "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
-            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[]},\n"
+            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':6,'operations':[\n"
+            " {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
+            " {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
+            " {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
+            " {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
+            " {'id':'manager.backup','access':'mutating','argument_count':'variable','clients':['cli','control_center_snapshot']},\n"
+            " {'id':'manager.adb','access':'read-only','argument_count':0,'clients':['cli']} ]},\n"
             "}\n"
             "print(json.dumps(rows[command]))\n"
         )
@@ -133,7 +139,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertTrue(payload["read_only"])
         self.assertEqual(payload["snapshot"]["guests"]["guests"][0]["name"], "debian")
         self.assertEqual(payload["snapshot"]["displays"]["migration_preview"]["status"], "preview-only")
-        self.assertEqual(self.log.read_text().splitlines(), [f"manager {name} --json" for name in control.COMMANDS])
+        self.assertEqual(self.log.read_text().splitlines(), ["manager capabilities --json", "manager displays --json", "manager guests --json", "manager status --json"])
 
     def test_manager_command_help_documents_dashboard_and_python_requirement(self):
         completed = subprocess.run(
