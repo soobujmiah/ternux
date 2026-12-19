@@ -1,12 +1,19 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
-const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "পরীক্ষার প্রমাণ" }];
+const crumbs = [
+  { label: "পরিচিতি", path: "/bn/" },
+  { label: "পরীক্ষার প্রমাণ" },
+];
+const experimentBase =
+  "https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
+const reportBase =
+  "https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
 ---
 
 <SiteLayout
   title="পরিমাপিত Ternux সক্ষমতা — পরীক্ষার প্রমাণ"
-  description="Ternux-এর পরিমাপ করা কাজের ফল, পরীক্ষামূলক ত্বরণ পরীক্ষা, মূল উপাত্ত এবং সক্ষমতার সীমা।"
+  description="Ternux-এর পরীক্ষার ফল, ব্যবহৃত device এবং পরীক্ষামূলক ফিচারের সীমা।"
   canonical="/bn/evidence/"
   altUrl="/evidence/"
   lang="bn"
@@ -87,7 +94,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "প�
       </div>
       <figure class="chart-frame">
         <img
-          src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png"
+          src={`${experimentBase}/charts/generation-speed.png`}
           alt="দশ মিনিটের HTP inference পরীক্ষায় generation speed"
           loading="lazy"
         />
@@ -98,7 +105,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "প�
       <div class="report-grid">
         <figure class="chart-frame">
           <img
-            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png"
+            src={`${experimentBase}/charts/temperature-timeline.png`}
             alt="দশ মিনিটে Hexagon thermal zone ও battery temperature"
             loading="lazy"
           />
@@ -106,7 +113,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "প�
         </figure>
         <figure class="chart-frame">
           <img
-            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/performance-degradation.png"
+            src={`${experimentBase}/charts/performance-degradation.png`}
             alt="Sustained পরীক্ষায় performance কমার চিত্র"
             loading="lazy"
           />
@@ -210,19 +217,19 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "প�
       <span class="section-code">০৪ / মূল উপাত্ত</span>
       <h2>শুধু সারাংশ নয়, প্রমাণও দেখুন।</h2>
       <div class="report-links">
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
+        <a href={`${reportBase}/README.md`}>
           পূর্ণ পরীক্ষার রিপোর্ট ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
+        <a href={`${reportBase}/summary.json`}>
           সারাংশ JSON ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
+        <a href={`${reportBase}/sustained_results.csv`}>
           টোকেন তৈরির কাঁচা CSV ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
+        <a href={`${reportBase}/sustained_thermal.csv`}>
           তাপমাত্রার কাঁচা CSV ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
+        <a href={`${reportBase}/cooldown_telemetry.csv`}>
           শীতলীকরণ পর্যবেক্ষণ তথ্য ↗
         </a>
       </div>
