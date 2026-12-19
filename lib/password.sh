@@ -26,7 +26,6 @@ tnx_cmd_password() {
         tnx_fail "Argon2 is required on the Termux host. Install it with: pkg install argon2"
         return 1
       }
-      mkdir -p -m 0700 "$config" || return 1
       _tnx_auth_lock "$config" || { tnx_fail "Could not acquire the startup-authentication lock."; return 1; }
       if ! _tnx_auth_guest_ready; then
         tnx_confirm "Install Argon2 and refresh startup-authentication hooks in all managed guests before changing the password?" no || {
