@@ -57,8 +57,6 @@ def _read_manager_command(cli: Path, command: str) -> dict:
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("A manager read operation timed out.") from exc
-    if completed.returncode != 0:
-        raise RuntimeError("A manager read operation failed.")
     if len(completed.stdout) > MAX_SNAPSHOT:
         raise RuntimeError("The manager snapshot exceeded its size limit.")
     try:
