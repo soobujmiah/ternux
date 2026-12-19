@@ -29,7 +29,14 @@ Reasons:
 
 - Argon2id is a memory-hard password-hashing function designed for password
   storage. The upstream CLI reads the password from standard input, supports
-  Argon2id, and can emit the standard encoded PHC string with `-e`.
+  Argon2id, and can emit the standard encoded PHC string with `-e` and explicit
+  version 13. The CLI does not provide a PHC verify subcommand; verification
+  recomputes the fixed Argon2id result from the stored salt and compares the
+  complete encoded result. A fixed-length comparison loop is required, but a
+  shell implementation is not a formal constant-time primitive. This startup
+  gate is convenience authentication, not a security boundary. If a stronger
+  timing guarantee is required, use a separately reviewed libargon2 verify API
+  helper rather than claiming the CLI itself provides constant-time verification.
 - Termux Packages publishes an `argon2` package built from the upstream
   reference implementation. The same upstream CLI is packaged by common Linux
   distributions; each supported guest profile must still verify package
