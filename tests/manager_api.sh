@@ -20,10 +20,10 @@ if env TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home" TMPDIR="$TMP/tmp" bash -c 
   displays="$(TERNUX_JSON=1 tnx_cmd_manager displays)" || exit 1
   status="$(TERNUX_JSON=1 tnx_cmd_manager status)" || exit 1
   capabilities="$(TERNUX_JSON=1 tnx_cmd_manager capabilities)" || exit 1
-  if tnx_manager_dispatch manager.status extra >/dev/null 2>&1; then exit 1; fi
-  if tnx_manager_dispatch manager.not_registered >/dev/null 2>&1; then exit 1; fi
-  if TNX_MANAGER_CLIENT=managerd tnx_manager_dispatch manager.backup.create >/dev/null 2>&1; then exit 1; fi
-  if tnx_manager_dispatch manager.cron.enable not-a-real-job >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.status cli extra >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.not_registered cli >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.backup.create managerd >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.cron.enable cli not-a-real-job >/dev/null 2>&1; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ] || exit 1
   [ "$(tnx_workspace_registry_get debian display)" = 0 ] || exit 1
   [ "$(tnx_workspace_registry_get debian lifecycle)" = READY ] || exit 1
