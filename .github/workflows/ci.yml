@@ -78,14 +78,6 @@ jobs:
       - name: Verify pinned optional installer execution
         run: bash tests/pinned_optional_installers.sh
 
-      - name: Verify standalone bootstrap fallback and source freshness
-        env:
-          TERNUX_SOURCE_ARCHIVE_EXPORT: ${{ runner.temp }}/ternux-source.tar.gz
-        run: |
-          bash tests/remote_install_bootstrap.sh
-          bash tests/bootstrap_source_sync.sh
-          bash tests/documented_install_pin.sh
-
       - name: Calculate candidate bootstrap archive checksum
         run: |
           set -euo pipefail
@@ -93,6 +85,14 @@ jobs:
             https://codeload.github.com/soobujmiah/ternux/tar.gz/7e3b82f3533a358a2a6af14fce8f85fc0b6bbe1f \
             -o "${{ runner.temp }}/ternux-candidate.tar.gz"
           sha256sum "${{ runner.temp }}/ternux-candidate.tar.gz"
+
+      - name: Verify standalone bootstrap fallback and source freshness
+        env:
+          TERNUX_SOURCE_ARCHIVE_EXPORT: ${{ runner.temp }}/ternux-source.tar.gz
+        run: |
+          bash tests/remote_install_bootstrap.sh
+          bash tests/bootstrap_source_sync.sh
+          bash tests/documented_install_pin.sh
 
       - name: Upload pinned source archive for digest verification
         if: always()
