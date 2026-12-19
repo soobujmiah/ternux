@@ -20,6 +20,10 @@ if env TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home" TMPDIR="$TMP/tmp" bash -c 
   displays="$(TERNUX_JSON=1 tnx_cmd_manager displays)" || exit 1
   status="$(TERNUX_JSON=1 tnx_cmd_manager status)" || exit 1
   capabilities="$(TERNUX_JSON=1 tnx_cmd_manager capabilities)" || exit 1
+  if tnx_manager_dispatch manager.status extra >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.not_registered >/dev/null 2>&1; then exit 1; fi
+  if TNX_MANAGER_CLIENT=managerd tnx_manager_dispatch manager.backup.create >/dev/null 2>&1; then exit 1; fi
+  if tnx_manager_dispatch manager.cron.enable not-a-real-job >/dev/null 2>&1; then exit 1; fi
   [ "$(tnx_distro_state_get debian display)" = 0 ] || exit 1
   [ "$(tnx_workspace_registry_get debian display)" = 0 ] || exit 1
   [ "$(tnx_workspace_registry_get debian lifecycle)" = READY ] || exit 1
@@ -95,19 +99,28 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.boot','manager.capabilities','manager.cron','manager.displays','manager.guests','manager.migrate','manager.restart','manager.ssh','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.guests','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
-assert by_id['manager.migrate']['access']=='mutating' and by_id['manager.migrate']['argument_count']=='variable'
-assert by_id['manager.boot']['access']=='mutating' and by_id['manager.boot']['argument_count']=='variable'
-assert by_id['manager.backup']['access']=='mutating' and by_id['manager.backup']['argument_count']=='variable'
-assert by_id['manager.ssh']['access']=='mutating' and by_id['manager.ssh']['argument_count']=='variable'
-assert by_id['manager.cron']['access']=='mutating' and by_id['manager.cron']['argument_count']=='variable'
+assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
+assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
+assert by_id['manager.ssh']['access']=='read-only' and by_id['manager.ssh']['argument_count']==0
+assert by_id['manager.backup.create']['access']=='mutating' and by_id['manager.backup.create']['argument_count']==0
+assert by_id['manager.backup.recover']['access']=='mutating' and by_id['manager.backup.recover']['argument_count']==0
+assert by_id['manager.backup.restore']['access']=='mutating' and by_id['manager.backup.restore']['argument_count']==1
+assert by_id['manager.migrate.apply']['access']=='mutating' and by_id['manager.migrate.apply']['argument_count']==1
+assert by_id['manager.migrate.recover']['access']=='mutating' and by_id['manager.migrate.recover']['argument_count']==0
+assert by_id['manager.cron.enable']['access']=='mutating' and by_id['manager.cron.enable']['argument_count']==1
+assert by_id['manager.cron.disable']['access']=='mutating' and by_id['manager.cron.disable']['argument_count']==1
+assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
+assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
+assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
+assert by_id['manager.boot.status']['access']=='read-only'
 assert by_id['manager.status']['clients']==['cli','gtk','managerd','control_center_snapshot']
 assert by_id['manager.backup']['clients']==['cli']
 assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.boot']['clients']==['cli','gtk']
+assert by_id['manager.boot.enable']['clients']==['cli','gtk'] and by_id['manager.boot.disable']['clients']==['cli','gtk'] and by_id['manager.boot.status']['clients']==['cli','gtk']
 assert by_id['manager.start']['clients']==['cli','gtk']
 assert by_id['manager.restart']['clients']==['cli']
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
@@ -597,11 +610,11 @@ chmod +x "$TMP_SSHBIN/sshd"
 
 if env PATH="$TMP_SSHBIN:$PATH" PREFIX="$TMP/prefix-ssh-lifecycle" HOME="$TMP/home-ssh-lifecycle" TMPDIR="$TMP/tmp-ssh-lifecycle" bash -c '
   . "$1/lib/manager.sh"
-  first="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
+  first="$(TERNUX_JSON=1 tnx_cmd_manager ssh start)" || exit 1
   pid1="$(printf "%s" "$first" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"pid\"])")"
   kill -0 "$pid1" 2>/dev/null || { echo "pid not alive after start" >&2; exit 1; }
   again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_start)" || exit 1
-  stop="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
+  stop="$(TERNUX_JSON=1 tnx_cmd_manager ssh stop)" || exit 1
   sleep 0.3
   if kill -0 "$pid1" 2>/dev/null; then echo "pid still alive after stop" >&2; exit 1; fi
   stop_again="$(TERNUX_JSON=1 tnx_cmd_manager_ssh_stop)" || exit 1
@@ -648,15 +661,15 @@ chmod +x "$TMP_CRONBIN/crontab"
 
 if env PATH="$TMP_CRONBIN:$PATH" TERNUX_STATE_DIR="$TMP/state-cron-enable" HOME="$TMP/home-cron-enable" PREFIX="$TMP/prefix-cron-enable" bash -c '
   . "$1/lib/manager.sh"
-  enable1="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
+  enable1="$(TERNUX_JSON=1 tnx_cmd_manager cron enable --job backup-create)" || exit 1
   after_enable="$(crontab -l)"
   registry_after_enable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
   enable2="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
-  disable1="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
+  disable1="$(TERNUX_JSON=1 tnx_cmd_manager cron disable --job backup-create)" || exit 1
   after_disable="$(crontab -l)"
   registry_after_disable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
   disable2="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
-  if tnx_manager_cron_enable not-a-real-job >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager cron enable --job not-a-real-job >/dev/null 2>&1; then exit 1; fi
   printf "%s\n---AE---\n%s\n---RAE---\n%s\n---E2---\n%s\n---D1---\n%s\n---AD---\n%s\n---RAD---\n%s\n---D2---\n%s\n" \
     "$enable1" "$after_enable" "$registry_after_enable" "$enable2" "$disable1" "$after_disable" "$registry_after_disable" "$disable2"
 ' _ "$ROOT" > "$TMP/cron-mutation-result" 2>/dev/null; then
