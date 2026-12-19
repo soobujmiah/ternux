@@ -150,7 +150,6 @@ jobs:
           test -s dist/apt-rc/ternux-archive-key.asc
           test -x dist/apt-rc/bootstrap.sh
 
-
       - name: Preserve the signed RC channel and stage the stable v3.1.0 repository
         if: inputs.mode == 'publish-stable'
         run: |
