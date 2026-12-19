@@ -6,7 +6,7 @@ lang: "en"
 
 ## General-purpose scheduler design
 
-**Status: DESIGN BASELINE — implementation not started.**  
+**Status: DESIGN BASELINE — implementation not started.**
 **Requirement:** SCHED-001, v3.1.0.
 
 ## 1. Current baseline
