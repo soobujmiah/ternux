@@ -30,10 +30,331 @@ case "$record" in
   "v2 "*)
     format=argon2id
     phc=${record#v2 }
-    printf '%s\n' "$phc" | awk -F '\\$' '
+    printf '%s\n' "$phc" | awk -F '\ || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    salt_b64=$(printf '%s\n' "$phc" | awk -F '\)
+    while [ $((${#salt_b64} % 4)) -ne 0 ]; do salt_b64="${salt_b64}="; done
+    salt=$(printf '%s' "$salt_b64" | base64 -d 2>/dev/null) || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    case "$salt" in
+      *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;;
+    esac
+    [ "${#salt}" -eq 32 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    ;;
+  *)
+    set -- $record
+    [ "$#" -eq 2 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    salt=$1
+    expected=$2
+    case "$salt" in *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;; esac
+    case "$expected" in *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;; esac
+    [ "${#salt}" -eq 32 ] && [ "${#expected}" -eq 64 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    ;;
+esac
+
+[ -r /dev/tty ] && [ -w /dev/tty ] || {
+  printf '%s\n' 'Ternux startup authentication needs an interactive terminal.' >&2
+  exit 1
+}
+command -v stty >/dev/null 2>&1 || {
+  printf '%s\n' 'Terminal control is unavailable; startup authentication cannot continue.' >&2
+  exit 1
+}
+if [ "$format" = argon2id ]; then
+  command -v argon2 >/dev/null 2>&1 || {
+    printf '%s\n' 'Argon2 verifier is unavailable in this guest. Run tx auth migrate from Termux.' >&2
+    exit 1
+  }
+fi
+
+tty_state=$(stty -g < /dev/tty) || exit 1
+restore_echo() { stty "$tty_state" < /dev/tty 2>/dev/null || :; }
+trap 'restore_echo; exit 130' INT
+trap 'restore_echo; exit 143' TERM
+trap 'restore_echo; exit 129' HUP
+printf '%s' 'Ternux startup password: ' > /dev/tty
+if ! stty -echo < /dev/tty; then restore_echo; exit 1; fi
+IFS= read -r entered < /dev/tty
+read_status=$?
+restore_echo
+trap - INT TERM HUP
+printf '\n' > /dev/tty
+[ "$read_status" -eq 0 ] || exit 1
+[ -n "$entered" ] && [ "${#entered}" -le 1024 ] || {
+  unset entered
+  printf '%s\n' 'Startup password is incorrect.' >&2
+  exit 1
+}
+
+constant_time_equal() {
+  left=$1
+  right=$2
+  [ "${#left}" -eq "${#right}" ] || return 1
+  mismatch=0
+  while [ -n "$left" ]; do
+    left_char=${left%"${left#?}"}
+    right_char=${right%"${right#?}"}
+    [ "$left_char" = "$right_char" ] || mismatch=1
+    left=${left#?}
+    right=${right#?}
+  done
+  [ "$mismatch" -eq 0 ]
+}
+
+if [ "$format" = argon2id ]; then
+  actual=$(printf '%s' "$entered" | argon2 "$salt" -id -t 3 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null) || {
+    unset entered
+    printf '%s\n' 'Startup authentication could not be completed.' >&2
+    exit 1
+  }
+  expected=$phc
+else
+  actual=$(printf '%s:%s' "$salt" "$entered" | sha256sum | awk '{print $1}') || {
+    unset entered
+    printf '%s\n' 'Startup authentication could not be completed.' >&2
+    exit 1
+  }
+fi
+unset entered record phc salt salt_b64
+if ! constant_time_equal "$actual" "$expected"; then
+  unset actual expected
+  printf '%s\n' 'Startup password is incorrect.' >&2
+  exit 1
+fi
+unset actual expected
+exit 0
+ '
       NF == 6 && $1 == "" && $2 == "argon2id" && $3 == "v=19" &&
       $4 == "m=32768,t=3,p=1" &&
-      $5 ~ /^[A-Za-z0-9+\\/]{43}$/ && $6 ~ /^[A-Za-z0-9+\\/]{43}$/ { ok=1 }
+      length($5) == 43 && $5 !~ /[^A-Za-z0-9+\/]/ &&
+      length($6) == 43 && $6 !~ /[^A-Za-z0-9+\/]/ { ok=1 }
+      END { exit !ok }
+    ' || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    salt_b64=$(printf '%s\n' "$phc" | awk -F '\\$' '{print $5}')
+    while [ $((${#salt_b64} % 4)) -ne 0 ]; do salt_b64="${salt_b64}="; done
+    salt=$(printf '%s' "$salt_b64" | base64 -d 2>/dev/null) || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    case "$salt" in
+      *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;;
+    esac
+    [ "${#salt}" -eq 32 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    ;;
+  *)
+    set -- $record
+    [ "$#" -eq 2 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    salt=$1
+    expected=$2
+    case "$salt" in *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;; esac
+    case "$expected" in *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;; esac
+    [ "${#salt}" -eq 32 ] && [ "${#expected}" -eq 64 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    ;;
+esac
+
+[ -r /dev/tty ] && [ -w /dev/tty ] || {
+  printf '%s\n' 'Ternux startup authentication needs an interactive terminal.' >&2
+  exit 1
+}
+command -v stty >/dev/null 2>&1 || {
+  printf '%s\n' 'Terminal control is unavailable; startup authentication cannot continue.' >&2
+  exit 1
+}
+if [ "$format" = argon2id ]; then
+  command -v argon2 >/dev/null 2>&1 || {
+    printf '%s\n' 'Argon2 verifier is unavailable in this guest. Run tx auth migrate from Termux.' >&2
+    exit 1
+  }
+fi
+
+tty_state=$(stty -g < /dev/tty) || exit 1
+restore_echo() { stty "$tty_state" < /dev/tty 2>/dev/null || :; }
+trap 'restore_echo; exit 130' INT
+trap 'restore_echo; exit 143' TERM
+trap 'restore_echo; exit 129' HUP
+printf '%s' 'Ternux startup password: ' > /dev/tty
+if ! stty -echo < /dev/tty; then restore_echo; exit 1; fi
+IFS= read -r entered < /dev/tty
+read_status=$?
+restore_echo
+trap - INT TERM HUP
+printf '\n' > /dev/tty
+[ "$read_status" -eq 0 ] || exit 1
+[ -n "$entered" ] && [ "${#entered}" -le 1024 ] || {
+  unset entered
+  printf '%s\n' 'Startup password is incorrect.' >&2
+  exit 1
+}
+
+constant_time_equal() {
+  left=$1
+  right=$2
+  [ "${#left}" -eq "${#right}" ] || return 1
+  mismatch=0
+  while [ -n "$left" ]; do
+    left_char=${left%"${left#?}"}
+    right_char=${right%"${right#?}"}
+    [ "$left_char" = "$right_char" ] || mismatch=1
+    left=${left#?}
+    right=${right#?}
+  done
+  [ "$mismatch" -eq 0 ]
+}
+
+if [ "$format" = argon2id ]; then
+  actual=$(printf '%s' "$entered" | argon2 "$salt" -id -t 3 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null) || {
+    unset entered
+    printf '%s\n' 'Startup authentication could not be completed.' >&2
+    exit 1
+  }
+  expected=$phc
+else
+  actual=$(printf '%s:%s' "$salt" "$entered" | sha256sum | awk '{print $1}') || {
+    unset entered
+    printf '%s\n' 'Startup authentication could not be completed.' >&2
+    exit 1
+  }
+fi
+unset entered record phc salt salt_b64
+if ! constant_time_equal "$actual" "$expected"; then
+  unset actual expected
+  printf '%s\n' 'Startup password is incorrect.' >&2
+  exit 1
+fi
+unset actual expected
+exit 0
+ '{print $5}')
+    while [ $((${#salt_b64} % 4)) -ne 0 ]; do salt_b64="${salt_b64}="; done
+    salt=$(printf '%s' "$salt_b64" | base64 -d 2>/dev/null) || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    case "$salt" in
+      *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;;
+    esac
+    [ "${#salt}" -eq 32 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    ;;
+  *)
+    set -- $record
+    [ "$#" -eq 2 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    salt=$1
+    expected=$2
+    case "$salt" in *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;; esac
+    case "$expected" in *[!0-9a-f]*|'') printf '%s\n' 'Ternux startup password record is invalid.' >&2; exit 1 ;; esac
+    [ "${#salt}" -eq 32 ] && [ "${#expected}" -eq 64 ] || {
+      printf '%s\n' 'Ternux startup password record is invalid.' >&2
+      exit 1
+    }
+    ;;
+esac
+
+[ -r /dev/tty ] && [ -w /dev/tty ] || {
+  printf '%s\n' 'Ternux startup authentication needs an interactive terminal.' >&2
+  exit 1
+}
+command -v stty >/dev/null 2>&1 || {
+  printf '%s\n' 'Terminal control is unavailable; startup authentication cannot continue.' >&2
+  exit 1
+}
+if [ "$format" = argon2id ]; then
+  command -v argon2 >/dev/null 2>&1 || {
+    printf '%s\n' 'Argon2 verifier is unavailable in this guest. Run tx auth migrate from Termux.' >&2
+    exit 1
+  }
+fi
+
+tty_state=$(stty -g < /dev/tty) || exit 1
+restore_echo() { stty "$tty_state" < /dev/tty 2>/dev/null || :; }
+trap 'restore_echo; exit 130' INT
+trap 'restore_echo; exit 143' TERM
+trap 'restore_echo; exit 129' HUP
+printf '%s' 'Ternux startup password: ' > /dev/tty
+if ! stty -echo < /dev/tty; then restore_echo; exit 1; fi
+IFS= read -r entered < /dev/tty
+read_status=$?
+restore_echo
+trap - INT TERM HUP
+printf '\n' > /dev/tty
+[ "$read_status" -eq 0 ] || exit 1
+[ -n "$entered" ] && [ "${#entered}" -le 1024 ] || {
+  unset entered
+  printf '%s\n' 'Startup password is incorrect.' >&2
+  exit 1
+}
+
+constant_time_equal() {
+  left=$1
+  right=$2
+  [ "${#left}" -eq "${#right}" ] || return 1
+  mismatch=0
+  while [ -n "$left" ]; do
+    left_char=${left%"${left#?}"}
+    right_char=${right%"${right#?}"}
+    [ "$left_char" = "$right_char" ] || mismatch=1
+    left=${left#?}
+    right=${right#?}
+  done
+  [ "$mismatch" -eq 0 ]
+}
+
+if [ "$format" = argon2id ]; then
+  actual=$(printf '%s' "$entered" | argon2 "$salt" -id -t 3 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null) || {
+    unset entered
+    printf '%s\n' 'Startup authentication could not be completed.' >&2
+    exit 1
+  }
+  expected=$phc
+else
+  actual=$(printf '%s:%s' "$salt" "$entered" | sha256sum | awk '{print $1}') || {
+    unset entered
+    printf '%s\n' 'Startup authentication could not be completed.' >&2
+    exit 1
+  }
+fi
+unset entered record phc salt salt_b64
+if ! constant_time_equal "$actual" "$expected"; then
+  unset actual expected
+  printf '%s\n' 'Startup password is incorrect.' >&2
+  exit 1
+fi
+unset actual expected
+exit 0
+ '
+      NF == 6 && $1 == "" && $2 == "argon2id" && $3 == "v=19" &&
+      $4 == "m=32768,t=3,p=1" &&
+      length($5) == 43 && $5 !~ /[^A-Za-z0-9+\/]/ &&
+      length($6) == 43 && $6 !~ /[^A-Za-z0-9+\/]/ { ok=1 }
       END { exit !ok }
     ' || {
       printf '%s\n' 'Ternux startup password record is invalid.' >&2
