@@ -109,7 +109,7 @@ _tnx_auth_guest_ready() {
       U="$1"; D="$2"; H="$(getent passwd "$U" | cut -d: -f6)"
       command -v argon2 >/dev/null 2>&1 &&
         probe="$(printf '%s' 'ternux-kdf-contract-check' | argon2 '0123456789abcdef0123456789abcdef' -id -t 1 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null)" &&
-        printf '%s\n' "$probe" | awk -F '\044' 'NF == 6 && $1 == "" && $2 == "argon2id" && $3 == "v=19" && $4 == "m=32768,t=1,p=1" && length($5) == 43 && length($6) == 43 { ok=1 } END { exit !ok }' &&
+        printf '%s\n' "$probe" | awk -F '\044' "NF == 6 && \$1 == \"\" && \$2 == \"argon2id\" && \$3 == \"v=19\" && \$4 == \"m=32768,t=1,p=1\" && length(\$5) == 43 && length(\$6) == 43 { ok=1 } END { exit !ok }" &&
         [ -x /usr/local/bin/ternux-authenticate ] && [ ! -L /usr/local/bin/ternux-authenticate ] &&
         [ -x /usr/local/bin/ternux-configure-prompt ] && [ ! -L /usr/local/bin/ternux-configure-prompt ] &&
         [ -n "$H" ] && [ ! -L "$H/.bashrc" ] && [ ! -L "$H/.zshrc" ] &&
