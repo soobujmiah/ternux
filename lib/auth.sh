@@ -170,6 +170,10 @@ EOF
       return 1
     }
   done < <(tnx_distro_installed_managed_list)
+  _tnx_auth_guest_ready || {
+    tnx_fail "Guest startup-authentication readiness verification failed after preparation."
+    return 1
+  }
 }
 
 tnx_cmd_auth() {
