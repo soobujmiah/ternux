@@ -4,7 +4,7 @@ description: "Owner-approved typed operation contract for CLI, browser, GTK and 
 lang: "en"
 ---
 
-# Unified Ternux Management API design
+## Unified Ternux Management API design
 
 **Status: OWNER-APPROVED FOR v3.1.0 — design baseline; implementation not started.**  
 **Requirement:** MANAGER-013.
