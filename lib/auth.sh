@@ -189,7 +189,9 @@ tnx_cmd_auth() {
   source_hash="$(sha256sum "$file" 2>/dev/null | awk '{print $1}')" || { tnx_fail "Could not fingerprint the startup password record."; return 1; }
   [[ "$record" == "v2 "* ]] && is_v2=1
   if [ "$action" = migrate ] && [ "$is_v2" -eq 1 ]; then
-    tnx_info "Startup password is already using Argon2id."
+    command -v argon2 >/dev/null 2>&1 || { tnx_fail "Argon2 is required on the Termux host. Install it with: pkg install argon2"; return 1; }
+    _tnx_auth_prepare_guests || return 1
+    tnx_ok "Startup password is already using Argon2id; all installed managed guest hooks are refreshed."
     return 0
   fi
   if { exec 3<>/dev/tty; } 2>/dev/null; then tty_fd=3
