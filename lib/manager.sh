@@ -514,12 +514,12 @@ tnx_manager_capabilities() {
 }
 
 tnx_manager_dispatch() {
-  local operation="${1:-}" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
+  local operation="${1:-}" client="${2:-cli}" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
   local expected="${TNX_MANAGER_OPERATION_ARGUMENT_COUNT[${1:-}]:-0}"
   local kind="${TNX_MANAGER_OPERATION_ARGUMENT_KIND[${1:-}]:-none}"
-  local client="${TNX_MANAGER_CLIENT:-cli}" allowed_client=0 declared
+  local allowed_client=0 declared
   local -a clients=()
-  shift || true
+  shift 2 || true
   [ -n "$handler" ] || { tnx_manager_error "UNKNOWN_OPERATION" "Unsupported manager operation '${operation:-}'."; return 2; }
   IFS=',' read -r -a clients <<< "${TNX_MANAGER_OPERATION_CLIENTS[$operation]:-cli}"
   for declared in "${clients[@]}"; do [ "$declared" = "$client" ] && allowed_client=1; done
@@ -1119,7 +1119,7 @@ tnx_cmd_manager() {
       return 2
       ;;
   esac
-  tnx_manager_dispatch "$operation" "$@"
+  tnx_manager_dispatch "$operation" cli "$@"
 }
 
 # Journal phase changes use atomic replacement so recovery never observes a
