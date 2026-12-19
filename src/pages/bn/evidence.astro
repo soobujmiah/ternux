@@ -1,7 +1,7 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
-const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evidence lab" }];
+const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "পরীক্ষার প্রমাণ" }];
 ---
 
 <SiteLayout
@@ -14,7 +14,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
 >
   <main id="main">
     <header class="page-intro">
-      <span class="eyebrow">০৫ / EVIDENCE LAB · পরিমাপ, প্রচারণা নয়</span>
+      <span class="eyebrow">০৫ / পরীক্ষার প্রমাণ · পরিমাপ, প্রচারণা নয়</span>
       <h1>
         পরীক্ষা দেখান।
         <br />
@@ -27,18 +27,18 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
       </p>
       <div class="hero-actions">
         <a class="action-primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
-          BENCHMARK INDEX ↗
+          পরিমাপের সূচি ↗
         </a>
         <a
           class="action-secondary"
           href="https://github.com/soobujmiah/ternux/tree/main/experiments"
         >
-          RAW EXPERIMENT ARCHIVE ↗
+          মূল পরীক্ষার সংগ্রহ ↗
         </a>
       </div>
     </header>
     <section class="content-section">
-      <span class="section-code">০১ / ACCELERATOR RESEARCH · ২০২৬-১২-১৫</span>
+      <span class="section-code">০১ / ত্বরণ গবেষণা · ২০২৬-১২-১৫</span>
       <h2>Hexagon HTP0: দশ মিনিটের sustained inference</h2>
       <p>
         একটি ৬০০-সেকেন্ড server session, model resident রাখা, ৩৭৯টি completion
@@ -49,15 +49,15 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
       <div class="report-stats">
         <div class="report-stat">
           <strong>50.53</strong>
-          <span>গড় TOK/S</span>
+          <span>গড় টোকেন/সেকেন্ড</span>
         </div>
         <div class="report-stat">
           <strong>379</strong>
-          <span>COMPLETION BATCH</span>
+          <span>সম্পন্ন ব্যাচ</span>
         </div>
         <div class="report-stat">
           <strong>24,256</strong>
-          <span>GENERATED TOKEN</span>
+          <span>তৈরি টোকেন</span>
         </div>
         <div class="report-stat">
           <strong>600s</strong>
@@ -66,7 +66,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
       </div>
       <div class="report-grid">
         <div class="content-panel">
-          <span class="status-label">BASELINE → SUSTAINED</span>
+          <span class="status-label">প্রাথমিক মান → দীর্ঘ পরীক্ষা</span>
           <h3>51.3 → 50.53 tok/s</h3>
           <p>
             তিনটি baseline run-এর median ছিল ৫১.৩ tok/s। Sustained run-এর
@@ -76,7 +76,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
         </div>
         <div class="content-panel">
           <span class="status-label" style="color:var(--amber)">
-            COOLDOWN-এর পর RECOVERY
+            ঠান্ডা করার পর পুনরুদ্ধার
           </span>
           <h3>Baseline-এর 100.2%</h3>
           <p>
@@ -92,7 +92,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
           loading="lazy"
         />
         <figcaption>
-          FIG 01 / GENERATION SPEED · ৩০-সেকেন্ড sampling · মূল experiment chart
+          চিত্র ০১ / টোকেন তৈরির গতি · ৩০-সেকেন্ডের নমুনা · মূল পরীক্ষার চিত্র
         </figcaption>
       </figure>
       <div class="report-grid">
@@ -102,7 +102,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
             alt="দশ মিনিটে Hexagon thermal zone ও battery temperature"
             loading="lazy"
           />
-          <figcaption>FIG 02 / HVX · HMX · BATTERY TEMPERATURE</figcaption>
+          <figcaption>চিত্র ০২ / HVX · HMX · ব্যাটারির তাপমাত্রা</figcaption>
         </figure>
         <figure class="chart-frame">
           <img
@@ -110,7 +110,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
             alt="Sustained পরীক্ষায় performance কমার চিত্র"
             loading="lazy"
           />
-          <figcaption>FIG 03 / PERFORMANCE DEGRADATION</figcaption>
+          <figcaption>চিত্র ০৩ / কর্মক্ষমতা হ্রাস</figcaption>
         </figure>
       </div>
       <div class="warning-panel">
@@ -179,7 +179,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
       </div>
     </section>
     <section class="content-section">
-      <span class="section-code">০৩ / RELEASE BOUNDARY</span>
+      <span class="section-code">০৩ / প্রকাশনার সীমা</span>
       <h2>Research result মানেই supported feature নয়</h2>
       <div class="report-grid">
         <div class="content-panel">
@@ -207,28 +207,28 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
       </p>
     </section>
     <section class="content-section">
-      <span class="section-code">০৪ / SOURCE MATERIAL</span>
+      <span class="section-code">০৪ / মূল উপাত্ত</span>
       <h2>শুধু সারাংশ নয়, প্রমাণও দেখুন।</h2>
       <div class="report-links">
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
           পূর্ণ পরীক্ষার রিপোর্ট ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
-          SUMMARY JSON ↗
+          সারাংশ JSON ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
-          RAW GENERATION CSV ↗
+          টোকেন তৈরির কাঁচা CSV ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
-          RAW THERMAL CSV ↗
+          তাপমাত্রার কাঁচা CSV ↗
         </a>
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
-          COOLDOWN TELEMETRY ↗
+          শীতলীকরণ পর্যবেক্ষণ তথ্য ↗
         </a>
       </div>
     </section>
     <section class="content-section">
-      <span class="section-code">০৫ / RELATED MEASUREMENTS</span>
+      <span class="section-code">০৫ / সম্পর্কিত পরিমাপ</span>
       <h2>সঙ্গের Vulkan পরীক্ষাটিও পড়ুন।</h2>
       <p>
         একই দিন, একই ডিভাইসে ১০ মিনিটের Vulkan inference experiment-ও চালানো
@@ -239,7 +239,7 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "Evid
         class="text-link"
         href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md"
       >
-        SUSTAINED VULKAN REPORT ↗
+        দীর্ঘস্থায়ী Vulkan পরীক্ষার প্রতিবেদন ↗
       </a>
     </section>
   </main>
