@@ -18,14 +18,20 @@ bootstrap/key/index and the RC signed index return HTTP 404. The RC bootstrap
 and signing key return HTTP 200, but neither hosted repository can currently
 install `ternux` with `pkg install`. The RC channel remains reserved for
 opt-in candidate testing after its signed repository is published.
-The owner revoked the 2026-11-14 decision that tied package distribution to
-future platform scope. Current source status and release evidence are summarized
-in the [project roadmap](project/PROJECT-ROADMAP.html). Any return of APT
-requires a separate feasibility decision. See the [Next Version package
-distribution assessment](next/APT-DISTRIBUTION-FEASIBILITY.html); keep the
-pinned source installer unless a later prototype demonstrates clear user
-benefit and passes security, recovery, and operational gates. No APT
-installation method is currently available or supported.
+The owner subsequently decided on 2026-12-16 to republish the stable APT
+channel, and reaffirmed that decision for v3.1.0. This is an implementation
+decision, not evidence that the repository is already live. The current release
+workflow still contains v2.0.0-specific checks and does not yet provide a
+verified v3.1.0 stable publication path. Until a reproducible v3.1.0 package,
+trusted signature, signed repository index, install/update/rollback tests, and
+published URLs have all been verified, the stable APT channel remains
+unavailable and the pinned source installer remains the supported route.
+
+Current implementation and release evidence are summarized in the
+[project roadmap](project/PROJECT-ROADMAP.html) and
+[requirements tracker](project/REQUIREMENTS-TRACKER.html). Do not use
+`pkg install ternux` until the stable repository is actually published and
+its signed metadata has been independently checked.
 
 ## Trust fingerprint
 

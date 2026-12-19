@@ -87,7 +87,7 @@ ternux ever builds it; this is a known gap, not an oversight.
   and isn't display-bound the way `tx gui` is; see
   [SERVICE-ARCHITECTURE.md](SERVICE-ARCHITECTURE.md) for its own trust
   model.
-- A future dedicated native Android *app* (as opposed to a GTK window
-  inside Termux) is the subject of [PR #400](https://github.com/soobujmiah/ternux/pull/400)'s
-  planning-only proposal, explicitly gated behind v3 reaching stable — not
-  described here.
+- The dedicated native Android *app* (as opposed to a GTK window
+  inside Termux) is the subject of [PR #400](https://github.com/soobujmiah/ternux/pull/400).
+  The owner has included this initiative in v3.1.0; the PR remains Draft
+  pending architecture review. It is not implemented or device-qualified yet.
