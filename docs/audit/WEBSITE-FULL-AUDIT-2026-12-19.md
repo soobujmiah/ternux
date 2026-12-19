@@ -9,7 +9,7 @@
 
 The review inspected the complete tracked website route inventory and the relevant shared implementation:
 
-- All 13 principal English/Bengali page families: home, platform, distributions, capabilities, architecture, evidence, HTP field report, installation, about and community, including the four data-driven distribution detail routes.
+- All principal English/Bengali page families: home, platform, distributions, capabilities, architecture, evidence, HTP field report, installation, about and community, including the four data-driven distribution detail routes.
 - Shared page shell, documentation layout, contributor Markdown wrapper, language/navigation data, distribution content data and global stylesheet. The documentation navigation contains 22 English and 22 Bengali destinations, with no duplicate target paths.
 - Astro route generation, Markdown publication rules, deployment finalizer, sitemap generation and the website/documentation validation suite.
 - Live public-site content for the home, capabilities, platform, architecture, distributions, evidence, about and installation routes.
