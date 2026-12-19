@@ -380,7 +380,7 @@ if env TERNUX_STATE_DIR="$TMP/state-errors" HOME="$TMP/home-errors" bash -c '
   . "$1/lib/manager.sh"
   run_error(){
     local output="" rc=0
-    output="$(TERNUX_JSON=1 tnx_manager_dispatch "$1" "${@:2}")" || rc=$?
+    output="$(TERNUX_JSON=1 tnx_manager_dispatch "$1" cli "${@:2}")" || rc=$?
     [ "$rc" -eq 2 ] || return 1
     printf "%s\n" "$output"
   }
