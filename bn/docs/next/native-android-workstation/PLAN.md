@@ -7,11 +7,11 @@ alt_url: "/docs/next/native-android-workstation/PLAN.html"
 
 ## Native Android Workstation — স্থাপত্য ও বাস্তবায়ন পরিকল্পনা
 
-**অবস্থা: PROPOSED — শুধু পরিকল্পনা। এই নথি বাস্তবায়নের অনুমতি নয়।**
+**অবস্থা: v3.1.0-এর জন্য মালিক-অনুমোদিত scope — ধাপে ধাপে বাস্তবায়ন; এই PR architecture review-এর জন্য Draft। এই নথি নিজে destructive operation-এর অনুমতি নয়।**
 
 **মালিকের scope সংশোধন (২০ ডিসেম্বর ২০২৬):** এই PR-এর Native Android Workstation উদ্যোগটি স্পষ্টভাবে Ternux v3.1.0-এর অন্তর্ভুক্ত। V3 stable release-এর পর শুরু করার আগের শর্তটি বাতিল হয়েছে। বাস্তবায়ন v3.1.0 execution plan অনুসরণ করবে; Unified Typed Management API (MANAGER-013), security model এবং বর্তমান Termux/PRoot পরিবেশ সংরক্ষণ prerequisite। এই সিদ্ধান্ত PR merge, Termux প্রতিস্থাপন, user data migration/delete, heavyweight runtime install বা বিদ্যমান environment পরিবর্তনের স্বয়ংক্রিয় অনুমতি নয়। ছোট reviewable ধাপে কাজ হবে; destructive বা network-exposed operation-এর জন্য স্পষ্ট অনুমোদন লাগবে।
 
-এই নথিতে Native Android Workstation নিয়ে আলোচনা করা সিদ্ধান্ত, architecture, সীমাবদ্ধতা, গবেষণা, ধাপ ও ভবিষ্যৎ agent-এর নির্দেশনা একত্র করা হয়েছে। এটি release promise, বর্তমান support claim বা বিদ্যমান installation পরিবর্তনের অনুমতি নয়।
+এই নথিতে Native Android Workstation নিয়ে আলোচনা করা সিদ্ধান্ত, architecture, সীমাবদ্ধতা, গবেষণা ও বাস্তবায়নের ধাপ একত্র করা হয়েছে। এটি v3.1.0-এর অনুমোদিত scope ও architecture intent নথিভুক্ত করে; তবে কোনো feature বাস্তবায়িত, qualified বা shipped হয়েছে—তার প্রমাণ নয় এবং বিদ্যমান installation পরিবর্তনের অনুমতিও নয়।
 
 ## ১. পণ্যের লক্ষ্য
 
