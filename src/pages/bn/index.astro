@@ -5,45 +5,31 @@ const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "ট�
 const capabilities = [
   {
     code: "ENV / 01",
-    title: "লিনাক্স পরিবেশ",
-    text: "নিজস্ব guest lifecycle ও package ecosystem-সহ চারটি রক্ষণাবেক্ষণাধীন ARM64 desktop profile।",
+    title: "Linux পরিবেশ",
+    text: "চারটি রক্ষণাবেক্ষণাধীন ARM64 desktop profile থেকে বেছে নিন।",
     state: "রক্ষণাবেক্ষণাধীন",
     href: "/bn/distributions/",
   },
   {
     code: "DESK / 02",
     title: "ফোনে Linux desktop",
-    text: "Termux:X11-এর মাধ্যমে Xfce; Android host নিজের নিয়ন্ত্রণে থাকে।",
+    text: "Termux:X11 দিয়ে Xfce চালান; Android নিজের নিয়ন্ত্রণে থাকে।",
     state: "উপলভ্য",
     href: "/bn/platform/",
   },
   {
-    code: "GPU / 03",
-    title: "গ্রাফিক্স ও 3D",
-    text: "Zink, Turnip ও VirGL route এবং reference device-এ মাপা Blender EEVEE workload।",
+    code: "DEV / 03",
+    title: "Graphics ও development",
+    text: "প্রয়োজনমতো programming tool, GPU graphics ও 3D কাজ যোগ করুন।",
     state: "ডিভাইসভেদে ভিন্ন",
     href: "/bn/evidence/",
   },
   {
-    code: "DEV / 04",
-    title: "ফোনেই development",
-    text: "প্রয়োজন অনুযায়ী Git, Python, Node.js, compiler ও Android tooling।",
-    state: "ঐচ্ছিক",
-    href: "/bn/docs/WORKLOADS.html",
-  },
-  {
-    code: "AI / 05",
-    title: "স্থানীয় AI inference",
-    text: "Managed CPU ও Vulkan route। Hexagon HTP গবেষণা আলাদা করে দেখানো হয়; এটি supported feature নয়।",
+    code: "AI / 04",
+    title: "স্থানীয় AI গবেষণা",
+    text: "CPU ও Vulkan workload চলে; Hexagon HTP এখনো পরীক্ষামূলক।",
     state: "পরীক্ষামূলক",
     href: "/bn/evidence/htp-soak/",
-  },
-  {
-    code: "SYS / 06",
-    title: "সিস্টেম নিয়ন্ত্রণ",
-    text: "CLI, Native GTK Manager, loopback Control Center এবং সীমাবদ্ধ service operation।",
-    state: "সীমিত নিয়ন্ত্রণ",
-    href: "/bn/architecture/",
   },
 ];
 ---
@@ -70,9 +56,7 @@ const capabilities = [
           মাত্রা।
         </h1>
         <p class="lede">
-          Ternux Android ডিভাইস থেকে ব্যবহারযোগ্য Linux workstation তৈরি
-          করে—root ছাড়াই, Android-কে সরিয়ে না দিয়ে, আর hardware-এর সীমা আড়াল না
-          করে। নিজের সিস্টেমকে পরীক্ষা, সাজানো ও বোঝার একটি পরিবেশ।
+          Ternux আপনার Android ফোনে ব্যবহারযোগ্য Linux workstation তৈরি করে—root ছাড়াই এবং Android-কে না সরিয়ে। প্রথমে desktop চালু করুন, পরে প্রয়োজনমতো tool যোগ করুন।
         </p>
         <div class="hero-actions">
           <a class="action-primary" href={baseUrl("/bn/installation/")}>
@@ -134,9 +118,7 @@ const capabilities = [
         <div>
           <span class="section-code">০১ / সিস্টেমের সক্ষমতা</span>
           <h2>
-            প্রতিশ্রুতির তালিকা নয়।
-            <br />
-            কাজ করা অংশের মানচিত্র।
+            ফোনে ব্যবহারযোগ্য Linux workstation।
           </h2>
         </div>
         <p>
@@ -230,10 +212,7 @@ const capabilities = [
             আর performance-এর পরিবর্তন।
           </h3>
           <p>
-            ৩৭৯টি request, ২৪,২৫৬ generated token এবং গড়ে ৫০.৫৩ tok/s। পরীক্ষায়
-            ধাপে ধাপে গতি কমেছে—যা probable thermal throttling-এর সঙ্গে
-            সামঞ্জস্যপূর্ণ; তবে একই সময়ে অন্য app চলছিল, যা নিয়ন্ত্রিত ছিল না।
-            Hexagon HTP এখনো পরীক্ষামূলক এবং সমর্থিত নয়; managed extension সক্রিয় নয়।
+            দশ মিনিটের পরীক্ষায় ৩৭৯টি request সম্পন্ন হয়েছে। অন্য app-ও চলছিল, তাই গতি কমার কারণ নিশ্চিত নয়। HTP এখনো পরীক্ষামূলক এবং সাধারণ ব্যবহারের জন্য সক্রিয় নয়।
           </p>
           <a class="text-link" href={baseUrl("/bn/evidence/htp-soak/")}>
             সম্পূর্ণ HTP পরীক্ষার প্রতিবেদন ↗
@@ -263,47 +242,6 @@ const capabilities = [
         0.5B লেখা থাকলেও llama.cpp runtime 1B model type / 630.17M parameter
         দেখিয়েছে। ফল শুধু এই নির্দিষ্ট file ও configuration-এর জন্য।
       </p>
-    </section>
-    <section class="section-block" id="boundaries">
-      <div class="section-heading">
-        <div>
-          <span class="section-code">০৪ / স্তরগুলোর সম্পর্ক</span>
-          <h2>
-            Android host হিসেবেই থাকে।
-            <br />
-            Ternux workspace তৈরি করে।
-          </h2>
-        </div>
-        <p>
-          প্রতিটি স্তরের কাজ আলাদা। Ternux Android kernel বদলায় না বা security
-          model পাশ কাটায় না।
-        </p>
-      </div>
-      <div class="architecture-flow">
-        <div class="architecture-node">
-          <small>01 / HARDWARE</small>
-          <strong>Android</strong>
-          <p>Kernel, driver, memory ও app sandbox।</p>
-        </div>
-        <div class="architecture-node">
-          <small>02 / NATIVE LAYER</small>
-          <strong>Termux</strong>
-          <p>Package, service, display bridge ও host tool।</p>
-        </div>
-        <div class="architecture-node">
-          <small>03 / CONTROL</small>
-          <strong>Ternux</strong>
-          <p>Profile, guest lifecycle, workload ও policy।</p>
-        </div>
-        <div class="architecture-node">
-          <small>04 / USERSPACE</small>
-          <strong>Linux guests</strong>
-          <p>Desktop, development ও local compute।</p>
-        </div>
-      </div>
-      <a class="text-link" href={baseUrl("/bn/architecture/")}>
-        সিস্টেম স্থাপত্য দেখুন ↗
-      </a>
     </section>
     <section class="section-block">
       <div class="section-heading">
