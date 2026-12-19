@@ -51,10 +51,11 @@ ln -s "$file" "$tmp/startup-password-link"
 if _tnx_auth_read_record "$tmp/startup-password-link" >/dev/null 2>&1; then fail "symlink verifier rejection"; fi
 pass "stale-source and symlink protections"
 
-(
+check_auth_lock() {
   local TNX_AUTH_LOCK_FD
   _tnx_auth_lock "$config"
   [ -n "${TNX_AUTH_LOCK_FD:-}" ]
-) || fail "startup verifier lock"
+}
+check_auth_lock || fail "startup verifier lock"
 [ "$(stat -c '%a' "$config/startup-password.lock")" = 600 ] || fail "lock file mode 0600"
 pass "startup verifier lock"
