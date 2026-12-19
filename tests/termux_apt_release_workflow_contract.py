@@ -11,7 +11,7 @@ assert "inputs.confirm_stable_release == true" in workflow
 assert "github.actor == 'soobujmiah'" in workflow
 assert "test \"$version\" = 3.1.0" in workflow
 assert 'ternux_${version}_all.deb' in workflow
-assert 'dpkg-deb --field "$deb" Version) = "$version"' in workflow
+assert 'test "$(dpkg-deb --field "$deb" Version)" = "$version"' in workflow
 assert "printf 'package_version=%s\\n' \"$version\"" in workflow
 assert "preserve-pages-apt.sh dist rc" in workflow
 assert "install -d dist/apt" in workflow
