@@ -6,7 +6,7 @@ lang: "en"
 
 ## Startup-password KDF migration
 
-**Status: DESIGN BASELINE — implementation not started.**  
+**Status: DESIGN BASELINE — implementation not started.**
 **Requirement:** SECURITY-006, v3.1.0.
 
 ## 1. Current state
