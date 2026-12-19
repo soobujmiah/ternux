@@ -519,6 +519,8 @@ check("generic OCI guests" not in english_home.split("generic OCI guests", 1)[1]
       "English homepage: generic OCI phrase should appear once")
 check("Native GTK Manager" in english_home and "Control Center" in english_home,
       "English homepage must describe the current native and browser management surfaces")
+check("প্রস্তাবিত ডিফল্ট" in bengali_home and "পরিচালিত প্রোফাইল" in bengali_home,
+      "Bengali homepage: profile status labels must be localized")
 check("GTK Manager" in bengali_home and "Control Center" in bengali_home,
       "Bengali homepage must describe the current native and browser management surfaces")
 check("Hexagon HTP remains experimental and unsupported" in english_home,
