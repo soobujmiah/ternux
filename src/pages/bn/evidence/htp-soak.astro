@@ -3,13 +3,17 @@ import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../../lib/content";
 const crumbs = [
   { label: "পরীক্ষার প্রমাণ", path: "/bn/evidence/" },
-  { label: "HTP sustained report" },
+  { label: "HTP পরীক্ষার প্রতিবেদন" },
 ];
+const experimentBase =
+  "https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
+const reportBase =
+  "https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
 ---
 
 <SiteLayout
   title="HTP-তে দশ মিনিটের AI inference — Ternux পরীক্ষার প্রতিবেদন"
-  description="Redmi Turbo 4 Pro-তে Hexagon HTP0-এর দশ মিনিটের পরীক্ষামূলক AI inference, তাপমাত্রা পর্যবেক্ষণ, শীতলীকরণের পর পুনরুদ্ধার ও সক্ষমতার সীমা।"
+  description="Redmi Turbo 4 Pro-তে HTP পরীক্ষার ফল, তাপমাত্রা ও সীমাবদ্ধতা।"
   canonical="/bn/evidence/htp-soak/"
   altUrl="/evidence/htp-soak/"
   lang="bn"
@@ -37,7 +41,7 @@ const crumbs = [
         </a>
         <a
           class="action-primary"
-          href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md"
+          href={`${reportBase}/README.md`}
         >
           মূল রিপোর্ট ↗
         </a>
@@ -64,7 +68,7 @@ const crumbs = [
         </div>
       </div>
       <div class="warning-panel">
-        <strong>শ্রেণিবিন্যাস: probable thermal throttling, নিশ্চিত নয়।</strong>{" "}
+        <strong>শ্রেণিবিন্যাস: তাপজনিত গতি-হ্রাস হতে পারে, নিশ্চিত নয়।</strong>{" "}
         প্রথম পাঁচ মিনিটের গড় ৫২.০১ tok/s; শেষ পাঁচ মিনিটে ৪৮.৯৩ tok/s। HVX/HMX
         thermal zone ৬০–৭৩°C-এ উঠেছিল। একই সময়ে YouTube, Chrome ও Termux:X11
         চলছিল বলে operator জানিয়েছেন, কিন্তু সেগুলো instrument বা control করা
@@ -76,7 +80,7 @@ const crumbs = [
       <h2>Generation speed স্থির থাকেনি।</h2>
       <figure class="chart-frame">
         <img
-          src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png"
+          src={`${experimentBase}/charts/generation-speed.png`}
           alt="দশ মিনিটে HTP generation speed"
         />
         <figcaption>টোকেন তৈরির গতি / ৩০-সেকেন্ডের ব্যবধান</figcaption>
@@ -84,14 +88,14 @@ const crumbs = [
       <div class="report-grid">
         <figure class="chart-frame">
           <img
-            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png"
+            src={`${experimentBase}/charts/temperature-timeline.png`}
             alt="Thermal zone timeline"
           />
           <figcaption>Hexagon HVX / HMX / ব্যাটারির তাপমাত্রা</figcaption>
         </figure>
         <figure class="chart-frame">
           <img
-            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/recovery-comparison.png"
+            src={`${experimentBase}/charts/recovery-comparison.png`}
             alt="Baseline ও cooldown-এর পর recovery তুলনা"
           />
           <figcaption>প্রাথমিক মান ও ঠান্ডা করার পর পুনরুদ্ধার</figcaption>
@@ -196,16 +200,16 @@ const crumbs = [
         <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
           পূর্ণ README ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
+        <a href={`${reportBase}/summary.json`}>
           সারাংশ JSON ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
+        <a href={`${reportBase}/sustained_results.csv`}>
           টোকেন তৈরির CSV ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
+        <a href={`${reportBase}/sustained_thermal.csv`}>
           তাপমাত্রার CSV ↗
         </a>
-        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
+        <a href={`${reportBase}/cooldown_telemetry.csv`}>
           শীতলীকরণের CSV ↗
         </a>
       </div>
