@@ -166,6 +166,7 @@ refresh it only through its supported synchronization workflow.
 | `docs/project/REPOSITORY-STRUCTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/RISK-REGISTER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/SECURITY-MODEL.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/SCHEDULER-DESIGN.md` | SHARED_REFERENCE | English-only scheduler engineering design — no Bengali mirror by owner policy |
 | `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SERVICE-ARCHITECTURE.md` |
 | `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SYSTEM-ARCHITECTURE.md` |
 | `docs/project/V3.1.0-EXECUTION-PLAN.md` | SHARED_REFERENCE | English-only engineering/release plan — no Bengali mirror by owner policy |
