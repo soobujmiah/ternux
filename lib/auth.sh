@@ -150,9 +150,9 @@ printf '%s' '$configure_b64' | base64 -d > /usr/local/bin/ternux-configure-promp
 chmod 0755 /usr/local/bin/ternux-authenticate /usr/local/bin/ternux-configure-prompt
 U='$user'
 D='$distro'
-H="$(getent passwd "$U" | cut -d: -f6)"
-[ -n "$H" ] || { echo 'Managed guest user home could not be resolved.' >&2; exit 1; }
-/usr/local/bin/ternux-configure-prompt "$D" "$H" /root
+H="\$(getent passwd "\$U" | cut -d: -f6)"
+[ -n "\$H" ] || { echo 'Managed guest user home could not be resolved.' >&2; exit 1; }
+/usr/local/bin/ternux-configure-prompt "\$D" "\$H" /root
 command -v argon2 >/dev/null 2>&1
 EOF
 )" || return 1
