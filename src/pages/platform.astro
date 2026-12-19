@@ -125,7 +125,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <h3>Install and switch</h3>
             <p>
               <code>tx distro install NAME</code> provisions a guest; several
-              profiles can be installed in one pass with
+              profiles can be installed in one pass with{" "}
               <code>--distros</code>. Each guest keeps its own display, state,
               and workspace record.
             </p>
@@ -223,7 +223,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <h3>Zink / Turnip (Adreno)</h3>
             <p>
               OpenGL runs on top of the guest's Vulkan driver. Mesa packages are
-              held on purpose on this route — an unguarded
+              held on purpose on this route — an unguarded{" "}
               <code>apt upgrade</code> can silently switch you back to software
               rendering.
             </p>
@@ -243,7 +243,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="panel">
             <h3>VirGL (compatibility)</h3>
             <p>
-              A shared host VirGL renderer with guest <code>virpipe</code>
+              A shared host VirGL renderer with guest <code>virpipe</code>{" "}
               Mesa. It works across more devices but renders through an extra
               translation layer, and the software fallback path is not verified
               on every profile.
@@ -300,7 +300,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           </div>
         </div>
         <p class="section-note">
-          Ternux configuration backup excludes guest root filesystems.
+          Ternux configuration backup excludes guest root filesystems.{" "}
           <code>proot-distro backup</code> is a separate operation for a full
           guest snapshot. Use <code>--no-shared-storage</code> on a one-off
           guest command when Android shared storage should not be mounted.
@@ -327,7 +327,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="info-card">
             <h3>Daily controls</h3>
             <p>
-              <code>tx start</code>, <code>tx stop</code>,<code>tx status</code>
+              <code>tx start</code>, <code>tx stop</code>,{" "}<code>tx status</code>
               , <code>tx logs</code> — the permanent interface to the
               workstation.
             </p>
