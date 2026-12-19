@@ -13,9 +13,11 @@ _tnx_const_time_eq() {
 }
 
 _tnx_auth_lock() {
-  local config="$1" lock
-  mkdir -p -m 0700 "$config" || return 1
-  [ ! -L "$config" ] || return 1
+  local config="$1" parent lock
+  parent="${config%/*}"
+  [ ! -L "$HOME" ] && [ ! -L "$parent" ] && [ ! -L "$config" ] || return 1
+  mkdir -p -m 0700 "$parent" "$config" || return 1
+  [ -d "$config" ] && [ ! -L "$config" ] || return 1
   lock="$config/startup-password.lock"
   [ ! -L "$lock" ] || return 1
   exec {TNX_AUTH_LOCK_FD}>"$lock" || return 1
