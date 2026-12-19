@@ -6,7 +6,7 @@ lang: "en"
 
 ## Unified Ternux Management API design
 
-**Status: OWNER-APPROVED FOR v3.1.0 — design baseline; implementation not started.**  
+**Status: OWNER-APPROVED FOR v3.1.0 — design baseline; implementation not started.**
 **Requirement:** MANAGER-013.
 
 ## 1. Current implementation boundary
