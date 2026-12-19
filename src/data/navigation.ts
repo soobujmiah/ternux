@@ -84,7 +84,10 @@ export const nav = {
         ["সক্ষমতার মানচিত্র", "/bn/capabilities/"],
         ["ব্যবস্থার স্থাপত্য", "/bn/docs/ARCHITECTURE.html"],
         ["সেবা স্থাপত্য", "/bn/docs/project/SERVICE-ARCHITECTURE.html"],
-        ["Android-এর ব্যাকগ্রাউন্ড সীমা", "/bn/docs/ANDROID-PHANTOM-PROCESS.html"],
+        [
+          "Android-এর ব্যাকগ্রাউন্ড সীমা",
+          "/bn/docs/ANDROID-PHANTOM-PROCESS.html",
+        ],
       ],
     },
     {
