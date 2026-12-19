@@ -18,19 +18,32 @@ _tnx_password_read_new() {
 }
 
 tnx_cmd_password() {
-  local what="${1:-}" file="$HOME/.config/ternux/startup-password" config="$HOME/.config/ternux" tmp salt digest
+  local what="${1:-}" file="$HOME/.config/ternux/startup-password" config="$HOME/.config/ternux"
+  local TNX_AUTH_LOCK_FD
   case "$what" in
     startup)
+      command -v argon2 >/dev/null 2>&1 || {
+        tnx_fail "Argon2 is required on the Termux host. Install it with: pkg install argon2"
+        return 1
+      }
+      mkdir -p -m 0700 "$config" || return 1
+      _tnx_auth_lock "$config" || { tnx_fail "Could not acquire the startup-authentication lock."; return 1; }
+      if ! _tnx_auth_guest_ready; then
+        tnx_confirm "Install Argon2 and refresh startup-authentication hooks in all managed guests before changing the password?" no || {
+          tnx_info "Startup password was not changed."
+          return 1
+        }
+        _tnx_auth_prepare_guests || return 1
+      fi
+      [ ! -L "$config" ] && [ ! -L "$file" ] || { tnx_fail "Unsafe startup password path."; return 1; }
       _tnx_password_read_new "New startup password" || return 1
-      mkdir -p -m 0700 "$config" || { unset TNX_NEW_PASSWORD; return 1; }
-      [ ! -L "$config" ] && [ ! -L "$file" ] || { unset TNX_NEW_PASSWORD; tnx_fail "Unsafe startup password path."; return 1; }
-      salt="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
-      digest="$(printf '%s:%s' "$salt" "$TNX_NEW_PASSWORD" | sha256sum | awk '{print $1}')"
+      if ! _tnx_auth_write_v2 "$file" "$TNX_NEW_PASSWORD"; then
+        unset TNX_NEW_PASSWORD
+        tnx_fail "Could not atomically write the Argon2id startup password record."
+        return 1
+      fi
       unset TNX_NEW_PASSWORD
-      [[ "$salt" =~ ^[0-9a-f]{32}$ && "$digest" =~ ^[0-9a-f]{64}$ ]] || { tnx_fail "Could not hash the startup password."; return 1; }
-      tmp="$(umask 077; mktemp "$config/.startup-password.XXXXXX")" || return 1
-      printf '%s %s\n' "$salt" "$digest" > "$tmp" && chmod 0600 "$tmp" && mv -f "$tmp" "$file" || { rm -f "$tmp"; return 1; }
-      tnx_ok "Startup password changed for native Termux and all managed guest shells."
+      tnx_ok "Startup password changed to Argon2id v2 for native Termux and all prepared managed guest shells."
       ;;
     sudo)
       local distro user password
