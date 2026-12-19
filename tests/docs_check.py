@@ -452,11 +452,11 @@ for source, required in (
     ("docs/index.md", ("pkg install ternux",)),
     ("bn/docs/index.md", ("pkg install ternux",)),
     ("docs/QUICK-START.md", ("Debian, Ubuntu, Kali Linux, and Alpine", "Eleven additional named recipes")),
-    ("bn/docs/QUICK-START.md", ("Debian, Ubuntu, Kali Linux ও Alpine", "আরও ১১টি নামযুক্ত")),
+    ("bn/docs/QUICK-START.md", ("ডেবিয়ান, উবুন্টু, কালি লিনাক্স ও আল্পাইন", "আরও ১১টি নামযুক্ত")),
     ("docs/BENCHMARKS.md", ("35.1",)),
     ("bn/docs/BENCHMARKS.md", ("৩৫.১",)),
     ("src/pages/index.astro", ("The stable Termux package channel is currently unavailable.",)),
-    ("src/pages/bn/index.astro", ("Termux-এর stable package channel বর্তমানে পাওয়া যাচ্ছে না.",)),
+    ("src/pages/bn/index.astro", ("Termux-এর stable package channel বর্তমানে পাওয়া যাচ্ছে না",)),
 ):
     # Prettier reflows long lines, so match against whitespace-normalized
     # source instead of raw line-broken text.
