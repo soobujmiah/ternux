@@ -86,6 +86,14 @@ jobs:
           bash tests/bootstrap_source_sync.sh
           bash tests/documented_install_pin.sh
 
+      - name: Calculate candidate bootstrap archive checksum
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 --connect-timeout 15 \
+            https://codeload.github.com/soobujmiah/ternux/tar.gz/7e3b82f3533a358a2a6af14fce8f85fc0b6bbe1f \
+            -o "${{ runner.temp }}/ternux-candidate.tar.gz"
+          sha256sum "${{ runner.temp }}/ternux-candidate.tar.gz"
+
       - name: Upload pinned source archive for digest verification
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
