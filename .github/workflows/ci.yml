@@ -152,8 +152,8 @@ jobs:
 
       - name: Temporary Prettier diagnostic
         run: |
-          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro
-          git diff -- src/pages/index.astro src/pages/bn/index.astro
+          npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro src/pages/bn/installation.astro
+          git diff -- src/pages/index.astro src/pages/bn/index.astro src/pages/bn/installation.astro
 
       - name: Check website source formatting
         run: npm run format:check

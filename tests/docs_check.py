@@ -459,9 +459,21 @@ for source, required in (
     page = re.sub(r"\s+", " ", read(ROOT / source))
     for phrase in required:
         check(phrase in page, f"{source}: current capability/evidence copy missing {phrase}")
-check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", read(ROOT / "src/styles/site.css")) is not None,
+site_css = read(ROOT / "src/styles/site.css")
+check(re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", site_css) is not None,
       "site.css: reduced-motion support missing")
-check("data-copy" in read(ROOT / "src/layouts/SiteLayout.astro"), "site shell: command copy control missing")
+check("fonts.googleapis.com" not in site_css and site_css.count("@font-face") >= 3,
+      "site.css: site fonts must be self-hosted")
+check(":focus-visible" in site_css,
+      "site.css: keyboard focus styles missing")
+site_shell = read(ROOT / "src/layouts/SiteLayout.astro")
+for token in ("data-copy", "aria-live", 'execCommand("copy")', "window.setTimeout", "কপি হয়েছে"):
+    check(token in site_shell, f"site shell: accessible clipboard behavior missing {token}")
+bengali_home_source = read(ROOT / "src/pages/bn/index.astro")
+check(bengali_home_source.count("<span>রুটবিহীন নকশা</span>") == 1 and
+      "ROOTLESS BY DESIGN" not in bengali_home_source and
+      "OPEN SOURCE" not in bengali_home_source,
+      "Bengali homepage: duplicate or untranslated hero labels")
 for source, required in (
     ("src/pages/index.astro", ("ANDROID / ARM64 / ROOTLESS LINUX", "NO ROOT REQUIRED", "EVIDENCE-LED")),
     ("src/pages/bn/index.astro", ("অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স", "রুটের প্রয়োজন নেই", "প্রমাণভিত্তিক")),
@@ -509,6 +521,19 @@ check("Hexagon HTP remains experimental and unsupported" in english_home,
       "English homepage must not present HTP as supported NPU acceleration")
 check("Hexagon HTP এখনো পরীক্ষামূলক এবং সমর্থিত নয়" in bengali_home,
       "Bengali homepage must not present HTP as supported NPU acceleration")
+english_install_page = read(ROOT / "src/pages/installation.astro")
+bengali_install_page = read(ROOT / "src/pages/bn/installation.astro")
+install_pin_pattern = r"https://raw\.githubusercontent\.com/soobujmiah/ternux/([0-9a-f]{40})/install\.sh"
+english_page_pins = re.findall(install_pin_pattern, english_install_page)
+bengali_page_pins = re.findall(install_pin_pattern, bengali_install_page)
+check(len(english_page_pins) == 2 and english_page_pins == bengali_page_pins,
+      "English/Bengali installation pages must use the same immutable installer pin")
+check("main কমান্ড এখন কাজ করে না" not in bengali_install_page,
+      "Bengali installation page must not claim the pinned installer route is broken")
+check("bash install.sh --distros debian,ubuntu,kali,alpine" in bengali_install_page,
+      "Bengali installation page must use --distros for all maintained guest profiles")
+check("--all</code> সব optional workload নির্বাচন করে" in bengali_install_page,
+      "Bengali installation page must distinguish all workloads from all guest profiles")
 for page in ("docs/QUICK-START.md", "bn/docs/QUICK-START.md"):
     text = read(ROOT / page)
     check("Debian + Xfce4" not in text,
