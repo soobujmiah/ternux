@@ -130,6 +130,7 @@ _tnx_auth_prepare_guests() {
     tnx_distro_profile "$distro" || { tnx_fail "No package recipe for guest '$distro'."; return 1; }
     family="$TNX_DP_FAMILY"
     user="$(tnx_distro_user "$distro")"
+    [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { tnx_fail "Unsafe managed guest username for '$distro'."; return 1; }
     script="$(cat <<EOF
 set -eu
 case '$family' in
