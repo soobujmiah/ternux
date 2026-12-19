@@ -4,7 +4,7 @@ description: "Opt-in, authenticated and auditable remote management for Ternux v
 lang: "en"
 ---
 
-# LAN and remote administration design
+## LAN and remote administration design
 
 **Status: DESIGN BASELINE — implementation not started.**  
 **Requirement:** REMOTE-001, v3.1.0.
