@@ -5,7 +5,8 @@ from pathlib import Path
 workflow = Path(".github/workflows/termux-apt-release.yml").read_text()
 assert "publish-stable" in workflow
 assert "withdraw-v2" not in workflow and "withdraw_v2" not in workflow
-assert "type: boolean" in workflow and "default: false" in workflow
+assert "      confirm_stable_release:\n        description:" in workflow
+assert "        type: boolean\n        default: false" in workflow
 assert "inputs.confirm_stable_release == true" in workflow
 assert "github.actor == 'soobujmiah'" in workflow
 assert "test \"$version\" = 3.1.0" in workflow
