@@ -63,3 +63,14 @@ check_auth_lock() {
 check_auth_lock || fail "startup verifier lock"
 [ "$(stat -c '%a' "$config/startup-password.lock")" = 600 ] || fail "lock file mode 0600"
 pass "startup verifier lock"
+
+# A non-interactive password change must not prepare guests or install packages.
+source "$ROOT/lib/password.sh"
+tnx_fail() { :; }
+tnx_ok() { :; }
+tnx_confirm() { printf 'confirm-called\n' >> "$tmp/side-effects"; return 0; }
+_tnx_auth_guest_ready() { printf 'guest-ready-called\n' >> "$tmp/side-effects"; return 1; }
+_tnx_auth_prepare_guests() { printf 'guest-prepare-called\n' >> "$tmp/side-effects"; return 0; }
+if tnx_cmd_password startup </dev/null; then fail "non-interactive password change must be rejected"; fi
+[ ! -s "$tmp/side-effects" ] || fail "non-interactive password change must not prepare guests"
+pass "non-interactive password change is rejected before guest side effects"
