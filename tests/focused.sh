@@ -158,7 +158,7 @@ else
   not_ok "isolated managed shells receive only the shared startup verifier bind"
 fi
 
-# Guest commands bind Android shared storage at /sdcard while keeping Termux
+# Guest commands deny Android shared storage by default while keeping Termux
 # HOME isolated and honoring caller-requested temporary storage.
 if env TERNUX_STATE_DIR="$TMP/state-guest-isolation" HOME="$TMP/home-guest-isolation" \
   PREFIX="$TMP/prefix-guest-isolation" LOG="$TMP/guest-login-args" \
@@ -177,11 +177,11 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-isolation" HOME="$TMP/home-guest-isola
     test "$(grep -n -m1 -- "--isolated" "$LOG" | cut -d: -f1)" -lt "$(grep -n -m1 '^debian$' "$LOG" | cut -d: -f1)" || exit
     ! grep -Fq -- "$HOME" "$LOG" || exit
     ! grep -qx -- "--shared-home" "$LOG" || exit
-    grep -Fq -- "/sdcard" "$LOG" || exit
+    ! grep -Fq -- "$SDCARD_FIXTURE:/sdcard" "$LOG" || exit
   ' _ "$ROOT"; then
-  ok "guest login exposes Android shared storage at /sdcard without sharing Termux HOME"
+  ok "guest login denies Android shared storage by default without sharing Termux HOME"
 else
-  not_ok "guest login exposes Android shared storage at /sdcard without sharing Termux HOME"
+  not_ok "guest login denies Android shared storage by default without sharing Termux HOME"
 fi
 
 # Desktop setup embeds a compressed asset bundle larger than Linux's per-arg
@@ -205,8 +205,8 @@ else
   not_ok "large guest setup scripts stream over stdin instead of exceeding argv limits"
 fi
 
-# The default shared-storage bind is present alongside a validated optional
-# subdirectory grant; tampered entries outside the root fail closed.
+# A legacy explicit directory grant remains scoped; the root is not exposed.
+# Tampered entries outside the root fail closed.
 if env TERNUX_STATE_DIR="$TMP/state-storage-grant" HOME="$TMP/home-storage-grant" \
   PREFIX="$TMP/prefix-storage-grant" FIXTURE="$TMP/shared-storage" LOG="$TMP/guest-storage-args" bash -c '
     mkdir -p "$FIXTURE/Models" "$TERNUX_STATE_DIR"
@@ -219,14 +219,14 @@ if env TERNUX_STATE_DIR="$TMP/state-storage-grant" HOME="$TMP/home-storage-grant
     tnx_distro(){ echo debian; }
     proot-distro(){ printf "%s\n" "$@" >> "$LOG"; }
     tnx_guest_login --user alice -- true || exit
-    grep -Fqx -- "$FIXTURE:/sdcard" "$LOG" || exit
+    ! grep -Fqx -- "$FIXTURE:/sdcard" "$LOG" || exit
     grep -Fqx -- "$FIXTURE/Models:/sdcard/Models" "$LOG" || exit
     printf "/data/private\t/sdcard/Private\n" > "$TERNUX_STATE_DIR/storage-allowlist"
     ! tnx_guest_login -- true 2>/dev/null
   ' _ "$ROOT"; then
-  ok "guest login exposes shared storage and validates optional subdirectory grants"
+  ok "guest login preserves explicit scoped grants without exposing the shared-storage root"
 else
-  not_ok "guest login exposes shared storage and validates optional subdirectory grants"
+  not_ok "guest login preserves explicit scoped grants without exposing the shared-storage root"
 fi
 
 # Storage CLI refuses root/traversal grants and can revoke a previously granted
@@ -1545,6 +1545,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -Fq "guest_login_isolated debian" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "local -a login_args=(--isolated --shared-x11)" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "storage-allowlist" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "storage-policy" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -Fq "login_args+=(--bind /sdcard:/sdcard)" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "/linkerconfig/ld.config.txt" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "ternux-camera" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -1574,6 +1575,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -q "alpr() { alproot" "$HOME/.bashrc" &&
   grep -q "login_args=(--isolated)" "$HOME/.bashrc" &&
   grep -q "storage-allowlist" "$HOME/.bashrc" &&
+  grep -q "storage-policy" "$HOME/.bashrc" &&
   ! grep -q -- "--bind /sdcard:/sdcard" "$HOME/.bashrc"
 ' _ "$ROOT"; then
   ok "Zink launcher and aliases preserve user and backend boundaries"

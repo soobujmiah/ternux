@@ -11,7 +11,7 @@ _tnx_storage_set_policy() {
   install -d -m 0700 -- "$TERNUX_STATE_DIR" || return 1
   [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || { echo "Unsafe Ternux storage policy; inspect $file." >&2; return 1; }
   tmp="$(umask 077; mktemp "$TERNUX_STATE_DIR/.storage-policy.XXXXXX")" || return 1
-  if ! printf '%s\\n' "$mode" > "$tmp" || ! chmod 0600 "$tmp" || ! mv -f -- "$tmp" "$file"; then
+  if ! printf '%s\n' "$mode" > "$tmp" || ! chmod 0600 "$tmp" || ! mv -f -- "$tmp" "$file"; then
     rm -f -- "$tmp"
     echo "Could not update Ternux storage policy." >&2
     return 1

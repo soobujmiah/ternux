@@ -35,13 +35,13 @@ assert_mode() {
 assert_no_binds() {
   local -a args=()
   tnx_storage_guest_args args || fail "guest storage argument resolution failed"
-  [ "${#args[@]}" -eq 0 ] || fail "expected no binds, got: ${{args[*]}"
+  [ "${#args[@]}" -eq 0 ] || fail "expected no binds, got: ${args[*]}"
 }
 assert_bind() {
   local expected="$1" joined
   local -a args=()
   tnx_storage_guest_args args || fail "guest storage argument resolution failed"
-  joined="${{args[*]}"
+  joined="${args[*]}"
   [[ "$joined" == *"$expected"* ]] || fail "expected bind $expected, got: $joined"
 }
 
@@ -62,7 +62,7 @@ assert_mode scoped
 assert_bind "$TEST_SDCARD/Models:/sdcard/Models"
 local_args=()
 tnx_storage_guest_args local_args || fail "scoped grant resolution failed"
-[[ " ${{local_args[*]} " != *"$TEST_SDCARD:/sdcard"* ]] || fail "scoped mode exposed the complete shared-storage root"
+[[ " ${local_args[*]} " != *"$TEST_SDCARD:/sdcard"* ]] || fail "scoped mode exposed the complete shared-storage root"
 
 tnx_cmd_storage deny-all >/dev/null
 assert_no_binds
