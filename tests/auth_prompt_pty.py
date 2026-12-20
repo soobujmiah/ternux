@@ -34,6 +34,7 @@ def interrupt_prompt(command: list[str], prompt: bytes, env: dict[str, str]) -> 
                 break
             output.extend(chunk)
             if not sent and prompt in output:
+                time.sleep(0.05)
                 os.write(fd, b"\x03")
                 sent = True
         waited, wait_status = os.waitpid(pid, os.WNOHANG)
@@ -75,6 +76,7 @@ def submit_over_limit(command: list[str], prompt: bytes, env: dict[str, str]) ->
                 break
             output.extend(chunk)
             if not sent and prompt in output:
+                time.sleep(0.05)
                 os.write(fd, b"x" * 1025 + b"\n")
                 sent = True
         waited, wait_status = os.waitpid(pid, os.WNOHANG)
@@ -93,6 +95,7 @@ def submit_over_limit(command: list[str], prompt: bytes, env: dict[str, str]) ->
     assert sent, "over-limit prompt was never displayed: " + output.decode(errors="replace")
     assert echo_enabled, "terminal echo remained disabled after over-limit input"
     assert b"1024" in output, "over-limit input rejection message missing"
+    assert b"x" * 32 not in output, "over-limit password input was echoed"
     assert os.waitstatus_to_exitcode(status) != 0, "over-limit password unexpectedly accepted"
 
 

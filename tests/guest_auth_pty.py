@@ -36,6 +36,7 @@ def run_helper(helper: pathlib.Path, password: str) -> tuple[int, bytes, bool]:
                 break
             output.extend(chunk)
             if not sent and b"Ternux startup password: " in output:
+                time.sleep(0.05)
                 os.write(fd, password.encode() + b"\n")
                 sent = True
         waited, wait_status = os.waitpid(pid, os.WNOHANG)
@@ -73,6 +74,7 @@ def main() -> None:
         auth_file.chmod(0o600)
         code, output, echo = run_helper(helper, legacy_password)
         assert code == 0, output.decode(errors="replace")
+        assert legacy_password.encode() not in output, "legacy password was echoed to the terminal"
         assert echo, "terminal echo was not restored after legacy success"
         code, output, echo = run_helper(helper, "wrong-password")
         assert code != 0, output.decode(errors="replace")
@@ -89,6 +91,7 @@ def main() -> None:
         auth_file.chmod(0o600)
         code, output, echo = run_helper(helper, "argon2-passphrase")
         assert code == 0, output.decode(errors="replace")
+        assert b"argon2-passphrase" not in output, "Argon2 password was echoed to the terminal"
         assert echo, "terminal echo was not restored after Argon2 success"
         code, output, echo = run_helper(helper, "wrong-password")
         assert code != 0, output.decode(errors="replace")

@@ -3,16 +3,14 @@
 _tnx_password_read_new() {
   local label="$1" first="" second=""
   [ -t 0 ] || { tnx_fail "Password changes need an interactive terminal."; return 1; }
-  printf '%s: ' "$label" >&2
-  IFS= read -r -s first || { printf '\n' >&2; return 1; }
+  IFS= read -r -s -p "$label: " first || { printf '\n' >&2; return 1; }
   printf '\n' >&2
   if ! _tnx_auth_password_within_limit "$first"; then
     unset first
     tnx_fail "Password must be between 1 and 1024 bytes."
     return 1
   fi
-  printf 'Confirm %s: ' "$label" >&2
-  IFS= read -r -s second || { printf '\n' >&2; unset first second; return 1; }
+  IFS= read -r -s -p "Confirm $label: " second || { printf '\n' >&2; unset first second; return 1; }
   printf '\n' >&2
   if ! _tnx_auth_password_within_limit "$second"; then
     unset first second

@@ -226,8 +226,7 @@ tnx_cmd_auth() {
   elif [ -t 0 ]; then tty_fd=0
   else tnx_fail "Startup password authentication needs an interactive terminal."; return 1
   fi
-  printf 'Ternux startup password: ' >&2
-  IFS= read -r -s -u "$tty_fd" entered || { printf '\n' >&2; [ "$tty_fd" = 3 ] && exec 3>&-; return 1; }
+  IFS= read -r -s -u "$tty_fd" -p 'Ternux startup password: ' entered || { printf '\n' >&2; [ "$tty_fd" = 3 ] && exec 3>&-; return 1; }
   printf '\n' >&2
   [ "$tty_fd" = 3 ] && exec 3>&-
   if ! _tnx_auth_password_within_limit "$entered"; then
