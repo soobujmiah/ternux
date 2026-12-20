@@ -370,7 +370,9 @@ replace the host record. If any guest cannot be prepared, the legacy record is
 preserved. `tx auth startup` verifies the password and automatically upgrades a
 legacy record only when all installed guests are already ready. `tx password
 startup` creates or replaces a v2 record after guest readiness is confirmed.
-Guest hooks verify the bound record; they never write the host verifier.
+Guest hooks verify the bound record; they never write the host verifier. Host
+and guest prompts disable terminal echo before displaying the password prompt;
+cancellation and rejected over-limit input restore terminal settings.
 `su -` uses the same password as that guest user's sudo account.
 
 The startup check is a convenience gate, not a security boundary. The Termux app
