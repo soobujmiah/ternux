@@ -136,24 +136,38 @@ fi
 # The repository and installed command deliberately use different layouts:
 #   checkout:  bin/ternux + lib/core.sh
 #   installed: $PREFIX/bin/ternux + $PREFIX/lib/ternux/core.sh
-# Resolve the module directory itself so both layouts remain first-class.
+# Resolve the canonical install/checkout layout before considering an
+# environment override. A stale TERNUX_LIB_DIR inherited from a host shell or
+# another PRoot guest must not shadow the modules shipped beside this CLI.
+# Developers/tests can force an explicit alternate tree with
+# TERNUX_FORCE_LIB_DIR=1 TERNUX_LIB_DIR=/path/to/lib.
 _TNX_LIB_DIR=""
 _TNX_BIN_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd -P)"
+_TNX_FORCE_LIB_DIR="${TERNUX_FORCE_LIB_DIR:-0}"
 
-for _try in \
-  "${TERNUX_LIB_DIR:-}" \
-  "${_TNX_BIN_DIR}/../lib/ternux" \
-  "${_TNX_BIN_DIR}/../lib" \
-  "${PREFIX:-/data/data/com.termux/files/usr}/lib/ternux" \
-  "/data/data/com.termux/files/usr/lib/ternux" \
-  "$HOME/.local/share/ternux/lib"; do
-  [ -n "$_try" ] || continue
-  if [ -f "$_try/core.sh" ]; then
-    _TNX_LIB_DIR="$(CDPATH= cd -- "$_try" 2>/dev/null && pwd -P)"
-    break
+if [ "$_TNX_FORCE_LIB_DIR" = 1 ]; then
+  _try="${TERNUX_LIB_DIR:-}"
+  if [ -z "$_try" ] || [ ! -f "$_try/core.sh" ]; then
+    echo "[FATAL] TERNUX_FORCE_LIB_DIR=1 requires TERNUX_LIB_DIR to contain core.sh." >&2
+    exit 1
   fi
-done
-unset _try _TNX_BIN_DIR
+  _TNX_LIB_DIR="$(CDPATH= cd -- "$_try" 2>/dev/null && pwd -P)"
+else
+  for _try in \
+    "${_TNX_BIN_DIR}/../lib/ternux" \
+    "${_TNX_BIN_DIR}/../lib" \
+    "$_TNX_PREFIX/lib/ternux" \
+    "/data/data/com.termux/files/usr/lib/ternux" \
+    "${HOME:-}/.local/share/ternux/lib" \
+    "${TERNUX_LIB_DIR:-}"; do
+    [ -n "$_try" ] || continue
+    if [ -f "$_try/core.sh" ]; then
+      _TNX_LIB_DIR="$(CDPATH= cd -- "$_try" 2>/dev/null && pwd -P)"
+      break
+    fi
+  done
+fi
+unset _try _TNX_BIN_DIR _TNX_FORCE_LIB_DIR
 
 if [ -z "$_TNX_LIB_DIR" ]; then
   echo "[FATAL] Cannot locate ternux libraries. Reinstall: bash install.sh" >&2

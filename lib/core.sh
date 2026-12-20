@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="3b44034a77d572a1b7e5297d56df296a03881403"
-TERNUX_SOURCE_SHA256="15771a35314accce02f68850e5f2f85912b711e1f3112dd425e8e15f3a989c68"
+TERNUX_SOURCE_COMMIT="a9127335f42acd8006e0e932761689049b661197"
+TERNUX_SOURCE_SHA256="57efe249fd5132d64f63b71b8e5b0674f0c5082688e43704d7f4e2b263f9b82d"
 TERNUX_GUEST_CLI_SHA256="a8524b8e5ccadb14e652d21fefd838ddca3a3c2824e2f577a7349b5ee7e5ee53"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -363,31 +363,59 @@ tnx_distro_profile() {
 
 # Add only directory mounts explicitly granted by the user. The allowlist is
 # validated on every login so stale paths or hand-edited entries fail closed.
+_tnx_storage_policy_mode() {
+  local LC_ALL=C policy_file="$TERNUX_STATE_DIR/storage-policy"
+  local allowlist_file="$TERNUX_STATE_DIR/storage-allowlist" mode bytes mode_bits
+  if [ ! -e "$policy_file" ] && [ ! -L "$policy_file" ]; then
+    if [ -L "$allowlist_file" ] || { [ -e "$allowlist_file" ] && [ ! -f "$allowlist_file" ]; }; then
+      echo "Unsafe Ternux storage allowlist; refusing storage mounts." >&2
+      return 1
+    fi
+    if [ -s "$allowlist_file" ]; then printf 'scoped\n'; else printf 'none\n'; fi
+    return 0
+  fi
+  [ ! -L "$policy_file" ] && [ -f "$policy_file" ] || { echo "Unsafe Ternux storage policy; refusing storage mounts." >&2; return 1; }
+  mode_bits="$(stat -c '%a' "$policy_file" 2>/dev/null)" || return 1
+  [ "$mode_bits" = 600 ] || { echo "Ternux storage policy must have mode 0600; refusing storage mounts." >&2; return 1; }
+  bytes="$(wc -c < "$policy_file" | tr -d '[:space:]')" || return 1
+  mode="$(<"$policy_file")"
+  case "$mode:$bytes" in
+    none:5|full:5|scoped:7) printf '%s\n' "$mode" ;;
+    *) echo "Invalid Ternux storage policy; refusing storage mounts." >&2; return 1 ;;
+  esac
+}
+
 tnx_storage_guest_args() {
   local -n _tnx_login_args="$1"
-  local file="$TERNUX_STATE_DIR/storage-allowlist" host guest root resolved expected_guest extra
-  # Android shared storage is a standard guest mount, matching the default
-  # SD Card desktop shortcut. Termux must already have storage permission.
+  local file="$TERNUX_STATE_DIR/storage-allowlist" host guest root resolved expected_guest extra mode
+  # Default is deny-all. Existing explicit scoped grants remain scoped; a full
+  # /sdcard bind requires an explicit tx storage allow-all policy.
+  mode="$(_tnx_storage_policy_mode)" || return 1
+  [ "$mode" != none ] || return 0
   root="$(realpath -e /sdcard 2>/dev/null || true)"
-  if [ -n "$root" ] && [ -d "$root" ]; then
+  if [ "$mode" = full ]; then
+    [ -n "$root" ] && [ -d "$root" ] || {
+      echo "Android shared storage is unavailable while full access is enabled; complete Android storage permission, then retry." >&2
+      return 1
+    }
     _tnx_login_args+=(--bind "$root:/sdcard")
+    return 0
   fi
-  [ -e "$file" ] || return 0
+  [ -e "$file" ] || [ -L "$file" ] || return 0
   [ ! -L "$file" ] && [ -f "$file" ] || { echo "Unsafe Ternux storage allowlist; refusing storage mounts." >&2; return 1; }
   [ -n "$root" ] && [ -d "$root" ] || { echo "Granted Android storage is unavailable; run termux-setup-storage and retry." >&2; return 1; }
-  while IFS=$'\t' read -r host guest extra; do
+  while IFS=$'\t' read -r host guest extra || [ -n "$host$guest$extra" ]; do
     [ -n "$host" ] || continue
     expected_guest="/sdcard/${host#"$root"/}"
     [ -z "$extra" ] && [[ "$host" == "$root"/* && "$host" != *:* && "$guest" == "$expected_guest" && "$guest" != *:* ]] || { echo "Out-of-scope Ternux storage grant; refusing storage mounts." >&2; return 1; }
     resolved="$(realpath -e -- "$host" 2>/dev/null)" || { echo "A granted storage directory is no longer available: $guest" >&2; return 1; }
     [ "$resolved" = "$host" ] && [ -d "$host" ] || { echo "A granted storage directory changed identity: $guest" >&2; return 1; }
-    if [ "$guest" != /sdcard ] || [ -z "$root" ]; then _tnx_login_args+=(--bind "$host:$guest"); fi
+    _tnx_login_args+=(--bind "$host:$guest")
   done < "$file"
 }
 
-# Run a command in an isolated guest. The canonical Android shared-storage
-# mount is available at /sdcard when Termux already has Android permission;
-# additional subdirectory grants remain scoped to explicit user selections.
+# Run a command in an isolated guest. Storage binds follow the persisted
+# deny/scoped/full policy; --no-shared-storage overrides every saved mode.
 tnx_guest_login() {
   local timeout_seconds="" startup_hash="${HOME}/.config/ternux/startup-password" no_shared_storage=0
   local -a login_args=(--isolated)

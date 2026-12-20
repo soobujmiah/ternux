@@ -29,7 +29,7 @@ class RestoreError(Exception):
 
 
 def allowed(path: str, kind: str) -> bool:
-    if path in {"state", "phases", "storage-allowlist"}:
+    if path in {"state", "phases", "storage-allowlist", "storage-policy"}:
         return kind == "file"
     parts = path.split("/")
     if len(parts) == 2 and parts[0] == "profiles" and NAME.fullmatch(parts[1]):

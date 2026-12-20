@@ -12,7 +12,7 @@
 #  https://github.com/soobujmiah/ternux
 #
 #  Usage
-#    curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh | bash
+#    See README.md for the current immutable standalone bootstrap command.
 #    bash install.sh [options]
 #
 #  Options
@@ -45,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="3b44034a77d572a1b7e5297d56df296a03881403"
-_TNX_BOOTSTRAP_SHA256="15771a35314accce02f68850e5f2f85912b711e1f3112dd425e8e15f3a989c68"
+_TNX_BOOTSTRAP_COMMIT="a9127335f42acd8006e0e932761689049b661197"
+_TNX_BOOTSTRAP_SHA256="57efe249fd5132d64f63b71b8e5b0674f0c5082688e43704d7f4e2b263f9b82d"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -190,7 +190,7 @@ require_termux() { tnx_require_termux; }
 tnx_installer_usage() {
   cat <<'USAGE'
 Usage
-  curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/5be29360c9ca7e4516366711ec09f7a9b4d56940/install.sh | bash
+  See README.md for the current immutable standalone bootstrap command.
   bash install.sh [options]
 
 Options

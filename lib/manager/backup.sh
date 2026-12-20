@@ -25,6 +25,7 @@ _tnx_manager_backup_walk() {
   "$callback" state file
   "$callback" phases file
   "$callback" storage-allowlist file
+  "$callback" storage-policy file
   if [ -d "$TERNUX_STATE_DIR/profiles" ]; then
     while IFS= read -r name; do [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || continue; "$callback" "profiles/$name" file; done \
       < <(find "$TERNUX_STATE_DIR/profiles" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | LC_ALL=C sort)

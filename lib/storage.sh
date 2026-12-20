@@ -2,10 +2,47 @@
 # Scoped Android shared-storage grants for PRoot guest sessions.
 
 _tnx_storage_file() { printf '%s/storage-allowlist' "$TERNUX_STATE_DIR"; }
+_tnx_storage_policy_file() { printf '%s/storage-policy' "$TERNUX_STATE_DIR"; }
+
+_tnx_storage_set_policy() {
+  local mode="$1" file tmp
+  case "$mode" in none|scoped|full) ;; *) echo "Invalid storage mode: $mode" >&2; return 2 ;; esac
+  file="$(_tnx_storage_policy_file)"
+  install -d -m 0700 -- "$TERNUX_STATE_DIR" || return 1
+  [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || { echo "Unsafe Ternux storage policy; inspect $file." >&2; return 1; }
+  tmp="$(umask 077; mktemp "$TERNUX_STATE_DIR/.storage-policy.XXXXXX")" || return 1
+  if ! printf '%s\n' "$mode" > "$tmp" || ! chmod 0600 "$tmp" || ! mv -f -- "$tmp" "$file"; then
+    rm -f -- "$tmp"
+    echo "Could not update Ternux storage policy." >&2
+    return 1
+  fi
+}
 
 tnx_cmd_storage() {
-  local action="${1:-list}" path root resolved relative file tmp host guest existing existing_guest extra existing_real
+  local action="${1:-list}" path root resolved relative file tmp host guest existing existing_guest extra existing_real mode
   case "$action" in
+    status)
+      shift || true
+      [ "$#" -eq 0 ] || { tnx_help_storage; return 2; }
+      mode="$(_tnx_storage_policy_mode)" || return 1
+      case "$mode" in
+        none) echo "Shared storage mode: deny-all (no Android storage mounts)." ;;
+        scoped) echo "Shared storage mode: scoped-only (explicit directory grants only)." ;;
+        full) echo "Shared storage mode: allow-all (/sdcard is available to managed guests)." ;;
+      esac
+      tnx_cmd_storage list
+      ;;
+    allow-all|deny-all|scoped-only)
+      shift || true
+      [ "$#" -eq 0 ] || { tnx_help_storage; return 2; }
+      case "$action" in allow-all) mode=full ;; deny-all) mode=none ;; scoped-only) mode=scoped ;; esac
+      _tnx_storage_set_policy "$mode" || return $?
+      case "$mode" in
+        full) echo "Enabled full /sdcard access for future guest sessions." ;;
+        none) echo "Disabled all Android shared-storage binds for future guest sessions; saved grants were retained." ;;
+        scoped) echo "Enabled only explicitly granted Android storage directories for future guest sessions." ;;
+      esac
+      ;;
     list)
       shift || true
       [ "$#" -eq 0 ] || { tnx_help_storage; return 2; }
@@ -17,6 +54,7 @@ tnx_cmd_storage() {
     grant|revoke)
       shift
       [ "$#" -eq 1 ] && [ -n "$1" ] || { tnx_help_storage; return 2; }
+      if [ "$action" = grant ]; then mode="$(_tnx_storage_policy_mode)" || return 1; fi
       path="$1"
       case "$path" in *$'\n'*|*$'\r'*|*$'\t'*) echo "Storage path must be a single-line path." >&2; return 2 ;; esac
       case "$path" in /sdcard/*|/storage/emulated/0/*) ;; *) echo "Choose a directory below /sdcard; the storage root itself is never allowed." >&2; return 2 ;; esac
@@ -62,7 +100,12 @@ tnx_cmd_storage() {
           [ -z "$extra" ] && [[ "$existing" == "$root"/* && "$existing" != *:* && "$existing_guest" == "$expected_guest" && "$existing_guest" != *:* ]] || { rm -f -- "$tmp"; echo "Malformed Ternux storage grant; refusing to update it." >&2; return 1; }
           existing_real="$(realpath -e -- "$existing" 2>/dev/null)" || { rm -f -- "$tmp"; echo "A previously granted directory is unavailable; refusing to update grants." >&2; return 1; }
           [ "$existing_real" = "$existing" ] && [ -d "$existing" ] || { rm -f -- "$tmp"; echo "A previously granted directory changed identity; refusing to update grants." >&2; return 1; }
-          [ "$existing" = "$host" ] && [ "$action" = grant ] && { rm -f -- "$tmp"; echo "Already granted: $guest"; return 0; }
+          if [ "$existing" = "$host" ] && [ "$action" = grant ]; then
+            rm -f -- "$tmp"
+            if [ "$mode" = none ]; then _tnx_storage_set_policy scoped || return 1; fi
+            echo "Already granted: $guest"
+            return 0
+          fi
           [ "$existing" = "$host" ] && [ "$action" = revoke ] && continue
           printf '%s\t%s\n' "$existing" "$existing_guest" >> "$tmp" || { rm -f -- "$tmp"; return 1; }
         done < "$file"
@@ -70,7 +113,12 @@ tnx_cmd_storage() {
       if [ "$action" = grant ]; then printf '%s\t%s\n' "$host" "$guest" >> "$tmp" || { rm -f -- "$tmp"; return 1; }; fi
       chmod 0600 "$tmp" && mv -f -- "$tmp" "$file" || { rm -f -- "$tmp"; return 1; }
       [ -s "$file" ] || rm -f -- "$file"
-      if [ "$action" = grant ]; then echo "Granted $guest. Restart the desktop to apply this new mount."; else echo "Revoked $guest. Existing guest sessions keep their current mount until they exit."; fi
+      if [ "$action" = grant ]; then
+        if [ "$mode" = none ]; then _tnx_storage_set_policy scoped || return 1; fi
+        echo "Granted $guest. Scoped-only mode applies unless full access is explicitly enabled; restart the desktop to apply this new mount."
+      else
+        echo "Revoked $guest. Existing guest sessions keep their current mount until they exit."
+      fi
       ;;
     *) tnx_help_storage; return 2 ;;
   esac
