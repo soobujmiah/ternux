@@ -859,7 +859,7 @@ VLC_DESKTOP
     gtk_theme_install_override 4.0 '${gtk4_user_css_b64}'
     install -d -o \"\$U\" -g \"\$U\" -m 0755 \"\$H/.config/gtk-3.0\"
     bookmarks=\"\$H/.config/gtk-3.0/bookmarks\"
-    [ ! -L \"\$bookmarks\" ] || { echo "Refusing symlinked GTK bookmarks file." >&2; exit 1; }
+    [ ! -L \"\$bookmarks\" ] || { echo \"Refusing symlinked GTK bookmarks file.\" >&2; exit 1; }
     if [ \"\$STORAGE_MODE\" != none ]; then
       touch \"\$bookmarks\"
       grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
