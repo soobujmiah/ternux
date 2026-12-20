@@ -99,8 +99,8 @@ directory grant করতে হবে; পুরো `/sdcard` যুক্ত �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b4ae9eb2d90038f827ea3a9689ab6641546e6d08/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b4ae9eb2d90038f827ea3a9689ab6641546e6d08/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/5793407fc7d6144ceba32a6828558499be2b0186/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/5793407fc7d6144ceba32a6828558499be2b0186/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -165,7 +165,7 @@ tx logs view               # লাইভ-ফলোইং লগ ভিউয়
 পরিচালিত গেস্টে `/sdcard` ডিফল্টভাবে যুক্ত হয় না। প্রয়োজনীয় directory-র জন্য
 `tx storage grant /sdcard/DIRECTORY` ব্যবহার করুন। শুধু grant করা directory চালু
 করতে `tx storage scoped-only`, সম্পূর্ণ storage যুক্ত করতে স্পষ্টভাবে
-`tx storage allow-all`, আর সব bind বন্ধ করতে `tx storage deny-all` ব্যবহার করুন।
+`tx storage allow-all`, আর সব bind বন্ধ করতে `tx storage deny-all` ব্যবহার করুন। বর্তমান নীতি দেখতে `tx storage status` চালান।
 Android storage permission না থাকলে `termux-setup-storage` চালান। নতুন guest command ও desktop session-এ সংরক্ষিত নীতি কার্যকর হয়; আগে থেকে চলমান desktop session বন্ধ না হওয়া পর্যন্ত তার বর্তমান mount বজায় থাকে।
 
 ## কী কী পাবেন
