@@ -1682,6 +1682,19 @@ else
   not_ok "VirGL launcher checks the real GLX renderer and keeps llvmpipe as the final fallback"
 fi
 
+# Desktop storage entry points must follow the persisted storage policy.
+if grep -Fq "STORAGE_MODE=" "$ROOT/lib/phases.sh" &&
+   grep -Fq 'rm -f /usr/share/applications/ternux-sdcard.desktop' "$ROOT/lib/phases.sh" &&
+   grep -Fq 'SD-Card.desktop' "$ROOT/lib/phases.sh" &&
+   grep -Fq "file:///sdcard SD Card" "$ROOT/lib/phases.sh" &&
+   grep -Fq 'tx storage grant /sdcard/DIRECTORY' "$ROOT/docs/ARCHITECTURE.md" &&
+   grep -Fq 'deny Android shared storage by default' "$ROOT/src/pages/capabilities.astro" &&
+   grep -Fq 'do not mount Android shared storage by default' "$ROOT/docs/project/KNOWN-LIMITATIONS.md"; then
+  ok "desktop SD Card shortcuts, bookmarks, and remaining documentation follow deny-by-default policy"
+else
+  not_ok "desktop SD Card shortcuts, bookmarks, and remaining documentation follow deny-by-default policy"
+fi
+
 # The English and Bengali manuals must use the managed lifecycle and explain
 # the deny-by-default storage policy with explicit scoped grants.
 if grep -q 'ternux start' "$ROOT/docs/MANUAL.md" &&
