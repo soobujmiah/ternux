@@ -100,7 +100,12 @@ tnx_cmd_storage() {
           [ -z "$extra" ] && [[ "$existing" == "$root"/* && "$existing" != *:* && "$existing_guest" == "$expected_guest" && "$existing_guest" != *:* ]] || { rm -f -- "$tmp"; echo "Malformed Ternux storage grant; refusing to update it." >&2; return 1; }
           existing_real="$(realpath -e -- "$existing" 2>/dev/null)" || { rm -f -- "$tmp"; echo "A previously granted directory is unavailable; refusing to update grants." >&2; return 1; }
           [ "$existing_real" = "$existing" ] && [ -d "$existing" ] || { rm -f -- "$tmp"; echo "A previously granted directory changed identity; refusing to update grants." >&2; return 1; }
-          [ "$existing" = "$host" ] && [ "$action" = grant ] && { rm -f -- "$tmp"; echo "Already granted: $guest"; return 0; }
+          if [ "$existing" = "$host" ] && [ "$action" = grant ]; then
+            rm -f -- "$tmp"
+            if [ "$mode" = none ]; then _tnx_storage_set_policy scoped || return 1; fi
+            echo "Already granted: $guest"
+            return 0
+          fi
           [ "$existing" = "$host" ] && [ "$action" = revoke ] && continue
           printf '%s\t%s\n' "$existing" "$existing_guest" >> "$tmp" || { rm -f -- "$tmp"; return 1; }
         done < "$file"
