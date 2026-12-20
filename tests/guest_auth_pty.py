@@ -33,6 +33,9 @@ def run_helper(helper: pathlib.Path, password: str) -> tuple[int, bytes, bool]:
             except OSError:
                 chunk = b""
             if not chunk:
+                # EOF/EIO means the child closed the terminal; collect its
+                # exit status instead of reporting a spurious timeout.
+                _, status = os.waitpid(pid, 0)
                 break
             output.extend(chunk)
             if not sent and b"Ternux startup password: " in output:

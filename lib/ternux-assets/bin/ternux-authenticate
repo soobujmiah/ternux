@@ -103,8 +103,12 @@ trap - INT TERM HUP
 printf '\n' > /dev/tty
 [ "$read_status" -eq 0 ] || exit 1
 entered_len=$(printf '%s' "$entered" | wc -c | tr -d '[:space:]')
-[ -n "$entered" ] && [ "$entered_len" -le 1024 ] || {
+[ "$entered_len" -le 1024 ] || {
   unset entered
+  printf '%s\n' 'Startup password exceeds the 1024-byte limit.' >&2
+  exit 1
+}
+[ -n "$entered" ] || {
   printf '%s\n' 'Startup password is incorrect.' >&2
   exit 1
 }

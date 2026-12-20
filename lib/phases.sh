@@ -1102,15 +1102,43 @@ tnx_phase_user_password() {
 
 # Persist only a salted digest for the interactive startup prompt. The same
 # host-private file is visible from Termux and every PRoot guest.
+# Startup passwords are capped at 1024 bytes so the host and guest verifiers
+# can always check the stored record.
+_tnx_startup_password_fits() {
+  local LC_ALL=C password="$1"
+  [ -n "$password" ] && (( ${#password} <= 1024 ))
+}
+
 tnx_phase_startup_password() {
-  local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest
+  local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest auth_dir
   export -n TERNUX_STARTUP_PASSWORD 2>/dev/null || true
   [ -n "$password" ] || { tnx_fail "A startup password is required."; return 1; }
+  _tnx_startup_password_fits "$password" || { tnx_fail "Startup password must be between 1 and 1024 bytes."; return 1; }
   command -v sha256sum >/dev/null 2>&1 || { tnx_fail "sha256sum is required to configure the startup password."; return 1; }
   mkdir -p -m 0700 "$config" || return 1
   [ ! -L "$config" ] || { tnx_fail "Refusing symlinked startup password directory."; return 1; }
   file="$config/startup-password"
   [ ! -L "$file" ] || { tnx_fail "Refusing symlinked startup password file."; return 1; }
+  # Fresh installs write an Argon2id (v2) record when the host and every
+  # installed managed guest can verify it; otherwise keep the legacy record so
+  # no shell is locked out, and `tx auth migrate` can upgrade it later.
+  if ! declare -F _tnx_auth_write_v2 >/dev/null 2>&1; then
+    for auth_dir in "${_TNX_LIB_DIR:-}" "${_TNX_SRC:+$_TNX_SRC/lib}" "${BASH_SOURCE[0]%/*}"; do
+      if [ -n "$auth_dir" ] && [ -f "$auth_dir/auth.sh" ] && [ ! -L "$auth_dir/auth.sh" ]; then
+        # shellcheck source=/dev/null
+        . "$auth_dir/auth.sh" && break
+      fi
+    done
+  fi
+  if declare -F _tnx_auth_write_v2 >/dev/null 2>&1 && command -v argon2 >/dev/null 2>&1 &&
+     _tnx_auth_guest_ready; then
+    if _tnx_auth_write_v2 "$file" "$password"; then
+      unset password
+      tnx_ok "Shared Argon2id startup password configured for native Termux and managed guest shells."
+      return 0
+    fi
+    tnx_warn "Could not write an Argon2id startup record; using the legacy record. Run tx auth migrate later."
+  fi
   salt="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
   [[ "$salt" =~ ^[0-9a-f]{32}$ ]] || { tnx_fail "Could not generate startup password salt."; return 1; }
   digest="$(builtin printf '%s:%s' "$salt" "$password" | sha256sum | awk '{print $1}')"
@@ -3876,6 +3904,11 @@ tnx_prompt_startup_password() {
     IFS= read -r -s -t "$remaining" -u "$tty_fd" first || { printf '\n%s\n' '[ERROR] Startup password prompt timed out.' >&2; break; }
     printf '\n' >&2
     [ -n "$first" ] || { printf '%s[WARN]%s  A password is required.\n' "$TNX_CY" "$TNX_C0" >&2; continue; }
+    if ! LC_ALL=C _tnx_startup_password_fits "$first"; then
+      printf '%s[WARN]%s  Startup password must be at most 1024 bytes.\n' "$TNX_CY" "$TNX_C0" >&2
+      first=""
+      continue
+    fi
     remaining=$((timeout - (SECONDS - start_time)))
     [ "$remaining" -gt 0 ] || { first=""; break; }
     printf 'Confirm startup password: ' >&2

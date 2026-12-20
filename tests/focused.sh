@@ -1243,7 +1243,7 @@ assert 'with_suffix(".partial" + self.target.suffix)' in recorder
 assert "ffmpeg ristretto" in (root / "lib/phases.sh").read_text()
 assert "mousepad galculator evince fonts-noto-core" in (root / "lib/phases.sh").read_text()
 phase_source = (root / "lib/phases.sh").read_text()
-base_desktop_install = next(line for line in phase_source.splitlines() if "apt install -y -o APT::Install-Recommends=false" in line and "sudo nano" in line)
+base_desktop_install = next(line for line in phase_source.splitlines() if "apt install -y -o APT::Install-Recommends=false" in line and "sudo argon2 nano" in line)
 assert "timeout --signal=TERM --kill-after=10 3600 apt install -y" in base_desktop_install
 assert "libglib2.0-bin" in base_desktop_install
 assert "ca-certificates" in base_desktop_install
@@ -1323,9 +1323,9 @@ assert "M32 20v24M20 32h24" not in launcher_icon
 assert 'width="9" height="9"' in launcher_icon
 assert (root / "lib/ternux-assets/icons/Ternux/scalable/devices/drive-removable-media.svg").is_file()
 assert "timeout --signal=TERM --kill-after=10 900 apt remove -y \\$DPKG_FORCE" in desktop_phase
-assert "apk add sudo bash shadow musl-utils nano mousepad" in desktop_phase
-assert "apk add sudo bash shadow musl-utils nano mousepad galculator" in desktop_phase
-assert "apk add sudo bash shadow musl-utils nano mousepad galculator evince font-noto python3 py3-gobject3 gtk+3.0 ibus devilspie2" not in desktop_phase
+assert "apk add sudo bash argon2 shadow musl-utils nano mousepad" in desktop_phase
+assert "apk add sudo bash argon2 shadow musl-utils nano mousepad galculator" in desktop_phase
+assert "apk add sudo bash argon2 shadow musl-utils nano mousepad galculator evince font-noto python3 py3-gobject3 gtk+3.0 ibus devilspie2" not in desktop_phase
 assert "if python3 -c 'import Xlib' >/dev/null 2>&1; then" in desktop_phase
 assert "window_fit_exec=/usr/local/bin/ternux-window-fit-x11" in desktop_phase
 assert "python3-xlib" in desktop_phase and "py3-xlib" in desktop_phase
@@ -1340,7 +1340,7 @@ assert "mktemp /tmp/ternux-sudoers.XXXXXX" in desktop_phase
 assert "mktemp /tmp/ternux-jetbrainsmono.XXXXXX)" not in desktop_phase
 assert "JetBrainsMono" not in desktop_phase
 assert all(package in desktop_phase for package in (
-    "apk add sudo bash shadow musl-utils nano mousepad galculator evince font-noto python3",
+    "apk add sudo bash argon2 shadow musl-utils nano mousepad galculator evince font-noto python3",
     "py3-xlib", "py3-gobject3", "gtk+3.0", "glib", "ibus", "dbus-x11", "pulseaudio",
     "desktop-file-utils", "xdg-utils", "xdpyinfo", "setxkbmap", "util-linux"))
 assert "apk add vlc-qt m17n-lib m17n-db font-noto-bengali" in desktop_phase
@@ -1357,10 +1357,10 @@ assert 'distro="$(tnx_distro_canonical "$1")"' in desktop_cli
 assert 'db) printf debian ;; ub) printf ubuntu ;; alp) printf alpine' in core_phase
 assert 'ubroot() { _ternux_guest_login ubuntu' in desktop_phase
 assert 'alproot() { _ternux_guest_login alpine' in desktop_phase
-assert "pacman -S --noconfirm --needed sudo bash nano mousepad" in desktop_phase
-assert "dnf install -y sudo bash nano mousepad" in desktop_phase
-assert "zypper --non-interactive install -y sudo bash nano mousepad" in desktop_phase
-assert "xbps-install -Sy sudo bash nano mousepad" in desktop_phase
+assert "pacman -S --noconfirm --needed sudo bash argon2 nano mousepad" in desktop_phase
+assert "dnf install -y sudo bash argon2 nano mousepad" in desktop_phase
+assert "zypper --non-interactive install -y sudo bash argon2 nano mousepad" in desktop_phase
+assert "xbps-install -Sy sudo bash argon2 nano mousepad" in desktop_phase
 camera = (root / "lib/ternux-camera.py").read_text()
 assert "GdkPixbuf.Pixbuf.new_from_file_at_scale" in camera
 assert "pixbuf.apply_embedded_orientation()" in camera
@@ -4866,6 +4866,7 @@ check "known and verified distributions are separate claims" bash -c '
 ' _ "$ROOT"
 check "generated distro desktop and locale scripts parse for all named profiles" bash "$ROOT/tests/distro_recipes.sh"
 check "Argon2id host record and migration invariants" bash "$ROOT/tests/auth_kdf.sh"
+check "install-time startup password is capped and stored as Argon2id" bash "$ROOT/tests/startup_password_phase.sh"
 check "guest startup verifier v1/v2 behavior and terminal echo restoration" python3 "$ROOT/tests/guest_auth_pty.py"
 check "host startup-password prompts restore terminal echo on Ctrl+C" python3 "$ROOT/tests/auth_prompt_pty.py"
 check "PRoot Glycin shim preserves the loader fd and delegates unrelated bwrap calls" bash "$ROOT/tests/proot_bwrap.sh"
