@@ -1,4 +1,8 @@
 ---
+title: "Ternux security model (current)"
+description: "Trust boundaries, the mutation-safety discipline shared across manager.* operations, loopback/bearer-token enforcement, and known deferred security debt."
+lang: "en"
+---
 
 ## Android shared-storage policy
 
@@ -14,10 +18,7 @@ guest-login helpers, phase relaunches, and generated interactive shell aliases;
 there is no alternate managed-guest launch path that silently restores a
 shared-storage bind. Policy files are regular, non-symlink files with strict
 values and private permissions; malformed or unsafe policy state fails closed.
-title: "Ternux security model (current)"
-description: "Trust boundaries, the mutation-safety discipline shared across manager.* operations, loopback/bearer-token enforcement, and known deferred security debt."
-lang: "en"
----
+
 
 ## Ternux security model (current)
 
