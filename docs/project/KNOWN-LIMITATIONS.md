@@ -19,7 +19,7 @@ alt_url: "/bn/docs/project/KNOWN-LIMITATIONS.html"
 - The browser Control Center is loopback-only and currently exposes confirmed guest start/stop actions with durable, cancellable jobs. It is not a LAN or remote administration service.
 - The optional manager socket is a separate supervised Unix-socket service with four read-only operations. It is not the broader CLI manager interface.
 - Configuration backup excludes guest root filesystems. SSH is loopback-only. Cron currently supports one Ternux-owned backup job, not arbitrary scheduled tasks.
-- Managed guests can access Android shared storage when Termux storage permission is granted. A one-off guest command can opt out with <code>--no-shared-storage</code>; do not assume the shared-storage mount is isolated by default.
+- Managed guests do not mount Android shared storage by default, even when Termux storage permission is granted. Use `tx storage grant /sdcard/DIRECTORY` for an explicit subdirectory, `tx storage scoped-only` to apply saved grants, and `tx storage allow-all` only when the full `/sdcard` tree is deliberately required. `tx storage deny-all` disables all binds for future sessions while retaining saved grants.
 - Camera integration uses Termux:API for on-demand still-photo capture. It is not a continuous V4L2 webcam stream.
 - ADT build-to-device is validated on the shared Termux/PRoot host; using that workflow from inside the Xfce guest is not formally qualified.
 
