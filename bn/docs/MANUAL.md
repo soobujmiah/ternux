@@ -315,7 +315,7 @@ mkdir -p ~/.local/share/fonts
 font_archive=$(mktemp /tmp/ternux-jetbrainsmono.XXXXXX.tar.xz)
 wget -q -O "$font_archive" \
   https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz \
-  && echo "04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf  $font_archive" | sha256sum -c - \
+  && echo "5793407fc7d6144ceba32a6828558499be2b0186c72c0d337a770dcda09010cf  $font_archive" | sha256sum -c - \
   && tar -xJf "$font_archive" -C ~/.local/share/fonts/ \
   && fc-cache -f
 rm -f "$font_archive"
