@@ -103,7 +103,7 @@ The three surfaces still independently wrap the same CLI core instead
 of sharing one typed operation/capability contract and consistent
 plan/job/audit semantics. The owner has approved MANAGER-013 for v3.1.0;
 the design is recorded in [MANAGER-API-DESIGN.md](MANAGER-API-DESIGN.md),
-and the first catalog-driven client-surface slice is in Draft PR #435 (not yet merged). The unified typed mutation dispatcher and shared plan/job semantics are **not implemented** yet.
+the catalog-driven client-surface slice (PR #435) and the CLI registry/dispatcher slice (PR #436) are implemented. Shared mutation plans, confirmation and job semantics are **not implemented** yet.
 
 The target is one shared contract used by CLI, browser Control Center, GTK
 Manager and Native Android Workstation. The optional managerd.py Unix-socket
