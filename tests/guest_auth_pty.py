@@ -95,7 +95,11 @@ def main() -> None:
         assert echo, "terminal echo was not restored after Argon2 failure"
         assert b"wrong-password" not in output, "password was echoed to the terminal"
 
-    print("guest startup verifier PTY tests passed")
+        code, output, echo = run_helper(helper, "x" * 1025)
+        assert code != 0 and b"1024" in output, "guest helper accepted a password over 1024 bytes"
+        assert echo, "terminal echo was not restored after over-limit input"
+
+    print("guest startup verifier PTY and byte-limit tests passed")
 
 
 if __name__ == "__main__":

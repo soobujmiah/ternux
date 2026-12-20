@@ -54,6 +54,48 @@ def interrupt_prompt(command: list[str], prompt: bytes, env: dict[str, str]) -> 
     assert os.waitstatus_to_exitcode(status) != 0, "cancelled password prompt unexpectedly succeeded"
 
 
+
+def submit_over_limit(command: list[str], prompt: bytes, env: dict[str, str]) -> None:
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvpe(command[0], command, env)
+
+    output = bytearray()
+    sent = False
+    status = None
+    deadline = time.monotonic() + 8
+    while time.monotonic() < deadline:
+        ready, _, _ = select.select([fd], [], [], 0.1)
+        if ready:
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError:
+                chunk = b""
+            if not chunk:
+                break
+            output.extend(chunk)
+            if not sent and prompt in output:
+                os.write(fd, b"x" * 1025 + b"\\n")
+                sent = True
+        waited, wait_status = os.waitpid(pid, os.WNOHANG)
+        if waited:
+            status = wait_status
+            break
+    if status is None:
+        os.kill(pid, 9)
+        _, status = os.waitpid(pid, 0)
+        raise AssertionError("over-limit prompt did not exit: " + output.decode(errors="replace"))
+    try:
+        echo_enabled = bool(termios.tcgetattr(fd)[3] & termios.ECHO)
+    except OSError:
+        echo_enabled = False
+    os.close(fd)
+    assert sent, "over-limit prompt was never displayed: " + output.decode(errors="replace")
+    assert echo_enabled, "terminal echo remained disabled after over-limit input"
+    assert b"1024" in output, "over-limit input rejection message missing"
+    assert os.waitstatus_to_exitcode(status) != 0, "over-limit password unexpectedly accepted"
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="ternux-auth-ctrlc-") as directory:
         home = pathlib.Path(directory) / "home"
@@ -72,7 +114,7 @@ def main() -> None:
 
         password_command = [
             "bash", "-c",
-            'source "$1/lib/password.sh"; tnx_fail(){ :; }; _tnx_password_read_new "New startup password"',
+            'source "$1/lib/auth.sh"; source "$1/lib/password.sh"; tnx_fail(){ :; }; _tnx_password_read_new "New startup password"',
             "bash", str(ROOT),
         ]
         interrupt_prompt(password_command, b"New startup password: ", env)
@@ -83,8 +125,10 @@ def main() -> None:
             "bash", str(ROOT),
         ]
         interrupt_prompt(auth_command, b"Ternux startup password: ", env)
+        submit_over_limit(password_command, b"New startup password: ", env)
+        submit_over_limit(auth_command, b"Ternux startup password: ", env)
 
-    print("host startup-password Ctrl+C terminal restoration tests passed")
+    print("host startup-password cancellation, byte-limit, and terminal restoration tests passed")
 
 
 if __name__ == "__main__":
