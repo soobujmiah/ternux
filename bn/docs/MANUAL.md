@@ -466,7 +466,7 @@ ternux uninstall all             # সব Ternux-পরিচালিত গে
 সরাতে টার্মাক্স থেকে নির্দিষ্ট অপসারণ-সরঞ্জাম চালান:
 
 ```bash
-s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/93828ed6590ffcb0976b98d4063a19c7fdc37e23/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/93828ed6590ffcb0976b98d4063a19c7fdc37e23/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
+s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2aaa0d2615499b746da1e4ed91c37b9f88a5c056/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2aaa0d2615499b746da1e4ed91c37b9f88a5c056/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
 ```
 
 এটি কোন অংশ সরাবেন তা জিজ্ঞেস করবে। নিশ্চিত করার আগে প্রতিটি লক্ষ্য দেখে নিন।
