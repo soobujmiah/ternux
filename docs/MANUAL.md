@@ -312,10 +312,13 @@ launcher safely:
 ternux start
 ```
 
-Use `tx start` to run the same managed desktop startup flow. Managed guests expose Android shared
-storage at `/sdcard` by default when Termux has storage permission. Run
-`termux-setup-storage` once if the path is missing, then restart the guest. Files
-remain on Android shared storage and are not copied into the container. Do not copy older `proot-distro login
+Use `tx start` to run the same managed desktop startup flow. Managed guests receive
+no Android shared-storage bind by default, even when Termux has storage permission.
+Grant only a required subdirectory with `ternux storage grant /sdcard/DIRECTORY`,
+then apply saved grants with `ternux storage scoped-only`. Use
+`ternux storage allow-all` only for deliberate full-tree access; `ternux storage
+deny-all` disables all binds without deleting saved grants. Files remain on Android
+shared storage and are not copied into the container. Do not copy older `proot-distro login
 --shared-tmp` launcher examples into a managed launcher; those use PRoot-Distro's broader
 host mounts. If `ternux start` says the launcher is missing, run `tx repair` or resume the Ternux
 installer with `ternux install`.
@@ -325,9 +328,9 @@ installer with `ternux install`.
 ## Step 9 — Shell shortcuts
 
 The installer creates and maintains the `tx`, `killx`, `db`/`dbroot`, `ub`/`ubroot`, `alp`/`alproot`, `xgo`,
-`clean-mesa` and `sysmon` shortcuts. The guest aliases use isolated PRoot
-bindings, mount Android shared storage at `/sdcard`, and share `/tmp` only for
-commands that need it. Run `ternux install` to create or refresh the generated aliases; do not
+`clean-mesa` and `sysmon` shortcuts. The guest aliases use isolated PRoot bindings and share `/tmp` only for commands
+that need it. Android shared storage remains denied by default; the saved storage
+policy controls explicit scoped grants or deliberate full-tree access. Run `ternux install` to create or refresh the generated aliases; do not
 copy an older alias block from a previous guide.
 
 Reload and start:
