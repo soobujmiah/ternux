@@ -335,7 +335,7 @@ tx control --no-open
 `tx storage scoped-only` দিয়ে শুধু নির্দিষ্ট ডিরেক্টরিতে প্রবেশাধিকার দিন।
 `tx storage allow-all` পুরো `/sdcard` স্পষ্টভাবে যুক্ত করে, আর
 `tx storage deny-all` সব মাউন্ট বন্ধ করে কিন্তু সংরক্ষিত অনুমোদন মুছে না।
-একটি কমান্ডে সব storage bind বন্ধ রাখতে
+একটি কমান্ডে সব সংরক্ষণস্থান মাউন্ট বন্ধ রাখতে
 `tx distro exec NAME --no-shared-storage -- COMMAND` ব্যবহার করুন।
 অ্যান্ড্রয়েডের সংরক্ষণস্থান ব্যবহারের অনুমতি না থাকলে `termux-setup-storage` চালান।
 
