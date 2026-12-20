@@ -9,6 +9,10 @@ assert "      confirm_stable_release:\n        description:" in workflow
 assert "        type: boolean\n        default: false" in workflow
 assert "inputs.confirm_stable_release == true" in workflow
 assert "github.actor == 'soobujmiah'" in workflow
+# A re-run keeps github.actor as the original owner; the re-runner is the
+# triggering actor, so both build and deploy gates must check it.
+assert workflow.count("github.triggering_actor == 'soobujmiah'") == 2
+assert 'test "${GITHUB_TRIGGERING_ACTOR}" = soobujmiah' in workflow
 assert "github.ref == 'refs/tags/v3.1.0'" in workflow
 assert "github.ref == 'refs/heads/main'" in workflow
 assert "test \"$version\" = 3.1.0" in workflow
