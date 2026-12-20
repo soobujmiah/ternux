@@ -48,7 +48,7 @@ jobs:
           set -u
           for attempt in 1 2 3; do
             if sudo apt-get update -o Acquire::Retries=3 &&
-               sudo apt-get install --yes --no-install-recommends argon2 bats shellcheck util-linux python3-numpy curl gnupg xz-utils lua5.4; then
+               sudo apt-get install --yes --no-install-recommends argon2 bats shellcheck util-linux python3-numpy curl gnupg xz-utils lua5.4 zsh; then
               exit 0
             fi
             echo "apt attempt ${attempt} failed; retrying..."
@@ -97,6 +97,12 @@ jobs:
 
       - name: Run focused regressions
         run: bash tests/focused.sh
+      - name: Exercise installer summary rendering
+        run: python3 tests/installer_summary.py
+      - name: Exercise native desktop stop lifecycle
+        run: bash tests/native_stop.sh
+      - name: Exercise host and guest shell-hook parity
+        run: bash tests/terfetch-hooks.sh
       - name: Exercise adversarial manager backup restore safety
         run: python3 tests/backup_restore_security.py
 

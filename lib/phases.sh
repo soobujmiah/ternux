@@ -478,7 +478,7 @@ tnx_find_terfetch() {
 }
 
 tnx_phase_debian() {
-  local user_name="${1:-ternux}" package_family input_engine=ibus-avro
+  local user_name="${1:-ternux}" package_family input_engine=ibus-avro storage_mode
   [ "$(tnx_distro)" != alpine ] || input_engine=m17n:bn:avro-phonetic
   local resource_dir="${BASH_SOURCE[0]%/*}" terfetch_path=""
   terfetch_path="$(tnx_find_terfetch "$resource_dir")" || {
@@ -801,10 +801,23 @@ VLC_DESKTOP
     return 1
   }
 
+  storage_mode="$(_tnx_storage_policy_mode)" || {
+    tnx_fail "Could not read the Android shared-storage policy before configuring desktop shortcuts."
+    return 1
+  }
+  # Scoped mode without any saved grant binds nothing at /sdcard, so the SD
+  # Card launcher, desktop shortcut and bookmark would point at an absent path.
+  if [ "$storage_mode" = scoped ] && [ ! -s "$TERNUX_STATE_DIR/storage-allowlist" ]; then
+    storage_mode=none
+  fi
   tnx_guest_login --shared-tmp -- bash -c "
     set -e
     U='${user_name}'
     FAMILY='${package_family}'
+    STORAGE_MODE='${storage_mode}'
+    if [ \"\$STORAGE_MODE\" = none ]; then
+      rm -f /usr/share/applications/ternux-sdcard.desktop
+    fi
     if ! id -u \"\$U\" >/dev/null 2>&1; then
       if [ \"\$FAMILY\" = apk ]; then adduser -D \"\$U\"; else useradd -m -s /bin/bash \"\$U\"; fi
     fi
@@ -846,10 +859,22 @@ VLC_DESKTOP
     gtk_theme_install_override 4.0 '${gtk4_user_css_b64}'
     install -d -o \"\$U\" -g \"\$U\" -m 0755 \"\$H/.config/gtk-3.0\"
     bookmarks=\"\$H/.config/gtk-3.0/bookmarks\"
-    touch \"\$bookmarks\"
-    grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
-    chown \"\$U:\$U\" \"\$bookmarks\"
-    chmod 0644 \"\$bookmarks\"
+    [ ! -L \"\$bookmarks\" ] || { echo "Refusing symlinked GTK bookmarks file." >&2; exit 1; }
+    if [ \"\$STORAGE_MODE\" != none ]; then
+      touch \"\$bookmarks\"
+      grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
+      chown \"\$U:\$U\" \"\$bookmarks\"
+      chmod 0644 \"\$bookmarks\"
+    elif [ -f \"\$bookmarks\" ]; then
+      bookmark_tmp=\"\$(mktemp \"\$H/.config/gtk-3.0/.bookmarks.XXXXXX\")\"
+      if grep -Fvx 'file:///sdcard SD Card' \"\$bookmarks\" > \"\$bookmark_tmp\"; then :; else
+        grep_status=\"\$?\"
+        [ \"\$grep_status\" -eq 1 ] || { rm -f \"\$bookmark_tmp\"; exit \"\$grep_status\"; }
+      fi
+      chown \"\$U:\$U\" \"\$bookmark_tmp\"
+      chmod 0644 \"\$bookmark_tmp\"
+      mv -f \"\$bookmark_tmp\" \"\$bookmarks\"
+    fi
     install -d -o \"\$U\" -g \"\$U\" -m 0755 \"\$H/Pictures\"
     if [ -L \"\$H/Pictures/Ternux\" ] && [ \"\$(readlink \"\$H/Pictures/Ternux\")\" = /sdcard/Pictures/Ternux ]; then
       rm \"\$H/Pictures/Ternux\"
@@ -971,10 +996,16 @@ DESKTOP
     cp /usr/share/applications/ternux-flashlight.desktop "\$H/Desktop/Ternux-Flashlight.desktop"
     chown "\$U:\$U" "\$H/Desktop/Ternux-Camera.desktop" "\$H/Desktop/Ternux-Photos.desktop" "\$H/Desktop/Ternux-Flashlight.desktop"
     chmod 0755 "\$H/Desktop/Ternux-Camera.desktop" "\$H/Desktop/Ternux-Photos.desktop" "\$H/Desktop/Ternux-Flashlight.desktop"
-    if [ ! -e "\$H/Desktop/SD-Card.desktop" ]; then
-      cp /usr/share/applications/ternux-sdcard.desktop "\$H/Desktop/SD-Card.desktop"
-      chown "\$U:\$U" "\$H/Desktop/SD-Card.desktop"
-      chmod 0755 "\$H/Desktop/SD-Card.desktop"
+    if [ \"\$STORAGE_MODE\" != none ]; then
+      if [ ! -e \"\$H/Desktop/SD-Card.desktop\" ]; then
+        cp /usr/share/applications/ternux-sdcard.desktop \"\$H/Desktop/SD-Card.desktop\"
+        chown \"\$U:\$U\" \"\$H/Desktop/SD-Card.desktop\"
+        chmod 0755 \"\$H/Desktop/SD-Card.desktop\"
+      fi
+    elif [ -f \"\$H/Desktop/SD-Card.desktop\" ] && [ ! -L \"\$H/Desktop/SD-Card.desktop\" ] &&
+         grep -Fxq 'Exec=thunar /sdcard' \"\$H/Desktop/SD-Card.desktop\" &&
+         grep -Fxq 'Comment=Open Android shared storage in Thunar' \"\$H/Desktop/SD-Card.desktop\"; then
+      rm -f \"\$H/Desktop/SD-Card.desktop\"
     fi
     for mime in image/jpeg image/png image/gif image/webp image/tiff image/bmp; do
       runuser -u "\$U" -- env HOME="\$H" xdg-mime default org.xfce.ristretto.desktop "\$mime" || true
@@ -1973,6 +2004,9 @@ guest_login_isolated() {
   local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
   local host_home="${TERMUX_HOST_HOME:-/data/data/com.termux/files/home}"
   local startup_hash="$host_home/.config/ternux/startup-password"
+  local state_dir="${TERNUX_STATE_DIR:-$host_home/.local/share/ternux}"
+  local storage_allowlist="$state_dir/storage-allowlist" storage_policy="$state_dir/storage-policy"
+  local storage_mode=none storage_policy_bytes storage_policy_mode_bits storage_root storage_host storage_guest storage_resolved storage_expected storage_extra
   local -a login_args=(--isolated --shared-x11)
   local -a android_env=() env_args=()
   local key pair bind_path
@@ -1980,12 +2014,41 @@ guest_login_isolated() {
   local -a host_bind_paths=(/apex /system /system_ext /vendor /odm /product /linkerconfig/ld.config.txt /linkerconfig/com.android.art/ld.config.txt)
   local -a api_cache_paths=("$host_home/.cache/ternux-camera" "$host_home/.cache/ternux-recorder")
 
-  local storage_allowlist="$HOME/.local/share/ternux/storage-allowlist"
-  local storage_root storage_host storage_guest storage_real storage_expected storage_extra
-  # Expose Android storage at the documented /sdcard path in every managed
-  # desktop. The Termux app must already have Android storage permission.
-  storage_root="$(realpath -e /sdcard 2>/dev/null || true)"
-  if [ -n "$storage_root" ] && [ -d "$storage_root" ]; then login_args+=(--bind "$storage_root:/sdcard"); fi
+  if [ -e "$storage_policy" ] || [ -L "$storage_policy" ]; then
+    [ ! -L "$storage_policy" ] && [ -f "$storage_policy" ] || return 1
+    storage_policy_mode_bits="$(stat -c '%a' "$storage_policy" 2>/dev/null)" || return 1
+    [ "$storage_policy_mode_bits" = 600 ] || return 1
+    storage_policy_bytes="$(wc -c < "$storage_policy" | tr -d '[:space:]')" || return 1
+    storage_mode="$(<"$storage_policy")"
+    case "$storage_mode:$storage_policy_bytes" in none:5|scoped:7|full:5) ;; *) return 1 ;; esac
+  elif [ -L "$storage_allowlist" ] || { [ -e "$storage_allowlist" ] && [ ! -f "$storage_allowlist" ]; }; then
+    return 1
+  elif [ -s "$storage_allowlist" ]; then
+    storage_mode=scoped
+  fi
+  case "$storage_mode" in
+    none) ;;
+    full)
+      storage_root="$(realpath -e /sdcard 2>/dev/null)" || return 1
+      [ -d "$storage_root" ] || return 1
+      login_args+=(--bind "$storage_root:/sdcard")
+      ;;
+    scoped)
+      if [ -e "$storage_allowlist" ] || [ -L "$storage_allowlist" ]; then
+        [ ! -L "$storage_allowlist" ] && [ -f "$storage_allowlist" ] || return 1
+        storage_root="$(realpath -e /sdcard 2>/dev/null)" || return 1
+        while IFS=$'\t' read -r storage_host storage_guest storage_extra; do
+          [ -n "$storage_host" ] || continue
+          storage_expected="/sdcard/${storage_host#"$storage_root"/}"
+          [ -z "$storage_extra" ] && [[ "$storage_host" == "$storage_root"/* && "$storage_host" != *:* && "$storage_guest" == "$storage_expected" && "$storage_guest" != *:* ]] || return 1
+          storage_resolved="$(realpath -e -- "$storage_host" 2>/dev/null)" || return 1
+          [ "$storage_resolved" = "$storage_host" ] && [ -d "$storage_host" ] || return 1
+          login_args+=(--bind "$storage_host:$storage_guest")
+        done < "$storage_allowlist"
+      fi
+      ;;
+    *) return 1 ;;
+  esac
   # Interactive terminals launched inside the desktop read the guest shell
   # startup hook too. Expose only the salted verifier, never Termux HOME.
   if [ -e "$startup_hash" ]; then
@@ -1995,18 +2058,7 @@ guest_login_isolated() {
     }
     login_args+=(--bind "$startup_hash:/run/ternux/startup-password")
   fi
-  if [ -e "$storage_allowlist" ]; then
-    [ ! -L "$storage_allowlist" ] && [ -f "$storage_allowlist" ] || { echo "Unsafe Ternux storage allowlist; refusing storage mounts." >&2; return 1; }
-    [ -n "$storage_root" ] && [ -d "$storage_root" ] || { echo "Granted Android storage is unavailable." >&2; return 1; }
-    while IFS=$'\t' read -r storage_host storage_guest storage_extra; do
-      [ -n "$storage_host" ] || continue
-      storage_expected="/sdcard/${storage_host#"$storage_root"/}"
-      [ -z "$storage_extra" ] && [[ "$storage_host" == "$storage_root"/* && "$storage_host" != *:* && "$storage_guest" == "$storage_expected" && "$storage_guest" != *:* ]] || { echo "Out-of-scope Ternux storage grant." >&2; return 1; }
-      storage_real="$(realpath -e -- "$storage_host" 2>/dev/null)" || return 1
-      [ "$storage_real" = "$storage_host" ] && [ -d "$storage_host" ] || return 1
-      if [ "$storage_guest" != /sdcard ] || [ -z "$storage_root" ]; then login_args+=(--bind "$storage_host:$storage_guest"); fi
-    done < "$storage_allowlist"
-  fi
+
   login_args+=(--bind "$prefix:$prefix")
   for bind_path in "${host_bind_paths[@]}"; do
     [ -e "$bind_path" ] && login_args+=(--bind "$bind_path:$bind_path")
@@ -2577,10 +2629,15 @@ _ternux_guest_login() {
   [ -z "\${ZSH_VERSION:-}" ] || emulate -L bash
   local distro="\$1"; shift
   local -a login_args=(--isolated)
-  local allowlist="\$HOME/.local/share/ternux/storage-allowlist" startup_hash="\$HOME/.config/ternux/startup-password" root host guest resolved expected extra
+  local state_dir allowlist storage_policy startup_hash root host guest resolved expected extra storage_mode storage_policy_bytes storage_policy_mode_bits no_shared_storage=0
+  state_dir="\${TERNUX_STATE_DIR:-\$HOME/.local/share/ternux}"
+  allowlist="\$state_dir/storage-allowlist"
+  storage_policy="\$state_dir/storage-policy"
+  startup_hash="\$HOME/.config/ternux/startup-password"
   while [ "\$#" -gt 0 ]; do
     case "\$1" in
       --shared-tmp|--shared-x11) login_args+=("\$1"); shift ;;
+      --no-shared-storage) no_shared_storage=1; shift ;;
       --user|--bind|--env)
         [ "\$#" -ge 2 ] || { printf 'Missing value for %s\n' "\$1" >&2; return 2; }
         login_args+=("\$1" "\$2"); shift 2 ;;
@@ -2596,18 +2653,45 @@ _ternux_guest_login() {
     }
     login_args+=(--bind "\$startup_hash:/run/ternux/startup-password")
   fi
-  if [ -e "\$allowlist" ]; then
-    [ ! -L "\$allowlist" ] && [ -f "\$allowlist" ] || return 1
-    root="\$(realpath -e /sdcard 2>/dev/null)" || return 1
-    while IFS=$'\t' read -r host guest extra; do
-      [ -n "\$host" ] || continue
-      expected="/sdcard/\${host#"\$root"/}"
-      [ -z "\$extra" ] && [[ "\$host" == "\$root"/* && "\$host" != *:* && "\$guest" == "\$expected" && "\$guest" != *:* ]] || return 1
-      resolved="\$(realpath -e -- "\$host" 2>/dev/null)" || return 1
-      [ "\$resolved" = "\$host" ] && [ -d "\$host" ] || return 1
-      login_args+=(--bind "\$host:\$guest")
-    done < "\$allowlist"
+  if [ "\$no_shared_storage" -eq 0 ]; then
+    storage_mode=none
+    if [ -e "\$storage_policy" ] || [ -L "\$storage_policy" ]; then
+      [ ! -L "\$storage_policy" ] && [ -f "\$storage_policy" ] || return 1
+      storage_policy_mode_bits="\$(stat -c '%a' "\$storage_policy" 2>/dev/null)" || return 1
+      [ "\$storage_policy_mode_bits" = 600 ] || return 1
+      storage_policy_bytes="\$(wc -c < "\$storage_policy" | tr -d '[:space:]')" || return 1
+      storage_mode="\$(<"\$storage_policy")"
+      case "\$storage_mode:\$storage_policy_bytes" in none:5|scoped:7|full:5) ;; *) return 1 ;; esac
+    elif [ -L "\$allowlist" ] || { [ -e "\$allowlist" ] && [ ! -f "\$allowlist" ]; }; then
+      return 1
+    elif [ -s "\$allowlist" ]; then
+      storage_mode=scoped
+    fi
+    case "\$storage_mode" in
+      none) ;;
+      full)
+        root="\$(realpath -e /sdcard 2>/dev/null)" || return 1
+        [ -d "\$root" ] || return 1
+        login_args+=(--bind "\$root:/sdcard")
+        ;;
+      scoped)
+        if [ -e "\$allowlist" ] || [ -L "\$allowlist" ]; then
+          [ ! -L "\$allowlist" ] && [ -f "\$allowlist" ] || return 1
+          root="\$(realpath -e /sdcard 2>/dev/null)" || return 1
+          while IFS=$'\t' read -r host guest extra; do
+            [ -n "\$host" ] || continue
+            expected="/sdcard/\${host#"\$root"/}"
+            [ -z "\$extra" ] && [[ "\$host" == "\$root"/* && "\$host" != *:* && "\$guest" == "\$expected" && "\$guest" != *:* ]] || return 1
+            resolved="\$(realpath -e -- "\$host" 2>/dev/null)" || return 1
+            [ "\$resolved" = "\$host" ] && [ -d "\$host" ] || return 1
+            login_args+=(--bind "\$host:\$guest")
+          done < "\$allowlist"
+        fi
+        ;;
+      *) return 1 ;;
+    esac
   fi
+
   proot-distro login "\${login_args[@]}" "\$distro" "\$@"
 }
 _ternux_guest_user() {

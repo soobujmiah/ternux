@@ -43,7 +43,7 @@ tnx_help() {
   tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
   tnx_help_tree_row control '[--no-open]'
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
-  tnx_help_tree_row storage '[list|grant DIRECTORY|revoke DIRECTORY]'
+  tnx_help_tree_row storage '[status|list|grant DIRECTORY|revoke DIRECTORY|allow-all|deny-all|scoped-only]'
   tnx_print_two_col guides '[alias: guide]'
   tnx_print_two_col start '[DISTRO ...]'
   tnx_print_two_col stop '[DISTRO ...|--all]'
@@ -434,20 +434,26 @@ HELP
 
 
 tnx_help_storage() {
-  cat <<'HELP'
-Usage: tx storage [list | grant DIRECTORY | revoke DIRECTORY]
+  cat <<'EOF'
+Usage: tx storage [status | list | grant DIRECTORY | revoke DIRECTORY | allow-all | deny-all | scoped-only]
 
-Shared Android storage is not mounted by default. Grant an existing subdirectory
-under /sdcard to expose only that directory to Ternux guest commands and desktop
-sessions. The storage root itself cannot be granted. Granting may invoke
-termux-setup-storage if Android storage permission is not configured.
+Android shared storage is denied by default. Use grant to expose one existing
+subdirectory to managed guests. Use scoped-only to allow only saved grants,
+allow-all to expose the complete /sdcard tree, or deny-all to disable every
+storage bind while retaining saved grants. A grant switches deny-all to
+scoped-only; full storage is never enabled implicitly. The storage root itself
+cannot be granted. Granting may invoke termux-setup-storage if Android storage
+permission is not configured.
 
 Examples:
+  ternux storage status
   ternux storage grant /sdcard/Documents
-  ternux storage grant /sdcard/Llms
+  ternux storage scoped-only
+  ternux storage allow-all
+  ternux storage deny-all
   ternux storage list
-  ternux storage revoke /sdcard/Llms
-HELP
+  ternux storage revoke /sdcard/Documents
+EOF
 }
 
 tnx_help_auth() {

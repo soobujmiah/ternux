@@ -268,10 +268,11 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <h2>A guest is user space — not a security boundary.</h2>
             <p>
               Because PRoot containers are plain directory trees, backup is an
-              archive operation and uninstall is a delete operation. Android
-              shared storage stays reachable when Termux storage access is
-              enabled, so models, projects, and media can live outside the guest
-              and still be read from inside it.
+              archive operation and uninstall is a delete operation. Managed
+              guests receive no Android shared-storage bind by default, even
+              when Termux has permission. Grant only required subdirectories
+              with `ternux storage grant /sdcard/DIRECTORY`; use
+              `ternux storage allow-all` only for deliberate full-tree access.
             </p>
           </div>
         </header>
@@ -295,15 +296,15 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <div class="stat-item">
             <b>Shared storage</b>
             <span>
-              /sdcard access when Termux storage permission is granted
+              No mount by default; explicit scoped grants or allow-all
             </span>
           </div>
         </div>
         <p class="section-note">
           Ternux configuration backup excludes guest root filesystems.{" "}
           <code>proot-distro backup</code> is a separate operation for a full
-          guest snapshot. Use <code>--no-shared-storage</code> on a one-off
-          guest command when Android shared storage should not be mounted.
+          guest snapshot. Use <code>tx storage deny-all</code> to disable saved
+          storage binds for future guest sessions.
         </p>
       </div>
     </section>

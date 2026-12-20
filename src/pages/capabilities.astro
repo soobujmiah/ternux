@@ -79,7 +79,7 @@ const items = [
     tag: "ANDROID INTEGRATION",
     tone: "available",
     title: "Audio, camera and shared storage",
-    body: "Audio routes through the Termux host; camera capture is on-demand still images via Termux:API; shared storage is available with Android permission and can be disabled for one-off guest commands.",
+    body: "Audio routes through the Termux host; camera capture is on-demand still images via Termux:API; managed guests deny Android shared storage by default. Explicit scoped directory grants or an opt-in full `/sdcard` mount are required.",
   },
   {
     tag: "PERSONALIZATION",

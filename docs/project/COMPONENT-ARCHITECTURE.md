@@ -12,12 +12,16 @@ runtime.
 
 ## `bin/ternux`'s dispatch mechanism
 
-1. **Locate `lib/`**: tries, in order, `$TERNUX_LIB_DIR`, `../lib/ternux`
-   relative to the binary, `../lib`, `$PREFIX/lib/ternux`, the hardcoded
-   Termux path, then `$HOME/.local/share/ternux/lib` — the first directory
-   containing `core.sh` wins. This lets the same `bin/ternux` work whether
-   it's the installed APT package, a `git clone` checkout, or a standalone
-   download.
+1. **Locate `lib/`**: tries the binary-relative installed/checkout layouts
+   first (`../lib/ternux`, then `../lib`), followed by
+   `$PREFIX/lib/ternux`, the canonical Termux path, and
+   `$HOME/.local/share/ternux/lib`. `$TERNUX_LIB_DIR` is only a fallback,
+   so an inherited stale path cannot shadow the modules shipped with the CLI.
+   For an intentional alternate development/test tree, set both
+   `TERNUX_FORCE_LIB_DIR=1` and `TERNUX_LIB_DIR=/path/to/lib`. A candidate
+   must contain `core.sh`. This keeps installed packages, source checkouts,
+   and standalone downloads working without trusting ambient environment
+   state.
 2. **Source `core.sh` unconditionally** — shared utilities, JSON/CLI
    framework, version info. Everything else is lazy.
 3. **`_tnx_dispatch "$cmd" "$@"`**: if `tnx_cmd_<cmd>` is already a defined
@@ -39,18 +43,20 @@ the file name" — not a change to `bin/ternux`'s own control flow.
 `lib/manager.sh` holds the **shared machinery**, not every operation's
 implementation:
 
-- `TNX_MANAGER_OPERATION_HANDLER`/`_ACCESS`/`_ARGUMENT_COUNT` — the typed
-  registry every `manager.*` operation is declared in once.
+- `TNX_MANAGER_OPERATION_HANDLER`/`_ACCESS`/`_CLIENTS`/`_ARGUMENT_COUNT`/
+  `_ARGUMENT_KIND` — the typed registry every `manager.*` operation is
+  declared in once, including its caller surfaces and argument contract.
 - `tnx_manager_dispatch` — resolves an operation name to its handler,
-  enforces the declared argument count, returns a typed error otherwise.
+  enforces the explicit client surface, declared argument count and the
+  operation's bounded argument kind, returning a stable typed error otherwise.
 - `tnx_manager_capabilities` — enumerates the registry (this is what `tx
   manager capabilities` and the capability-list assertions in
   `tests/manager_api.sh` both read).
-- `tnx_cmd_manager` — the actual `tx manager <subcommand>` argument parser;
-  routes `migrate`/`backup`/`ssh`/`cron`/`serve`/`start`/`stop`/`restart`/
-  `boot` to their specific handlers (most of those don't go through the
-  uniform zero-arg `tnx_manager_dispatch` path, since they take their own
-  flags).
+- `tnx_cmd_manager` — the compatibility parser for `tx manager <subcommand>`;
+  it normalizes `migrate`/`backup`/`ssh`/`cron`/`boot`/`start`/`stop`/
+  `restart` and read-only actions to registered operation IDs, then routes
+  them through `tnx_manager_dispatch`. The optional `serve` transport command
+  remains a separate service-control action.
 - Service supervision (`_tnx_manager_control_dir`, `tnx_manager_supervisor_running`,
   `tnx_cmd_manager_start/stop/restart/boot`) and the browser/GUI entry points
   (`tnx_cmd_control`, `tnx_cmd_gui`).
@@ -63,15 +69,15 @@ exactly one `manager.*` family, live under `lib/manager/`:
 
 - `adb.sh` — `manager.adb`, a bounded read-only `/dev/tcp` probe of ADB's
   `host:version` protocol frame. Never invokes the `adb` binary.
-- `backup.sh` — `manager.backup` (read-only inventory) plus `backup
-  create`/`restore`/`recover`. The actual restore/recover logic is *not*
-  in this file — see below.
-- `ssh.sh` — `manager.ssh` (read-only diagnostic) plus `ssh
-  enroll`/`start`/`stop`. `start` unconditionally overrides
-  `ListenAddress=127.0.0.1`, regardless of `sshd_config`.
-- `cron.sh` — `manager.cron` (read-only diagnostic) plus `cron
-  enable`/`disable`, restricted to one hardcoded job (periodic backup
-  create), deliberately not a general command scheduler.
+- `backup.sh` — `manager.backup` (read-only inventory) plus separately
+  registered `manager.backup.create`/`restore`/`recover` mutations. The actual
+  restore/recover logic is *not* in this file — see below.
+- `ssh.sh` — `manager.ssh` (read-only diagnostic) plus separately registered
+  `manager.ssh.enroll`/`start`/`stop` mutations. `start` unconditionally
+  overrides `ListenAddress=127.0.0.1`, regardless of `sshd_config`.
+- `cron.sh` — `manager.cron` (read-only diagnostic) plus separately registered
+  `manager.cron.enable`/`disable` mutations, restricted to one hardcoded job
+  (periodic backup create), deliberately not a general command scheduler.
 
 **`lib/manager/backup_restore.py`** is a separate component, not a shell
 function: a dependency-free Python helper that `backup.sh`'s
@@ -99,7 +105,11 @@ and `tests/backup_restore_security.py` for its adversarial test coverage.
   directly via `subprocess`, with its own single-instance pidfile guard
   (since the underlying GTK app has none).
 
-None of the three currently share a combined backend; the SKB-recommended
-future direction (one typed operation/capability contract consumed by all
-three, rather than each independently wrapping the CLI) is tracked as
-forward-looking work, not current state.
+The manager operation subset now shares the CLI's typed registry/dispatcher,
+and the managerd read-only allowlist plus Control Center read-only snapshot
+are derived from that catalog. The three surfaces still do **not** share a
+complete request/plan/confirmation/idempotency/job backend: browser guest
+start/stop retains its own HTTP job orchestration, GTK remains a CLI subprocess
+client rather than a catalog-driven adapter, and managerd remains read-only.
+The remaining shared mutation protocol and client adapters are tracked as
+MANAGER-013 work, not claimed as complete.
