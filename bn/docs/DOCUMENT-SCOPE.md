@@ -78,6 +78,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/docs/WORKLOADS.md` | PUBLISHED_SOURCE | `docs/WORKLOADS.md` |
 | `bn/docs/index.md` | PUBLISHED_SOURCE | `docs/index.md` |
 | `bn/docs/project/IMPLEMENTATION-STATUS.md` | SHARED_REFERENCE | `docs/project/IMPLEMENTATION-STATUS.md` |
+| `docs/project/MANAGER-API-DESIGN.md` | SHARED_REFERENCE | English-only management API engineering design — no Bengali mirror by owner policy |
+| `docs/project/KDF-MIGRATION-ADR.md` | SHARED_REFERENCE | English-only security engineering ADR — no Bengali mirror by owner policy |
 | `bn/docs/project/NEXT-ACTIONS.md` | SHARED_REFERENCE | `docs/project/NEXT-ACTIONS.md` |
 | `bn/docs/project/PROJECT-ROADMAP.md` | SHARED_REFERENCE | `docs/project/PROJECT-ROADMAP.md` |
 | `bn/docs/project/RELEASE-STATUS.md` | SHARED_REFERENCE | `docs/project/RELEASE-STATUS.md` |
@@ -163,8 +165,10 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/project/REPOSITORY-STRUCTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/RISK-REGISTER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/SECURITY-MODEL.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/SCHEDULER-DESIGN.md` | SHARED_REFERENCE | English-only scheduler engineering design — no Bengali mirror by owner policy |
 | `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SERVICE-ARCHITECTURE.md` |
 | `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SYSTEM-ARCHITECTURE.md` |
+| `docs/project/V3.1.0-EXECUTION-PLAN.md` | SHARED_REFERENCE | English-only engineering/release plan — no Bengali mirror by owner policy |
 | `docs/project/THEME-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/ARCHITECTURE-DECISIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/DEVICE-VERIFICATION.md` | HISTORICAL_RELEASE | Missing BN mirror |
@@ -313,6 +317,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/project/AGENT-INSTRUCTIONS.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/MASTER-ASSIGNMENT.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/REQUIREMENTS-TRACKER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/REMOTE-ADMIN-DESIGN.md` | SHARED_REFERENCE | English-only security engineering design — no Bengali mirror by owner policy |
 
 ## পর্যালোচনার বাকি বিষয়
 

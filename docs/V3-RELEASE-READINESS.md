@@ -21,11 +21,12 @@ record, not of needing evidence at all. The stable APT channel remains
 unavailable; source installation is the only distribution route (see
 [release status](project/RELEASE-STATUS.md)).
 
-This is also the hard gate the owner set on
-[PR #400](https://github.com/soobujmiah/ternux/pull/400) (the Native Android
-Workstation plan): that PR stays Draft and unmerged until v3 reaches stable
-and the owner explicitly authorizes the next phase. Nothing in this document
-changes that gate.
+The earlier post-stable gate on [PR #400](https://github.com/soobujmiah/ternux/pull/400)
+has since been superseded by the owner's 2026-12-20 scope amendment: Native
+Android Workstation is included in v3.1.0. PR #400's plan and description have
+been updated accordingly and remain Draft pending architecture review. This
+readiness snapshot does not claim that the Native Android app is implemented
+or device-qualified.
 
 ## What's been verified for v3 so far
 
