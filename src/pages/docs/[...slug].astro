@@ -16,8 +16,10 @@ export function getStaticPaths() {
 const { page, lang } = Astro.props;
 const canonical = pageUrl(page).replace("/ternux", "");
 const noIndex =
-  page.route.endsWith("ACCELERATOR-RELEASE-PLAN.md") ||
-  /^(?:bn\/)?docs\/(?:v3|project)\//.test(page.route);
+  /^(?:bn\/)?docs\/(?:v3|next|project|release)\//.test(page.route) ||
+  /(?:^|\/)(?:V3-ARCHITECTURE|NEXT-ARCHITECTURE|NEXT-PROPOSALS)\.md$/i.test(
+    page.route,
+  );
 ---
 
 <DocumentationLayout

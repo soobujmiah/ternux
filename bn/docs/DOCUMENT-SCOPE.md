@@ -5,7 +5,7 @@ lang: "bn"
 alt_url: "/docs/DOCUMENT-SCOPE.html"
 ---
 
-**পর্যালোচনা:** 2026-11-20; ফাইলের তালিকা 2026-12-03-এ হালনাগাদ। এই তালিকায় প্রতিটি Markdown নথি, `src/pages/`-এর প্রতিটি
+**পর্যালোচনা:** 2026-12-19; capability-first website redesign অনুযায়ী বাংলা-ইংরেজি source mapping হালনাগাদ। এই তালিকায় প্রতিটি Markdown নথি, `src/pages/`-এর প্রতিটি
 Astro route এবং shared navigation source-এর শ্রেণি রয়েছে। এতে repository নির্দেশনা,
 technical reference, ঐতিহাসিক প্রমাণ ও research note রাখা হয়েছে, যাতে অনুবাদ ও
 মালিকানার ঘাটতি চিহ্নিত থাকে।
@@ -47,7 +47,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/CHANGELOG.md` | SHARED_REFERENCE | `CHANGELOG.md` |
 | `bn/CONTRIBUTING.md` | SHARED_REFERENCE | `CONTRIBUTING.md` |
 | `bn/README.md` | PUBLISHED_SOURCE | `README.md` |
-| `bn/docs/ACCELERATOR-RELEASE-PLAN.md` | PUBLISHED_SOURCE | `docs/ACCELERATOR-RELEASE-PLAN.md` |
+| `bn/docs/ACCELERATOR-QUALIFICATION.md` | PUBLISHED_SOURCE | `docs/ACCELERATOR-QUALIFICATION.md` |
 | `bn/docs/ANDROID-PHANTOM-PROCESS.md` | PUBLISHED_SOURCE | `docs/ANDROID-PHANTOM-PROCESS.md` |
 | `bn/docs/ARCHITECTURE.md` | PUBLISHED_SOURCE | `docs/ARCHITECTURE.md` |
 | `bn/docs/BENCHMARKS.md` | PUBLISHED_SOURCE | `docs/BENCHMARKS.md` |
@@ -81,6 +81,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/docs/project/NEXT-ACTIONS.md` | SHARED_REFERENCE | `docs/project/NEXT-ACTIONS.md` |
 | `bn/docs/project/PROJECT-ROADMAP.md` | SHARED_REFERENCE | `docs/project/PROJECT-ROADMAP.md` |
 | `bn/docs/project/RELEASE-STATUS.md` | SHARED_REFERENCE | `docs/project/RELEASE-STATUS.md` |
+| `bn/docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | `docs/project/SERVICE-ARCHITECTURE.md` |
+| `bn/docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | `docs/project/SYSTEM-ARCHITECTURE.md` |
 | `bn/docs/release/README.md` | SHARED_REFERENCE | `docs/release/README.md` |
 | `bn/docs/release/V2-RELEASE-RECONCILIATION.md` | SHARED_REFERENCE | `docs/release/V2-RELEASE-RECONCILIATION.md` |
 | `bn/docs/release/V2-RELEASE-REPORT.md` | HISTORICAL_RELEASE | `docs/release/V2-RELEASE-REPORT.md` |
@@ -117,7 +119,7 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `bn/guides/llama-vulkan-extension.md` | SHARED_REFERENCE | `guides/llama-vulkan-extension.md` |
 | `bn/guides/stable-diffusion-vulkan-extension.md` | SHARED_REFERENCE | `guides/stable-diffusion-vulkan-extension.md` |
 | `bn/packaging/termux/README.md` | SHARED_REFERENCE | `packaging/termux/README.md` |
-| `docs/ACCELERATOR-RELEASE-PLAN.md` | PUBLISHED_SOURCE | `bn/docs/ACCELERATOR-RELEASE-PLAN.md` |
+| `docs/ACCELERATOR-QUALIFICATION.md` | PUBLISHED_SOURCE | `bn/docs/ACCELERATOR-QUALIFICATION.md` |
 | `docs/ANDROID-PHANTOM-PROCESS.md` | PUBLISHED_SOURCE | `bn/docs/ANDROID-PHANTOM-PROCESS.md` |
 | `docs/ARCHITECTURE.md` | PUBLISHED_SOURCE | `bn/docs/ARCHITECTURE.md` |
 | `docs/BENCHMARKS.md` | PUBLISHED_SOURCE | `bn/docs/BENCHMARKS.md` |
@@ -151,6 +153,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/audit/FEATURE-MATRIX.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/audit/REPOSITORY-FULL-AUDIT-2026-11-20.md` | REPOSITORY_AUDIT | Missing BN mirror |
 | `docs/audit/REPOSITORY-STATE.md` | HISTORICAL_RELEASE | Missing BN mirror |
+| `docs/audit/WEBSITE-CAPABILITY-AUDIT-2026-12-19.md` | REPOSITORY_AUDIT | Current website baseline and redesign remediation record |
+| `docs/audit/WEBSITE-FULL-AUDIT-2026-12-19.md` | REPOSITORY_AUDIT | Full website review and remediation record; no Bengali mirror |
 | `docs/index.md` | PUBLISHED_SOURCE | `bn/docs/index.md` |
 | `docs/project/CLI-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/COMPONENT-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
@@ -159,8 +163,8 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `docs/project/REPOSITORY-STRUCTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/RISK-REGISTER.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/SECURITY-MODEL.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
-| `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
-| `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
+| `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SERVICE-ARCHITECTURE.md` |
+| `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SYSTEM-ARCHITECTURE.md` |
 | `docs/project/THEME-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/ARCHITECTURE-DECISIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/DEVICE-VERIFICATION.md` | HISTORICAL_RELEASE | Missing BN mirror |
@@ -229,28 +233,28 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `tools/llama-htp/README.md` | SHARED_REFERENCE | Shared / no translation required |
 | `tools/repo_knowledge/README.md` | SHARED_REFERENCE | Shared / no translation required |
 | `src/data/navigation.ts` | PUBLISHED_SOURCE | Navigation has EN/BN labels |
-| `src/pages/404.astro` | PUBLISHED_SOURCE | English only; no Bengali sibling |
-| `src/pages/CHANGELOG.astro` | PUBLISHED_SOURCE | `src/pages/bn/CHANGELOG.astro` |
+| `src/pages/404.astro` | PUBLISHED_SOURCE | `src/pages/bn/404.astro` |
 | `src/pages/CONTRIBUTING.astro` | PUBLISHED_SOURCE | `src/pages/bn/CONTRIBUTING.astro` |
 | `src/pages/about.astro` | PUBLISHED_SOURCE | `src/pages/bn/about.astro` |
 | `src/pages/architecture.astro` | PUBLISHED_SOURCE | `src/pages/bn/architecture.astro` |
-| `src/pages/bn/CHANGELOG.astro` | PUBLISHED_SOURCE | `src/pages/CHANGELOG.astro` |
 | `src/pages/bn/CONTRIBUTING.astro` | PUBLISHED_SOURCE | `src/pages/CONTRIBUTING.astro` |
 | `src/pages/bn/about.astro` | PUBLISHED_SOURCE | `src/pages/about.astro` |
 | `src/pages/bn/architecture.astro` | PUBLISHED_SOURCE | `src/pages/architecture.astro` |
 | `src/pages/bn/capabilities.astro` | PUBLISHED_SOURCE | `src/pages/capabilities.astro` |
 | `src/pages/bn/community.astro` | PUBLISHED_SOURCE | `src/pages/community.astro` |
 | `src/pages/bn/distributions.astro` | PUBLISHED_SOURCE | `src/pages/distributions.astro` |
+| `src/pages/bn/evidence.astro` | PUBLISHED_SOURCE | `src/pages/evidence.astro` |
+| `src/pages/bn/evidence/htp-soak.astro` | PUBLISHED_SOURCE | `src/pages/evidence/htp-soak.astro` |
 | `src/pages/bn/distributions/alpine.astro` | PUBLISHED_SOURCE | `src/pages/distributions/alpine.astro` |
 | `src/pages/bn/distributions/debian.astro` | PUBLISHED_SOURCE | `src/pages/distributions/debian.astro` |
 | `src/pages/bn/distributions/kali.astro` | PUBLISHED_SOURCE | `src/pages/distributions/kali.astro` |
 | `src/pages/bn/distributions/ubuntu.astro` | PUBLISHED_SOURCE | `src/pages/distributions/ubuntu.astro` |
 | `src/pages/bn/docs/[...slug].astro` | PUBLISHED_SOURCE | `src/pages/docs/[...slug].astro` |
 | `src/pages/bn/docs/index.astro` | PUBLISHED_SOURCE | `src/pages/docs/index.astro` |
+| `src/pages/bn/404.astro` | PUBLISHED_SOURCE | `src/pages/404.astro` |
 | `src/pages/bn/index.astro` | PUBLISHED_SOURCE | `src/pages/index.astro` |
 | `src/pages/bn/installation.astro` | PUBLISHED_SOURCE | `src/pages/installation.astro` |
 | `src/pages/bn/platform.astro` | PUBLISHED_SOURCE | `src/pages/platform.astro` |
-| `src/pages/bn/releases.astro` | PUBLISHED_SOURCE | `src/pages/releases.astro` |
 | `src/pages/capabilities.astro` | PUBLISHED_SOURCE | `src/pages/bn/capabilities.astro` |
 | `src/pages/community.astro` | PUBLISHED_SOURCE | `src/pages/bn/community.astro` |
 | `src/pages/distributions.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions.astro` |
@@ -260,10 +264,11 @@ technical reference, ঐতিহাসিক প্রমাণ ও research no
 | `src/pages/distributions/ubuntu.astro` | PUBLISHED_SOURCE | `src/pages/bn/distributions/ubuntu.astro` |
 | `src/pages/docs/[...slug].astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/[...slug].astro` |
 | `src/pages/docs/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/docs/index.astro` |
+| `src/pages/evidence.astro` | PUBLISHED_SOURCE | `src/pages/bn/evidence.astro` |
+| `src/pages/evidence/htp-soak.astro` | PUBLISHED_SOURCE | `src/pages/bn/evidence/htp-soak.astro` |
 | `src/pages/index.astro` | PUBLISHED_SOURCE | `src/pages/bn/index.astro` |
 | `src/pages/installation.astro` | PUBLISHED_SOURCE | `src/pages/bn/installation.astro` |
 | `src/pages/platform.astro` | PUBLISHED_SOURCE | `src/pages/bn/platform.astro` |
-| `src/pages/releases.astro` | PUBLISHED_SOURCE | `src/pages/bn/releases.astro` |
 | `bn/docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `docs/NEXT-ARCHITECTURE.md` |
 | `bn/docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `docs/NEXT-PROPOSALS.md` |
 | `bn/docs/ORIGIN.md` | SHARED_REFERENCE | `docs/ORIGIN.md` |

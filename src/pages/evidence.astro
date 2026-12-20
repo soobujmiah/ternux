@@ -1,0 +1,253 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { baseUrl } from "../lib/content";
+const crumbs = [{ label: "Overview", path: "/" }, { label: "Evidence lab" }];
+---
+
+<SiteLayout
+  title="Measured Ternux Capabilities — Evidence Lab"
+  description="Measured Ternux workloads, experimental accelerator tests, raw data and explicit qualification boundaries."
+  canonical="/evidence/"
+  altUrl="/bn/evidence/"
+  breadcrumbs={crumbs}
+>
+  <main id="main">
+    <header class="page-intro">
+      <span class="eyebrow">05 / EVIDENCE LAB · MEASURED, NOT MARKETED</span>
+      <h1>
+        Show the run.
+        <br />
+        <em style="color:var(--acid)">Keep the caveats.</em>
+      </h1>
+      <p>
+        Every result is tied to a device, a model, a backend and a test window.
+        This lab separates measured workloads from previews and experimental
+        paths. It does not turn a successful run into a universal compatibility
+        claim.
+      </p>
+      <div class="hero-actions">
+        <a class="action-primary" href={baseUrl("/docs/BENCHMARKS.html")}>
+          OPEN BENCHMARK INDEX ↗
+        </a>
+        <a
+          class="action-secondary"
+          href="https://github.com/soobujmiah/ternux/tree/main/experiments"
+        >
+          RAW EXPERIMENT ARCHIVE ↗
+        </a>
+      </div>
+    </header>
+    <section class="content-section">
+      <span class="section-code">01 / ACCELERATOR RESEARCH · 2026-12-15</span>
+      <h2>Hexagon HTP0: ten-minute sustained inference</h2>
+      <p>
+        One 600-second server session, a resident model, 379 completion batches
+        and independent thermal sampling. This is the latest detailed HTP
+        sustained record in the repository. It is research evidence—not a
+        supported product route.
+      </p>
+      <div class="report-stats">
+        <div class="report-stat">
+          <strong>50.53</strong>
+          <span>OVERALL TOK/S</span>
+        </div>
+        <div class="report-stat">
+          <strong>379</strong>
+          <span>COMPLETION BATCHES</span>
+        </div>
+        <div class="report-stat">
+          <strong>24,256</strong>
+          <span>GENERATED TOKENS</span>
+        </div>
+        <div class="report-stat">
+          <strong>600s</strong>
+          <span>CONTINUOUS WINDOW</span>
+        </div>
+      </div>
+      <div class="report-grid">
+        <div class="content-panel">
+          <span class="status-label">BASELINE → SUSTAINED</span>
+          <h3>51.3 → 50.53 tok/s</h3>
+          <p>
+            Three baseline runs gave a 51.3 tok/s median. The sustained run
+            averaged 50.53 tok/s overall; the first five minutes averaged 52.01
+            and the last five minutes 48.93 tok/s.
+          </p>
+        </div>
+        <div class="content-panel">
+          <span class="status-label" style="color:var(--amber)">
+            RECOVERY AFTER COOL-DOWN
+          </span>
+          <h3>100.2% of baseline</h3>
+          <p>
+            After a 300-second cooldown, three recovery runs measured 50.1, 51.4
+            and 51.9 tok/s. Their median was 51.4 tok/s, or 100.2% of the
+            original baseline.
+          </p>
+        </div>
+      </div>
+      <figure class="chart-frame">
+        <img
+          src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/generation-speed.png"
+          alt="Generation speed across the ten-minute HTP sustained inference test"
+          loading="lazy"
+        />
+        <figcaption>
+          FIG 01 / GENERATION SPEED · 30-SECOND SAMPLING WINDOWS · SOURCE: RAW
+          EXPERIMENT CHART
+        </figcaption>
+      </figure>
+      <div class="report-grid">
+        <figure class="chart-frame">
+          <img
+            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/temperature-timeline.png"
+            alt="Hexagon thermal zones and battery temperature over ten minutes"
+            loading="lazy"
+          />
+          <figcaption>FIG 02 / THERMAL ZONES · HVX / HMX / BATTERY</figcaption>
+        </figure>
+        <figure class="chart-frame">
+          <img
+            src="https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15/charts/performance-degradation.png"
+            alt="Performance degradation over the sustained test"
+            loading="lazy"
+          />
+          <figcaption>FIG 03 / PERFORMANCE DEGRADATION</figcaption>
+        </figure>
+      </div>
+      <div class="warning-panel">
+        <strong>
+          Interpretation: probable thermal throttling, not confirmed.
+        </strong>{" "}
+        Throughput stepped down from roughly 54–56 tok/s to a 48–50 tok/s
+        plateau. HVX/HMX zones rose from around 50°C to peaks of 73.1°C /
+        66.4°C. However, YouTube, Chrome and a floating Termux:X11 window were
+        concurrently in use, as reported by the operator; this was not measured
+        or controlled. No HTP0 frequency/governor telemetry or Android
+        thermal-severity data was available. Resource contention may explain
+        some or all of the decline.
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">02 / TEST IDENTITY</span>
+      <h2>What actually ran</h2>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>Device and backend</h3>
+          <p>
+            Redmi Turbo 4 Pro · 25053RT47C · Snapdragon 8s Gen 4 · Hexagon V73 /
+            HTP0. All 25 model layers were offloaded to HTP0 in the baseline
+            runs. The 10-minute server kept the model resident and sent repeated
+            completion requests through the local Binder broker.
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>Model identity caveat</h3>
+          <p>
+            The GGUF filename and metadata say Qwen2.5 0.5B, but llama.cpp
+            runtime reports model type 1B and 630.17M parameters. Until
+            reconciled with upstream model provenance, these figures apply only
+            to this exact file—not a verified 0.5B model class.
+          </p>
+        </div>
+      </div>
+      <div class="content-panel" style="margin-top:14px">
+        <h3>Same-day backend comparison</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Backend</th>
+                <th>Median generation</th>
+                <th>Evidence boundary</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hexagon HTP0</td>
+                <td>51.3 tok/s</td>
+                <td>Experimental, HVX-only known-answer-safe config</td>
+              </tr>
+              <tr>
+                <td>Adreno 825 Vulkan</td>
+                <td>35.7 tok/s</td>
+                <td>Same-day baseline, separate sustained record</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          HTP was about 43.7% faster in the matched short baseline for this
+          exact file/configuration. That does not establish better correctness,
+          energy efficiency, broad operator support or managed end-user
+          availability.
+        </p>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">03 / RELEASE BOUNDARY</span>
+      <h2>Research result ≠ supported feature</h2>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>What passed</h3>
+          <p>
+            Known-answer prompt returned “4”; three baseline outputs were
+            byte-identical and coherent; the broker session closed cleanly; 379
+            sustained requests completed without failures; recovery returned to
+            100.2% of baseline.
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>What remains open</h3>
+          <p>
+            Other HTP operators/configurations still have numerical and
+            attention failures. The public extension archive lacks the
+            broker/launcher files, so the managed install remains disabled. This
+            was one device and one session, not broad qualification.
+          </p>
+        </div>
+      </div>
+      <p class="fine-print">
+        Do not interpret this result as a supported Ternux NPU feature, a clean
+        controlled thermal qualification, or a guarantee for other GGUFs and
+        phones.
+      </p>
+    </section>
+    <section class="content-section">
+      <span class="section-code">04 / SOURCE MATERIAL</span>
+      <h2>Inspect the evidence, not just the summary.</h2>
+      <div class="report-links">
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/README.md">
+          FULL TEST REPORT ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/summary.json">
+          SUMMARY JSON ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_results.csv">
+          RAW GENERATION CSV ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/sustained_thermal.csv">
+          RAW THERMAL CSV ↗
+        </a>
+        <a href="https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15/cooldown_telemetry.csv">
+          COOLDOWN TELEMETRY ↗
+        </a>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">05 / RELATED MEASUREMENTS</span>
+      <h2>Read the companion Vulkan run.</h2>
+      <p>
+        The companion 10-minute Vulkan inference experiment was run on the same
+        device and day. Read it alongside HTP rather than treating the two as
+        interchangeable results.
+      </p>
+      <a
+        class="text-link"
+        href="https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md"
+      >
+        OPEN SUSTAINED VULKAN REPORT ↗
+      </a>
+    </section>
+  </main>
+</SiteLayout>

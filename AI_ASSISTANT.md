@@ -27,7 +27,7 @@ repository.
 - Installer behavior and supported commands: source code and [`docs/CLI.md`](docs/CLI.md).
 - User entry points: root `README.md` and the English/Bengali website home pages.
 - Detailed usage and reproducibility: `docs/`, `guides/`, and `experiments/`.
-- Release gates and current accelerator qualification: `docs/ACCELERATOR-RELEASE-PLAN.md`.
+- Release gates and current accelerator qualification: `docs/ACCELERATOR-QUALIFICATION.md`.
 - Generated branch/build/test state: `.repo/STATUS.md`; do not edit `.repo/` by hand.
 - Current implementation facts follow the checked-out source and GitHub Actions
   evidence. Distinguish `main`, open pull requests, local changes, and deployed

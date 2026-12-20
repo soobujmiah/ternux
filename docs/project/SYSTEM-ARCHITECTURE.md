@@ -1,14 +1,15 @@
 ---
 title: "Ternux system architecture (current)"
-description: "The actual shipped v3 system: host, PRoot guests, display allocation, GPU routing, and the management surfaces, as implemented today."
+description: "The current Ternux system: host, PRoot guests, display allocation, GPU routing and management surfaces."
 lang: "en"
+alt_url: "/bn/docs/project/SYSTEM-ARCHITECTURE.html"
 ---
 
 ## Ternux system architecture (current)
 
-This describes the **actual shipped v3 system**, inspected from source as of
-this writing. It is not a design proposal — see `docs/next/architecture/` for
-forward-looking work, which this document does not duplicate. Where current
+This describes the **current Ternux system**, inspected from source as of
+this writing. It is not a design proposal — the engineering proposal archive
+contains exploratory work, which this document does not duplicate. Where current
 behavior is device-verified, that is noted; where it is source-only, that is
 noted too (see [DEVICE-VERIFICATION.md](../audit/DEVICE-VERIFICATION.md) for
 exactly what has been checked on real hardware).
@@ -33,9 +34,11 @@ Android (host OS, kernel, GPU driver)
                artix, chimera, deepin, manjaro, pardus, rockylinux, adelie)
 ```
 
-No root is required anywhere in this stack. "Guest" means a PRoot container,
-not a VM — it shares the host kernel; isolation is filesystem/namespace-level
-via `proot-distro`, not hardware virtualization.
+No root is required anywhere in this stack. A "guest" is a PRoot-managed
+user-space root filesystem, not a VM or a kernel container. It shares the
+Android host kernel; PRoot mediates the guest's process and filesystem view
+from user space. It is not a kernel-enforced security boundary or namespace
+isolation mechanism.
 
 ## Display allocation (ADR-0005)
 
@@ -123,6 +126,6 @@ full threat-model writeup.
 - The installer's own bootstrap/verification mechanism — see
   [INSTALLER-ARCHITECTURE.md](INSTALLER-ARCHITECTURE.md).
 - Theme/palette plumbing — see [THEME-ARCHITECTURE.md](THEME-ARCHITECTURE.md).
-- Anything under `docs/next/architecture/` — those are proposals for a
-  *future* version, gated behind v3 reaching stable and explicit owner
-  authorization (see [V3-RELEASE-READINESS.md](../V3-RELEASE-READINESS.md)).
+- Exploratory material under `docs/next/architecture/` is an archived
+  engineering proposal, not part of the current system specification. See the
+  [current project direction](PROJECT-ROADMAP.md) for active qualification work.

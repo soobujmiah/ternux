@@ -85,17 +85,19 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
               <code>tx</code> and <code>ternux</code> enter the same dispatcher
               and command libraries, so lifecycle, validation, state, and
               recovery behave identically no matter which entry point you use.
-              The Control Center submits fixed CLI arguments through the same
-              core rather than reimplementing it.
+              The loopback-only Control Center builds a state-bound plan,
+              requires explicit confirmation, then submits the fixed CLI
+              arguments through the same core. Durable jobs can be inspected and
+              cancelled; the web UI is not exposed to the LAN.
             </p>
             <ul>
-              <li>Read-only status, logs, and diagnostics on demand</li>
               <li>
-                Machine-readable <code>--json</code> output for tooling
+                Guest lifecycle, diagnostics, safe repair and log inspection
               </li>
               <li>
-                Recovery paths (<code>tx repair</code>, resume) built in
+                Machine-readable <code>--json</code> output where supported
               </li>
+              <li>Focused GTK Manager and loopback Control Center frontends</li>
             </ul>
           </article>
         </div>
@@ -123,7 +125,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <h3>Install and switch</h3>
             <p>
               <code>tx distro install NAME</code> provisions a guest; several
-              profiles can be installed in one pass with
+              profiles can be installed in one pass with{" "}
               <code>--distros</code>. Each guest keeps its own display, state,
               and workspace record.
             </p>
@@ -221,7 +223,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <h3>Zink / Turnip (Adreno)</h3>
             <p>
               OpenGL runs on top of the guest's Vulkan driver. Mesa packages are
-              held on purpose on this route — an unguarded
+              held on purpose on this route — an unguarded{" "}
               <code>apt upgrade</code> can silently switch you back to software
               rendering.
             </p>
@@ -241,7 +243,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="panel">
             <h3>VirGL (compatibility)</h3>
             <p>
-              A shared host VirGL renderer with guest <code>virpipe</code>
+              A shared host VirGL renderer with guest <code>virpipe</code>{" "}
               Mesa. It works across more devices but renders through an extra
               translation layer, and the software fallback path is not verified
               on every profile.
@@ -263,7 +265,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
         <header class="section-head">
           <span class="section-kicker">05 / STORAGE ARCHITECTURE</span>
           <div>
-            <h2>A guest is just files — which makes it safe to manage.</h2>
+            <h2>A guest is user space — not a security boundary.</h2>
             <p>
               Because PRoot containers are plain directory trees, backup is an
               archive operation and uninstall is a delete operation. Android
@@ -292,9 +294,17 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           </div>
           <div class="stat-item">
             <b>Shared storage</b>
-            <span>/sdcard projects and models readable from the guest</span>
+            <span>
+              /sdcard access when Termux storage permission is granted
+            </span>
           </div>
         </div>
+        <p class="section-note">
+          Ternux configuration backup excludes guest root filesystems.{" "}
+          <code>proot-distro backup</code> is a separate operation for a full
+          guest snapshot. Use <code>--no-shared-storage</code> on a one-off
+          guest command when Android shared storage should not be mounted.
+        </p>
       </div>
     </section>
 
@@ -317,7 +327,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="info-card">
             <h3>Daily controls</h3>
             <p>
-              <code>tx start</code>, <code>tx stop</code>,<code>tx status</code>
+              <code>tx start</code>, <code>tx stop</code>,{" "}<code>tx status</code>
               , <code>tx logs</code> — the permanent interface to the
               workstation.
             </p>
@@ -328,7 +338,7 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="info-card">
             <h3>Diagnostics</h3>
             <p>
-              <code>tx doctor</code>, <code>tx verify</code>, and
+              <code>tx doctor</code>, <code>tx verify</code>, and{" "}
               <code>tx repair</code> separate "installed" from "working" and fix
               what can be fixed safely.
             </p>

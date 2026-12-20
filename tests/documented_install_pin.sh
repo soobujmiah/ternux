@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import sys
 root = Path(sys.argv[1])
-paths = ["README.md", "bn/README.md", "docs/INSTALLATION.md", "docs/QUICK-START.md", "docs/TROUBLESHOOTING.md", "bn/docs/INSTALLATION.md", "bn/docs/QUICK-START.md", "bn/docs/TROUBLESHOOTING.md", "src/pages/index.astro", "src/pages/bn/index.astro"]
+paths = ["README.md", "bn/README.md", "docs/INSTALLATION.md", "docs/QUICK-START.md", "docs/TROUBLESHOOTING.md", "bn/docs/INSTALLATION.md", "bn/docs/QUICK-START.md", "bn/docs/TROUBLESHOOTING.md", "src/pages/installation.astro", "src/pages/bn/installation.astro"]
 pattern = re.compile(r'https://raw\.githubusercontent\.com/soobujmiah/ternux/([0-9a-f]{40})/install\.sh')
 pins = set()
 for path in paths:

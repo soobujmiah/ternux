@@ -1,15 +1,11 @@
 ---
-title: "Plans for the Next Version"
-description: "Future proposals, architecture notes, and qualification plans—not release claims."
+title: "Engineering proposals and research archive"
+description: "Archived engineering proposals, architecture notes and qualification plans; not the current product specification."
 lang: "en"
 alt_url: "/bn/docs/next/README.html"
 ---
 
-This is the entry point for future work. The material here is exploratory and
-must not be read as a commitment, a supported feature list, or evidence that a
-package channel is available. The project continues to maintain four desktop
-setups: Debian, Ubuntu, Kali Linux, and Alpine. The Termux package repository
-is currently unavailable.
+This is an archive of exploratory engineering proposals and acceptance notes. It is not the current product specification, a supported feature list, or evidence that a package channel is available. Some proposals documented here have since been implemented in the current source; others remain open or have been superseded. Consult the current implementation status and capability map before relying on any statement in this archive. The maintained desktop baseline remains Debian, Ubuntu, Kali Linux and Alpine. The Termux package repository is currently unavailable.
 
 ## Planning documents
 
@@ -27,5 +23,5 @@ is currently unavailable.
   machine-readable contracts used by source tests.
 
 Historical release records remain available for provenance and dated evidence;
-they do not define current support. The [current project roadmap](../project/PROJECT-ROADMAP.html)
+they do not define current support. The [current project direction](../project/PROJECT-ROADMAP.html)
 and [support matrix](https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md) describe present status.

@@ -183,7 +183,7 @@ it is not included in the archive. The default/HMX and flash-attention paths
 returned wrong answers. HVX-only matmul with flash attention disabled passed
 bounded known-answer and long recall-key checks on the tested device. Explicit
 HVX flash attention still has seven reproducible numerical-error cases, so HTP
-remains experimental and unsupported. See the [current release gate](ACCELERATOR-RELEASE-PLAN.html) and
+remains experimental and unsupported. See the [current release gate](ACCELERATOR-QUALIFICATION.html) and
 [repository-only detailed evidence](https://github.com/soobujmiah/ternux/blob/main/guides/device-benchmark-evidence.md#experimental-llamacpp-hexagon-htp-artifact-for-sm8735).
 
 ADT's Android SDK tools have their own versions, build records and canonical

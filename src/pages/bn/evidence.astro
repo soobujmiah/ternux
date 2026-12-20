@@ -1,0 +1,257 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { baseUrl } from "../../lib/content";
+const crumbs = [
+  { label: "পরিচিতি", path: "/bn/" },
+  { label: "পরীক্ষার প্রমাণ" },
+];
+const experimentBase =
+  "https://raw.githubusercontent.com/soobujmiah/ternux/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
+const reportBase =
+  "https://github.com/soobujmiah/ternux/blob/main/experiments/htp-qwen0.5b-baseline-2026-12-15";
+const vulkanReport =
+  "https://github.com/soobujmiah/ternux/blob/main/experiments/sustained-vulkan-inference/README.md";
+const pageDescription =
+  "Ternux-এর পরীক্ষার ফল, ব্যবহৃত device এবং পরীক্ষামূলক ফিচারের সীমা।";
+---
+
+<SiteLayout
+  title="পরিমাপিত Ternux সক্ষমতা — পরীক্ষার প্রমাণ"
+  description={pageDescription}
+  canonical="/bn/evidence/"
+  altUrl="/evidence/"
+  lang="bn"
+  breadcrumbs={crumbs}
+>
+  <main id="main">
+    <header class="page-intro">
+      <span class="eyebrow">০৫ / পরীক্ষার প্রমাণ · পরিমাপ, প্রচারণা নয়</span>
+      <h1>
+        পরীক্ষা দেখান।
+        <br />
+        <em style="color:var(--acid)">সীমাবদ্ধতাও রাখুন।</em>
+      </h1>
+      <p>
+        প্রতিটি ফল নির্দিষ্ট device, model, backend ও test window-এর সঙ্গে
+        যুক্ত। এখানে মাপা workload, preview এবং experimental পথ আলাদা রাখা
+        হয়েছে। একটি সফল run-কে সবার ফোনের compatibility দাবি বানানো হয় না।
+      </p>
+      <div class="hero-actions">
+        <a class="action-primary" href={baseUrl("/bn/docs/BENCHMARKS.html")}>
+          পরিমাপের সূচি ↗
+        </a>
+        <a
+          class="action-secondary"
+          href="https://github.com/soobujmiah/ternux/tree/main/experiments"
+        >
+          মূল পরীক্ষার সংগ্রহ ↗
+        </a>
+      </div>
+    </header>
+    <section class="content-section">
+      <span class="section-code">০১ / ত্বরণ গবেষণা · ২০২৬-১২-১৫</span>
+      <h2>Hexagon HTP0: দশ মিনিটের sustained inference</h2>
+      <p>
+        একটি ৬০০-সেকেন্ড server session, model resident রাখা, ৩৭৯টি completion
+        batch এবং আলাদা thermal sampling। Repository-তে থাকা HTP sustained
+        test-এর বিস্তারিত record এটি। এটি research evidence—supported product
+        route নয়।
+      </p>
+      <div class="report-stats">
+        <div class="report-stat">
+          <strong>50.53</strong>
+          <span>গড় টোকেন/সেকেন্ড</span>
+        </div>
+        <div class="report-stat">
+          <strong>379</strong>
+          <span>সম্পন্ন ব্যাচ</span>
+        </div>
+        <div class="report-stat">
+          <strong>24,256</strong>
+          <span>তৈরি টোকেন</span>
+        </div>
+        <div class="report-stat">
+          <strong>600s</strong>
+          <span>পরীক্ষার সময়</span>
+        </div>
+      </div>
+      <div class="report-grid">
+        <div class="content-panel">
+          <span class="status-label">প্রাথমিক মান → দীর্ঘ পরীক্ষা</span>
+          <h3>51.3 → 50.53 tok/s</h3>
+          <p>
+            তিনটি baseline run-এর median ছিল ৫১.৩ tok/s। Sustained run-এর
+            সামগ্রিক গড় ৫০.৫৩ tok/s; প্রথম পাঁচ মিনিটে ৫২.০১ এবং শেষ পাঁচ মিনিটে
+            ৪৮.৯৩ tok/s।
+          </p>
+        </div>
+        <div class="content-panel">
+          <span class="status-label" style="color:var(--amber)">
+            ঠান্ডা করার পর পুনরুদ্ধার
+          </span>
+          <h3>Baseline-এর 100.2%</h3>
+          <p>
+            ৩০০ সেকেন্ড cooldown-এর পর তিনটি run-এ ৫০.১, ৫১.৪ ও ৫১.৯ tok/s পাওয়া
+            যায়। Median ৫১.৪ tok/s—মূল baseline-এর ১০০.২%।
+          </p>
+        </div>
+      </div>
+      <figure class="chart-frame">
+        <img
+          src={`${experimentBase}/charts/generation-speed.png`}
+          alt="দশ মিনিটের HTP inference পরীক্ষায় generation speed"
+          loading="lazy"
+        />
+        <figcaption>
+          চিত্র ০১ / টোকেন তৈরির গতি · ৩০-সেকেন্ডের নমুনা · মূল পরীক্ষার চিত্র
+        </figcaption>
+      </figure>
+      <div class="report-grid">
+        <figure class="chart-frame">
+          <img
+            src={`${experimentBase}/charts/temperature-timeline.png`}
+            alt="দশ মিনিটে Hexagon thermal zone ও battery temperature"
+            loading="lazy"
+          />
+          <figcaption>চিত্র ০২ / HVX · HMX · ব্যাটারির তাপমাত্রা</figcaption>
+        </figure>
+        <figure class="chart-frame">
+          <img
+            src={`${experimentBase}/charts/performance-degradation.png`}
+            alt="Sustained পরীক্ষায় performance কমার চিত্র"
+            loading="lazy"
+          />
+          <figcaption>চিত্র ০৩ / কর্মক্ষমতা হ্রাস</figcaption>
+        </figure>
+      </div>
+      <div class="warning-panel">
+        <strong>ব্যাখ্যা: probable thermal throttling, নিশ্চিত নয়।</strong> গতি
+        প্রায় ৫৪–৫৬ tok/s থেকে ধাপে ধাপে ৪৮–৫০ tok/s-এ নেমেছে। HVX/HMX zone
+        প্রায় ৫০°C থেকে সর্বোচ্চ ৭৩.১°C / ৬৬.৪°C হয়েছে। কিন্তু পরীক্ষার সময়
+        YouTube, Chrome ও floating Termux:X11 window চলছিল—operator-এর বর্ণনা
+        অনুযায়ী; এগুলো মাপা বা নিয়ন্ত্রিত ছিল না। HTP0 frequency/governor
+        telemetry এবং Android thermal severity-ও পাওয়া যায়নি। Resource
+        contention-ও পতনের কারণ হতে পারে।
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০২ / পরীক্ষার পরিচয়</span>
+      <h2>আসলে কী চালানো হয়েছিল</h2>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>ডিভাইস ও backend</h3>
+          <p>
+            Redmi Turbo 4 Pro · 25053RT47C · Snapdragon 8s Gen 4 · Hexagon V73 /
+            HTP0। Baseline run-এ model-এর ২৫/২৫ layer HTP0-তে offload হয়েছিল। ১০
+            মিনিটের server একই model resident রেখে local Binder broker-এর
+            মাধ্যমে completion request পাঠিয়েছে।
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>Model identity caveat</h3>
+          <p>
+            GGUF filename ও metadata-তে Qwen2.5 0.5B লেখা, কিন্তু llama.cpp
+            runtime model type 1B এবং 630.17M parameter জানিয়েছে। Upstream model
+            source-এর সঙ্গে বিষয়টি মেলানো না পর্যন্ত ফল শুধু এই নির্দিষ্ট
+            file-এর জন্য প্রযোজ্য—যাচাইকৃত 0.5B class নয়।
+          </p>
+        </div>
+      </div>
+      <div class="content-panel" style="margin-top:14px">
+        <h3>একই দিনের backend তুলনা</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Backend</th>
+                <th>Median generation</th>
+                <th>সীমা</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hexagon HTP0</td>
+                <td>51.3 tok/s</td>
+                <td>Experimental, known-answer-safe HVX-only config</td>
+              </tr>
+              <tr>
+                <td>Adreno 825 Vulkan</td>
+                <td>35.7 tok/s</td>
+                <td>একই দিনের baseline, আলাদা sustained record</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          এই নির্দিষ্ট file/configuration-এর matched short baseline-এ HTP প্রায়
+          ৪৩.৭% দ্রুত ছিল। এতে correctness, energy efficiency, সব operator-এর
+          support বা managed end-user availability প্রমাণ হয় না।
+        </p>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৩ / প্রকাশনার সীমা</span>
+      <h2>Research result মানেই supported feature নয়</h2>
+      <div class="report-grid">
+        <div class="content-panel">
+          <h3>যা সফল হয়েছে</h3>
+          <p>
+            Known-answer prompt “4” দিয়েছে; তিনটি baseline output byte-identical
+            ও coherent; broker session clean close হয়েছে; ৩৭৯টি sustained
+            request ব্যর্থতা ছাড়া শেষ হয়েছে; cooldown-এর পর baseline-এর ১০০.২%
+            recovery হয়েছে।
+          </p>
+        </div>
+        <div class="content-panel">
+          <h3>যা এখনো বাকি</h3>
+          <p>
+            অন্য HTP operator/configuration-এ numerical ও attention failure আছে।
+            Public extension archive-এ broker/launcher নেই, তাই managed install
+            বন্ধ। এটি একটি device ও একটি session-এর পরীক্ষা—বিস্তৃত
+            qualification নয়।
+          </p>
+        </div>
+      </div>
+      <p class="fine-print">
+        এ ফলকে supported Ternux NPU feature, নিয়ন্ত্রিত thermal qualification বা
+        অন্য GGUF/ফোনের performance guarantee হিসেবে পড়বেন না।
+      </p>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৪ / মূল উপাত্ত</span>
+      <h2>শুধু সারাংশ নয়, প্রমাণও দেখুন।</h2>
+      <div class="report-links">
+        <a href={`${reportBase}/README.md`}>
+          পূর্ণ পরীক্ষার রিপোর্ট ↗
+        </a>
+        <a href={`${reportBase}/summary.json`}>
+          সারাংশ JSON ↗
+        </a>
+        <a href={`${reportBase}/sustained_results.csv`}>
+          টোকেন তৈরির কাঁচা CSV ↗
+        </a>
+        <a href={`${reportBase}/sustained_thermal.csv`}>
+          তাপমাত্রার কাঁচা CSV ↗
+        </a>
+        <a href={`${reportBase}/cooldown_telemetry.csv`}>
+          শীতলীকরণ পর্যবেক্ষণ তথ্য ↗
+        </a>
+      </div>
+    </section>
+    <section class="content-section">
+      <span class="section-code">০৫ / সম্পর্কিত পরিমাপ</span>
+      <h2>সঙ্গের Vulkan পরীক্ষাটিও পড়ুন।</h2>
+      <p>
+        একই দিন, একই ডিভাইসে ১০ মিনিটের Vulkan inference experiment-ও চালানো
+        হয়েছিল। HTP-র ফলের সঙ্গে সেটি পড়ুন; দুটিকে একই ধরনের result ধরে নেবেন
+        না।
+      </p>
+      <a
+        class="text-link"
+        href={vulkanReport}
+      >
+        দীর্ঘস্থায়ী Vulkan পরীক্ষার প্রতিবেদন ↗
+      </a>
+    </section>
+  </main>
+</SiteLayout>

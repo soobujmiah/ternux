@@ -72,5 +72,5 @@
   </g>
 
   <rect x="56" y="613" width="1088" height="42" rx="10" fill="#0d1419" stroke="#202d33"/>
-  <text class="mono" x="76" y="639" fill="#93a4ab" font-size="12">VERIFIED ≠ MEASURED ≠ EXPERIMENTAL · Device-specific results; see docs/ACCELERATOR-RELEASE-PLAN.md</text>
+  <text class="mono" x="76" y="639" fill="#93a4ab" font-size="12">VERIFIED ≠ MEASURED ≠ EXPERIMENTAL · Device-specific results; see docs/ACCELERATOR-QUALIFICATION.md</text>
 </svg>

@@ -3,12 +3,17 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import WorkstationDiagram from "../../components/WorkstationDiagram.astro";
 import { baseUrl } from "../../lib/content";
 
-const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থাপত্য" }];
+const breadcrumbs = [
+  { label: "হোম", path: "/bn/" },
+  { label: "স্থাপত্য" },
+];
+const description =
+  "Ternux Android-কে host হিসেবেই রাখে। Termux, Linux guest ও desktop কীভাবে একসঙ্গে কাজ করে, এই পাতায় তা সহজভাবে দেখানো হয়েছে।";
 ---
 
 <SiteLayout
   title="স্থাপত্য"
-  description="কীভাবে Ternux কাজ করে: Termux হোস্ট, PRoot গেস্ট, ডিসপ্লে সার্ভার, মেশ-শাসিত CLI, রানটাইম স্তর এবং প্রতিটি সীমার উল্লেখসহ।"
+  description={description}
   lang="bn"
   canonical="/bn/architecture/"
   altUrl="/architecture/"
@@ -54,11 +59,10 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
         <header class="section-head">
           <span class="section-kicker">০১ / স্তূপ</span>
           <div>
-            <h2>ছয়টি স্তর, একটি দায়িত্বভার।</h2>
+            <h2>চারটি মূল স্তর, ছয়টি কার্যকর উপাদান।</h2>
             <p>
-              প্রতিটি স্তর সুনির্দিষ্ট কাজ করে এবং সুনির্দিষ্ট জায়গায় থামে।
-              কোনো স্তর তার সীমা পার হয়ে যায় না — অ্যান্ড্রয়েড যা দেয় তার
-              উপরই নির্ভর করে।
+              চারটি মূল স্তর আছে। নিচের ছকে সেগুলোর ছয়টি প্রধান অংশ দেখানো
+              হয়েছে। প্রতিটি অংশ Android-এর অনুমতির মধ্যেই কাজ করে।
             </p>
           </div>
         </header>
@@ -66,7 +70,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
           <table>
             <thead>
               <tr>
-                <th>স্তর</th>
+                <th>উপাদান</th>
                 <th>যা করে</th>
                 <th>সীমা</th>
               </tr>
@@ -198,22 +202,72 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "স্থ�
         <header class="section-head">
           <span class="section-kicker">০৩ / নিয়ন্ত্রণ প্লেন</span>
           <div>
-            <h2>একটি কমান্ড লাইব্রেরি, দুটি প্রবেশপথ।</h2>
+            <h2>একটি operational CLI, তিনটি সীমাবদ্ধ management surface।</h2>
             <p>
-              CLI স্থায়ী ইন্টারফেস — <code>tx</code> আর
-              <code>ternux</code> একই ডিসপ্যাটচার, প্যাকেজ-সেকেলে ও
-              স্টেট-সংগ্রাহক দিয়ে যায়। Control Center সিস্টেম থেকে শুধু
-              নিষ্কাশিত স্থায়ী JSON পড়ে আর একই CLI-তে যা টার্মিনালে লেখা যায়
-              তা-ই পাঠায় — ইচ্ছাকৃতভাবে অল্প উপরিভাগ, দায়িত্বহীন দ্বিতীয় কোর
-              নয়।
+              CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও Browser
+              Control Center আলাদা wrapper দিয়ে সীমাবদ্ধ action দেয়; ঐচ্ছিক
+              manager socket শুধু read-only status ও inventory প্রকাশ করে। এই
+              surface-গুলো এখনো একটি shared typed operation contract ব্যবহার করে
+              না, তাই প্রতিটির capability ও সীমা আলাদাভাবে নথিভুক্ত।
             </p>
-            <ul>
-              <li>পাশাপাশি থাকা নেটিভ ম্যানেজারের জন্য সুপারভাইজড সংক্রমণ</li>
-              <li>CLI, অ্যাপ আর UI-কে একই নির্দেশ পাঠানো যায়</li>
-              <li>প্রতিটি অপারেশন লগযুক্ত; যাচাইযোগ্য ফলাফল স্টেট-সংগ্রাহকে</li>
-            </ul>
           </div>
         </header>
+        <div class="card-grid">
+          <article class="info-card">
+            <span class="pill">CLI</span>
+            <h3>সম্পূর্ণ operational interface</h3>
+            <p>
+              Guest install/resume, lifecycle, diagnostics, verification,
+              repair, workload, backup/restore এবং সীমাবদ্ধ service operation
+              পরিচালনার প্রধান পথ।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/docs/CLI.html")}>
+              CLI নির্দেশিকা ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">ঐচ্ছিক service</span>
+            <h3>Read-only manager socket</h3>
+            <p>
+              Supervised Unix socket থেকে manager status, guest inventory,
+              display assignment ও ঘোষিত capability পড়া যায়। এটি guest
+              lifecycle পরিবর্তন করে না।
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}
+            >
+              Service architecture ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">Native UI</span>
+            <h3>GTK Manager</h3>
+            <p>
+              Native Termux display-এ guest start/stop/restart, manager service,
+              Termux:Boot এবং graphics backend control। পূর্ণ install/remove
+              wizard নয়।
+            </p>
+            <a class="card-link" href={baseUrl("/bn/capabilities/")}>
+              সক্ষমতার মানচিত্র ↗
+            </a>
+          </article>
+          <article class="info-card">
+            <span class="pill">Loopback only</span>
+            <h3>Browser Control Center</h3>
+            <p>
+              State-bound plan ও explicit confirmation-এর পর guest start/stop
+              চালায়। Durable job দেখা ও cancel করা যায়; LAN বা remote
+              administration নয়।
+            </p>
+            <a
+              class="card-link"
+              href={baseUrl("/bn/docs/project/SERVICE-ARCHITECTURE.html")}
+            >
+              Service architecture ↗
+            </a>
+          </article>
+        </div>
       </div>
     </section>
 

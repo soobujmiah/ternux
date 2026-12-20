@@ -1,43 +1,56 @@
 ---
-title: "Ternux প্রকল্পের roadmap"
-description: "বর্তমান প্রকল্পের অবস্থা ও প্রস্তাবনাভিত্তিক পরবর্তী সংস্করণ পরিকল্পনা।"
+title: "Ternux-এর বর্তমান প্রকল্প-দিকনির্দেশ"
+description: "Ternux-এর বর্তমান প্রকৌশল অগ্রাধিকার, প্রমাণের ঘাটতি এবং সক্ষমতার সীমা।"
 lang: "bn"
 alt_url: "/docs/project/PROJECT-ROADMAP.html"
 ---
 
 ## বর্তমান দিকনির্দেশ
 
-বর্তমান source ও user-facing support claim যেন প্রমাণভিত্তিক থাকে। **v3.0.0
-ইতিমধ্যে প্রকাশিত হয়েছে** একটি tagged, published GitHub pre-release
-হিসেবে — আগের "ভবিষ্যৎ নম্বরওয়ালা সংস্করণকে release হিসেবে দেখাবেন না"
-নিয়মটি v3.0.0-র জন্য আর প্রযোজ্য নয়, তবে v3.0.0-র পরের কাজের জন্য এখনো
-প্রযোজ্য। ভবিষ্যৎ স্থাপত্য ও feature proposal (v3.0.0-র পরে) **Next
-Version / পরবর্তী সংস্করণ** অংশে থাকবে।
+Ternux Android-এর জন্য capability-led, rootless ARM64 Linux workstation হিসেবে তৈরি হচ্ছে। পণ্যের পরিচয়ে version number বা ভবিষ্যৎ release-এর প্রতিশ্রুতি নয়—ব্যবহারকারী কী করতে পারবেন, কী যাচাই হয়েছে এবং কোথায় সীমা আছে, সেটিই বলা উচিত।
 
-### বর্তমান তথ্য
+পরিচালিত baseline হলো Debian, Ubuntu, Kali Linux ও Alpine। Source-এ আরও distribution recipe, desktop integration, ঐচ্ছিক development ও creative workload, local compute extension এবং management interface রয়েছে। কোনো কিছু source-এ থাকা আর সমানভাবে qualified হওয়া এক নয়; [বাস্তবায়নের অবস্থা](IMPLEMENTATION-STATUS.html)-তে বর্তমান সারাংশ আছে।
 
-- v1.4.0 release artifact ও documentation অপরিবর্তিত থাকবে।
-- **v3.0.0 বর্তমান সর্বশেষ release**, GitHub pre-release হিসেবে প্রকাশিত
-  (v2.0.0-র মতো সম্পূর্ণ ২০-gate qualification ছাড়াই)। এটি কী দেয় তার
-  জন্য [changelog](../../CHANGELOG.html) এবং বর্তমান evidence-এর জন্য
-  [release status](RELEASE-STATUS.html) দেখুন।
-- v2.0.0-র GitHub Release entry প্রত্যাহার হয়েছিল; তার জায়গায় v2.0.1
-  প্রকাশিত হয়েছিল, কিন্তু v2.0.1-এর নিজের entry-ও পরে প্রত্যাহার হয়েছে।
-  দুটো source tag শুধু provenance-এর জন্য Git-এ রাখা আছে।
-- Termux APT/package channel অনুপলভ্য; `pkg install ternux` এখন কাজ করে না।
-  [Installation guide](../INSTALLATION.html)-এ থাকা pinned source route ব্যবহার করুন।
-- Debian, Ubuntu, Kali Linux ও Alpine হলো নাম-উল্লেখিত desktop setup target।
-  recipe থাকা এবং physical device-এ qualification আলাদা করে জানান।
-- APT timeout/dpkg recovery আচরণ ও test সংরক্ষণ করুন।
+## প্রকৌশল অগ্রাধিকার
 
-### পরবর্তী সংস্করণের পরিকল্পনা
+১. **মূল workstation নির্ভরযোগ্য রাখা।** Pinned source installer, Termux host setup, resumable guest provisioning, Xfce lifecycle, audio, input, log এবং নিরাপদ recovery অক্ষুণ্ণ রাখা।
 
-দ্বিভাষিক [পরবর্তী সংস্করণের সূচি](../next/README.html)-তে proposal, architecture
-note ও acceptance gate আছে। এগুলো কোনো release, package channel বা device
-support-এর প্রতিশ্রুতি নয়। আরও দেখুন
-[implementation status](IMPLEMENTATION-STATUS.html),
-[known limitations](KNOWN-LIMITATIONS.html), এবং
-[release status](RELEASE-STATUS.html)।
+২. **চারটি পরিচালিত desktop profile-এর দাবি সঠিক রাখা।** Debian, Ubuntu, Kali Linux ও Alpine-এর clean install ও upgrade পরীক্ষা করা; সমপর্যায়ের প্রমাণ না পাওয়া পর্যন্ত অন্য recipe-কে অতিরিক্ত ও unqualified হিসেবে চিহ্নিত করা।
 
-তারিখসহ ঐতিহাসিক evidence ও source-tag provenance
-[release archive](../release/README.html)-এ রাখা হয়েছে।
+৩. **Graphics-এর correctness বজায় রাখা।** বাস্তব renderer শনাক্ত করা, Zink/Turnip package route-কে নীরবে Mesa বদলে যাওয়া থেকে রক্ষা করা এবং VirGL ও llvmpipe-এর পার্থক্য স্পষ্ট রাখা।
+
+৪. **পুনরায় করা যায় এমন workload evidence প্রকাশ।** AI ও 3D ফলাফলে device, model বা scene, backend, run duration, temperature condition, output validation এবং সীমাবদ্ধতা নথিভুক্ত করা।
+
+৫. **Management operation-এর সীমা নির্দিষ্ট রাখা।** CLI প্রধান operational interface। GTK Manager, Browser Control Center ও read-only manager socket—প্রতিটির কাজ ও trust boundary আলাদা থাকবে।
+
+৬. **ঐচ্ছিক workload ঐচ্ছিক রাখা।** বড় AI, media, graphics ও development package যেন base desktop ভারী না করে বা নীরবে host resource ব্যবহার না করে।
+
+৭. **দুই ভাষার documentation ও automated check বজায় রাখা।** English ও বাংলা route-এ একই সক্ষমতা ও সীমাবদ্ধতা, মিলযুক্ত navigation এবং command example থাকতে হবে।
+
+## যে qualification এখনো বাকি
+
+| ক্ষেত্র | বর্তমান সীমা | কোন প্রমাণে অবস্থা বদলাবে |
+| --- | --- | --- |
+| আরও Android device | অধিকাংশ বাস্তব device evidence একটি Redmi Turbo 4 Pro / SM8735 / Adreno 825-এ | আরও SoC ও Android build-এ clean install, graphics, desktop lifecycle ও সীমিত workload পুনরায় পরীক্ষা। |
+| Hexagon HTP / QNN | শুধু পরীক্ষামূলক research; managed HTP extension বন্ধ | Public extension package-এ broker/launcher যোগ করা, operator coverage, numerical correctness, নিরাপদ lifecycle, thermal control, reproducible package এবং স্বাধীন clean-device test এখনো বাকি। |
+| Stable Diffusion | সীমিত CPU/Vulkan preview | একাধিক model, memory budget, guest profile ও দীর্ঘ run-এ পুনরাবৃত্ত output validation। |
+| Xfce থেকে ADT | Shared Termux/PRoot host-এ build-to-device যাচাই; Xfce থেকে আনুষ্ঠানিকভাবে qualified নয় | Guest desktop-এর ভেতর থেকে build, signing, deploy ও device verification যাচাই। |
+| Native GTK Manager | Guest lifecycle, service/boot ও graphics action আছে | CLI-এর একই safety contract বজায় রেখে install/uninstall ও diagnostics flow সম্পূর্ণ করা—যদি প্রয়োজন হয়। |
+| Browser Control Center | Confirmation ও durable cancellable job-সহ loopback-only guest start/stop | নতুন action যোগ করতে আলাদা threat model, typed plan ও independent test লাগবে; remote/LAN access লক্ষ্য নয়। |
+| Termux package channel | Stable APT package channel unavailable | ভবিষ্যৎ package route-এর জন্য reproducible build, signing, repository metadata, update/rollback test এবং আলাদা publishing verification। |
+
+## সম্প্রসারণের আগে প্রমাণ
+
+কোনো script, package, API বা device library থাকলেই সেটিকে supported বলা যায় না। প্রমাণের স্তর:
+
+- **বাস্তবায়িত:** source ও ব্যবহারযোগ্য command path আছে।
+- **যাচাইকৃত:** সীমিত automated বা manual test প্রত্যাশিত ফল দিয়েছে।
+- **পরিমাপিত:** নির্দিষ্ট workload-এর ফল device ও condition-সহ নথিভুক্ত।
+- **Qualified:** উল্লেখ করা device/profile পরিসরে failure ও recovery-সহ পুনরাবৃত্ত ফল পাওয়া গেছে।
+- **পরীক্ষামূলক:** এক বা একাধিক qualification gate এখনো খোলা।
+
+[Benchmark](../BENCHMARKS.html), [পরিচিত সীমাবদ্ধতা](KNOWN-LIMITATIONS.html), [Service architecture](SERVICE-ARCHITECTURE.html) এবং [সক্ষমতার বাস্তবায়ন তালিকা](IMPLEMENTATION-STATUS.html) দেখুন।
+
+## পরিকল্পনার আর্কাইভ
+
+পরীক্ষামূলক architecture proposal ও পুরোনো acceptance note প্রকৌশল-ইতিহাস হিসেবে repository-তে রাখা হয়েছে। এগুলো বর্তমান product specification নয় এবং কোনো feature, package channel, release বা device support-এর প্রতিশ্রুতি দেয় না।

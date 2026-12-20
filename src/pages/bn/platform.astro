@@ -122,7 +122,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
           <article class="info-card">
             <h3>ইনস্টল ও অদলবদল</h3>
             <p>
-              <code>tx distro install NAME</code> একটি গেস্ট তৈরি করে;
+              <code>tx distro install NAME</code> একটি গেস্ট তৈরি করে;{" "}
               <code>--distros</code> দিয়ে একসঙ্গে একাধিক প্রোফাইল ইনস্টল করা
               যায়। প্রতিটি গেস্টের নিজের ডিসপ্লে, স্টেট ও ওয়ার্কস্পেস থাকে।
             </p>
@@ -206,7 +206,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
               নিজস্ব Mesa Zink/Freedreno পথকে প্রাধান্য দেয় — Debian Trixie-তে
               যাচাইকৃত Turnip পেলোড থাকে। বাকি সব জায়গায় VirGL হোস্টের মধ্য
               দিয়ে সামঞ্জস্যের পথ সরবরাহ করে। সক্রিয় রেন্ডারার সবসময় আপনার
-              ডিভাইস ও প্যাকেজ সেটের উপর নির্ভর করে, তাই
+              ডিভাইস ও প্যাকেজ সেটের উপর নির্ভর করে, তাই{" "}
               <code>glxinfo -B</code> দিয়ে যাচাই করা কাজের অংশ, পরে ভাবা বিষয়
               নয়।
             </p>
@@ -217,7 +217,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
             <h3>Zink / Turnip (Adreno)</h3>
             <p>
               OpenGL গেস্টের Vulkan ড্রাইভারের উপর দাঁড়ায়। এই রুটে Mesa
-              প্যাকেজ ইচ্ছাকৃতভাবে hold করা থাকে — অরক্ষিত
+              প্যাকেজ ইচ্ছাকৃতভাবে hold করা থাকে — অরক্ষিত{" "}
               <code>apt upgrade</code> নীরবে আপনাকে সফটওয়্যার রেন্ডারিংয়ে
               ফিরিয়ে দিতে পারে।
             </p>
@@ -262,7 +262,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
         <header class="section-head">
           <span class="section-kicker">০৫ / স্টোরেজ স্থাপত্য</span>
           <div>
-            <h2>গেস্ট মানে শুধু ফাইল — তাই নিরাপদে ব্যবস্থাপনা করা যায়।</h2>
+            <h2>গেস্ট হলো user-space environment — security boundary নয়।</h2>
             <p>
               PRoot কনটেইনার সাধারণ ডিরেক্টরি-ট্রি হওয়ায় ব্যাকআপ মানে একটি
               আর্কাইভ অপারেশন, আনইনস্টল মানে ডিলিট। Termux স্টোরেজ অ্যাক্সেস
@@ -314,7 +314,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
           <article class="info-card">
             <h3>দৈনন্দিন নিয়ন্ত্রণ</h3>
             <p>
-              <code>tx start</code>, <code>tx stop</code>,<code>tx status</code>
+              <code>tx start</code>, <code>tx stop</code>,{" "}<code>tx status</code>
               , <code>tx logs</code> — ওয়ার্কস্টেশনের স্থায়ী ইন্টারফেস।
             </p>
             <a class="card-link" href={baseUrl("/bn/docs/USAGE.html")}>
@@ -324,7 +324,7 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
           <article class="info-card">
             <h3>ডায়াগনস্টিক</h3>
             <p>
-              <code>tx doctor</code>, <code>tx verify</code> আর
+              <code>tx doctor</code>, <code>tx verify</code> আর{" "}
               <code>tx repair</code> — "ইনস্টলড" আর "কাজ করছে" আলাদা করে, আর যা
               নিরাপদে ঠিক করা যায় তা ঠিক করে।
             </p>

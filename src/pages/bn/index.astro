@@ -1,778 +1,257 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import ComputeBench from "../../components/ComputeBench.astro";
-import RenderBench from "../../components/RenderBench.astro";
-import WorkstationDiagram from "../../components/WorkstationDiagram.astro";
-const installCommand = `pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
-  s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh) &&
-  bash "$s"; r=$?; rm -f "$s"; exit "$r"
-'`;
+import { baseUrl } from "../../lib/content";
+const crumbs = [{ label: "পরিচিতি", path: "/bn/" }, { label: "টার্নাক্স" }];
+const capabilities = [
+  {
+    code: "DESK / 02",
+    title: "ফোনে Linux desktop",
+    text: "Termux:X11 দিয়ে Xfce চালান; Android নিজের নিয়ন্ত্রণে থাকে।",
+    state: "উপলভ্য",
+    href: "/bn/platform/",
+  },
+  {
+    code: "DEV / 03",
+    title: "Graphics ও development",
+    text: "প্রয়োজনমতো programming tool, GPU graphics ও 3D কাজ যোগ করুন।",
+    state: "ডিভাইসভেদে ভিন্ন",
+    href: "/bn/evidence/",
+  },
+  {
+    code: "AI / 04",
+    title: "স্থানীয় AI গবেষণা",
+    text: "CPU ও Vulkan workload চলে; Hexagon HTP এখনো পরীক্ষামূলক।",
+    state: "পরীক্ষামূলক",
+    href: "/bn/evidence/htp-soak/",
+  },
+];
 ---
 
 <SiteLayout
-  title="Ternux — অ্যান্ড্রয়েড ফোনে একটি লিনাক্স ওয়ার্কস্টেশন"
-  description="রুট ছাড়া Android ফোনে ARM64 Linux workstation: চারটি রক্ষণাবেক্ষণ করা desktop profile, Xfce, GPU graphics, developer tools, ঐচ্ছিক local AI এবং প্রমাণভিত্তিক device support।"
-  lang="bn"
+  title="Ternux — Android থেকে উন্মুক্ত Linux ব্যবস্থা"
+  description="Ternux হলো Android-এর জন্য rootless ARM64 Linux workstation: managed Linux environment, Xfce, graphics, development workload এবং প্রমাণভিত্তিক local compute।"
   canonical="/bn/"
   altUrl="/"
+  lang="bn"
+  breadcrumbs={crumbs}
 >
-  <main id="main" class="home-page">
-    <!-- ============================ HERO ============================ -->
-    <section class="ws-hero">
-      <div class="container ws-hero-grid">
-        <div class="ws-hero-text">
-          <span class="eyebrow">অ্যান্ড্রয়েড / এআরএম৬৪ / লিনাক্স</span>
-          <h1>
-            <span class="ws-title">Ternux</span>
-            <em>ডেস্কটপের বাইরেও একটি ওয়ার্কস্টেশন।</em>
-          </h1>
-          <p>
-            Android ফোনকে রুট ছাড়াই ব্যবহারযোগ্য Linux workstation-এ রূপ দিন।
-            Ternux আলাদা Linux environment, Xfce desktop, development tools,
-            graphics এবং ঐচ্ছিক on-device computing-কে একটি পরিচালনাযোগ্য
-            ব্যবস্থায় একত্র করে।
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="#install">
-              ইনস্টল দেখুন ↗
-            </a>
-            <a class="button" href="/ternux/bn/architecture/">
-              ব্যবস্থাটি বুঝুন →
-            </a>
-          </div>
-          <div class="hero-label">রুট ছাড়া · উন্মুক্ত উৎস · প্রমাণভিত্তিক</div>
-        </div>
-        <aside
-          class="ws-console"
-          aria-label="নমুনা কেবল-পাঠযোগ্য Ternux status আউটপুট"
-        >
-          <div class="ws-console-bar">
-            <span class="ws-dots" aria-hidden="true">
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
-            <span class="ws-console-title">tx status --json</span>
-            <span class="ws-console-live">READ-ONLY</span>
-          </div>
-          <dl class="ws-readout">
-            <div>
-              <dt>profile</dt>
-              <dd>debian · default</dd>
-            </div>
-            <div>
-              <dt>desktop</dt>
-              <dd>Xfce · Termux:X11</dd>
-            </div>
-            <div>
-              <dt>adreno</dt>
-              <dd>825 · Turnip/Zink</dd>
-            </div>
-            <div>
-              <dt>ai</dt>
-              <dd>llama.cpp · optional</dd>
-            </div>
-            <div>
-              <dt>root</dt>
-              <dd>প্রয়োজন নেই</dd>
-            </div>
-          </dl>
-          <p class="ws-console-foot">
-            local-first · zero cloud
-            <span class="ws-cursor" aria-hidden="true"></span>
-          </p>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ========================== SPEC BAR ========================== -->
-    <div class="ws-specbar">
-      <div class="container ws-specbar-grid">
-        <div class="ws-spec">
-          <b>৪টি Linux profile</b>
-          <span>Debian · Ubuntu · Kali · Alpine</span>
-        </div>
-        <div class="ws-spec">
-          <b>রুটের প্রয়োজন নেই</b>
-          <span>Termux + PRoot user space</span>
-        </div>
-        <div class="ws-spec">
-          <b>ARM64 native</b>
-          <span>Android hardware-কেন্দ্রিক</span>
-        </div>
-        <div class="ws-spec">
-          <b>v3.0.0</b>
-          <span>Pre-release হিসেবে প্রকাশিত</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================== PLATFORM ========================== -->
-    <section class="section" id="platform">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০১ / আপনার লিনাক্স কর্মপরিসর</span>
-          <div>
-            <h2>চারটি রক্ষণাবেক্ষণ করা পরিবেশ। একই পরিচিত workflow.</h2>
-            <p>
-              কাজ অনুযায়ী Linux distribution বেছে নিন। প্রতিটি নামযুক্ত
-              setup-এর নিজস্ব package-family configuration এবং Ternux desktop
-              recipe রয়েছে। শুরু করার জন্য Debian প্রস্তাবিত।
-            </p>
-          </div>
-        </header>
-        <div class="ws-pgrid">
-          <article class="ws-pmod recommended">
-            <div class="ws-pmod-head">
-              <span>০১ / DEFAULT</span>
-              <i class="ws-led ok" aria-hidden="true"></i>
-            </div>
-            <h3>Debian</h3>
-            <p>স্থিতিশীল ভিত্তি · APT · Xfce · বাংলা ইনপুট</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>প্রস্তাবিত ডিফল্ট</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="ws-pmod">
-            <div class="ws-pmod-head">
-              <span>০২ / DESKTOP</span>
-              <i class="ws-led" aria-hidden="true"></i>
-            </div>
-            <h3>Ubuntu</h3>
-            <p>Ubuntu userland · APT · Xfce desktop setup</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>রক্ষণাবেক্ষণাধীন</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="ws-pmod">
-            <div class="ws-pmod-head">
-              <span>০৩ / SECURITY</span>
-              <i class="ws-led" aria-hidden="true"></i>
-            </div>
-            <h3>Kali Linux</h3>
-            <p>Kali rolling · security-focused tools</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>রক্ষণাবেক্ষণাধীন</dd>
-              </div>
-            </dl>
-          </article>
-          <article class="ws-pmod">
-            <div class="ws-pmod-head">
-              <span>০৪ / LIGHTWEIGHT</span>
-              <i class="ws-led" aria-hidden="true"></i>
-            </div>
-            <h3>Alpine</h3>
-            <p>হালকা userland · APK · IBus Avro setup</p>
-            <dl class="ws-kv">
-              <div>
-                <dt>Status</dt>
-                <dd>রক্ষণাবেক্ষণাধীন</dd>
-              </div>
-            </dl>
-          </article>
-        </div>
-        <p class="section-note">
-          চারটি profile-ই নথিভুক্ত Redmi Turbo 4 Pro / Adreno 825 reference
-          device-এ পরীক্ষা করা হয়েছে। Clean browser CI ও বাস্তব device
-          evidence-এর পরিধি এক নয়; সামঞ্জস্যের সাধারণ দাবি করার আগে feature
-          matrix দেখুন।
-        </p>
-        <p class="section-note">
-          চারটি profile হলো রক্ষণাবেক্ষণ করা desktop baseline. আরও ১১টি নামযুক্ত
-          ডিস্ট্রো রেসিপি—সব মিলিয়ে ১৫টি প্রোফাইল রয়েছে; অতিরিক্ত recipe-গুলোর
-          maintenance ও device qualification একই স্তরের নয়।
+  <main id="main">
+    <section class="hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">
+          অ্যান্ড্রয়েড / এআরএম৬৪ / রুটহীন লিনাক্স · প্রমাণভিত্তিক
+        </span>
+        <h1>
+          আপনার ফোন।
+          <br />
+          <em>Linux-এর আরেকটি</em>
+          <br />
+          মাত্রা।
+        </h1>
+        <p class="lede">
+          Ternux আপনার Android ফোনে Linux workstation চালায়—root ছাড়াই এবং Android-কে না সরিয়ে। প্রথমে desktop চালু করুন, পরে প্রয়োজনমতো tool যোগ করুন।
         </p>
         <div class="hero-actions">
-          <a class="button" href="/ternux/bn/distributions/">
-            ডিস্ট্রিবিউশন তুলনা →
+          <a class="action-primary" href={baseUrl("/bn/installation/")}>
+            সিস্টেম শুরু করুন <span>↗</span>
           </a>
-          <a class="button" href="/ternux/bn/platform/">
-            প্ল্যাটফর্ম ওভারভিউ ↗
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================== CAPABILITIES ======================== -->
-    <section class="section" id="capabilities">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০২ / কী কী করা যায়</span>
-          <div>
-            <h2>শুধু shell নয়—একটি কাজের পরিবেশ।</h2>
-            <p>
-              Ternux দৈনন্দিন desktop-এর প্রয়োজনীয় অংশের সঙ্গে development,
-              media, graphics এবং local computing-এর ঐচ্ছিক সরঞ্জাম একত্র করে।
-              প্রয়োজন অনুযায়ী workload যোগ করুন।
-            </p>
-          </div>
-        </header>
-        <div class="ws-mgrid">
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-01</span>
-              <span class="ws-tag">GUI</span>
-            </div>
-            <h3>Linux desktop</h3>
-            <p>
-              Termux:X11-এ Xfce session, ফোনের পর্দার উপযোগী window handling,
-              audio routing, browser, file manager, documents ও media tools.
-            </p>
-            <a href="/ternux/bn/docs/QUICK-START.html">
-              প্রথম desktop চালু করুন ↗
-            </a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-02</span>
-              <span class="ws-tag">DEV</span>
-            </div>
-            <h3>Development workspace</h3>
-            <p>
-              ঐচ্ছিক Git, Node.js, Python, compiler toolchain, Android SDK/NDK
-              utility এবং editor—সব ARM64 guest-এর ভেতরে।
-            </p>
-            <a href="/ternux/bn/docs/WORKLOADS.html">Workload দেখুন ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-03</span>
-              <span class="ws-tag">GPU</span>
-            </div>
-            <h3>Graphics ও 3D</h3>
-            <p>
-              Guest Mesa graphics, Zink/Turnip বা VirGL route, ঐচ্ছিক Blender
-              এবং headless EEVEE workflow। নিজের যন্ত্রে সক্রিয় renderer যাচাই
-              করুন।
-            </p>
-            <a href="/ternux/bn/docs/GRAPHICS-PERSISTENCE.html">
-              Graphics নির্দেশিকা ↗
-            </a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-04</span>
-              <span class="ws-tag">AI</span>
-            </div>
-            <h3>Local AI workload</h3>
-            <p>
-              ঐচ্ছিক llama.cpp CPU/Vulkan inference. Stable Diffusion CPU/Vulkan
-              সীমিত preview; model size ও গতি memory এবং hardware-এর ওপর
-              নির্ভরশীল।
-            </p>
-            <a href="/ternux/bn/docs/WORKLOADS.html">AI workload-এর তথ্য ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-05</span>
-              <span class="ws-tag">ADB</span>
-            </div>
-            <h3>Android development</h3>
-            <p>
-              ADT হলো আলাদা ARM64 Android development toolchain, যা Ternux-এর
-              পাশাপাশি ব্যবহার করা যায়। Shared-host build-to-device workflow
-              যাচাইকৃত; Xfce session থেকে ব্যবহার আনুষ্ঠানিকভাবে যাচাই করা
-              হয়নি।
-            </p>
-            <a href="https://github.com/soobujmiah/adt">ADT প্রকল্প দেখুন ↗</a>
-          </article>
-          <article class="ws-mod">
-            <div class="ws-mod-head">
-              <span class="ws-mod-id">MOD-06</span>
-              <span class="ws-tag">SYS</span>
-            </div>
-            <h3>System management</h3>
-            <p>
-              Ternux CLI দিয়ে guest পরিচালনা, status দেখা, setup যাচাই, সমস্যা
-              নির্ণয়, graphics route নির্বাচন ও live log পড়া যায়।
-            </p>
-            <a href="/ternux/bn/docs/CLI.html">CLI নির্দেশিকা ↗</a>
-          </article>
-        </div>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/bn/capabilities/">
-            পূর্ণ সক্ষমতা তালিকা →
+          <a class="action-secondary" href={baseUrl("/bn/architecture/")}>
+            স্থাপত্য দেখুন <span>→</span>
           </a>
         </div>
-      </div>
-    </section>
-
-    <!-- ======================= HOW IT WORKS ========================= -->
-    <section class="section" id="how-it-works">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৩ / ভেতরের কাঠামো</span>
-          <div>
-            <h2>Android থেকে Linux-এ একটি পরিষ্কার পথ।</h2>
-            <p>
-              Ternux user space-এ কাজ করে। Android-ই মূল operating system;
-              Termux native ARM64 command environment দেয়, আর PRoot Android
-              kernel পরিবর্তন না করে Linux guest চালায়।
-            </p>
-          </div>
-        </header>
-        <ol class="ws-pipe">
-          <li>
-            <span class="ws-pipe-no">০১</span>
-            <h3>Android host</h3>
-            <p>
-              ফোনের kernel, CPU, memory, storage এবং Android অনুমোদিত hardware
-              interface.
-            </p>
-          </li>
-          <li>
-            <span class="ws-pipe-no">০২</span>
-            <h3>Termux environment</h3>
-            <p>
-              Native ARM64 package, Ternux CLI, installer ও host-side
-              integration.
-            </p>
-          </li>
-          <li>
-            <span class="ws-pipe-no">০৩</span>
-            <h3>আলাদা PRoot guest</h3>
-            <p>
-              Debian, Ubuntu, Kali ও Alpine—প্রতিটির userland ও package
-              management আলাদা।
-            </p>
-          </li>
-          <li>
-            <span class="ws-pipe-no">০৪</span>
-            <h3>Desktop ও graphics</h3>
-            <p>
-              Termux:X11 Xfce দেখায়; audio ও graphics উপলভ্য host/guest
-              integration path ব্যবহার করে।
-            </p>
-          </li>
-        </ol>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/bn/docs/ARCHITECTURE.html">
-            Architecture পড়ুন ↗
-          </a>
+        <div class="hero-meta">
+          <span>রুটবিহীন নকশা</span>
+          <span>উন্মুক্ত উৎস</span>
+          <span>প্রমাণ আগে, দাবি পরে</span>
+          <span>বুটলোডার পরিবর্তন নয়</span>
         </div>
       </div>
-    </section>
-
-    <!-- ========================= SYSTEM MAP ========================= -->
-    <section class="section" id="system-map">
-      <div class="container">
-        <div class="ws-frame">
-          <div class="ws-frame-bar">
-            <span>SYSTEM MAP / HOST থেকে GUEST</span>
-            <span>স্কেমাটিক · ০১</span>
-          </div>
-          <div class="ws-frame-body">
-            <WorkstationDiagram lang="bn" />
-          </div>
+      <div class="orbit-stage" aria-label="Ternux ব্যবস্থার স্তরভিত্তিক চিত্র">
+        <div class="orbit-core">
+          <strong>TERNUX</strong>
+          <small>স্থানীয় ব্যবস্থা / ০১</small>
         </div>
-        <p class="ws-frame-caption">
-          <span>হোস্ট → প্রুট গেস্ট → ডেস্কটপ</span>
-          <span>রুট নয় · কার্নেল প্যাচ নয়</span>
-        </p>
-      </div>
-    </section>
-
-    <!-- ====================== OPTIONAL COMPUTE ====================== -->
-    <section class="section">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৪ / ঐচ্ছিক COMPUTE</span>
-          <div>
-            <h2>কাজের প্রয়োজন হলে compute যোগ করুন।</h2>
-            <p>
-              মূল workstation ছোট ও কার্যকর থাকে। Development tool, 3D software
-              এবং AI runtime ঐচ্ছিক সংযোজন—বাধ্যতামূলক background service নয়।
-            </p>
-          </div>
-        </header>
-        <div class="ws-rack">
-          <article class="ws-unit">
-            <div class="ws-unit-head">
-              <span class="ws-mod-id">OPT-01</span>
-              <span class="ws-tag">ঐচ্ছিক workload</span>
-            </div>
-            <h3>Build, render, create.</h3>
-            <p>
-              প্রয়োজন অনুযায়ী developer toolchain, Blender, media utility এবং
-              graphics application ইনস্টল করুন। Installer workload-গুলো আলাদা
-              রাখে, তাই মূল guest-এ সব package রাখতেই হবে না।
-            </p>
-            <ul class="ws-chiplist">
-              <li>Git / Node.js / Python</li>
-              <li>Android SDK / NDK tools</li>
-              <li>Blender / EEVEE</li>
-              <li>GIMP / FFmpeg / Audacity</li>
-            </ul>
-          </article>
-          <article class="ws-unit">
-            <div class="ws-unit-head">
-              <span class="ws-mod-id">OPT-02</span>
-              <span class="ws-tag">Preview ও experimental</span>
-            </div>
-            <h3>Local AI-এর পথ পরীক্ষা করুন।</h3>
-            <p>
-              llama.cpp CPU/Vulkan ঐচ্ছিক local inference path. Stable Diffusion
-              preview extension. Hexagon HTP/HMX ও QNN artifact এখনো পরীক্ষামূলক
-              এবং device-specific—সাধারণ NPU support নয়।
-            </p>
-            <ul class="ws-chiplist">
-              <li>CPU inference</li>
-              <li>Vulkan backend</li>
-              <li>Image generation preview</li>
-              <li>HTP / QNN experimental</li>
-            </ul>
-          </article>
+        <div class="orbit-node node-a">
+          <b>অ্যান্ড্রয়েড</b>হোস্ট কার্নেল
         </div>
+        <div class="orbit-node node-b">
+          <b>টার্মাক্স</b>নেটিভ স্তর
+        </div>
+        <div class="orbit-node node-c">
+          <b>লিনাক্স গেস্ট</b>PRoot / ARM64
+        </div>
+        <div class="orbit-node node-d">
+          <b>কম্পিউট</b>CPU · GPU · HTP*
+        </div>
+        <i class="orbit-cross cross-a"></i>
+        <i class="orbit-cross cross-b"></i>
+        <span class="orbit-caption">একাধিক স্তর / শুধু ফোনের সাজ নয়</span>
       </div>
     </section>
-
-    <!-- ====================== COMPUTE EVIDENCE ====================== -->
-    <section class="section" id="compute-evidence">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৫ / যন্ত্রে মাপা ফল</span>
-          <div>
-            <h2>একটি মডেল। গণনার তিনটি পথ।</h2>
-            <p>
-              নথিভুক্ত Redmi Turbo 4 Pro reference device-এ নেওয়া interactive
-              measurement. CPU ও Vulkan ফল experimental HTP route থেকে আলাদা; এই
-              সংখ্যা অন্য ফোনের performance guarantee নয়।
-            </p>
-          </div>
-        </header>
-        <ComputeBench lang="bn" />
-        <p class="section-note">
-          Model, backend, run order, correctness check ও experimental সীমা
-          benchmark record-এ নথিভুক্ত।
-        </p>
-        <a class="button" href="/ternux/bn/docs/BENCHMARKS.html">
-          Benchmark পদ্ধতি দেখুন ↗
-        </a>
+    <section class="data-strip">
+      <div class="data-cell">
+        <strong>০</strong>
+        <span>root বা bootloader পরিবর্তন</span>
+      </div>
+      <div class="data-cell">
+        <strong>ARM64</strong>
+        <span>মূল আর্কিটেকচার</span>
+      </div>
+      <div class="data-cell">
+        <strong>স্থানীয়</strong>
+        <span>আপনার ডিভাইস, আপনার কাজের ধরন</span>
       </div>
     </section>
-
-    <!-- ======================= RENDER EVIDENCE ====================== -->
-    <section class="section" id="render-evidence">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৬ / 3D WORKFLOW</span>
-          <div>
-            <h2>Mesh থেকে rendered sequence.</h2>
-            <p>
-              Reference setup-এ Blender/MPFB2 workflow-এর মাপা ধাপ—base mesh ও
-              character assembly থেকে still image এবং ছোট animation sequence
-              পর্যন্ত।
-            </p>
-          </div>
-        </header>
-        <RenderBench lang="bn" />
-        <p class="section-note">
-          এগুলো সংরক্ষিত workflow timing; সাধারণ rendering-speed guarantee নয়।
-        </p>
-        <a class="button" href="/ternux/bn/docs/BENCHMARKS.html">
-          Rendering evidence পড়ুন ↗
-        </a>
-      </div>
-    </section>
-
-    <!-- ====================== RELATED PROJECT ======================= -->
-    <section class="section">
-      <div class="container ws-band">
+    <section class="section-block" id="capabilities">
+      <div class="section-heading">
         <div>
-          <span class="section-kicker">সম্পর্কিত প্রকল্প</span>
-          <h3>ADT — ARM64 Linux-এ Android development.</h3>
-          <p>
-            ARM64 environment-এ Android application build, sign, install,
-            inspect ও debug করার বাস্তব প্রয়োজন থেকে ADT তৈরি হয়েছে। এটি আলাদা
-            প্রকল্প, Ternux-এর bundled feature নয়।
-          </p>
+          <span class="section-code">০১ / সিস্টেমের সক্ষমতা</span>
+          <h2>
+            ফোনে ব্যবহারযোগ্য Linux workstation।
+          </h2>
         </div>
-        <div class="hero-actions">
-          <a class="button" href="https://github.com/soobujmiah/adt">
-            ADT দেখুন ↗
-          </a>
-        </div>
+        <p>
+          প্রতিটি সক্ষমতার সীমা স্পষ্ট। Maintained profile, device-dependent
+          graphics, optional workload ও experimental research আলাদা রাখা হয়েছে।
+        </p>
       </div>
-    </section>
-
-    <!-- ========================= PROJECT ORIGIN ===================== -->
-    <section class="section">
-      <div class="container ws-band">
-        <div>
-          <span class="section-kicker">প্রকল্পের শুরু</span>
-          <h2>Mobile-only workflow থেকে তৈরি একটি workstation.</h2>
-          <p>
-            Android device দিয়ে পেশাগত কাজ, শেখা, গবেষণা ও software building-এর
-            দীর্ঘ অভিজ্ঞতা থেকে Ternux গড়ে উঠেছে। লক্ষ্য শুধু Linux চালানো নয়;
-            Android-এ আরও বিস্তৃত computing workflow-কে বাস্তবসম্মত করা।
-          </p>
-        </div>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/bn/docs/ORIGIN.html">
-            শুরুর গল্প পড়ুন ↗
-          </a>
-          <a class="button" href="/ternux/bn/about/">
-            সম্পর্কে →
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================== EVIDENCE ========================== -->
-    <section class="section" id="evidence">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৫ / প্রতিশ্রুতি নয়, প্রমাণ</span>
-          <div>
-            <h2>কী পরীক্ষা হয়েছে—এবং কোথায় সীমা আছে—জানুন।</h2>
-            <p>
-              সামঞ্জস্য Android build, SoC, GPU driver, distro package ও
-              workload-এর ওপর নির্ভর করে। কোনো feature উপস্থিত থাকা, সঠিকভাবে
-              চলা এবং performance মাপা—তিনটি আলাদা বিষয়।
-            </p>
-          </div>
-        </header>
-        <div class="ws-claims">
-          <article class="ws-claim">
-            <b>Reference device পরীক্ষা</b>
-            <p>
-              চারটি installed desktop profile ও Adreno 825 graphics path
-              নথিভুক্ত Redmi Turbo 4 Pro-তে পরীক্ষা করা হয়েছে। এটি সব Android
-              device-এর certification নয়।
-            </p>
-            <span class="ws-grade">ডিভাইস-যাচাইকৃত</span>
-          </article>
-          <article class="ws-claim">
-            <b>প্রমাণের পরিধি আলাদা</b>
-            <p>
-              Clean CI, source-level test, installed-device observation ও
-              measured benchmark এক জিনিস নয়। Kali-এর device evidence অন্য
-              profile-এর clean-install CI coverage-এর সমান নয়।
-            </p>
-            <span class="ws-grade">স্তরযুক্ত প্রমাণ</span>
-          </article>
-          <article class="ws-claim">
-            <b>সীমাবদ্ধতা প্রকাশ্য</b>
-            <p>
-              Root নয়, kernel container নয়, universal NPU promise নয় এবং
-              guest-এ Android camera-এর continuous stream নয়। Android
-              background policy workload বন্ধ করতে পারে।
-            </p>
-            <span class="ws-grade">ঘোষিত সীমা</span>
-          </article>
-        </div>
-        <div class="hero-actions">
-          <a class="button" href="/ternux/bn/docs/BENCHMARKS.html">
-            Benchmark পড়ুন ↗
-          </a>
-          <a class="button" href="/ternux/bn/releases/">
-            রিলিজের ইতিহাস →
-          </a>
+      <div class="capability-grid">
+        {capabilities.map((item, i) => (
           <a
-            class="button"
-            href="https://github.com/soobujmiah/ternux/blob/main/docs/audit/FEATURE-MATRIX.md"
+            class="capability-card"
+            data-index={String(i + 1).padStart(2, "0")}
+            href={baseUrl(item.href)}
           >
-            Feature matrix ↗
+            <span class="card-code">{item.code}</span>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+            <span class="card-state">{item.state}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+    <section class="section-block" id="profiles">
+      <div class="section-heading">
+        <div>
+          <span class="section-code">০২ / লিনাক্স পরিবেশ</span>
+          <h2>
+            চারটি Linux পরিবেশ।
+            <br />
+            একটি Android host।
+          </h2>
+        </div>
+        <p>
+          এই চারটি profile রক্ষণাবেক্ষণ ও desktop ব্যবহারের জন্য যাচাই করা হয়। অন্য recipe-র সমর্থনের অবস্থা আলাদা হতে পারে।
+        </p>
+      </div>
+      <div class="profile-grid">
+        <article class="profile-card">
+          <span class="profile-symbol">D/</span>
+          <h3>Debian</h3>
+          <p>শুরু করার জন্য সুপারিশকৃত · APT · Xfce</p>
+          <small>প্রস্তাবিত ডিফল্ট</small>
+        </article>
+        <article class="profile-card">
+          <span class="profile-symbol">U/</span>
+          <h3>Ubuntu</h3>
+          <p>Ubuntu userland · APT · desktop recipe</p>
+          <small>পরিচালিত প্রোফাইল</small>
+        </article>
+        <article class="profile-card">
+          <span class="profile-symbol">K/</span>
+          <h3>Kali Linux</h3>
+          <p>Security-কেন্দ্রিক package ecosystem</p>
+          <small>পরিচালিত প্রোফাইল</small>
+        </article>
+        <article class="profile-card">
+          <span class="profile-symbol">A/</span>
+          <h3>Alpine</h3>
+          <p>ছোট userland · APK · lightweight</p>
+          <small>পরিচালিত প্রোফাইল</small>
+        </article>
+      </div>
+      <a class="text-link" href={baseUrl("/bn/distributions/")}>
+        লিনাক্স পরিবেশ তুলনা করুন ↗
+      </a>
+    </section>
+    <section class="section-block" id="evidence">
+      <div class="section-heading">
+        <div>
+          <span class="section-code">০৩ / গবেষণার ফল</span>
+          <h2>
+            কর্মক্ষমতার দাবি
+            <br />
+            পরীক্ষার ফল দিয়ে যাচাই করা হয়।
+          </h2>
+        </div>
+        <p>
+          পরীক্ষা নির্দিষ্ট device ও setup-এ করা হয়, তাই অন্য ফোনে ফল ভিন্ন হতে পারে। Termux-এর stable package channel বর্তমানে পাওয়া যাচ্ছে না।
+        </p>
+      </div>
+      <div class="evidence-feature">
+        <div>
+          <span class="micro-label evidence-caution">
+            পরীক্ষামূলক / HEXAGON HTP0 / ২০২৬-১২-১৫
+          </span>
+          <h3>
+            দশ মিনিটের local inference।
+            <br />
+            আর performance-এর পরিবর্তন।
+          </h3>
+          <p>
+            দশ মিনিটের পরীক্ষায় ৩৭৯টি request সম্পন্ন হয়েছে। অন্য app-ও চলছিল, তাই গতি কমার কারণ নিশ্চিত নয়। HTP এখনো পরীক্ষামূলক; সাধারণ ব্যবহারের জন্য চালু নয়।
+          </p>
+          <a class="text-link" href={baseUrl("/bn/evidence/htp-soak/")}>
+            সম্পূর্ণ HTP পরীক্ষার প্রতিবেদন ↗
           </a>
         </div>
-      </div>
-    </section>
-
-    <!-- ========================== INSTALL =========================== -->
-    <section class="section" id="install">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">০৬ / শুরু করুন</span>
-          <div>
-            <h2>নথিভুক্ত পদ্ধতিতে শুরু করুন।</h2>
-            <p>
-              সামঞ্জস্যপূর্ণ উৎস থেকে Termux ও Termux:X11 ইনস্টল করে pinned
-              source installer চালান। Stable Termux APT package channel এখন
-              অপ্রাপ্য; তাই <code>pkg install ternux</code> কার্যকর
-              ইনস্টল-পদ্ধতি নয়।
-            </p>
+        <div class="metric-pair">
+          <div class="metric">
+            <strong>50.53</strong>
+            <span>গড় TOKEN / SEC</span>
           </div>
-        </header>
-        <div class="ws-install">
-          <div class="ws-install-copy">
-            <p>
-              <a href="https://f-droid.org/packages/com.termux/">
-                Termux F-Droid
-              </a>{" "}
-              ·{" "}
-              <a href="https://github.com/termux/termux-app/releases">
-                Termux releases
-              </a>{" "}
-              ·{" "}
-              <a href="https://github.com/termux/termux-x11/releases/tag/nightly">
-                Termux:X11
-              </a>
-            </p>
-            <p>
-              <a href="https://f-droid.org/packages/com.termux.api/">
-                Termux:API
-              </a>{" "}
-              ·{" "}
-              <a href="https://f-droid.org/packages/com.termux.boot/">
-                Termux:Boot
-              </a>{" "}
-              ·{" "}
-              <a href="https://f-droid.org/packages/com.termux.styling/">
-                Termux:Styling
-              </a>{" "}
-              · <a href="/ternux/docs/MANUAL.html">Manual install</a> ·{" "}
-              <a href="/ternux/docs/TERMUX-APT.html">APT status</a>
-            </p>
-            <div class="hero-actions">
-              <a class="button primary" href="/ternux/bn/installation/">
-                পূর্ণ ইনস্টলেশন গাইড →
-              </a>
-              <a class="button" href="/ternux/bn/docs/QUICK-START.html">
-                সম্পূর্ণ Quick start পড়ুন ↗
-              </a>
-            </div>
+          <div class="metric">
+            <strong>379</strong>
+            <span>সম্পন্ন ব্যাচ</span>
           </div>
-          <div class="ws-terminal">
-            <div class="ws-terminal-bar">
-              <span>install · pinned source</span>
-              <span>62c12ec…</span>
-              <button type="button" data-copy data-copy-value={installCommand}>
-                কমান্ড কপি
-              </button>
-            </div>
-            <pre data-copy-host><code>{installCommand}</code></pre>
-            <ul class="ws-log">
-              <li>
-                <b>১.</b>
-                <div>
-                  <strong>Android host প্রস্তুত করুন</strong>
-                  <p>
-                    একই signing source থেকে Termux ও Termux:X11 ইনস্টল করুন।
-                    Desktop চালুর আগে Termux:X11 একবার খুলুন।
-                  </p>
-                </div>
-              </li>
-              <li>
-                <b>২.</b>
-                <div>
-                  <strong>নির্দিষ্ট সংস্করণের installer চালান</strong>
-                  <p>
-                    Source snapshot নির্দিষ্ট commit-এ pinned, তাই command
-                    পর্যালোচনা ও পুনরায় চালানো যায়।
-                  </p>
-                </div>
-              </li>
-              <li>
-                <b>৩.</b>
-                <div>
-                  <strong>চালু ও যাচাই করুন</strong>
-                  <p>
-                    <code>tx start</code> চালিয়ে Termux:X11 খুলুন। তারপর{" "}
-                    <code>ternux verify</code> এবং guest-এর ভেতরে{" "}
-                    <code>glxinfo -B</code> দিয়ে সক্রিয় graphics route দেখুন।
-                  </p>
-                </div>
-              </li>
-            </ul>
+          <div class="metric">
+            <strong>24,256</strong>
+            <span>তৈরি টোকেন</span>
+          </div>
+          <div class="metric">
+            <strong>100.2%</strong>
+            <span>COOLDOWN-এর পর BASELINE</span>
           </div>
         </div>
       </div>
+      <p class="fine-print">
+        * HTP গবেষণামূলক পথ, Ternux-এর supported workload নয়। GGUF filename-এ
+        0.5B লেখা থাকলেও llama.cpp runtime 1B model type / 630.17M parameter
+        দেখিয়েছে। ফল শুধু এই নির্দিষ্ট file ও configuration-এর জন্য।
+      </p>
     </section>
-
-    <!-- ======================== BOUNDARIES ========================== -->
-    <section class="section">
-      <div class="container">
-        <p class="section-note">
-          বর্তমান source-এ কেবল-পাঠযোগ্য চারটি ব্যবস্থাপক সিএলআই কমান্ড রয়েছে;
-          এর অর্থ সম্পূর্ণ native Android manager প্রকাশিত হয়েছে—এমন নয়।{" "}
-          <code>pkg install ternux</code> কোনো সমর্থিত ইনস্টল-পদ্ধতি নয়।
+    <section class="section-block">
+      <div class="section-heading">
+        <div>
+          <span class="section-code">০৫ / শুরু করুন</span>
+          <h2>
+            মূল সিস্টেম দিয়ে শুরু।
+            <br />
+            প্রয়োজনমতো বাড়ান।
+          </h2>
+        </div>
+        <p>
+          প্রথমে native Termux foundation স্থাপন করুন। এরপর ডিভাইস ও কাজের ধরন
+          অনুযায়ী Linux profile এবং optional workload যোগ করুন।
         </p>
-        <header class="section-head">
-          <span class="section-kicker">০৭ / গুরুত্বপূর্ণ সীমা</span>
-          <div>
-            <h2>ব্যবহারযোগ্য হতে তৈরি—অতিরঞ্জিত দাবি করতে নয়।</h2>
-            <p>
-              এগুলো বর্তমান বাস্তবায়ন ও Android platform-এর প্রকৃত সীমাবদ্ধতা;
-              পৃষ্ঠার শেষে লুকিয়ে রাখার মতো বিষয় নয়।
-            </p>
-          </div>
-        </header>
-        <div class="limit-grid">
-          <div class="limit-item">
-            <b>০১</b>
-            <span>
-              PRoot user-space Linux environment; এটি root access বা
-              kernel-level container isolation নয়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০২</b>
-            <span>
-              Graphics acceleration ও workload performance device, Android build
-              এবং driver path অনুযায়ী বদলায়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৩</b>
-            <span>
-              HTP/HMX ও QNN পরীক্ষামূলক; device detection মানেই কার্যকর NPU
-              backend নয়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৪</b>
-            <span>
-              Camera support হলো Termux:API দিয়ে প্রয়োজনমতো still photo
-              capture; continuous webcam stream নয়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৫</b>
-            <span>
-              Native manager ও Control Center এখনো source-এর আংশিক preview;
-              সম্পূর্ণ native Android manager নয়।
-            </span>
-          </div>
-          <div class="limit-item">
-            <b>০৬</b>
-            <span>
-              Android battery ও background policy দীর্ঘ session বন্ধ করতে পারে;
-              সব vendor restriction Ternux অতিক্রম করতে পারে না।
-            </span>
-          </div>
-        </div>
       </div>
-    </section>
-
-    <!-- ========================== FINAL ============================= -->
-    <section class="section">
-      <div class="container">
-        <div class="ws-final">
-          <span class="section-kicker">প্রকল্পটি ঘুরে দেখুন</span>
-          <h2>ব্যবস্থাটি বুঝুন। তারপর নিজের মতো করে সাজান।</h2>
-          <p>
-            Quick guide দিয়ে শুরু করুন, architecture দেখুন অথবা সম্পূর্ণ source
-            ও evidence record ঘুরে দেখুন।
-          </p>
-          <div class="hero-actions">
-            <a class="button" href="/ternux/bn/docs/">
-              নথি দেখুন ↗
-            </a>
-            <a class="button" href="https://github.com/soobujmiah/ternux">
-              Source দেখুন ↗
-            </a>
-          </div>
-        </div>
+      <div class="hero-actions">
+        <a class="action-primary" href={baseUrl("/bn/installation/")}>
+          ইনস্টল নির্দেশিকা ↗
+        </a>
+        <a class="action-secondary" href="https://github.com/soobujmiah/ternux">
+          উৎস রিপোজিটরি ↗
+        </a>
       </div>
     </section>
   </main>

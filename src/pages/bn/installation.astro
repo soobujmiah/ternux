@@ -3,28 +3,15 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "ইনস্টলেশন" }];
-// The exact source-pinned installer route: same URL and commit as docs/INSTALLATION.md.
-const installCommand = `curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/7137315a63868c7383afb45b083d8ed5f507f795/install.sh -o install.sh
-sha256sum install.sh
-bash install.sh`;
-
-const requirements = [
-  ["সংস্করণ", "Android 10 বা তার পরে (Termux-এর সর্বনিম্ন চাহিদাসহ)"],
-  ["আর্কিটেকচার", "64-bit ARM — aarch64 (arm64-v8a)"],
-  ["ডিস্ক", "বেস ডেস্কটপ: প্রায় 4–4.6 GB; সব ওয়ার্কলোড: প্রায় 10.5–12.5 GB"],
-  ["স্মৃতি", "কমপক্ষে 4 GB র‍্যাম; বেশি ভালো"],
-  [
-    "ব্যাটারি/সংযোগ",
-    "স্থিতিশীল চার্জ ও নেটওয়ার্ক; লং ডাউনলোড ব্যাকগ্রাউন্ডে যেতে পারে না",
-  ],
-  ["আরও দুটি অ্যাপ", "Termux ও Termux:X11 — একই রিপোসিটরি উৎস থেকে"],
-  ["ঐচ্ছিক", "shared-UID X11 ডিবাগ APK; Termux:API মাইক্রোফোন ও ক্যামেরা"],
-];
+const installCommand = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh -o \"$s\" ||\n   wget -qO \"$s\" https://raw.githubusercontent.com/soobujmiah/ternux/1c4ef9745afd3290cfa011a44c9183d34372cc6c/install.sh) &&\n  bash \"$s\"; r=$?; rm -f \"$s\"; exit \"$r\"\n'";
+const preflight = "uname -m\ngetprop ro.build.version.release\ndf -h \"$HOME\"\nls -l /dev/kgsl-3d0 2>&1";
+const verify = "source ~/.bashrc\ntx start\nternux doctor\nglxinfo -B  # desktop-এর ভেতরের terminal-এ";
+const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list";
 ---
 
 <SiteLayout
   title="ইনস্টলেশন"
-  description="Termux ও Termux:X11 দিয়ে Ternux ইনস্টল: যাচাইকৃত উৎস-পিনড ইনস্টলার কমান্ড, পূর্বশর্ত তালিকা, প্রথম লঞ্চ, ভাঙা সময়ে রিকভারি — ধাপে ধাপে।"
+  description="Android ফোনে Ternux ইনস্টল করুন: যাচাইকৃত pinned-source installer, চারটি maintained Linux profile, প্রয়োজনীয় অ্যাপ, প্রথম চালু, যাচাই ও নিরাপদ recovery নির্দেশিকা।"
   lang="bn"
   canonical="/bn/installation/"
   altUrl="/installation/"
@@ -33,35 +20,68 @@ const requirements = [
   <main id="main" class="interior-page">
     <section class="page-hero">
       <div class="container">
-        <nav class="crumb" aria-label="ব্রেডক্রাম্ব">
+        <nav class="crumb" aria-label="পথনির্দেশ">
           <a href={baseUrl("/bn/")}>হোম</a>
           <span aria-hidden="true">/</span>
           <span aria-current="page">ইনস্টলেশন</span>
         </nav>
-        <span class="eyebrow">ইনস্টলেশন / যাচাইকৃত উৎস পিন</span>
-        <h1>একটি ফোনে দুটি অ্যাপ, তারপর একটি ওয়ার্কস্টেশন।</h1>
+        <span class="eyebrow">ইনস্টলেশন / নির্দিষ্ট উৎস-কমিট</span>
+        <h1>ফোন থেকে যাচাইকৃত Linux ডেস্কটপ।</h1>
         <p class="lede">
-          Ternux অ্যান্ড্রয়েড ফোন বা ট্যাবলেটে চলে; কোনো রুট বা বুটলোডার
-          পরিবর্তন লাগে না। যেকোনো প্রথম-পার্টি চ্যানেল থেকে Termux ও Termux:X11
-          ইনস্টল করে, তারপর এই পাতার মুদ্রিত উৎস-পিনড ইনস্টলার রুট থেকে চালান।
-          প্রতিটি ধাপে যা দেখতে পাবেন সেটা এখানে লেখা — সাথে পুরোনো APT চ্যানেল
-          বন্ধ থাকার সতর্কতা।
+          Ternux Android-এর ওপর rootless ARM64 Linux workstation তৈরি করে।
+          Android বা bootloader পরিবর্তন করতে হয় না। এই নির্দেশিকায় প্রয়োজনীয়
+          অ্যাপ, নির্দিষ্ট commit-এ স্থির installer, প্রথম চালু, renderer যাচাই
+          এবং সমস্যা হলে recovery—সব এক জায়গায় রাখা হয়েছে।
         </p>
         <div class="hero-actions">
-          <a class="button primary" href="#requirements">
-            পূর্বশর্ত দেখুন →
-          </a>
-          <a class="button" href={baseUrl("/bn/docs/INSTALLATION.html")}>
-            পূর্ণ ইনস্টলার বিবরণ ↗
-          </a>
+          <a class="button primary" href="#command">ইনস্টল কমান্ডে যান ↓</a>
+          <a class="button" href="#requirements">পূর্বশর্ত দেখুন ↗</a>
         </div>
         <div class="page-toc">
+          <a href="#outcome">কী ইনস্টল হবে</a>
           <a href="#requirements">পূর্বশর্ত</a>
-          <a href="#apps">প্রয়োজনীয় অ্যাপ</a>
-          <a href="#installer">ইনস্টলার রুট</a>
-          <a href="#first-run">প্রথম রান</a>
-          <a href="#more-guests">আরও গেস্ট</a>
-          <a href="#problems">সমস্যা</a>
+          <a href="#apps">প্রয়োজনীয় অ্যাপ</a>
+          <a href="#command">ইনস্টল কমান্ড</a>
+          <a href="#first-run">প্রথম চালু ও যাচাই</a>
+          <a href="#more-guests">অন্য Linux profile</a>
+          <a href="#problems">সমস্যা সমাধান</a>
+          <a href="#uninstall">অপসারণ ও recovery</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="outcome">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০১ / ইনস্টলেশনে যা পাবেন</span>
+          <div>
+            <h2>ধাপে ধাপে তৈরি, আবার চালালে যেখানে থেমেছে সেখান থেকে শুরু।</h2>
+            <p>
+              Installer ডিভাইস যাচাই করে, Termux-এর প্রয়োজনীয় package বসায়,
+              নির্বাচিত Linux guest-এ Xfce desktop তৈরি করে, উপযুক্ত graphics
+              route বেছে নেয়, audio ও font configure করে এবং শেষে installation
+              যাচাই করে। মাঝপথে থেমে গেলে একই installer আবার চালিয়ে অসম্পূর্ণ
+              ধাপ থেকে এগোনো যায়।
+            </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>প্রায় ৪–৪.৬ GB</b>
+            <span>একটি base desktop guest বসার পর</span>
+          </div>
+          <div class="stat-item">
+            <b>প্রায় ৬ GB</b>
+            <span>শুধু base installation-এর জন্য খালি জায়গা</span>
+          </div>
+          <div class="stat-item">
+            <b>প্রায় ১৪ GB</b>
+            <span>সব optional workload বাছলে প্রয়োজনীয় headroom</span>
+          </div>
+          <div class="stat-item">
+            <b>পুনরায় চালানো যায়</b>
+            <span>অসম্পূর্ণ ধাপের অবস্থা সংরক্ষিত থাকে</span>
+          </div>
         </div>
       </div>
     </section>
@@ -69,13 +89,12 @@ const requirements = [
     <section class="section" id="requirements">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">০১ / পূর্বশর্ত</span>
+          <span class="section-kicker">০২ / পূর্বশর্ত</span>
           <div>
-            <h2>ডিভাইস যাচাই — ইনস্টলার চালানোর আগে।</h2>
+            <h2>কিছু নামানোর আগে ডিভাইস যাচাই করুন।</h2>
             <p>
-              যে শর্তগুলো পূরণ না হলে ইনস্টল আটকে যায় বা পরে কাজ করে না, সেগুলো
-              আগেই মিলিয়ে নিন। এগুলো কোনোটাই বাধ্যতামূলক পার্টিশন পরিবর্তন বা
-              বিশেষ ফার্মওয়্যার চায় না।
+              Ternux-এর লক্ষ্য ৬৪-bit ARM Android। নিচের preflight command
+              শুধু তথ্য পড়ে; ফোনে কোনো পরিবর্তন করে না।
             </p>
           </div>
         </header>
@@ -84,32 +103,54 @@ const requirements = [
             <thead>
               <tr>
                 <th>শর্ত</th>
-                <th>যা লাগে</th>
+                <th>প্রয়োজন</th>
+                <th>কেন প্রয়োজন</th>
               </tr>
             </thead>
             <tbody>
-              {requirements.map(([label, value]) => (
-                <tr>
-                  <td>{label}</td>
-                  <td set:html={value} />
-                </tr>
-              ))}
+              <tr>
+                <td>Android</td>
+                <td>১০ বা পরবর্তী সংস্করণ</td>
+                <td>Termux:X11-এর প্রয়োজনীয় platform API</td>
+              </tr>
+              <tr>
+                <td>প্রসেসর</td>
+                <td>aarch64 / ৬৪-bit ARM</td>
+                <td>৩২-bit ARM সমর্থিত নয়</td>
+              </tr>
+              <tr>
+                <td>সংরক্ষণ-জায়গা</td>
+                <td>Base-এর জন্য প্রায় ৬ GB খালি; সব workload-এর জন্য প্রায় ১৪ GB</td>
+                <td>Download, package cache ও অস্থায়ী ফাইলের জন্য অতিরিক্ত জায়গা লাগে</td>
+              </tr>
+              <tr>
+                <td>RAM</td>
+                <td>কমপক্ষে ৪ GB; ৬–৮ GB ভালো</td>
+                <td>Android ও Linux desktop একই memory ব্যবহার করে</td>
+              </tr>
+              <tr>
+                <td>Graphics</td>
+                <td>যেকোনো GPU; Adreno/KGSL থাকলে Zink/Turnip route</td>
+                <td>প্রকৃত renderer চালুর পর যাচাই করতে হবে</td>
+              </tr>
+              <tr>
+                <td>অ্যাপ</td>
+                <td>Termux ও Termux:X11</td>
+                <td>সামঞ্জস্যপূর্ণ signing source ব্যবহার করুন</td>
+              </tr>
             </tbody>
           </table>
         </div>
-        <div class="code-block">
-          <div class="code-head">
-            <span>pre-flight · Termux-এ</span>
-          </div>
-          <pre><code>uname -m
-getprop ro.build.version.sdk
-df -h $HOME
-ls -l /dev/kgsl-3d0</code></pre>
+        <div class="command">
+          <pre><code>{preflight}</code></pre>
+          <button type="button" data-copy data-copy-value={preflight}>কমান্ড কপি করুন</button>
         </div>
         <p class="section-note">
-          ফলাফল: <code>aarch64</code>, API ২৯+, ~৫ GB খালি জায়গা, আর
-          <code>kgsl</code> ডিভাইস থাকলে বাঁ দিকে GPU সম্ভাবনা। ভালো রেন্ডারিং
-          লাগলে ৬–৮ GB র‍্যাম নিয়ে ভাবুন — অন্তত ৪ GB লাগে।
+          <code>/dev/kgsl-3d0</code> পাওয়া গেলে Adreno/KGSL graphics path
+          ব্যবহারের সম্ভাবনা থাকে। না থাকলেও installation বন্ধ হয় না;
+          compatibility route ব্যবহার হতে পারে। শুধু device node দেখে
+          acceleration নিশ্চিত ধরে নেবেন না—desktop চালুর পর
+          <code>glxinfo -B</code> দিয়ে renderer যাচাই করুন।
         </p>
       </div>
     </section>
@@ -117,282 +158,323 @@ ls -l /dev/kgsl-3d0</code></pre>
     <section class="section" id="apps">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">০২ / প্রয়োজনীয় অ্যাপ</span>
+          <span class="section-kicker">০৩ / প্রয়োজনীয় অ্যাপ</span>
           <div>
-            <h2>দুটি অ্যাপ অপরিহার্য, দুটি ঐচ্ছিক।</h2>
+            <h2>দুটি অ্যাপ অপরিহার্য; বাকিগুলো ঐচ্ছিক।</h2>
+            <p>
+              Termux ও তার plugin একই signing line থেকে নিন। F-Droid এবং
+              GitHub build একসঙ্গে মেশাবেন না।
+            </p>
           </div>
         </header>
         <div class="card-grid">
           <article class="info-card">
-            <span class="pill ok">০১ · অপরিহার্য</span>
+            <span class="pill ok">অপরিহার্য</span>
             <h3>Termux</h3>
             <p>
-              স্বদেশীয় ARM64 টার্মিনাল — ইনস্টলার, CLI ও সব প্রক্রিয়া এখানেই
-              চলে। F-Droid বা Google Play-এর পুরনো বিল্ড সমস্যা তৈরি করতে পারে।
+              Installer, CLI এবং host-side service এখানেই চলে। F-Droid অথবা
+              GitHub-এর official release ব্যবহার করুন।
             </p>
+            <a class="card-link" href="https://f-droid.org/packages/com.termux/" target="_blank" rel="noreferrer">Termux — F-Droid ↗</a>
+            <a class="card-link" href="https://github.com/termux/termux-app/releases" target="_blank" rel="noreferrer">Termux — GitHub releases ↗</a>
           </article>
           <article class="info-card">
-            <span class="pill ok">০২ · অপরিহার্য</span>
+            <span class="pill ok">অপরিহার্য</span>
             <h3>Termux:X11</h3>
             <p>
-              X11 ডিসপ্লে — Termux থেকে Xfce ডেস্কটপ আঁকা হয় এখানে। Termux-এর
-              সঙ্গে একই উৎস থেকে ইনস্টল করুন।
+              Linux desktop-এর graphical display। প্রথমবার desktop চালুর আগে
+              অ্যাপটি একবার খুলুন, তারপর চালু রাখুন।
             </p>
+            <a class="card-link" href="https://github.com/termux/termux-x11/releases/tag/nightly" target="_blank" rel="noreferrer">Termux:X11 nightly ↗</a>
           </article>
           <article class="info-card">
-            <span class="pill">০৩ · ঐচ্ছিক</span>
-            <h3>Termux:API (মাইক্রোফোন/ক্যামেরা)</h3>
+            <span class="pill">ঐচ্ছিক</span>
+            <h3>Termux:API</h3>
             <p>
-              গেস্ট থেকে মাইক্রোফোন ও ক্যামেরা চাহিদা করলে লাগে; কোনো অ্যাপ
-              সারাক্ষণ মাইক্রোফোন পায় না।
+              Android camera ও কিছু device API ব্যবহারের জন্য। Ternux-এর base
+              desktop বসাতে এটি বাধ্যতামূলক নয়।
             </p>
+            <a class="card-link" href="https://f-droid.org/packages/com.termux.api/" target="_blank" rel="noreferrer">Termux:API ↗</a>
           </article>
           <article class="info-card">
-            <span class="pill">০৪ · ঐচ্ছিক</span>
-            <h3>shared-UID X11 ডিবাগ APK</h3>
+            <span class="pill">ঐচ্ছিক</span>
+            <h3>Termux:Boot ও Termux:Styling</h3>
             <p>
-              শুধু তখনই যখন <code>/dev/kgsl-3d0</code> ফাইল মালিক পরীক্ষায় একই
-              UID পাওয়া যায় — ফিক্সড-UID টার্মিনাল থেকে ডিবাগ সেশনের জন্য।
+              Boot-এর পর script চালানো এবং Termux-এর রং ও font সাজানোর
+              সুবিধা দেয়। এগুলো ছাড়াও Ternux চলে।
             </p>
+            <a class="card-link" href="https://github.com/termux/termux-boot/releases" target="_blank" rel="noreferrer">Termux:Boot ↗</a>
+            <a class="card-link" href="https://github.com/termux/termux-styling/releases" target="_blank" rel="noreferrer">Termux:Styling ↗</a>
           </article>
         </div>
+        <p class="section-note">
+          GitHub-signed Termux ব্যবহার করলে Termux:X11-এর shared-UID debug APK
+          foreground scheduling-এ সাহায্য করতে পারে। F-Droid/Play Termux হলে
+          একই X11 release page-এর standard debug APK ব্যবহার করুন।
+        </p>
       </div>
     </section>
 
-    <section class="section" id="installer">
+    <section class="section" id="command">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">০৩ / ইনস্টলার রুট</span>
+          <span class="section-kicker">০৪ / নির্দিষ্ট উৎসের installer</span>
           <div>
-            <h2>এই ঠিক তিন লাইন — সংশোধন করা যায় না।</h2>
+            <h2>Termux-এ এই একটি command চালান।</h2>
             <p>
-              উৎস-পিনড URL-এ <code>install.sh</code> নামে নামান, SHA-256 মিলিয়ে
-              নিন, তারপর চালান। ইনস্টলার নিজে প্রয়োজনীয় সব ধাপ সম্পন্ন করে:
-              পূর্বশর্ত যাচাই, Termux:X11, পিনড PRoot-Distro মিনিটার, গেস্ট
-              নির্মাণ, কনফিগারেশন ও লঞ্চ।
-            </p>
-            <p>
-              এখানে দেওয়া কমান্ডটি <code>docs/INSTALLATION.md</code>-এর সঙ্গে
-              অভিন্ন — কমিটে পিন করা হয়েছে যাতে ভবিষ্যতের পুশওয়াল-এও এটি মেলে।
-              লাইভ <code>main</code> কমান্ড এখন কাজ করে না; পুরনো টুলিং{" "}
-              <code>pkg install ternux</code>-ও এখন অচল।
-            </p>
-            <p>
-              পরবর্তী সংস্করণে পৌঁছালে <code>--resume</code> সম্পন্ন ধাপ আটকে
-              রাখে, সম্পূর্ণ মুছে ফেলা হয় না।
+              Command-টি একটি নির্দিষ্ট ৪০-অক্ষরের Git commit থেকে
+              <code>install.sh</code> নামায়। <code>curl</code> ব্যর্থ হলে
+              <code>wget</code> বিকল্প হিসেবে কাজ করে। Script চালানোর পর
+              অস্থায়ী download মুছে ফেলা হয়।
             </p>
           </div>
         </header>
-        <div class="code-block">
+        <div class="command">
           <div class="code-head">
-            <span>install.sh · উৎস-পিনড ইনস্টলার</span>
-            <button
-              type="button"
-              class="copy-btn"
-              data-copy
-              data-copy-label="Copy"
-              data-copy-value={installCommand}
-            >
-              Copy
-            </button>
+            <span>install.sh · নির্দিষ্ট commit-এ স্থির</span>
+            <button type="button" data-copy data-copy-value={installCommand}>কমান্ড কপি করুন</button>
           </div>
           <pre><code>{installCommand}</code></pre>
         </div>
-        <div class="stat-row">
-          <div class="stat-item">
-            <b>SHA-256</b>
-            <span>
-              প্রতিটি রানে <code>sha256sum</code> ফলাফল মিলিয়ে নিন
-            </span>
+        <p class="section-note">
+          Stable Ternux APT channel বর্তমানে unavailable; তাই
+          <code>pkg install ternux</code> সমর্থিত installation route নয়।
+          উপরের pinned-source command ব্যবহার করুন। এটি নির্দিষ্ট commit চালায়,
+          branch-এর পরিবর্তনশীল সর্বশেষ ফাইল নয়।
+        </p>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>Linux profile বেছে নিন</h3>
+              <p>
+                Installer-এর তালিকা থেকে এক বা একাধিক desktop profile বাছুন।
+                Debian সুপারিশকৃত default; Ubuntu, Kali Linux ও Alpine-ও
+                maintained baseline-এর অংশ। Arrow key দিয়ে চলুন, Space দিয়ে
+                নির্বাচন বদলান, Enter দিয়ে নিশ্চিত করুন।
+              </p>
+            </div>
           </div>
-          <div class="stat-item">
-            <b>APK-ই ডিসপ্লে</b>
-            <span>ইনস্টলার Termux:X11-ই ডিসপ্লে হিসেবে ব্যবহার করে</span>
+          <div class="step-item">
+            <div>
+              <h3>ঐচ্ছিক workload নির্বাচন করুন</h3>
+              <p>
+                Development tools, llama.cpp, network tools, media tools বা
+                Blender পরে যোগ করা যায়। শুধু base desktop চাইলে Enter চাপুন।
+                <code>--all</code> সব optional workload নির্বাচন করে; এটি সব
+                Linux profile নির্বাচন করার flag নয়।
+              </p>
+            </div>
           </div>
-          <div class="stat-item">
-            <b>নিরাপদ</b>
-            <span>যেকোনো ধাপে Ctrl+C — কোনো রুট পার্টিশন ছোঁয় না</span>
+          <div class="step-item">
+            <div>
+              <h3>Password নির্ধারণ করুন</h3>
+              <p>
+                Installer shell startup password এবং নির্বাচিত প্রতিটি guest-এর
+                sudo/root password চাইবে। Non-interactive <code>--yes</code>
+                run-এ <code>TERNUX_STARTUP_PASSWORD</code> ও
+                <code>TERNUX_USER_PASSWORD</code> আগে export করতে হবে।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Progress ও log দেখুন</h3>
+              <p>
+                Installer-এর dashboard-এ device তথ্য, ধাপের অগ্রগতি এবং live
+                log দেখা যায়। কোনো ধাপ ব্যর্থ হলে একই command আবার চালান;
+                অসম্পূর্ণ guest সরিয়ে ফেলার প্রয়োজন নেই।
+              </p>
+            </div>
           </div>
         </div>
         <p class="section-note">
-          সোর্স পরিবর্তন করলে URL-এর কমিট পিন ঠিক রাখুন এবং একই পরিবর্তন
-          ওয়েবসাইট পাতায়ও আনুন — নয়তো নথি ও কমান্ড মিলবে না।
+          সব চারটি maintained profile একসঙ্গে নির্বাচন করতে চাইলে
+          <code>--distros</code> ব্যবহার করুন; <code>--all</code> নয়।
         </p>
+        <div class="command">
+          <div class="code-head">
+            <span>চারটি maintained profile</span>
+            <button type="button" data-copy data-copy-value="bash install.sh --distros debian,ubuntu,kali,alpine">কমান্ড কপি করুন</button>
+          </div>
+          <pre><code>bash install.sh --distros debian,ubuntu,kali,alpine</code></pre>
+        </div>
       </div>
     </section>
 
     <section class="section" id="first-run">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">০৪ / প্রথম রান</span>
+          <span class="section-kicker">০৫ / প্রথম চালু ও যাচাই</span>
           <div>
-            <h2>ইনস্টলার শেষ হলে যা দেখবেন।</h2>
+            <h2>Installer শেষ হলে desktop নিজে যাচাই করুন।</h2>
             <p>
-              ইনস্টলার প্রতিটি ধাপে সংক্ষিপ্ত ফলাফল দেখায়; না হলে শেষ লগ
-              <code>~/.ternux/logs/</code>-এ। সুপারভাইজড ডেস্কটপ রান শুরু হলে
-              সেটা স্বয়ংক্রিয় — Termux টার্মিনালে <code>tx start</code>
-              দিয়ে মানুয়াল নিয়ন্ত্রণ।
+              Termux:X11 একবার খুলে চালু রাখুন। তারপর Termux-এ নিচের command
+              চালিয়ে desktop শুরু করুন।
             </p>
           </div>
         </header>
+        <div class="command">
+          <pre><code>{verify}</code></pre>
+          <button type="button" data-copy data-copy-value={verify}>কমান্ড কপি করুন</button>
+        </div>
         <div class="card-grid">
           <article class="info-card">
             <span class="pill accent">০১</span>
-            <h3>স্টেট যাচাই</h3>
-            <p>
-              <code>tx status</code> — ইনস্টলড, চালু কিনা, সেশন ও রেন্ডারার
-              অবস্থা। <code>tx verify</code> গেস্ট স্তর মেরামত করে।
-            </p>
+            <h3>Desktop চালু</h3>
+            <p><code>tx start</code> নির্বাচিত guest-এর Xfce session চালু করে।</p>
           </article>
           <article class="info-card">
             <span class="pill accent">০২</span>
-            <h3>লগ পড়ুন</h3>
-            <p>
-              <code>ternux logs view</code> সম্প্রতি ঘটা বিশ্লেষণযোগ্য সমস্যা
-              দেখায়; পুরো ইতিহাস ফাইলে থাকে, ডিসপ্লে লগ নয়।
-            </p>
+            <h3>Host পরীক্ষা</h3>
+            <p><code>ternux doctor</code> host dependency ও service-এর অবস্থা দেখায়।</p>
           </article>
           <article class="info-card">
             <span class="pill accent">০৩</span>
-            <h3>সমস্যা হলে রিপেয়ার</h3>
+            <h3>Renderer পরীক্ষা</h3>
             <p>
-              <code>tx repair</code> ধাপ-প্রস্তুত নিরাপদ মেরামত চালায়;
-              <code>--help</code> আর <code>tx doctor</code> আরও বিশদ।
-            </p>
-          </article>
-          <article class="info-card">
-            <span class="pill accent">০৪</span>
-            <h3>যাচাইয়ের মিনিট</h3>
-            <p>
-              ডেস্কটপ এলে প্রথমে <code>glxinfo -B</code> — কোন রেন্ডারার চলছে তা
-              ধার নয়, জানা।
+              Desktop-এর terminal-এ <code>glxinfo -B</code> চালান। Turnip/Zink
+              বা virpipe পাওয়া গেলে সংশ্লিষ্ট GPU route সক্রিয়; llvmpipe হলে
+              software rendering চলছে।
             </p>
           </article>
         </div>
+        <p class="section-note">
+          GPU acceleration ডিভাইস ও driver-নির্ভর। শুধু desktop খুলেছে বলে
+          hardware acceleration নিশ্চিত ধরে নেবেন না।
+        </p>
       </div>
     </section>
 
     <section class="section" id="more-guests">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">০৫ / আরও গেস্ট</span>
+          <span class="section-kicker">০৬ / অন্য Linux profile</span>
           <div>
-            <h2>এক নয় — যত খুশি ডেস্কটপ।</h2>
+            <h2>পরে প্রয়োজনমতো guest যোগ করুন।</h2>
             <p>
-              ডিফল্ট ইনস্টল Debian; পরে আরও গেস্ট যোগ করুন বা পুরোটাই সব
-              প্রোফাইল দিয়ে শুরু করুন। প্রতিটি গেস্টের নিজের ডিসপ্লে, স্টেট ও
-              ওয়ার্কস্পেস থাকে।
+              Debian, Ubuntu, Kali Linux ও Alpine—প্রতিটি guest আলাদা
+              lifecycle-এ পরিচালিত হয়। সবগুলো একসঙ্গে বসানো বাধ্যতামূলক নয়।
             </p>
           </div>
         </header>
-        <div class="code-block">
-          <div class="code-head">
-            <span>distro manager · পরে যোগ বা একসঙ্গে সব</span>
-            <button
-              type="button"
-              class="copy-btn"
-              data-copy
-              data-copy-label="Copy"
-              data-copy-value="tx distro install ubuntu
-tx distro install kali alpine
-bash install.sh --all"
-            >
-              Copy
-            </button>
-          </div>
-          <pre><code>tx distro install ubuntu
-tx distro install kali alpine
-bash install.sh --all</code></pre>
+        <div class="command">
+          <pre><code>{distroCommands}</code></pre>
+          <button type="button" data-copy data-copy-value={distroCommands}>কমান্ড কপি করুন</button>
         </div>
-        <p class="section-note">
-          <code>--all</code> চালালে ডিস্ক প্রস্তুতি বাড়ে — অতিরিক্ত
-          ওয়ার্কলোডসহ প্রায় ১০.৫–১২.৫ GB পর্যন্ত। যেকোনো গেস্ট এখন বা পরে
-          সরানো যায়।
-        </p>
+        <a class="text-link" href={baseUrl("/bn/distributions/")}>চারটি Linux profile তুলনা করুন ↗</a>
       </div>
     </section>
 
     <section class="section" id="problems">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">০৬ / সাধারণ সমস্যা</span>
+          <span class="section-kicker">০৭ / সাধারণ সমস্যা</span>
           <div>
-            <h2>যা ভাঙলে কী করবেন।</h2>
+            <h2>ইনস্টল বা চালু করতে সমস্যা হলে।</h2>
           </div>
         </header>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>লক্ষণ</th>
-                <th>প্রথম পদক্ষেপ</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>ডিসপ্লে আসে না</td>
-                <td>
-                  Termux:X11 ইনস্টল ও সংস্করণ মিলান; <code>tx status</code> ও লগ
-                  দেখুন
-                </td>
-              </tr>
-              <tr>
-                <td>ইনস্টলার মাঝপথে থেমে যায়</td>
-                <td>
-                  ব্যাকগ্রাউন্ড নীতি বন্ধ করুন; নেটওয়ার্ক স্থিতিশীল করে
-                  <code>bash install.sh --resume</code>
-                </td>
-              </tr>
-              <tr>
-                <td>3D দুর্বল বা কালো</td>
-                <td>
-                  <code>glxinfo -B</code> — llvmpipe দেখালে GPU রুট বন্ধ;
-                  নথিভুক্ত সমাধান দেখুন
-                </td>
-              </tr>
-              <tr>
-                <td>র‍্যাম বা ডিস্ক কম</td>
-                <td>
-                  ওয়ার্কলোড ছাড়ুন, বা ছোট গেস্ট বেছে নিন;
-                  <code>proot-distro backup</code> আগে নিন
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  ডিফল্ট <code>tx start</code> কাজ করে না
-                </td>
-                <td>
-                  <code>--ui plain</code> দিয়ে চালান, তারপর
-                  <code>tx repair</code>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="step-flow">
+          <div class="step-item">
+            <div>
+              <h3>pkg বা curl upgrade-এর পর কাজ করছে না</h3>
+              <p>
+                Termux package আংশিক update হলে
+                <code>apt update && apt full-upgrade -y</code> চালিয়ে repair
+                করুন, তারপর pinned installer আবার চালান।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Installer মাঝপথে থেমে গেছে</h3>
+              <p>
+                একই pinned command আবার চালান। Installer অসম্পূর্ণ ধাপ থেকে
+                এগোবে; guest আগে মুছে ফেলবেন না।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Termux:X11 খুললেও পর্দা কালো</h3>
+              <p>
+                App, host service, socket, launcher এবং guest session—এই
+                স্তরগুলো আলাদা করে পরীক্ষা করুন।
+              </p>
+              <a class="text-link" href={baseUrl("/bn/docs/TROUBLESHOOTING.html#black-screen-in-termuxx11")}>Termux:X11-এর কালো পর্দার সমাধান ↗</a>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>GPU renderer llvmpipe দেখাচ্ছে</h3>
+              <p>
+                এটি CPU software rendering। <code>glxinfo -B</code> output,
+                device driver এবং নির্বাচিত graphics route পরীক্ষা করুন।
+              </p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div>
+              <h3>Log ও diagnostics প্রয়োজন</h3>
+              <p>
+                <code>ternux logs view</code> দিয়ে সাম্প্রতিক log দেখুন;
+                <code>ternux doctor</code> দিয়ে dependency যাচাই করুন।
+                প্রয়োজন হলে <code>ternux repair</code> নিরাপদ managed artifact
+                repair-এর জন্য ব্যবহার করুন।
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="button" href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}>পূর্ণ সমস্যা সমাধান ↗</a>
+          <a class="button" href={baseUrl("/bn/docs/FAQ.html")}>প্রশ্নোত্তর ↗</a>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="uninstall">
       <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">০৮ / অপসারণ ও recovery</span>
+          <div>
+            <h2>প্রয়োজনে নিয়ন্ত্রিতভাবে সরান বা পুনরুদ্ধার করুন।</h2>
+            <p>
+              Ternux-এর managed guest ও service সরানোর জন্য নির্ধারিত command
+              ব্যবহার করুন। Termux বা Android-এর অন্য ফাইল মুছে ফেলার প্রয়োজন
+              নেই।
+            </p>
+          </div>
+        </header>
+        <div class="split-2">
+          <article class="panel">
+            <h3>সম্পূর্ণ অপসারণ</h3>
+            <ul>
+              <li><code>ternux uninstall</code> — interactive full removal</li>
+              <li><code>tx distro uninstall ubuntu --yes</code> — একটি guest সরানো</li>
+              <li>অন্য guest ও Android-এর ব্যক্তিগত ফাইল অক্ষত রাখার জন্য prompt ভালোভাবে পড়ুন।</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3>পুনরুদ্ধার</h3>
+            <ul>
+              <li><code>bash install.sh --resume</code> — অসম্পূর্ণ install চালিয়ে যাওয়া</li>
+              <li><code>ternux repair</code> — managed artifact মেরামত</li>
+              <li><code>ternux doctor</code> — সমস্যা নির্ণয়</li>
+            </ul>
+          </article>
+        </div>
         <div class="cta-band">
           <div>
-            <span class="section-kicker">রিকভারি ও আনইনস্টল</span>
-            <h2>সবকিছু উল্টে ফেলা যায়।</h2>
+            <span class="section-kicker">পরবর্তী ধাপ</span>
+            <h2>Desktop চালু হয়েছে? এবার ব্যবহার শুরু করুন।</h2>
             <p>
-              গেস্ট ব্যাকআপ, পুরো-গেস্ট আনইনস্টল, বা সাইড-কারসহ পুরো Ternux মুছে
-              ফেলা — প্রতিটি পথ নথিভুক্ত ও স্বয়ংক্রিয়।
+              Quick Start-এ দৈনন্দিন command ও প্রথম session-এর নির্দেশনা আছে;
+              পূর্ণ manual-এ প্রতিটি ধাপ বিস্তারিত ব্যাখ্যা করা হয়েছে।
             </p>
           </div>
           <div class="hero-actions">
-            <a
-              class="button primary"
-              href={baseUrl("/bn/docs/INSTALLATION.html#আনইনস্টল")}
-            >
-              আনইনস্টল নির্দেশিকা →
-            </a>
-            <a class="button" href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}>
-              সমস্যা সমাধান ↗
-            </a>
+            <a class="button primary" href={baseUrl("/bn/docs/QUICK-START.html")}>দ্রুত শুরু করুন →</a>
+            <a class="button" href={baseUrl("/bn/docs/INSTALLATION.html")}>পূর্ণ installation guide ↗</a>
+            <a class="button" href={baseUrl("/bn/docs/MANUAL.html")}>হাতে-কলমে ইনস্টল ↗</a>
           </div>
         </div>
       </div>

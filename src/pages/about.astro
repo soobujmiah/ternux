@@ -1,13 +1,12 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { baseUrl } from "../lib/content";
-
 const breadcrumbs = [{ label: "Home", path: "/" }, { label: "About" }];
 ---
 
 <SiteLayout
-  title="About"
-  description="Why Ternux exists: a mobile-only professional workflow that grew into a rootless Linux workstation for Android — its philosophy, its evidence-first rules, its licence, and where it is heading."
+  title="About Ternux — A Linux Workstation for Android"
+  description="The story, design principles and current product direction behind Ternux, a rootless ARM64 Linux workstation built on Termux and PRoot."
   canonical="/about/"
   altUrl="/bn/about/"
   breadcrumbs={breadcrumbs}
@@ -21,19 +20,18 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "About" }];
           <span aria-current="page">About</span>
         </nav>
         <span class="eyebrow">ABOUT / THE PROJECT</span>
-        <h1>A workstation built from a mobile-only habit.</h1>
+        <h1>Built from the belief that a phone can be a serious workspace.</h1>
         <p class="lede">
-          Ternux did not start as a product idea. It started as a working
-          pattern: doing professional work, study, and research entirely on
-          Android phones — and gradually building the missing pieces until a
-          real Linux workstation fit inside that constraint.
+          Ternux grew from a mobile-first way of working into an engineering
+          project: a rootless ARM64 Linux workstation assembled from Termux,
+          PRoot, desktop services and carefully qualified workloads.
         </p>
         <div class="hero-actions">
           <a class="button primary" href={baseUrl("/docs/ORIGIN.html")}>
-            Read the full origin story →
+            Read the origin story →
           </a>
           <a class="button" href="https://github.com/soobujmiah/ternux">
-            Source on GitHub ↗
+            Explore the source ↗
           </a>
         </div>
       </div>
@@ -44,41 +42,40 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "About" }];
         <header class="section-head">
           <span class="section-kicker">01 / ORIGIN</span>
           <div>
-            <h2>Years of mobile work, then the jump to building.</h2>
+            <h2>Years of mobile work became a system to build.</h2>
             <p>
-              Since 2015 the entire professional workflow — planning, design,
-              documentation, reporting, delivery — has run through mobile
-              devices, across freelance work, office roles in Saudi Arabia, and
-              current work in Bangladesh. Familiarity with Linux and operating
-              systems predates that; the mobile-first choice was a preference,
-              not a limitation to complain about.
+              Since 2015, professional work, planning, documentation and
+              delivery have been carried out through mobile devices.
+              Experimenting with Termux, Linux userlands and desktop sessions
+              turned that workflow into a deeper question: how much of a useful
+              computer environment can be built inside an Android phone without
+              replacing Android itself?
             </p>
             <p>
-              Experimentation with Termux, Linux environments, and desktop
-              sessions turned preference into construction. The question stopped
-              being "can I use a phone for work?" and became "how much of a real
-              computing environment can I build here?" Ternux is the accumulated
-              answer — alongside ADT, the separate ARM64 Android development
-              toolchain that grew from the same needs.
+              Ternux is one answer. It combines a native ARM64 Termux host,
+              managed PRoot Linux guests, Xfce through Termux:X11, graphics
+              routes, optional development and creative workloads, and tools to
+              inspect and recover the system. ADT is a separate Android
+              development toolkit that grew from related needs.
             </p>
           </div>
         </header>
         <div class="cta-band">
           <div>
-            <span class="section-kicker">THE LONG VERSION</span>
-            <h2>The story behind Ternux and ADT.</h2>
+            <span class="section-kicker">THE FULL STORY</span>
+            <h2>Why the project exists.</h2>
             <p>
-              A personal account of the mobile-only workflow, the experiments
-              that followed, and how two separate projects emerged from one
-              constraint.
+              The origin document records the mobile-only workflow, the
+              experiments that shaped the system and the distinction between
+              Ternux and the separate ADT project.
             </p>
           </div>
           <div class="hero-actions">
             <a class="button primary" href={baseUrl("/docs/ORIGIN.html")}>
-              Origin story →
+              Read the origin document →
             </a>
             <a class="button" href="https://github.com/soobujmiah/adt">
-              ADT project ↗
+              Explore ADT ↗
             </a>
           </div>
         </div>
@@ -88,48 +85,46 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "About" }];
     <section class="section">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">02 / PHILOSOPHY</span>
+          <span class="section-kicker">02 / ENGINEERING PRINCIPLES</span>
           <div>
-            <h2>Three rules the project refuses to bend.</h2>
+            <h2>Three rules shape every capability.</h2>
           </div>
         </header>
         <div class="card-grid">
           <article class="info-card">
             <span class="pill accent">01</span>
-            <h3>Evidence over claims</h3>
+            <h3>Evidence before claims</h3>
             <p>
-              A feature being present is not the same as it being verified. The
-              project separates installed, detected, executed, and measured —
-              publishes which level each result reached — and keeps the device
-              next to every number.
+              A package being present is not proof that a workload works. Ternux
+              separates implemented, verified, measured and experimental states,
+              and publishes device and workload boundaries with results.
             </p>
-            <a class="card-link" href={baseUrl("/docs/BENCHMARKS.html")}>
-              How evidence is recorded ↗
+            <a class="card-link" href={baseUrl("/evidence/")}>
+              Read capability evidence ↗
             </a>
           </article>
           <article class="info-card">
             <span class="pill accent">02</span>
             <h3>Rootless by design</h3>
             <p>
-              No bootloader unlocks, no kernel patches, no privileged chroot.
-              Staying inside Android's rules keeps installation reversible and
-              the privilege surface small — and the project documents the costs
-              of that choice instead of hiding them.
+              Android keeps its kernel and authority. Ternux uses the Termux app
+              sandbox and PRoot user-space environments rather than bootloader
+              changes, kernel patches or privileged containers.
             </p>
             <a class="card-link" href={baseUrl("/architecture/")}>
-              Architecture boundaries ↗
+              Understand the architecture ↗
             </a>
           </article>
           <article class="info-card">
             <span class="pill accent">03</span>
             <h3>Useful before impressive</h3>
             <p>
-              The workstation ships with everyday tools that work, then adds
-              development, 3D, and AI workloads as optional groups. Nothing runs
-              in the background just to make a feature list longer.
+              The base desktop is kept practical. Developer stacks, local AI, 3D
+              tools and other large workloads remain optional so users can
+              choose based on storage, memory and real needs.
             </p>
             <a class="card-link" href={baseUrl("/capabilities/")}>
-              What works today ↗
+              See what is available ↗
             </a>
           </article>
         </div>
@@ -139,133 +134,79 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "About" }];
     <section class="section">
       <div class="container">
         <header class="section-head">
-          <span class="section-kicker">03 / DIRECTION</span>
+          <span class="section-kicker">03 / THE SYSTEM TODAY</span>
           <div>
-            <h2>Where the project stands, and what comes next.</h2>
+            <h2>A capability-led workstation, not a version number.</h2>
             <p>
-              v3.0.0 is the current published platform release, shipped as a
-              GitHub pre-release. Beyond it, design work for the next version
-              lives in a clearly marked proposal area — plans are labelled as
-              plans, never as shipped functionality.
+              The maintained baseline is four desktop profiles—Debian, Ubuntu,
+              Kali Linux and Alpine. Around that base are Xfce desktop sessions,
+              Mesa graphics paths, development toolchains, Blender workflows,
+              optional llama.cpp inference, device integrations and focused
+              management interfaces. Additional distribution recipes and
+              accelerator research are labelled separately rather than presented
+              as equally supported features.
             </p>
+          </div>
+        </header>
+        <div class="stat-row">
+          <div class="stat-item">
+            <b>4</b>
+            <span>Maintained desktop profiles</span>
+          </div>
+          <div class="stat-item">
+            <b>ARM64</b>
+            <span>Native Termux host</span>
+          </div>
+          <div class="stat-item">
+            <b>PRoot</b>
+            <span>Rootless Linux guests</span>
+          </div>
+          <div class="stat-item">
+            <b>Local</b>
+            <span>Optional on-device workloads</span>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <a class="button primary" href={baseUrl("/capabilities/")}>
+            Explore current capabilities →
+          </a>
+          <a class="button" href={baseUrl("/docs/BENCHMARKS.html")}>
+            Inspect device evidence ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <header class="section-head">
+          <span class="section-kicker">04 / OWNERSHIP</span>
+          <div>
+            <h2>Built in the open, with its boundaries visible.</h2>
           </div>
         </header>
         <div class="split-2">
           <article class="panel">
-            <h3>Current state</h3>
-            <ul>
-              <li>Four maintained desktop profiles with device evidence</li>
-              <li>v3.0.0 pre-release published; APT channel withdrawn</li>
-              <li>Extension prereleases for llama.cpp and Stable Diffusion</li>
-              <li>Experimental accelerator probes, honestly gated</li>
-            </ul>
-            <a class="card-link" href={baseUrl("/releases/")}>
-              Release history ↗
-            </a>
+            <h3>Author</h3>
+            <p>Sobuj Miah</p>
+            <p>
+              Independent software and systems engineering. Ternux is developed
+              and maintained in the open, with implementation, tests,
+              documentation and evidence records kept alongside the source.
+            </p>
+            <a href="https://github.com/soobujmiah">GitHub profile ↗</a>
           </article>
           <article class="panel">
-            <h3>Next version</h3>
-            <ul>
-              <li>Native manager and Control Center completion tracks</li>
-              <li>Schema-versioned JSON contracts for every frontend</li>
-              <li>Architecture proposals under an explicit design boundary</li>
-            </ul>
-            <a
-              class="card-link"
-              href={baseUrl("/docs/project/PROJECT-ROADMAP.html")}
-            >
-              Project roadmap ↗
-            </a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <header class="section-head">
-          <span class="section-kicker">04 / CREDITS &amp; LEGAL</span>
-          <div>
-            <h2>Built by Sobuj Miah, in the open.</h2>
+            <h3>License and security</h3>
             <p>
-              Ternux is an independently built open-source project. The source
-              code is licensed GNU GPL-3.0-or-later; the Ternux name and brand
-              marks are covered by a separate brand policy that permits truthful
-              references but not impersonation of the official project.
+              GNU General Public License v3.0 or later. Security issues should
+              be reported privately through the repository's security policy;
+              reproducible bugs and capability gaps belong in GitHub Issues.
             </p>
-          </div>
-        </header>
-        <div class="card-grid">
-          <article class="info-card">
-            <h3>Author</h3>
-            <p>Sobuj Miah (@soobujmiah) — design, implementation, evidence.</p>
-            <a class="card-link" href="https://github.com/soobujmiah">
-              GitHub profile ↗
-            </a>
-          </article>
-          <article class="info-card">
-            <h3>Licence</h3>
-            <p>
-              GNU General Public License v3.0 or later for the software source.
-              Releases published before the relicensing keep their original
-              terms.
-            </p>
-            <a
-              class="card-link"
-              href="https://github.com/soobujmiah/ternux/blob/main/LICENSE"
-            >
-              LICENSE ↗
-            </a>
-          </article>
-          <article class="info-card">
-            <h3>Brand policy</h3>
-            <p>
-              Truthful compatibility and fork references are welcome; modified
-              distributions must use their own name and branding.
-            </p>
-            <a
-              class="card-link"
-              href="https://github.com/soobujmiah/ternux/blob/main/TRADEMARKS.md"
-            >
-              Brand policy ↗
-            </a>
-          </article>
-          <article class="info-card">
-            <h3>Security</h3>
-            <p>
-              Vulnerabilities follow the private reporting channel in the
-              security policy — not the public issue tracker.
-            </p>
-            <a
-              class="card-link"
-              href="https://github.com/soobujmiah/ternux/security/policy"
-            >
+            <a href="https://github.com/soobujmiah/ternux/blob/main/SECURITY.md">
               Security policy ↗
             </a>
           </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <div class="cta-band">
-          <div>
-            <span class="section-kicker">GET INVOLVED</span>
-            <h2>The project is open — including its gaps.</h2>
-            <p>
-              Read the roadmap, file evidence-backed issues, or improve a
-              documentation page. Every path leads through GitHub.
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a class="button primary" href={baseUrl("/community/")}>
-              Community page →
-            </a>
-            <a class="button" href={baseUrl("/installation/")}>
-              Install Ternux ↗
-            </a>
-          </div>
         </div>
       </div>
     </section>

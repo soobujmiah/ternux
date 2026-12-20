@@ -28,10 +28,10 @@ const breadcrumbs = [
         <span class="eyebrow">ডিস্ট্রিবিউশন / চারটি পরিচালিত প্রোফাইল</span>
         <h1>কাজের সঙ্গে মানানসই লিনাক্স ইউজারল্যান্ড বেছে নিন।</h1>
         <p class="lede">
-          প্রতিটি Ternux গেস্ট স্বাধীন একটি PRoot কনটেইনার — নিজস্ব প্যাকেজ ও
-          ডেস্কটপ রেসিপিসহ। চারটি প্রোফাইল পরিচালিত ভিত্তি গঠন করে — Debian,
-          Ubuntu, Kali Linux ও Alpine — প্রতিটি নথিভুক্ত রেফারেন্স ডিভাইসে
-          পরীক্ষিত, এবং প্রমাণের গভীরতা প্রোফাইলভেদে সৎভাবে ভিন্ন।
+          প্রতিটি managed guest আলাদা PRoot user-space environment এবং নিজস্ব
+          package ব্যবহার করে। Debian, Ubuntu, Kali Linux ও Alpine—এই চারটি
+          profile-এর maintained desktop recipe আছে; device evidence profile ভেদে
+          আলাদা। অতিরিক্ত recipe ও generic OCI guest-এর qualification আরও সীমিত।
         </p>
         <div class="hero-actions">
           <a class="button primary" href="#compare">
@@ -52,7 +52,7 @@ const breadcrumbs = [
         <div class="stat-row">
           <div class="stat-item">
             <b>৪</b>
-            <span>ডিভাইস-প্রমাসহ পরিচালিত ডেস্কটপ প্রোফাইল</span>
+            <span>ডিভাইস-প্রমাণসহ পরিচালিত ডেস্কটপ প্রোফাইল</span>
           </div>
           <div class="stat-item">
             <b>১৫</b>
@@ -63,8 +63,8 @@ const breadcrumbs = [
             <span>প্যাকেজ পরিবার: APT, APK, pacman, DNF, Zypper, XBPS</span>
           </div>
           <div class="stat-item">
-            <b>যেকোনো</b>
-            <span>OCI ইমেজ — তবে কেবল শেল গেস্ট হিসেবে</span>
+            <b>যেকোনো OCI</b>
+            <span>ইমেজ — তবে কেবল শেল গেস্ট হিসেবে</span>
           </div>
         </div>
       </div>
@@ -193,8 +193,8 @@ const breadcrumbs = [
             <span class="section-kicker">যেকোনো প্রোফাইল ইনস্টল</span>
             <h2>Debian দিয়ে শুরু করুন, তারপর ছড়িয়ে দিন।</h2>
             <p>
-              ইনস্টলেশন নির্দেশিকা প্রোফাইল নির্বাচন, মাল্টি-প্রোফাইল
-              <code>--distros</code> অপশন এবং পরে <code>tx distro install</code>
+              ইনস্টলেশন নির্দেশিকা প্রোফাইল নির্বাচন, মাল্টি-প্রোফাইল{" "}
+              <code>--distros</code> অপশন এবং পরে <code>tx distro install</code>{" "}
               দিয়ে গেস্ট যোগ করার পদ্ধতি দেখায়।
             </p>
           </div>

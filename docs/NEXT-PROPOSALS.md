@@ -48,5 +48,5 @@ smaller default app set. Publish idle and interactive RAM/CPU measurements on
 specific devices while keeping the full desktop available.
 
 No proposal has a target date. The [project roadmap](project/PROJECT-ROADMAP.html)
-describes current work; the [accelerator plan](ACCELERATOR-RELEASE-PLAN.html)
+describes current work; the [accelerator plan](ACCELERATOR-QUALIFICATION.html)
 records existing evidence and limits.

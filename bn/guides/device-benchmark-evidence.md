@@ -313,7 +313,7 @@ verbose output Vulkan0-তে Adreno 825 এবং 29/29 layer assign নিশ�
 bounded clean-idle comparison-এ CPU ও Vulkan prompt/generation throughput মাপা
 হয়েছে, তবে এটি `llama-bench` matrix বা সাধারণ performance claim নয়। Package,
 ABI ও test-এর বিস্তারিত [repository-only extension guide](https://github.com/soobujmiah/ternux/blob/main/bn/guides/llama-vulkan-extension.md#device-qualification-record)
-এবং [বর্তমান release plan](https://github.com/soobujmiah/ternux/blob/main/docs/ACCELERATOR-RELEASE-PLAN.md)-এ
+এবং [বর্তমান release plan](https://github.com/soobujmiah/ternux/blob/main/docs/ACCELERATOR-QUALIFICATION.md)-এ
 আছে।
 
 ---
@@ -340,7 +340,7 @@ HMX-selected matmul + flash attention off, এবং HVX matmul + flash attentio
 HTP এখনো experimental, supported নয়; এই evidence সব model/operator qualify
 করে না। প্রকাশিত archive-এ Qualcomm vendor runtime library, firmware বা Android
 Binder/FastRPC broker নেই। Working tree-তে experimental Binder/FastRPC broker ও
-launcher artifact workflow-তে যোগ হয়েছে; package build বা device test এখনো হয়নি। বর্তমান gate [release plan](https://github.com/soobujmiah/ternux/blob/main/docs/ACCELERATOR-RELEASE-PLAN.md)-এ
+launcher artifact workflow-তে যোগ হয়েছে; package build বা device test এখনো হয়নি। বর্তমান gate [release plan](https://github.com/soobujmiah/ternux/blob/main/docs/ACCELERATOR-QUALIFICATION.md)-এ
 আছে।
 
 [Build run](https://github.com/soobujmiah/ternux/actions/runs/38381879734)।
@@ -527,7 +527,7 @@ entry list দেখা হয়েছে; extract বা run করা হয়ন�
 
 এটি 2026-10-13-এর default-path failure-এর historical record। পরের
 configuration-specific HVX/flash-attention-off known-answer ও long-workload pass
-নিচে আছে; বর্তমান gate [release plan](https://github.com/soobujmiah/ternux/blob/main/docs/ACCELERATOR-RELEASE-PLAN.md)-এ
+নিচে আছে; বর্তমান gate [release plan](https://github.com/soobujmiah/ternux/blob/main/docs/ACCELERATOR-QUALIFICATION.md)-এ
 রাখা হয়েছে।
 
 ### 2026-10-14 conditional Hexagon known-answer result
@@ -665,7 +665,7 @@ measurement এখানে নেই। Build success থেকে inference su
 artifact দেখা গেছে। Independent expected stage tensor এখনো যাচাই হয়নি। এটি
 আলাদা implementation; `stable-diffusion.cpp`-কে qualify করে না। বিস্তারিত
 [QNN experiment](../../experiments/qnn-native/README.md) ও
-[release plan](../docs/ACCELERATOR-RELEASE-PLAN.md)-এ আছে।
+[release plan](../docs/ACCELERATOR-QUALIFICATION.md)-এ আছে।
 
 ### পরিমাপ: ধারাবাহিক QNN SD1.5 image generation, 2026-10-14
 
