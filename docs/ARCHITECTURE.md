@@ -166,9 +166,9 @@ unauthenticated audio or model service to the local network by default.
 |---|---|
 | Debian home (`/home/<user>`) | Inside the container; travels with backups |
 | Termux home (`~`) | Host side; launcher, state, scripts |
-| Shared storage (`~/storage/shared` ↔ `/sdcard`) | Android files mounted in managed guests when Termux storage permission is available |
+| Shared storage (`~/storage/shared` ↔ `/sdcard`) | Not mounted in managed guests by default; only explicit scoped grants or opt-in full access are bound |
 
-Source code and irreplaceable projects should have a Git remote backup. Android shared-storage files are available at `/sdcard` in managed guests when Termux has storage permission; run `termux-setup-storage` if the mount is missing.
+Source code and irreplaceable projects should have a Git remote backup. Managed guests receive no Android shared-storage bind by default, even when Termux has permission. Grant only required subdirectories with `tx storage grant /sdcard/DIRECTORY`, then apply them with `tx storage scoped-only`. Full-tree access requires explicit `tx storage allow-all`; `tx storage deny-all` disables all binds while retaining saved grants.
 
 ---
 
