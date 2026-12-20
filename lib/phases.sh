@@ -804,6 +804,11 @@ VLC_DESKTOP
     tnx_fail "Could not read the Android shared-storage policy before configuring desktop shortcuts."
     return 1
   }
+  # Scoped mode without any saved grant binds nothing at /sdcard, so the SD
+  # Card launcher, desktop shortcut and bookmark would point at an absent path.
+  if [ "$storage_mode" = scoped ] && [ ! -s "$TERNUX_STATE_DIR/storage-allowlist" ]; then
+    storage_mode=none
+  fi
   tnx_guest_login --shared-tmp -- bash -c "
     set -e
     U='${user_name}'

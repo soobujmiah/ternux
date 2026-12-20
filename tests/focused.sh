@@ -1684,6 +1684,7 @@ fi
 
 # Desktop storage entry points must follow the persisted storage policy.
 if grep -Fq "STORAGE_MODE=" "$ROOT/lib/phases.sh" &&
+   grep -Fq 'if [ "$storage_mode" = scoped ] && [ ! -s "$TERNUX_STATE_DIR/storage-allowlist" ]; then' "$ROOT/lib/phases.sh" &&
    grep -Fq 'rm -f /usr/share/applications/ternux-sdcard.desktop' "$ROOT/lib/phases.sh" &&
    grep -Fq 'SD-Card.desktop' "$ROOT/lib/phases.sh" &&
    grep -Fq "file:///sdcard SD Card" "$ROOT/lib/phases.sh" &&
