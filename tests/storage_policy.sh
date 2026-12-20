@@ -13,6 +13,7 @@ tnx_help_storage() { echo "storage help"; }
 
 realpath() {
   if [ "${1:-}" = "-e" ] && [ "${2:-}" = "/sdcard" ]; then
+    [ "${TEST_SDCARD_UNAVAILABLE:-0}" = 0 ] || return 1
     printf '%s\n' "$TEST_SDCARD"
     return 0
   fi
@@ -52,6 +53,11 @@ tnx_cmd_storage allow-all >/dev/null
 assert_mode full
 assert_bind "$TEST_SDCARD:/sdcard"
 [ "$(stat -c '%a' "$TERNUX_STATE_DIR/storage-policy")" = 600 ] || fail "policy file permissions are not 0600"
+TEST_SDCARD_UNAVAILABLE=1
+local_args=()
+if tnx_storage_guest_args local_args; then fail "full mode accepted unavailable Android storage"; fi
+[ "${#local_args[@]}" -eq 0 ] || fail "unavailable full mode created a storage bind"
+TEST_SDCARD_UNAVAILABLE=0
 
 tnx_cmd_storage deny-all >/dev/null
 assert_mode none
