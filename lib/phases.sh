@@ -809,6 +809,9 @@ VLC_DESKTOP
     U='${user_name}'
     FAMILY='${package_family}'
     STORAGE_MODE='${storage_mode}'
+    if [ \"\$STORAGE_MODE\" = none ]; then
+      rm -f /usr/share/applications/ternux-sdcard.desktop
+    fi
     if ! id -u \"\$U\" >/dev/null 2>&1; then
       if [ \"\$FAMILY\" = apk ]; then adduser -D \"\$U\"; else useradd -m -s /bin/bash \"\$U\"; fi
     fi
@@ -853,7 +856,7 @@ VLC_DESKTOP
     [ ! -L \"\$bookmarks\" ] || { echo "Refusing symlinked GTK bookmarks file." >&2; exit 1; }
     if [ \"\$STORAGE_MODE\" != none ]; then
       touch \"\$bookmarks\"
-      grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
+      grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
       chown \"\$U:\$U\" \"\$bookmarks\"
       chmod 0644 \"\$bookmarks\"
     elif [ -f \"\$bookmarks\" ]; then
