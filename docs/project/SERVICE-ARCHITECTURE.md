@@ -99,11 +99,14 @@ poll, not as the GUI/browser surfaces' transport.
 
 ## Current boundary and future consolidation
 
-The three surfaces independently wrap the same CLI core instead of sharing
-one typed operation/capability contract and consistent plan/job/audit
-semantics. A future consolidation proposal would define one Ternux Manager
-contract with GTK Desktop and Browser Web Console as clients, while keeping
-`managerd.py` as the optional local API daemon rather than the transport for
-either client. That consolidation is **not implemented**. The current system
-is intentionally described as three separate surfaces; any change must first
-preserve their distinct trust boundaries and pass independent regression tests.
+The three surfaces still independently wrap the same CLI core instead
+of sharing one typed operation/capability contract and consistent
+plan/job/audit semantics. The owner has approved MANAGER-013 for v3.1.0;
+the design is recorded in [MANAGER-API-DESIGN.md](MANAGER-API-DESIGN.md),
+and the first catalog-driven client-surface slice is in Draft PR #435 (not yet merged). The unified typed mutation dispatcher and shared plan/job semantics are **not implemented** yet.
+
+The target is one shared contract used by CLI, browser Control Center, GTK
+Manager and Native Android Workstation. The optional managerd.py Unix-socket
+service remains a narrow read-only transport in the first implementation
+slice, not the transport for either GUI. Any consolidation must preserve each
+surface's distinct trust boundary and pass independent regression tests.

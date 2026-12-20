@@ -15,10 +15,12 @@ document একটি readiness snapshot, ওই process-এর বিকল্�
 channel এখনো অনুপলব্ধ; source installation-ই একমাত্র distribution route
 (দেখুন [release status](../../docs/project/RELEASE-STATUS.md))।
 
-এটি owner-এর [PR #400](https://github.com/soobujmiah/ternux/pull/400)
-(Native Android Workstation plan)-এর উপর বসানো hard gate-ও: সেই PR Draft
-ও unmerged থাকবে যতক্ষণ না v3 stable-এ পৌঁছায় এবং owner স্পষ্টভাবে পরবর্তী
-phase-এর অনুমোদন দেন। এই document সেই gate পরিবর্তন করে না।
+[PR #400](https://github.com/soobujmiah/ternux/pull/400)-এর আগের
+post-stable gate মালিকের ২০ ডিসেম্বর ২০২৬-এর scope সংশোধনে বাতিল হয়েছে:
+Native Android Workstation এখন v3.1.0-এর অন্তর্ভুক্ত। PR #400-এর plan ও
+description সংশোধন করা হয়েছে এবং architecture review-এর জন্য Draft আছে।
+এই readiness snapshot Native Android app বাস্তবায়িত বা device-qualified
+হয়েছে—এমন দাবি করে না।
 
 ## এখন পর্যন্ত v3-এর জন্য যা যাচাই হয়েছে
 
