@@ -43,7 +43,7 @@ fi
 # pin aligned with install.sh/lib/core.sh; refresh all three together after
 # reviewing the archive and verifying its digest.
 _TNX_BOOTSTRAP_COMMIT="72ac3bc7e55f037c9cee671c0b46f20d483df55e"
-_TNX_BOOTSTRAP_SHA256="dff4d8b348e506ebb5cbe132391757d73746213445886eace6224ec100eea051"
+_TNX_BOOTSTRAP_SHA256="3bf0a34683a5cbcba3537b587f721e9e766e3ca174cac585a2fc8a53d6a0fe07"
 _TNX_REMOTE_LOADED=0
 _tnx_load_remote_uninstaller() {
   local url="https://codeload.github.com/soobujmiah/ternux/tar.gz/${_TNX_BOOTSTRAP_COMMIT}"
