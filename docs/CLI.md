@@ -375,6 +375,10 @@ replace the host record. If any guest cannot be prepared, the legacy record is
 preserved. `tx auth startup` verifies the password and automatically upgrades a
 legacy record only when all installed guests are already ready. `tx password
 startup` creates or replaces a v2 record after guest readiness is confirmed.
+During `tx install`, the startup-password phase writes a v2 record when Argon2
+and the verifier hook are already present in every installed managed guest;
+otherwise it writes a legacy record that `tx auth startup` or `tx auth migrate`
+upgrades once the guests are ready. Startup passwords are limited to 1024 bytes.
 Guest hooks verify the bound record; they never write the host verifier. Host
 and guest prompts disable terminal echo before displaying the password prompt;
 cancellation and rejected over-limit input restore terminal settings.
