@@ -329,15 +329,15 @@ tx control --no-open
 
 ### `tx storage`
 
-পরিচালিত গেস্টে Android shared storage ডিফল্টভাবে বন্ধ থাকে। নতুন ইনস্টলে
-কোনো storage bind তৈরি হয় না; আগে থেকে স্পষ্টভাবে grant করা directory থাকলে
-সেগুলো scoped অবস্থায় থাকে। `tx storage grant /sdcard/DIRECTORY` বা
-`tx storage scoped-only` দিয়ে শুধু নির্দিষ্ট directory চালু করুন।
+পরিচালিত গেস্টে অ্যান্ড্রয়েডের যৌথ সংরক্ষণস্থলে প্রবেশাধিকার পূর্বনির্ধারিতভাবে বন্ধ থাকে। নতুন ইনস্টলে
+কোনো সংরক্ষণস্থান মাউন্ট করা হয় না; আগে থেকে স্পষ্টভাবে অনুমোদিত ডিরেক্টরি থাকলে
+সেগুলো কেবল নির্দিষ্ট ডিরেক্টরিতে সীমাবদ্ধ থাকে। `tx storage grant /sdcard/DIRECTORY` বা
+`tx storage scoped-only` দিয়ে শুধু নির্দিষ্ট ডিরেক্টরিতে প্রবেশাধিকার দিন।
 `tx storage allow-all` পুরো `/sdcard` স্পষ্টভাবে যুক্ত করে, আর
-`tx storage deny-all` সব bind বন্ধ করে কিন্তু সংরক্ষিত grant মুছে না।
+`tx storage deny-all` সব মাউন্ট বন্ধ করে কিন্তু সংরক্ষিত অনুমোদন মুছে না।
 একটি কমান্ডে সব storage bind বন্ধ রাখতে
 `tx distro exec NAME --no-shared-storage -- COMMAND` ব্যবহার করুন।
-Android storage permission না থাকলে `termux-setup-storage` চালান।
+অ্যান্ড্রয়েডের সংরক্ষণস্থান ব্যবহারের অনুমতি না থাকলে `termux-setup-storage` চালান।
 
 ```bash
 ternux storage status
