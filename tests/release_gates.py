@@ -38,6 +38,16 @@ def validate(data: object) -> list[str]:
     if not isinstance(gates, list) or not gates:
         return errors + ["gates must be a non-empty array"]
 
+    storage_gate = next((gate for gate in gates if isinstance(gate, dict) and gate.get("issue_id") == "P1-04"), None)
+    if storage_gate is not None:
+        storage_contract = " ".join(storage_gate.get("acceptance_criteria", [])).lower()
+        if "no android shared storage by default" not in storage_contract:
+            errors.append("P1-04 acceptance criteria must require deny-by-default Android storage")
+        if "explicit allow-all" not in storage_contract or "deny-all" not in storage_contract:
+            errors.append("P1-04 acceptance criteria must distinguish explicit full access from deny-all")
+        if "exposes android shared files at /sdcard by default" in storage_contract:
+            errors.append("P1-04 acceptance criteria still certify the obsolete default-mount behavior")
+
     seen: set[str] = set()
     blocking_incomplete: list[str] = []
     for index, gate in enumerate(gates):
@@ -160,6 +170,13 @@ def self_test(data: object) -> list[str]:
     bad["gates"][0]["evidence"] = ["docs/not-a-real-file.md"]
     if not any("references missing evidence file" in issue for issue in validate(bad)):
         errors.append("validator failed missing evidence-file regression fixture")
+    storage_gate = next((gate for gate in ready["gates"] if gate["issue_id"] == "P1-04"), None)
+    if storage_gate is not None:
+        bad_storage = copy.deepcopy(ready)
+        target = next(gate for gate in bad_storage["gates"] if gate["issue_id"] == "P1-04")
+        target["acceptance_criteria"] = ["Each managed guest exposes Android shared files at /sdcard by default."]
+        if not any("obsolete default-mount behavior" in issue for issue in validate(bad_storage)):
+            errors.append("validator allowed P1-04 to retain obsolete default-mount acceptance criteria")
     bad = copy.deepcopy(data)
     bad["gates"][0]["issue_id"] = bad["gates"][1]["issue_id"]
     if not any("duplicate issue_id" in issue for issue in validate(bad)):

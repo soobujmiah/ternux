@@ -12,12 +12,16 @@ runtime.
 
 ## `bin/ternux`'s dispatch mechanism
 
-1. **Locate `lib/`**: tries, in order, `$TERNUX_LIB_DIR`, `../lib/ternux`
-   relative to the binary, `../lib`, `$PREFIX/lib/ternux`, the hardcoded
-   Termux path, then `$HOME/.local/share/ternux/lib` — the first directory
-   containing `core.sh` wins. This lets the same `bin/ternux` work whether
-   it's the installed APT package, a `git clone` checkout, or a standalone
-   download.
+1. **Locate `lib/`**: tries the binary-relative installed/checkout layouts
+   first (`../lib/ternux`, then `../lib`), followed by
+   `$PREFIX/lib/ternux`, the canonical Termux path, and
+   `$HOME/.local/share/ternux/lib`. `$TERNUX_LIB_DIR` is only a fallback,
+   so an inherited stale path cannot shadow the modules shipped with the CLI.
+   For an intentional alternate development/test tree, set both
+   `TERNUX_FORCE_LIB_DIR=1` and `TERNUX_LIB_DIR=/path/to/lib`. A candidate
+   must contain `core.sh`. This keeps installed packages, source checkouts,
+   and standalone downloads working without trusting ambient environment
+   state.
 2. **Source `core.sh` unconditionally** — shared utilities, JSON/CLI
    framework, version info. Everything else is lazy.
 3. **`_tnx_dispatch "$cmd" "$@"`**: if `tnx_cmd_<cmd>` is already a defined

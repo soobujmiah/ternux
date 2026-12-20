@@ -78,7 +78,7 @@ command -v proot-distro && command -v termux-x11 && command -v pulseaudio
 
 Ternux Camera and Ternux Sound Recorder are included in the Debian desktop. For Android front/rear photo capture, install the **Termux:API Android app from the same source as Termux** and allow its Camera permission when Android asks. Camera discovery can work before capture permission is granted; if capture reports a permission error, open Android Settings → Apps → Termux:API → Permissions → Camera and allow it, then retry. Ternux Camera stages a capture in Termux app-private storage, validates it, then saves it inside Debian at `/home/ternux/Pictures/Ternux` (or the selected guest user’s home). It does not add photos to Android Gallery. The Flashlight toggle in Ternux Camera and the Ternux Flashlight desktop shortcut use Termux:API torch support and work only on devices with an available camera flash. It is a continuous torch, not a photo-flash mode; Ternux turns it off before capture because Termux:API still-photo capture has no flash setting. The in-app photo preview follows EXIF orientation and uses compact capture controls. Termux:API currently provides camera information and still photos, not a continuous camera stream; the app therefore does not show a live feed before capture. Ternux Sound Recorder uses the same Termux:API bridge only after the user presses Start; Android microphone permission is requested during installation when Termux:API is available; otherwise Android prompts on first use. Choose AAC/M4A (default) or MP3 before recording. Stop and save writes the selected format into the Debian user’s `~/Music/Ternux` folder. MP3 is encoded locally with FFmpeg; Android microphone capture itself is AAC.
 
-Termux:API and Termux:Boot are optional; neither is required to install or start Ternux. Without the Termux:API app, setup skips its permission prompts. Desktop live microphone input still works through Termux's OpenSL ES bridge, with Termux permission requested on first capture. To use photos without the API companion, take them with Android Camera and browse to `/sdcard/DCIM/Camera` in Thunar (run `termux-setup-storage` in Termux if that folder is unavailable). Install Termux:API from the same source as Termux only if you want the Ternux Camera, Sound Recorder, or other API-based utilities.
+Termux:API and Termux:Boot are optional; neither is required to install or start Ternux. Without the Termux:API app, setup skips its permission prompts. Desktop live microphone input still works through Termux's OpenSL ES bridge, with Termux permission requested on first capture. To use photos without the API companion, take them with Android Camera and browse to `/sdcard/DCIM/Camera` in Thunar. Because guest storage is denied by default, first run `ternux storage grant /sdcard/DCIM/Camera`; this requests Termux storage access when needed and grants only that folder. Install Termux:API from the same source as Termux only if you want the Ternux Camera, Sound Recorder, or other API-based utilities.
 
 ## Step 3 — Install Debian
 
@@ -312,10 +312,13 @@ launcher safely:
 ternux start
 ```
 
-Use `tx start` to run the same managed desktop startup flow. Managed guests expose Android shared
-storage at `/sdcard` by default when Termux has storage permission. Run
-`termux-setup-storage` once if the path is missing, then restart the guest. Files
-remain on Android shared storage and are not copied into the container. Do not copy older `proot-distro login
+Use `tx start` to run the same managed desktop startup flow. Managed guests receive
+no Android shared-storage bind by default, even when Termux has storage permission.
+Grant only a required subdirectory with `ternux storage grant /sdcard/DIRECTORY`,
+then apply saved grants with `ternux storage scoped-only`. Use
+`ternux storage allow-all` only for deliberate full-tree access; `ternux storage
+deny-all` disables all binds without deleting saved grants. Files remain on Android
+shared storage and are not copied into the container. Do not copy older `proot-distro login
 --shared-tmp` launcher examples into a managed launcher; those use PRoot-Distro's broader
 host mounts. If `ternux start` says the launcher is missing, run `tx repair` or resume the Ternux
 installer with `ternux install`.
@@ -325,9 +328,9 @@ installer with `ternux install`.
 ## Step 9 — Shell shortcuts
 
 The installer creates and maintains the `tx`, `killx`, `db`/`dbroot`, `ub`/`ubroot`, `alp`/`alproot`, `xgo`,
-`clean-mesa` and `sysmon` shortcuts. The guest aliases use isolated PRoot
-bindings, mount Android shared storage at `/sdcard`, and share `/tmp` only for
-commands that need it. Run `ternux install` to create or refresh the generated aliases; do not
+`clean-mesa` and `sysmon` shortcuts. The guest aliases use isolated PRoot bindings and share `/tmp` only for commands
+that need it. Android shared storage remains denied by default; the saved storage
+policy controls explicit scoped grants or deliberate full-tree access. Run `ternux install` to create or refresh the generated aliases; do not
 copy an older alias block from a previous guide.
 
 Reload and start:
@@ -434,7 +437,7 @@ The manual-only steps above do not install that CLI. To remove a manual setup,
 run the scoped uninstaller from Termux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/main/uninstall.sh | bash
+s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/93828ed6590ffcb0976b98d4063a19c7fdc37e23/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/93828ed6590ffcb0976b98d4063a19c7fdc37e23/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
 ```
 
 It prompts for the cleanup targets. Review each target before confirming.

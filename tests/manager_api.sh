@@ -430,6 +430,7 @@ by_path={x['path']:x for x in obj['config_items']}
 assert by_path['state']['present'] is True and by_path['state']['size']==13
 assert by_path['state']['sha256']==hashlib.sha256(b'backend=zink\n').hexdigest()
 assert by_path['phases']['present'] is False and by_path['phases']['sha256'] is None
+assert by_path['storage-policy']['present'] is False and by_path['storage-policy']['sha256'] is None
 assert by_path['distros/debian/profile']['present'] is True
 assert by_path['profiles/one']['present'] is True
 assert by_path['managed-guests/debian']=={'path':'managed-guests/debian','kind':'marker','present':True,'size':0,'sha256':None}
@@ -515,6 +516,7 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -
   mkdir -p "$TERNUX_STATE_DIR/profiles" "$TERNUX_STATE_DIR/distros/debian" "$TERNUX_STATE_DIR/distros/ubuntu" "$TERNUX_STATE_DIR/managed-guests"
   printf "backend=zink\n" > "$TERNUX_STATE_DIR/state"
   printf "core\n" > "$TERNUX_STATE_DIR/phases"
+  printf "scoped\n" > "$TERNUX_STATE_DIR/storage-policy"
   printf "display=1\nstatus=ready\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
   printf "display=2\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
   printf "name=saved\n" > "$TERNUX_STATE_DIR/profiles/one"
@@ -524,14 +526,16 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-rt" HOME="$TMP/home-backup-rt" bash -
   # Simulate drift after the backup, including removing a guest entirely --
   # the restore must not recreate a guest that no longer exists.
   printf "backend=virgl\ncorrupted=yes\n" > "$TERNUX_STATE_DIR/state"
+  printf "none\n" > "$TERNUX_STATE_DIR/storage-policy"
   printf "display=9\nstatus=broken\n" > "$TERNUX_STATE_DIR/distros/ubuntu/profile"
   rm -f "$TERNUX_STATE_DIR/profiles/one"
   rm -rf "$TERNUX_STATE_DIR/distros/debian"
   restore="$(TERNUX_JSON=1 tnx_cmd_manager backup restore --apply "$hash")" || exit 1
   printf "%s\n---STATE---\n%s\n---RESTORE---\n%s\n" "$create" "$(cat "$TERNUX_STATE_DIR/state")" "$restore"
   printf "%s" "$(cat "$TERNUX_STATE_DIR/profiles/one" 2>/dev/null)" > "$2/restored-profile-one"
+  printf "%s" "$(cat "$TERNUX_STATE_DIR/storage-policy" 2>/dev/null)" > "$2/restored-storage-policy"
   ls "$TERNUX_STATE_DIR/distros" > "$2/distros-after"
-' _ "$ROOT" "$TMP" > "$TMP/backup-roundtrip" 2>/dev/null && python3 - "$TMP/backup-roundtrip" "$TMP/restored-profile-one" "$TMP/distros-after" <<'PY'
+' _ "$ROOT" "$TMP" > "$TMP/backup-roundtrip" 2>/dev/null && python3 - "$TMP/backup-roundtrip" "$TMP/restored-profile-one" "$TMP/distros-after" "$TMP/restored-storage-policy" <<'PY'
 import sys
 create,rest=open(sys.argv[1]).read().split('\n---STATE---\n')
 state,restore=rest.split('\n---RESTORE---\n')
@@ -539,6 +543,7 @@ import json
 create=json.loads(create); restore=json.loads(restore)
 assert state.strip()=='backend=zink'
 assert open(sys.argv[2]).read()=='name=saved'
+assert open(sys.argv[4]).read()=='scoped'
 distros=open(sys.argv[3]).read().split()
 assert 'debian' not in distros and 'ubuntu' in distros
 assert restore['backup_id']==create['backup_id']

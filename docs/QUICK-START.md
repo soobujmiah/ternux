@@ -181,9 +181,12 @@ it is documented in the [CLI Reference](CLI.html).
 - A configured **Zink/Turnip or VirGL graphics route** for OpenGL apps; verify
   the actual renderer rather than assuming acceleration.
 - **Sound** bridged to the phone speakers/headphones.
-- **Android shared storage** is available at `/sdcard` in each Ternux guest by
-  default. If it is missing, grant Termux Android storage permission with
-  `termux-setup-storage` and restart the guest.
+- **Android shared storage is denied by default** in every managed guest. Grant
+  only the subdirectories a workload needs with `ternux storage grant
+  /sdcard/DIRECTORY`; use `ternux storage scoped-only` to apply saved grants.
+  `ternux storage allow-all` explicitly exposes the full `/sdcard` tree, while
+  `ternux storage deny-all` disables every bind without deleting saved grants.
+  Run `termux-setup-storage` only when you choose to enable Android storage access.
 
 ## Android 12+? One important note
 

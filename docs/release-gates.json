@@ -3,8 +3,8 @@
   "project": "Ternux",
   "target_release": "2.0.0",
   "audit_date": "2026-11-13",
-  "derived_readiness": "READY_FOR_OWNER_APPROVAL",
-  "release_approved": true,
+  "derived_readiness": "NOT_READY",
+  "release_approved": false,
   "status_axes": {
     "source": "Implementation and compatibility evidence",
     "ci": "Dated snapshot only: workflow runs must be matched to the proposed release commit before any READY verdict.",
@@ -196,33 +196,29 @@
       "issue_id": "P1-04",
       "severity": "P1",
       "owner": "engineering",
-      "status": "COMPLETE",
+      "status": "PARTIAL",
       "source_status": "PASS",
-      "ci_status": "PASS",
-      "device_status": "VERIFIED_ON_DEVICE",
+      "ci_status": "PARTIAL",
+      "device_status": "NOT_TESTED",
       "evidence": [
-        "lib/core.sh: guest commands bind Android shared storage to /sdcard when Termux permission is already available; Termux HOME stays isolated.",
-        "lib/storage.sh: ternux storage list/grant/revoke validates existing subdirectories, records canonical source and exact guest target, rejects the storage root and unsafe path mappings, and uses atomic private state updates.",
-        "lib/phases.sh: managed desktop launcher binds Android shared storage to /sdcard when available; repeated install refreshes only its marked shell alias block.",
-        "Documentation updated in docs/FAQ.md and bn/docs/FAQ.md, docs/MANUAL.md and bn/docs/MANUAL.md, docs/USAGE.md and bn/docs/USAGE.md, docs/CLI.md and bn/docs/CLI.md, plus both READMEs and quick-start guides.",
-        "PR #139 exact head 53344d9a69a7f7a3019b10840a7495aaf56f548d passed Validate 42897454459, Termux package artifact 42897454586, repo-contract 42897311193 and 42897454513, and Repo Knowledge Sync/test 42897454842.",
-        "Merged product head eaf97fc514c045193e7ef5968a95d1b26c449f9c passed Validate 42897720583, Termux package artifact 42897720810, Repository State Contract 42897720730 and Repo Knowledge Sync 42897720595; generated-state PR #140 then passed all checks and merged as 3c03dffa4ba07a2c0355613560c0768b45022c96.",
-        "Historical device evidence on the previously installed v2.0.0 package confirmed its old broad /sdcard bind; the running desktop has not been restarted, and that legacy session remains outside this source change.",
-        "2026-11-11 source/device follow-up: Ubuntu was the only installed profile; regenerated its managed launcher, restarted the :1 desktop, confirmed GTK_THEME=Ternux in the live xfce4-session environment, checked /sdcard inside the guest, and ran the focused default-mount regression. Exact native package install remains a separate P1-PKG gate.",
-        "2026-11-12 existing Debian, Ubuntu and Alpine guests can read `/sdcard`, `/sdcard/Llms`, and `/sdcard/LAI/models`; host Termux HOME is not bind-mounted (Alpine guest path has distinct guest inode identity). Fresh managed guest provisioning with the exact public package remains unverified.",
-        "Fresh guest proves Android shared-storage mount, user isolation, and package replacement behavior on the supported device.",
-        "2026-11-12 clean guest provisioned by the native Termux package flow after a full Ternux removal. As guest user ternux, /sdcard, /sdcard/Llms, and /sdcard/LAI/models all exist; /data/data/com.termux/files/home is not exposed in the guest; guest HOME is /home/ternux. Reinstalled the exact local 2.0.0 package over the native package and confirmed dpkg verification, then reran the guest path checks. This verifies the package-delivered storage behavior locally; public APT delivery is covered separately by P1-APT."
+        "lib/storage.sh: managed guest storage policy defaults to none (no Android shared-storage bind); scoped mode exposes only validated explicit subdirectory grants; full /sdcard access requires explicit allow-all; deny-all retains saved grants; unavailable full storage fails closed.",
+        "lib/core.sh and lib/phases.sh: managed guest commands and desktop launchers resolve storage mounts through the same saved policy; no default /sdcard bind is added when the policy is none.",
+        "tests/storage_policy.sh: covers default deny, explicit full mode, unavailable-full-storage fail-closed behavior, scoped grants, deny-all grant retention, duplicate-grant reactivation after deny-all, revoke, symlink and malformed-policy rejection.",
+        "Manager backup/restore regression covers persistence of storage-policy; source and workflow validation are being reconciled on the exact PR head.",
+        "Historical November 2026 device observations verified the former default-mount behavior only. They are retained as historical context and do not qualify the new deny-by-default behavior; physical-device validation of the new policy remains outstanding."
       ],
       "required_tests": [
-        "verify generic guest and managed desktop sessions bind /sdcard when Termux storage permission is available",
-        "verify storage-unavailable sessions report the setup-storage recovery step without exposing other host paths",
-        "install updated package and verify a fresh guest can access its /sdcard mount",
-        "verify default /sdcard is available in the selected managed guest while Termux HOME remains isolated"
+        "verify fresh and existing managed guest commands default to zero Android shared-storage binds even when Termux storage permission is available",
+        "verify explicit grant creates only the canonical requested subdirectory bind and duplicate grant after deny-all reactivates scoped mode",
+        "verify allow-all explicitly exposes /sdcard and fails closed when Android shared storage is unavailable",
+        "verify deny-all removes every storage bind while retaining saved grants, and scoped-only reactivates only retained grants",
+        "verify managed desktop launchers and guest commands apply the same saved policy while Termux HOME and unrelated host paths remain isolated",
+        "verify the exact packaged release on a supported physical Termux device without disturbing unrelated user storage"
       ],
       "acceptance_criteria": [
-        "When Termux already has Android storage permission, each managed guest exposes Android shared files at /sdcard by default; Ternux does not request permission silently.",
-        "Termux HOME and unrelated host paths remain isolated; a missing Android storage mount has a documented permission recovery path.",
-        "Termux HOME remains isolated and updated-package behavior is verified on the supported Termux device."
+        "Managed guest commands and desktop sessions mount no Android shared storage by default, regardless of whether Termux storage permission exists.",
+        "Scoped mode mounts only explicitly granted canonical subdirectories; the full /sdcard tree is available only after explicit allow-all; deny-all disables binds without deleting saved grants.",
+        "Storage policy is private, validated, and fail-closed; Termux HOME and unrelated host paths remain isolated, and already-running sessions retain their existing mounts until they exit."
       ],
       "release_blocking": true,
       "release_exclusion": null
@@ -605,5 +601,5 @@
     }
   ],
   "observed_head_commit": "faa5f0c4733e82fa0e82c88c6a2cd4531a1c3442",
-  "release_approval_evidence": "Owner explicitly authorized implementation, merge, and stable v2 publication in this session, conditional on passing the documented release gates."
+  "release_approval_evidence": ""
 }

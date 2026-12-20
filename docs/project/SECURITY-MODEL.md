@@ -4,6 +4,22 @@ description: "Trust boundaries, the mutation-safety discipline shared across man
 lang: "en"
 ---
 
+## Android shared-storage policy
+
+Managed guest sessions default to `none`: no Android shared-storage bind is
+created unless the owner explicitly chooses a policy. Existing allowlist
+entries are preserved as `scoped` grants when no policy file exists, because
+those entries represent prior explicit consent. The `full` mode is enabled
+only by `tx storage allow-all`; `tx storage deny-all` disables both full and
+scoped mounts without deleting saved grants, and `tx storage scoped-only`
+re-enables only those grants. The per-invocation `--no-shared-storage` option
+overrides every saved mode. The same persisted policy is consulted by direct
+guest-login helpers, phase relaunches, and generated interactive shell aliases;
+there is no alternate managed-guest launch path that silently restores a
+shared-storage bind. Policy files are regular, non-symlink files with strict
+values and private permissions; malformed or unsafe policy state fails closed.
+
+
 ## Ternux security model (current)
 
 This describes what ternux's current source actually defends against and

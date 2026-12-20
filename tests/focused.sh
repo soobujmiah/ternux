@@ -158,7 +158,7 @@ else
   not_ok "isolated managed shells receive only the shared startup verifier bind"
 fi
 
-# Guest commands bind Android shared storage at /sdcard while keeping Termux
+# Guest commands deny Android shared storage by default while keeping Termux
 # HOME isolated and honoring caller-requested temporary storage.
 if env TERNUX_STATE_DIR="$TMP/state-guest-isolation" HOME="$TMP/home-guest-isolation" \
   PREFIX="$TMP/prefix-guest-isolation" LOG="$TMP/guest-login-args" \
@@ -177,11 +177,11 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-isolation" HOME="$TMP/home-guest-isola
     test "$(grep -n -m1 -- "--isolated" "$LOG" | cut -d: -f1)" -lt "$(grep -n -m1 '^debian$' "$LOG" | cut -d: -f1)" || exit
     ! grep -Fq -- "$HOME" "$LOG" || exit
     ! grep -qx -- "--shared-home" "$LOG" || exit
-    grep -Fq -- "/sdcard" "$LOG" || exit
+    ! grep -Fq -- "$SDCARD_FIXTURE:/sdcard" "$LOG" || exit
   ' _ "$ROOT"; then
-  ok "guest login exposes Android shared storage at /sdcard without sharing Termux HOME"
+  ok "guest login denies Android shared storage by default without sharing Termux HOME"
 else
-  not_ok "guest login exposes Android shared storage at /sdcard without sharing Termux HOME"
+  not_ok "guest login denies Android shared storage by default without sharing Termux HOME"
 fi
 
 # Desktop setup embeds a compressed asset bundle larger than Linux's per-arg
@@ -205,8 +205,8 @@ else
   not_ok "large guest setup scripts stream over stdin instead of exceeding argv limits"
 fi
 
-# The default shared-storage bind is present alongside a validated optional
-# subdirectory grant; tampered entries outside the root fail closed.
+# A legacy explicit directory grant remains scoped; the root is not exposed.
+# Tampered entries outside the root fail closed.
 if env TERNUX_STATE_DIR="$TMP/state-storage-grant" HOME="$TMP/home-storage-grant" \
   PREFIX="$TMP/prefix-storage-grant" FIXTURE="$TMP/shared-storage" LOG="$TMP/guest-storage-args" bash -c '
     mkdir -p "$FIXTURE/Models" "$TERNUX_STATE_DIR"
@@ -219,14 +219,14 @@ if env TERNUX_STATE_DIR="$TMP/state-storage-grant" HOME="$TMP/home-storage-grant
     tnx_distro(){ echo debian; }
     proot-distro(){ printf "%s\n" "$@" >> "$LOG"; }
     tnx_guest_login --user alice -- true || exit
-    grep -Fqx -- "$FIXTURE:/sdcard" "$LOG" || exit
+    ! grep -Fqx -- "$FIXTURE:/sdcard" "$LOG" || exit
     grep -Fqx -- "$FIXTURE/Models:/sdcard/Models" "$LOG" || exit
     printf "/data/private\t/sdcard/Private\n" > "$TERNUX_STATE_DIR/storage-allowlist"
     ! tnx_guest_login -- true 2>/dev/null
   ' _ "$ROOT"; then
-  ok "guest login exposes shared storage and validates optional subdirectory grants"
+  ok "guest login preserves explicit scoped grants without exposing the shared-storage root"
 else
-  not_ok "guest login exposes shared storage and validates optional subdirectory grants"
+  not_ok "guest login preserves explicit scoped grants without exposing the shared-storage root"
 fi
 
 # Storage CLI refuses root/traversal grants and can revoke a previously granted
@@ -1545,6 +1545,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -Fq "guest_login_isolated debian" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "local -a login_args=(--isolated --shared-x11)" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "storage-allowlist" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
+  grep -Fq "storage-policy" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   ! grep -Fq "login_args+=(--bind /sdcard:/sdcard)" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "/linkerconfig/ld.config.txt" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
   grep -Fq "ternux-camera" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" &&
@@ -1574,6 +1575,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -q "alpr() { alproot" "$HOME/.bashrc" &&
   grep -q "login_args=(--isolated)" "$HOME/.bashrc" &&
   grep -q "storage-allowlist" "$HOME/.bashrc" &&
+  grep -q "storage-policy" "$HOME/.bashrc" &&
   ! grep -q -- "--bind /sdcard:/sdcard" "$HOME/.bashrc"
 ' _ "$ROOT"; then
   ok "Zink launcher and aliases preserve user and backend boundaries"
@@ -1680,16 +1682,32 @@ else
   not_ok "VirGL launcher checks the real GLX renderer and keeps llvmpipe as the final fallback"
 fi
 
-# The English and Bengali manual must direct users through the managed desktop
-# lifecycle, whose launcher carries the isolated bind policy.
+# Desktop storage entry points must follow the persisted storage policy.
+if grep -Fq "STORAGE_MODE=" "$ROOT/lib/phases.sh" &&
+   grep -Fq 'if [ "$storage_mode" = scoped ] && [ ! -s "$TERNUX_STATE_DIR/storage-allowlist" ]; then' "$ROOT/lib/phases.sh" &&
+   grep -Fq 'rm -f /usr/share/applications/ternux-sdcard.desktop' "$ROOT/lib/phases.sh" &&
+   grep -Fq 'SD-Card.desktop' "$ROOT/lib/phases.sh" &&
+   grep -Fq "file:///sdcard SD Card" "$ROOT/lib/phases.sh" &&
+   grep -Fq 'tx storage grant /sdcard/DIRECTORY' "$ROOT/docs/ARCHITECTURE.md" &&
+   grep -Fq 'deny Android shared storage by default' "$ROOT/src/pages/capabilities.astro" &&
+   grep -Fq 'do not mount Android shared storage by default' "$ROOT/docs/project/KNOWN-LIMITATIONS.md"; then
+  ok "desktop SD Card shortcuts, bookmarks, and remaining documentation follow deny-by-default policy"
+else
+  not_ok "desktop SD Card shortcuts, bookmarks, and remaining documentation follow deny-by-default policy"
+fi
+
+# The English and Bengali manuals must use the managed lifecycle and explain
+# the deny-by-default storage policy with explicit scoped grants.
 if grep -q 'ternux start' "$ROOT/docs/MANUAL.md" &&
    grep -q 'ternux start' "$ROOT/bn/docs/MANUAL.md" &&
-   grep -q 'termux-setup-storage' "$ROOT/docs/MANUAL.md" &&
-   grep -q 'termux-setup-storage' "$ROOT/bn/docs/MANUAL.md" &&
+   grep -q 'ternux storage grant /sdcard/DIRECTORY' "$ROOT/docs/MANUAL.md" &&
+   grep -q 'ternux storage grant /sdcard/DIRECTORY' "$ROOT/bn/docs/MANUAL.md" &&
+   grep -qi 'no Android shared-storage bind by default' "$ROOT/docs/MANUAL.md" &&
+   grep -q 'পূর্বনির্ধারিতভাবে যুক্ত হয় না' "$ROOT/bn/docs/MANUAL.md" &&
    ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=' "$ROOT/docs/MANUAL.md" "$ROOT/bn/docs/MANUAL.md"; then
-  ok "English and Bengali manuals use the managed launcher and document default storage"
+  ok "English and Bengali manuals use the managed launcher and document deny-by-default storage grants"
 else
-  not_ok "English and Bengali manuals use the managed launcher and document default storage"
+  not_ok "English and Bengali manuals use the managed launcher and document deny-by-default storage grants"
 fi
 
 # Required failure must stop dependants and only successful phases are marked.
@@ -4252,6 +4270,7 @@ target.write_text(json.dumps(data,indent=2)+'\n')
 PYWORKLOAD
 python3 "$ROOT/tools/generate_workload_registry.py" --manifest "$TMP/workloads-test.json" --schema "$ROOT/packaging/workloads.schema.json" --output "$EXT_TEST_LIB/workload-registry.sh" >/dev/null
 export TERNUX_LIB_DIR="$EXT_TEST_LIB"
+export TERNUX_FORCE_LIB_DIR=1
 extension_list="$(TERNUX_LIB_DIR="$EXT_TEST_LIB" bash "$ROOT/bin/ternux" extension list 2>&1)"
 if python3 - "$ROOT/packaging/workloads.json" "$extension_list" <<'PYSTATUS'
 import json, sys
@@ -4497,7 +4516,7 @@ else
   not_ok "extension checksum failure leaves no installed files or staging directory"
 fi
 
-unset TERNUX_LIB_DIR
+unset TERNUX_LIB_DIR TERNUX_FORCE_LIB_DIR
 
 # The guest doctor probe must include managed extension libraries in ldd's
 # search path, or bundled shared objects are falsely reported as missing.
@@ -4857,7 +4876,8 @@ check "generated distro desktop and locale scripts parse for all named profiles"
 check "PRoot Glycin shim preserves the loader fd and delegates unrelated bwrap calls" bash "$ROOT/tests/proot_bwrap.sh"
 check "Debian, Ubuntu and Alpine shell command files dispatch user/root shortcuts" bash "$ROOT/tests/guest_shell_shortcuts.sh"
 check "distro shell/root commands preserve identity and explicit command boundaries" bash "$ROOT/tests/distro_shell_commands.sh"
-check "distro exec supports an explicit no-shared-storage mode without changing legacy defaults" bash "$ROOT/tests/distro_no_shared_storage.sh"
+check "distro exec defaults to deny-all and supports an explicit full-storage mode" bash "$ROOT/tests/distro_no_shared_storage.sh"
+check "storage policy enforces deny, scoped grants, full mode, and fail-closed state" bash "$ROOT/tests/storage_policy.sh"
 check "APT-only optional workloads reject Alpine before guest changes" bash -c '
   . "$1/lib/phases.sh"
   export TERNUX_DISTRO=alpine
