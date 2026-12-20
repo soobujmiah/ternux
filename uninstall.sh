@@ -42,7 +42,7 @@ fi
 # pointed at arbitrary future (or attacker-controlled) history. Keep this
 # pin aligned with install.sh/lib/core.sh; refresh all three together after
 # reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="daabcb33f0c7dd181c0267788a0375deb32813f1"
+_TNX_BOOTSTRAP_COMMIT="496dae2e1b20718679499b2d14fe3f0d5bdf8118"
 _TNX_BOOTSTRAP_SHA256="d98cb02e155a766030cebe5da844bfedb410401b1be5ca969872b34dcc0ea87a"
 _TNX_REMOTE_LOADED=0
 _tnx_load_remote_uninstaller() {
