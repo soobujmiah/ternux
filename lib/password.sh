@@ -8,6 +8,11 @@ _tnx_password_read_new() {
   printf '\nConfirm %s: ' "$label" >&2
   IFS= read -r -s second || { printf '\n' >&2; unset first second; return 1; }
   printf '\n' >&2
+  if ! _tnx_auth_password_within_limit "$first" || ! _tnx_auth_password_within_limit "$second"; then
+    unset first second
+    tnx_fail "Startup password must be between 1 and 1024 bytes."
+    return 1
+  fi
   if [ -z "$first" ] || [ "$first" != "$second" ]; then
     unset first second
     tnx_fail "Passwords must be non-empty and match."

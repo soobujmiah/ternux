@@ -19,7 +19,15 @@ chmod 0700 "$HOME" "$HOME/.config" "$config"
 
 salt=0123456789abcdef0123456789abcdef
 phc="$(_tnx_argon2_hash 'correct horse' "$salt")" || fail "Argon2id hash generation"
+expected_phc='$argon2id$v=19$m=32768,t=3,p=1$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY$VPWxrI6cgBXGBu+A4gdOKVdvsRvoe5KlOa72Fw3wihY'
+[[ "$phc" == "$expected_phc" ]] || fail "fixed Argon2id v=19 test vector"
 [[ "$phc" =~ ^\$argon2id\$v=19\$m=32768,t=3,p=1\$[A-Za-z0-9+/]{43}\$[A-Za-z0-9+/]{43}$ ]] || fail "PHC parameters and version"
+short_password="$(printf '%1024s' '' | tr ' ' x)"
+long_password="$(printf '%1025s' '' | tr ' ' x)"
+_tnx_auth_password_within_limit "$short_password" || fail "1024-byte password must be accepted"
+if _tnx_auth_password_within_limit "$long_password"; then fail "passwords over 1024 bytes must be rejected"; fi
+if _tnx_argon2_hash "$long_password" "$salt" >/dev/null 2>&1; then fail "Argon2 hashing must reject over-limit input"; fi
+pass "fixed Argon2id vector and 1024-byte input boundary"
 _tnx_argon2_verify 'correct horse' "$phc" || fail "Argon2id correct-password verification"
 if _tnx_argon2_verify 'wrong horse' "$phc"; then fail "Argon2id wrong-password rejection"; fi
 pass "Argon2id v=19 PHC generation and verification"

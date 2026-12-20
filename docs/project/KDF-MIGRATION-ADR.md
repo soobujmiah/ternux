@@ -65,6 +65,7 @@ References:
 | Parallelism | 1 (`-p 1`) | Predictable CPU and memory use on mobile |
 | Output | 32 bytes (`-l 32`) | Standard output length |
 | Salt | 16 random bytes, represented as 32 lowercase hex characters | 128 bits of random salt entropy |
+| Password input | 1–1024 bytes | Same byte limit on host and guest; no Unicode normalization is performed |
 
 These are initial parameters, not a performance or support claim. Before
 finalizing them, benchmark on the reference Android device under idle and
@@ -158,13 +159,14 @@ availability for an individual profile solely from its package-manager family.
 - Keep Bash, Zsh and Alpine POSIX-shell hooks behaviorally equivalent.
 - Ensure non-interactive commands do not prompt and do not accidentally
   trigger startup verification.
-- Bound password length and input size; avoid command-line argument leakage.
+- Bound password input to 1024 bytes on both host and guest; count bytes under the C locale.
+- Treat the terminal input as an opaque byte sequence: UTF-8 input is hashed as entered, with no Unicode normalization; do not pass passwords through argv or logs.
 - Preserve the existing startup-password Ctrl+C review requirement: restore
   terminal echo/state on every exit path and verify cancellation behavior.
 
 ## 6. Required tests
 
-- Known Argon2id v=19 test vector and deterministic PHC output.
+- Fixed Argon2id v=19 test vector and deterministic PHC output, independently cross-checked against an Argon2 reference implementation.
 - Correct password, incorrect password, empty input, long input and invalid
   UTF-8/byte handling policy.
 - Strict parsing: unsupported version/algorithm/cost, huge cost values,

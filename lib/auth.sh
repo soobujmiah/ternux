@@ -27,8 +27,14 @@ _tnx_auth_lock() {
   flock "$TNX_AUTH_LOCK_FD"
 }
 
+_tnx_auth_password_within_limit() {
+  local LC_ALL=C password="$1"
+  [ -n "$password" ] && (( ${#password} <= 1024 ))
+}
+
 _tnx_argon2_hash() {
   local password="$1" salt="$2" encoded
+  _tnx_auth_password_within_limit "$password" || return 2
   [[ "$salt" =~ ^[0-9a-f]{32}$ ]] || return 2
   command -v argon2 >/dev/null 2>&1 || return 127
   encoded="$(printf '%s' "$password" | argon2 "$salt" -id -t 3 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null)" || return 1
@@ -38,6 +44,7 @@ _tnx_argon2_hash() {
 
 _tnx_argon2_verify() {
   local password="$1" encoded="$2" rest salt_b64 salt padded actual
+  _tnx_auth_password_within_limit "$password" || return 1
   [[ "$encoded" =~ ^\$argon2id\$v=19\$m=32768,t=3,p=1\$[A-Za-z0-9+/]{43}\$[A-Za-z0-9+/]{43}$ ]] || return 1
   rest="${encoded#\$argon2id\$v=19\$m=32768,t=3,p=1\$}"
   salt_b64="${rest%%\$*}"
@@ -64,6 +71,7 @@ _tnx_auth_read_record() {
 
 _tnx_auth_verify_record() {
   local password="$1" file="$2" record salt digest extra actual
+  _tnx_auth_password_within_limit "$password" || return 1
   record="$(_tnx_auth_read_record "$file")" || return 1
   case "$record" in
     "v2 "*)
@@ -80,6 +88,7 @@ _tnx_auth_verify_record() {
 
 _tnx_auth_write_v2() {
   local file="$1" password="$2" expected_source_hash="${3:-}" config salt encoded tmp current_hash
+  _tnx_auth_password_within_limit "$password" || return 1
   config="${file%/*}"
   [ -d "$config" ] && [ ! -L "$config" ] || return 1
   [ ! -L "$file" ] || return 1
@@ -221,6 +230,11 @@ tnx_cmd_auth() {
   IFS= read -r -s -u "$tty_fd" entered || { printf '\n' >&2; [ "$tty_fd" = 3 ] && exec 3>&-; return 1; }
   printf '\n' >&2
   [ "$tty_fd" = 3 ] && exec 3>&-
+  if ! _tnx_auth_password_within_limit "$entered"; then
+    unset entered
+    tnx_fail "Startup password exceeds the 1024-byte limit."
+    return 1
+  fi
   if ! _tnx_auth_verify_record "$entered" "$file"; then
     unset entered
     tnx_fail "Startup password is incorrect or the verifier could not be checked."

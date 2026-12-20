@@ -23,6 +23,10 @@ if len(pins) != 1:
 print(pins.pop())
 PY
 )"
+if grep -Eq 'raw\.githubusercontent\.com/soobujmiah/ternux/[0-9a-f]{40}/install\.sh' "$ROOT/install.sh"; then
+  echo 'FAIL: install.sh contains a stale self-pinned bootstrap URL; README is the single source of truth' >&2
+  exit 1
+fi
 curl -fsSL --retry 2 --connect-timeout 15 "https://codeload.github.com/soobujmiah/ternux/tar.gz/$pin" -o "$TMP/documented.tar.gz"
 tar -xzf "$TMP/documented.tar.gz" -C "$TMP"
 root_name="$(tar -tzf "$TMP/documented.tar.gz" | sed -n '1{s#/.*##;p;}')"

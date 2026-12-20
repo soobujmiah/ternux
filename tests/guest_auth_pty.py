@@ -8,7 +8,6 @@ import pathlib
 import pty
 import select
 import shutil
-import subprocess
 import tempfile
 import termios
 import time
@@ -80,10 +79,12 @@ def main() -> None:
         assert echo, "terminal echo was not restored after legacy failure"
         assert b"wrong-password" not in output, "password was echoed to the terminal"
 
-        encoded = subprocess.run(
-            ["argon2", salt, "-id", "-t", "3", "-m", "15", "-p", "1", "-l", "32", "-e", "-v", "13"],
-            input=b"argon2-passphrase", stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
-        ).stdout.decode().strip()
+        # Fixed cross-checked Argon2id v=19 PHC vector for this password/salt.
+        encoded = (
+            "$argon2id$v=19$m=32768,t=3,p=1$"
+            "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY$"
+            "vJNxP99WC5PbvTMK9FBHcTyhuNXO3Q0cjcu288FGsXc"
+        )
         auth_file.write_text(f"v2 {encoded}\n")
         auth_file.chmod(0o600)
         code, output, echo = run_helper(helper, "argon2-passphrase")
