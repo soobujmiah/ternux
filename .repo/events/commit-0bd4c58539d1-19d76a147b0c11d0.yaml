@@ -1,0 +1,7 @@
+event_id: commit-0bd4c58539d1-19d76a147b0c11d0
+repository: soobujmiah/ternux
+commit: 0bd4c58539d1b992db42f049a5d84e39a22d9a11
+kind: commit
+occurred_at: '2026-12-19T17:41:41Z'
+status: completed
+summary: 'fix(website): correct remaining bilingual inline whitespace'

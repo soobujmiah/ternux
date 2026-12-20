@@ -27,11 +27,21 @@ anything. RC candidates can be published from main. Stable publication can
 only be triggered from the immutable v3.1.0 tag by the repository owner with
 explicit confirmation and protected environment approval. No stable
 publication has been triggered as part of this change.
+Rechecked on 2026-11-16, the stable APT bootstrap/key/index and the RC signed
+index return HTTP 404. The RC bootstrap and signing key return HTTP 200, but
+neither hosted repository can currently install `ternux` with `pkg install`.
+The owner decided on 2026-12-16 to republish the stable APT channel, and
+reaffirmed that decision for v3.1.0. This is an implementation decision, not
+evidence that the repository is already live.
 Until the owner explicitly runs and approves the stable workflow and the
 published key, signed index, package metadata and URLs are verified, stable
 APT remains unavailable. Do not use pkg install ternux yet. The pinned source
 installer remains the supported installation route; see the
 [main installation guide](../README.md).
+
+Current implementation and release evidence are summarized in the
+[project roadmap](project/PROJECT-ROADMAP.html) and
+[requirements tracker](project/REQUIREMENTS-TRACKER.html).
 
 ## Trust fingerprint
 
