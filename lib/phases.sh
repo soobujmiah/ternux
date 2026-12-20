@@ -478,7 +478,7 @@ tnx_find_terfetch() {
 }
 
 tnx_phase_debian() {
-  local user_name="${1:-ternux}" package_family input_engine=ibus-avro
+  local user_name="${1:-ternux}" package_family input_engine=ibus-avro storage_mode
   [ "$(tnx_distro)" != alpine ] || input_engine=m17n:bn:avro-phonetic
   local resource_dir="${BASH_SOURCE[0]%/*}" terfetch_path=""
   terfetch_path="$(tnx_find_terfetch "$resource_dir")" || {
@@ -800,10 +800,15 @@ VLC_DESKTOP
     return 1
   }
 
+  storage_mode="$(_tnx_storage_policy_mode)" || {
+    tnx_fail "Could not read the Android shared-storage policy before configuring desktop shortcuts."
+    return 1
+  }
   tnx_guest_login --shared-tmp -- bash -c "
     set -e
     U='${user_name}'
     FAMILY='${package_family}'
+    STORAGE_MODE='${storage_mode}'
     if ! id -u \"\$U\" >/dev/null 2>&1; then
       if [ \"\$FAMILY\" = apk ]; then adduser -D \"\$U\"; else useradd -m -s /bin/bash \"\$U\"; fi
     fi
@@ -845,10 +850,22 @@ VLC_DESKTOP
     gtk_theme_install_override 4.0 '${gtk4_user_css_b64}'
     install -d -o \"\$U\" -g \"\$U\" -m 0755 \"\$H/.config/gtk-3.0\"
     bookmarks=\"\$H/.config/gtk-3.0/bookmarks\"
-    touch \"\$bookmarks\"
-    grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
-    chown \"\$U:\$U\" \"\$bookmarks\"
-    chmod 0644 \"\$bookmarks\"
+    [ ! -L \"\$bookmarks\" ] || { echo "Refusing symlinked GTK bookmarks file." >&2; exit 1; }
+    if [ \"\$STORAGE_MODE\" != none ]; then
+      touch \"\$bookmarks\"
+      grep -Fxq 'file:///sdcard SD Card' \"\$bookmarks\" || printf '%s\\n' 'file:///sdcard SD Card' >> \"\$bookmarks\"
+      chown \"\$U:\$U\" \"\$bookmarks\"
+      chmod 0644 \"\$bookmarks\"
+    elif [ -f \"\$bookmarks\" ]; then
+      bookmark_tmp=\"\$(mktemp \"\$H/.config/gtk-3.0/.bookmarks.XXXXXX\")\"
+      if grep -Fvx 'file:///sdcard SD Card' \"\$bookmarks\" > \"\$bookmark_tmp\"; then :; else
+        grep_status=\"\$?\"
+        [ \"\$grep_status\" -eq 1 ] || { rm -f \"\$bookmark_tmp\"; exit \"\$grep_status\"; }
+      fi
+      chown \"\$U:\$U\" \"\$bookmark_tmp\"
+      chmod 0644 \"\$bookmark_tmp\"
+      mv -f \"\$bookmark_tmp\" \"\$bookmarks\"
+    fi
     install -d -o \"\$U\" -g \"\$U\" -m 0755 \"\$H/Pictures\"
     if [ -L \"\$H/Pictures/Ternux\" ] && [ \"\$(readlink \"\$H/Pictures/Ternux\")\" = /sdcard/Pictures/Ternux ]; then
       rm \"\$H/Pictures/Ternux\"
@@ -970,10 +987,16 @@ DESKTOP
     cp /usr/share/applications/ternux-flashlight.desktop "\$H/Desktop/Ternux-Flashlight.desktop"
     chown "\$U:\$U" "\$H/Desktop/Ternux-Camera.desktop" "\$H/Desktop/Ternux-Photos.desktop" "\$H/Desktop/Ternux-Flashlight.desktop"
     chmod 0755 "\$H/Desktop/Ternux-Camera.desktop" "\$H/Desktop/Ternux-Photos.desktop" "\$H/Desktop/Ternux-Flashlight.desktop"
-    if [ ! -e "\$H/Desktop/SD-Card.desktop" ]; then
-      cp /usr/share/applications/ternux-sdcard.desktop "\$H/Desktop/SD-Card.desktop"
-      chown "\$U:\$U" "\$H/Desktop/SD-Card.desktop"
-      chmod 0755 "\$H/Desktop/SD-Card.desktop"
+    if [ \"\$STORAGE_MODE\" != none ]; then
+      if [ ! -e \"\$H/Desktop/SD-Card.desktop\" ]; then
+        cp /usr/share/applications/ternux-sdcard.desktop \"\$H/Desktop/SD-Card.desktop\"
+        chown \"\$U:\$U\" \"\$H/Desktop/SD-Card.desktop\"
+        chmod 0755 \"\$H/Desktop/SD-Card.desktop\"
+      fi
+    elif [ -f \"\$H/Desktop/SD-Card.desktop\" ] && [ ! -L \"\$H/Desktop/SD-Card.desktop\" ] &&
+         grep -Fxq 'Exec=thunar /sdcard' \"\$H/Desktop/SD-Card.desktop\" &&
+         grep -Fxq 'Comment=Open Android shared storage in Thunar' \"\$H/Desktop/SD-Card.desktop\"; then
+      rm -f \"\$H/Desktop/SD-Card.desktop\"
     fi
     for mime in image/jpeg image/png image/gif image/webp image/tiff image/bmp; do
       runuser -u "\$U" -- env HOME="\$H" xdg-mime default org.xfce.ristretto.desktop "\$mime" || true
