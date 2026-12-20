@@ -166,7 +166,7 @@ tx logs view               # লাইভ-ফলোইং লগ ভিউয়
 `tx storage grant /sdcard/DIRECTORY` ব্যবহার করুন। শুধু grant করা directory চালু
 করতে `tx storage scoped-only`, সম্পূর্ণ storage যুক্ত করতে স্পষ্টভাবে
 `tx storage allow-all`, আর সব bind বন্ধ করতে `tx storage deny-all` ব্যবহার করুন।
-Android storage permission না থাকলে `termux-setup-storage` চালান।
+Android storage permission না থাকলে `termux-setup-storage` চালান। নীতির পরিবর্তন নতুন guest launch-এ কার্যকর হয়; আগে থেকে চলমান desktop session বন্ধ না হওয়া পর্যন্ত তার বর্তমান mount বজায় থাকে।
 
 ## কী কী পাবেন
 
