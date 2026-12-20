@@ -164,6 +164,6 @@ Each slice must be independently reviewable and retain existing CLI access.
   smuggled through a typed argument.
 - All existing manager, Control Center and GTK regression tests pass.
 
-MANAGER-013 remains NOT_STARTED until the single registry/dispatcher is
-implemented and all required clients and tests use it. A document or shared
+MANAGER-013 remains IN_PROGRESS, not complete, until the single
+registry/dispatcher is implemented and all required clients and tests use it. A document or shared
 capability list alone is not completion.
