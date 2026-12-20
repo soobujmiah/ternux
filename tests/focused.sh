@@ -4252,6 +4252,7 @@ target.write_text(json.dumps(data,indent=2)+'\n')
 PYWORKLOAD
 python3 "$ROOT/tools/generate_workload_registry.py" --manifest "$TMP/workloads-test.json" --schema "$ROOT/packaging/workloads.schema.json" --output "$EXT_TEST_LIB/workload-registry.sh" >/dev/null
 export TERNUX_LIB_DIR="$EXT_TEST_LIB"
+export TERNUX_FORCE_LIB_DIR=1
 extension_list="$(TERNUX_LIB_DIR="$EXT_TEST_LIB" bash "$ROOT/bin/ternux" extension list 2>&1)"
 if python3 - "$ROOT/packaging/workloads.json" "$extension_list" <<'PYSTATUS'
 import json, sys
@@ -4497,7 +4498,7 @@ else
   not_ok "extension checksum failure leaves no installed files or staging directory"
 fi
 
-unset TERNUX_LIB_DIR
+unset TERNUX_LIB_DIR TERNUX_FORCE_LIB_DIR
 
 # The guest doctor probe must include managed extension libraries in ldd's
 # search path, or bundled shared objects are falsely reported as missing.

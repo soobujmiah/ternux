@@ -123,6 +123,26 @@ teardown() {
   rm -rf "$root"
 }
 
+@test "layout: stale module override cannot shadow installed package" {
+  local root="$(mktemp -d)"
+  mkdir -p "$root/bin" "$root/lib/ternux" "$root/stale" "$root/home"
+  cp "$TNX_CLI" "$root/bin/ternux"
+  cp -a "$(dirname "$TNX_CLI")/../lib/." "$root/lib/ternux/"
+  cp "$(dirname "$TNX_CLI")/../lib/core.sh" "$root/stale/core.sh"
+  sed -i 's/^TERNUX_VERSION="[^"]*"/TERNUX_VERSION="0.0.1"/' "$root/stale/core.sh"
+
+  run env HOME="$root/home" PREFIX="$root" TERNUX_LIB_DIR="$root/stale" \
+    bash "$root/bin/ternux" --version
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '^ternux v3\.1\.0'
+
+  run env HOME="$root/home" PREFIX="$root" TERNUX_FORCE_LIB_DIR=1 TERNUX_LIB_DIR="$root/stale" \
+    bash "$root/bin/ternux" --version
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '^ternux v0\.0\.1'
+  rm -rf "$root"
+}
+
 @test "guest companion: exposes safe guest commands and rejects host lifecycle" {
   local guest="$(dirname "$TNX_CLI")/ternux-guest"
   run bash "$guest" --version
