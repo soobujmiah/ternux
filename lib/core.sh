@@ -394,7 +394,11 @@ tnx_storage_guest_args() {
   [ "$mode" != none ] || return 0
   root="$(realpath -e /sdcard 2>/dev/null || true)"
   if [ "$mode" = full ]; then
-    [ -n "$root" ] && [ -d "$root" ] && _tnx_login_args+=(--bind "$root:/sdcard")
+    [ -n "$root" ] && [ -d "$root" ] || {
+      echo "Android shared storage is unavailable while full access is enabled; complete Android storage permission, then retry." >&2
+      return 1
+    }
+    _tnx_login_args+=(--bind "$root:/sdcard")
     return 0
   fi
   [ -e "$file" ] || [ -L "$file" ] || return 0
