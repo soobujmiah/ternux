@@ -73,6 +73,11 @@ tnx_storage_guest_args local_args || fail "scoped grant resolution failed"
 tnx_cmd_storage deny-all >/dev/null
 assert_no_binds
 [ -s "$TERNUX_STATE_DIR/storage-allowlist" ] || fail "deny-all deleted the saved explicit grant"
+tnx_cmd_storage grant /sdcard/Models >/dev/null
+assert_mode scoped
+assert_bind "$TEST_SDCARD/Models:/sdcard/Models"
+tnx_cmd_storage deny-all >/dev/null
+assert_no_binds
 tnx_cmd_storage scoped-only >/dev/null
 assert_mode scoped
 assert_bind "$TEST_SDCARD/Models:/sdcard/Models"
