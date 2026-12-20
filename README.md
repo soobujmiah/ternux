@@ -164,7 +164,7 @@ the directories a workload needs with `tx storage grant /sdcard/DIRECTORY`;
 `tx storage scoped-only` applies those grants, `tx storage allow-all` explicitly
 exposes the full `/sdcard` tree, and `tx storage deny-all` disables every bind
 without deleting saved grants. Termux must have Android storage permission for
-any grant or full-storage mode; use `termux-setup-storage` if it is not configured. Policy changes apply to new guest launches; an already-running desktop keeps its existing mounts until that session exits.
+any grant or full-storage mode; use `termux-setup-storage` if it is not configured. New guest commands and desktop sessions use the saved policy; an already-running desktop keeps its existing mounts until that session exits.
 
 ## What you get
 
