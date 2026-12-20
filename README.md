@@ -38,8 +38,9 @@ an optional supervised manager socket provides read-only status and inventory.
 The desktop includes everyday browsing, document, media, camera and audio tools,
 plus Bengali input and phone-sized window handling. Developer toolchains,
 Blender workflows and local CPU/Vulkan AI are optional workloads. Guest files
-can access Android shared storage only with Termux storage permission; one-off
-commands can opt out of the shared-storage mount.
+receive no Android shared-storage mounts by default. Explicit per-directory
+grants or the deliberate `tx storage allow-all` command are required; a
+one-off command can still deny every storage bind with `--no-shared-storage`.
 
 **The four desktop setups I currently maintain are Debian, Ubuntu, Kali Linux,
 and Alpine.** Most device checks were run on a Redmi Turbo 4 Pro with Android 16
@@ -158,9 +159,12 @@ tx logs view      # live-following log viewer: search, export, scroll
 
 Use `tx stop --all` to close every managed Ternux desktop. With the Termux:X11 nightly app, each Ternux desktop guest gets its own tagged Android window and separate settings; `tx start db`, `tx start ub`, `tx start kali`, or `tx start alp` brings the selected window forward. Older X11 apps use one shared window and cannot reliably switch among concurrently running guests. Install multiple profiles with `tx install --distros debian,ubuntu,kali,alpine`; each receives the family-matched Ternux base desktop. `xgo` lists every installed guest and asks which desktop to start when there is more than one. Generic images without a Ternux package recipe are shown as shell-only. See the [support matrix](docs/audit/FEATURE-MATRIX.md) for tested scope and evidence limits.
 
-Use `tx start` to start the saved desktop; `xgo` lists installed guests in catalog order and asks which desktop guest to start. `tx` is the short CLI command. Use `db`/`dbr`/`dbroot`, `ub`/`ubr`/`ubroot`, `alp`/`alpr`/`alproot`, `archx`/`archroot`, `fed`/`fedr`, `suse`/`suser`, `vsh`/`vroot`, or `kali`/`kalir` for the corresponding user/root shells when those guests are installed. Start multiple desktops together, for example `tx start debian ubuntu kali alpine` or `tx start ub db kali alp`. Use `tx distro shell NAME` to enter a profile’s configured regular user (generic images keep their image default), or `tx distro exec NAME -- COMMAND` for any installed PRoot guest. Root remains explicit through `dbroot`, `ubroot`, `alproot` and the matching root aliases. Search PRoot-Distro images with `tx distro search QUERY`; install a generic OCI image with `tx distro image-install IMAGE[:TAG] [NAME]`. Generic images provide guest shells. Named distro profiles use the matching package-manager recipe; arbitrary OCI images provide guest shells until a family recipe is added. Android shared storage is mounted at `/sdcard` in every managed guest by default, so
-models and files are available directly. Termux must have Android storage permission;
-use `termux-setup-storage` once if `/sdcard` is missing.
+Use `tx start` to start the saved desktop; `xgo` lists installed guests in catalog order and asks which desktop guest to start. `tx` is the short CLI command. Use `db`/`dbr`/`dbroot`, `ub`/`ubr`/`ubroot`, `alp`/`alpr`/`alproot`, `archx`/`archroot`, `fed`/`fedr`, `suse`/`suser`, `vsh`/`vroot`, or `kali`/`kalir` for the corresponding user/root shells when those guests are installed. Start multiple desktops together, for example `tx start debian ubuntu kali alpine` or `tx start ub db kali alp`. Use `tx distro shell NAME` to enter a profile’s configured regular user (generic images keep their image default), or `tx distro exec NAME -- COMMAND` for any installed PRoot guest. Root remains explicit through `dbroot`, `ubroot`, `alproot` and the matching root aliases. Search PRoot-Distro images with `tx distro search QUERY`; install a generic OCI image with `tx distro image-install IMAGE[:TAG] [NAME]`. Generic images provide guest shells. Named distro profiles use the matching package-manager recipe; arbitrary OCI images provide guest shells until a family recipe is added. Android shared storage is denied by default in every managed guest. Grant only
+the directories a workload needs with `tx storage grant /sdcard/DIRECTORY`;
+`tx storage scoped-only` applies those grants, `tx storage allow-all` explicitly
+exposes the full `/sdcard` tree, and `tx storage deny-all` disables every bind
+without deleting saved grants. Termux must have Android storage permission for
+any grant or full-storage mode; use `termux-setup-storage` if it is not configured.
 
 ## What you get
 

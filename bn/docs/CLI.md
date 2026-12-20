@@ -122,7 +122,8 @@ tx manager migrate --recover
 অথবা `not_observed` (ওখানে কিছু পাওয়া যায়নি)।
 
 `tx manager backup` হলো ternux এর নিজের ছোট, `allowlisted` কনফিগারেশন
-ফাইলের শুধু-পাঠ্য তালিকা (`state`, `phases`, `storage-allowlist`, সংরক্ষিত
+ফাইলের শুধু-পাঠ্য তালিকা (`state`, `phases`, `storage-allowlist`,
+`storage-policy`, সংরক্ষিত
 ডিভাইস প্রোফাইল, এবং প্রতি ইনস্টল করা গেস্টের `distros/NAME/profile`) —
 কোনো গেস্টের আসল `PRoot` ফাইলসিস্টেম নয়। এটি প্রতিটি আইটেমের উপস্থিতি,
 আকার, এবং একটি `SHA-256` হ্যাশ দেখায়, সাথে কোনো ব্যাকআপ আগে থেকে আছে কি
@@ -328,17 +329,23 @@ tx control --no-open
 
 ### `tx storage`
 
-টার্মাক্সে অ্যান্ড্রয়েডের সংরক্ষণ-অনুমতি থাকলে পরিচালিত গেস্ট কমান্ড ও
-ডেস্কটপ সেশনে `/sdcard` যুক্ত হয়। `storage grant` দিয়ে অতিরিক্ত নির্দিষ্ট
-ডিরেক্টরির অনুমতি দেওয়া যায়। শুধু একটি কমান্ডে সব ভাগ করা সংরক্ষণ-জায়গা
-বন্ধ রাখতে `tx distro exec NAME --no-shared-storage -- COMMAND` ব্যবহার করুন। সংরক্ষণ-জায়গার মূল ডিরেক্টরির
-অনুমতি দেওয়া যায় না। দরকার হলে অনুমতি দেওয়ার সময়ই অ্যান্ড্রয়েডের
-সংরক্ষণ-অনুমতি চাওয়া হয়। অনুমতি তুলে নিলে নিবন্ধন মুছে যায়; চলমান ডেস্কটপ
-বন্ধ না হওয়া পর্যন্ত আগের সংযোগটি থাকবে।
+পরিচালিত গেস্টে Android shared storage ডিফল্টভাবে বন্ধ থাকে। নতুন ইনস্টলে
+কোনো storage bind তৈরি হয় না; আগে থেকে স্পষ্টভাবে grant করা directory থাকলে
+সেগুলো scoped অবস্থায় থাকে। `tx storage grant /sdcard/DIRECTORY` বা
+`tx storage scoped-only` দিয়ে শুধু নির্দিষ্ট directory চালু করুন।
+`tx storage allow-all` পুরো `/sdcard` স্পষ্টভাবে যুক্ত করে, আর
+`tx storage deny-all` সব bind বন্ধ করে কিন্তু সংরক্ষিত grant মুছে না।
+একটি কমান্ডে সব storage bind বন্ধ রাখতে
+`tx distro exec NAME --no-shared-storage -- COMMAND` ব্যবহার করুন।
+Android storage permission না থাকলে `termux-setup-storage` চালান।
 
 ```bash
+ternux storage status
 ternux storage list
 ternux storage grant /sdcard/Llms
+ternux storage scoped-only
+ternux storage allow-all
+ternux storage deny-all
 ternux storage revoke /sdcard/Llms
 ```
 

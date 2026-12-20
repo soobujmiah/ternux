@@ -1951,12 +1951,8 @@ guest_login_isolated() {
   local -a host_bind_paths=(/apex /system /system_ext /vendor /odm /product /linkerconfig/ld.config.txt /linkerconfig/com.android.art/ld.config.txt)
   local -a api_cache_paths=("$host_home/.cache/ternux-camera" "$host_home/.cache/ternux-recorder")
 
-  local storage_allowlist="$HOME/.local/share/ternux/storage-allowlist"
-  local storage_root storage_host storage_guest storage_real storage_expected storage_extra
-  # Expose Android storage at the documented /sdcard path in every managed
-  # desktop. The Termux app must already have Android storage permission.
-  storage_root="$(realpath -e /sdcard 2>/dev/null || true)"
-  if [ -n "$storage_root" ] && [ -d "$storage_root" ]; then login_args+=(--bind "$storage_root:/sdcard"); fi
+  # Storage binds follow the persisted deny/scoped/full policy.
+  tnx_storage_guest_args login_args || return 1
   # Interactive terminals launched inside the desktop read the guest shell
   # startup hook too. Expose only the salted verifier, never Termux HOME.
   if [ -e "$startup_hash" ]; then
@@ -1966,18 +1962,7 @@ guest_login_isolated() {
     }
     login_args+=(--bind "$startup_hash:/run/ternux/startup-password")
   fi
-  if [ -e "$storage_allowlist" ]; then
-    [ ! -L "$storage_allowlist" ] && [ -f "$storage_allowlist" ] || { echo "Unsafe Ternux storage allowlist; refusing storage mounts." >&2; return 1; }
-    [ -n "$storage_root" ] && [ -d "$storage_root" ] || { echo "Granted Android storage is unavailable." >&2; return 1; }
-    while IFS=$'\t' read -r storage_host storage_guest storage_extra; do
-      [ -n "$storage_host" ] || continue
-      storage_expected="/sdcard/${storage_host#"$storage_root"/}"
-      [ -z "$storage_extra" ] && [[ "$storage_host" == "$storage_root"/* && "$storage_host" != *:* && "$storage_guest" == "$storage_expected" && "$storage_guest" != *:* ]] || { echo "Out-of-scope Ternux storage grant." >&2; return 1; }
-      storage_real="$(realpath -e -- "$storage_host" 2>/dev/null)" || return 1
-      [ "$storage_real" = "$storage_host" ] && [ -d "$storage_host" ] || return 1
-      if [ "$storage_guest" != /sdcard ] || [ -z "$storage_root" ]; then login_args+=(--bind "$storage_host:$storage_guest"); fi
-    done < "$storage_allowlist"
-  fi
+
   login_args+=(--bind "$prefix:$prefix")
   for bind_path in "${host_bind_paths[@]}"; do
     [ -e "$bind_path" ] && login_args+=(--bind "$bind_path:$bind_path")
@@ -2548,10 +2533,15 @@ _ternux_guest_login() {
   [ -z "\${ZSH_VERSION:-}" ] || emulate -L bash
   local distro="\$1"; shift
   local -a login_args=(--isolated)
-  local allowlist="\$HOME/.local/share/ternux/storage-allowlist" startup_hash="\$HOME/.config/ternux/startup-password" root host guest resolved expected extra
+  local state_dir allowlist storage_policy startup_hash root host guest resolved expected extra storage_mode storage_policy_bytes storage_policy_mode_bits no_shared_storage=0
+  state_dir="\${TERNUX_STATE_DIR:-\$HOME/.local/share/ternux}"
+  allowlist="\$state_dir/storage-allowlist"
+  storage_policy="\$state_dir/storage-policy"
+  startup_hash="\$HOME/.config/ternux/startup-password"
   while [ "\$#" -gt 0 ]; do
     case "\$1" in
       --shared-tmp|--shared-x11) login_args+=("\$1"); shift ;;
+      --no-shared-storage) no_shared_storage=1; shift ;;
       --user|--bind|--env)
         [ "\$#" -ge 2 ] || { printf 'Missing value for %s\n' "\$1" >&2; return 2; }
         login_args+=("\$1" "\$2"); shift 2 ;;
@@ -2567,18 +2557,45 @@ _ternux_guest_login() {
     }
     login_args+=(--bind "\$startup_hash:/run/ternux/startup-password")
   fi
-  if [ -e "\$allowlist" ]; then
-    [ ! -L "\$allowlist" ] && [ -f "\$allowlist" ] || return 1
-    root="\$(realpath -e /sdcard 2>/dev/null)" || return 1
-    while IFS=$'\t' read -r host guest extra; do
-      [ -n "\$host" ] || continue
-      expected="/sdcard/\${host#"\$root"/}"
-      [ -z "\$extra" ] && [[ "\$host" == "\$root"/* && "\$host" != *:* && "\$guest" == "\$expected" && "\$guest" != *:* ]] || return 1
-      resolved="\$(realpath -e -- "\$host" 2>/dev/null)" || return 1
-      [ "\$resolved" = "\$host" ] && [ -d "\$host" ] || return 1
-      login_args+=(--bind "\$host:\$guest")
-    done < "\$allowlist"
+  if [ "\$no_shared_storage" -eq 0 ]; then
+    storage_mode=none
+    if [ -e "\$storage_policy" ] || [ -L "\$storage_policy" ]; then
+      [ ! -L "\$storage_policy" ] && [ -f "\$storage_policy" ] || return 1
+      storage_policy_mode_bits="\$(stat -c '%a' "\$storage_policy" 2>/dev/null)" || return 1
+      [ "\$storage_policy_mode_bits" = 600 ] || return 1
+      storage_policy_bytes="\$(wc -c < "\$storage_policy" | tr -d '[:space:]')" || return 1
+      storage_mode="\$(<"\$storage_policy")"
+      case "\$storage_mode:\$storage_policy_bytes" in none:5|scoped:7|full:5) ;; *) return 1 ;; esac
+    elif [ -L "\$allowlist" ] || { [ -e "\$allowlist" ] && [ ! -f "\$allowlist" ]; }; then
+      return 1
+    elif [ -s "\$allowlist" ]; then
+      storage_mode=scoped
+    fi
+    case "\$storage_mode" in
+      none) ;;
+      full)
+        root="\$(realpath -e /sdcard 2>/dev/null)" || return 1
+        [ -d "\$root" ] || return 1
+        login_args+=(--bind "\$root:/sdcard")
+        ;;
+      scoped)
+        if [ -e "\$allowlist" ] || [ -L "\$allowlist" ]; then
+          [ ! -L "\$allowlist" ] && [ -f "\$allowlist" ] || return 1
+          root="\$(realpath -e /sdcard 2>/dev/null)" || return 1
+          while IFS=$'\t' read -r host guest extra; do
+            [ -n "\$host" ] || continue
+            expected="/sdcard/\${host#"\$root"/}"
+            [ -z "\$extra" ] && [[ "\$host" == "\$root"/* && "\$host" != *:* && "\$guest" == "\$expected" && "\$guest" != *:* ]] || return 1
+            resolved="\$(realpath -e -- "\$host" 2>/dev/null)" || return 1
+            [ "\$resolved" = "\$host" ] && [ -d "\$host" ] || return 1
+            login_args+=(--bind "\$host:\$guest")
+          done < "\$allowlist"
+        fi
+        ;;
+      *) return 1 ;;
+    esac
   fi
+
   proot-distro login "\${login_args[@]}" "\$distro" "\$@"
 }
 _ternux_guest_user() {

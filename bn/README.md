@@ -37,8 +37,10 @@ Browser Control Center সীমিত guest action দেয়; ঐচ্ছ�
 read-only status ও inventory প্রকাশ করে। দৈনন্দিন browser, document, media,
 camera ও audio tool-এর সঙ্গে বাংলা input এবং ফোনের মাপের window রয়েছে।
 Development toolchain, Blender workflow এবং local CPU/Vulkan AI ঐচ্ছিক workload।
-Termux storage permission থাকলে guest shared storage ব্যবহার করতে পারে; একবারের
-command-এ shared-storage mount বন্ধ রাখার বিকল্পও আছে।
+পরিচালিত guest-এ Android shared storage ডিফল্টভাবে বন্ধ থাকে। নির্দিষ্ট
+directory grant করতে হবে; পুরো `/sdcard` যুক্ত করতে আলাদাভাবে `tx storage allow-all`
+চালাতে হবে। একবারের command-এ সব storage bind বন্ধ রাখতে `--no-shared-storage`
+ব্যবহার করা যায়।
 
 **বর্তমানে আমরা Debian, Ubuntu, Kali Linux এবং Alpine-এর চারটি desktop setup রক্ষণাবেক্ষণ করি।**
 যন্ত্রের অধিকাংশ পরীক্ষা Redmi Turbo 4 Pro / Android 16 / Adreno 825-এ হয়েছে;
@@ -160,8 +162,11 @@ tx logs view               # লাইভ-ফলোইং লগ ভিউয়
 এক বা একাধিক চলমান সেশন বেছে নিন; `tx stop --all` সব ডেস্কটপ বন্ধ করে।
 গেস্টের সাধারণ শেল খুলতে `db`, `ub`, `kali` বা `alp` চালান; মূল ব্যবহারকারীর
 শেলের জন্য যথাক্রমে `dbroot`, `ubroot`, `kaliroot` বা `alproot` চালান।
-অ্যান্ড্রয়েডের সংরক্ষণ-অনুমতি থাকলে পরিচালিত গেস্টে `/sdcard` স্বয়ংক্রিয়ভাবে
-যুক্ত হয়। পথটি না থাকলে `termux-setup-storage` চালিয়ে গেস্ট আবার শুরু করুন।
+পরিচালিত গেস্টে `/sdcard` ডিফল্টভাবে যুক্ত হয় না। প্রয়োজনীয় directory-র জন্য
+`tx storage grant /sdcard/DIRECTORY` ব্যবহার করুন। শুধু grant করা directory চালু
+করতে `tx storage scoped-only`, সম্পূর্ণ storage যুক্ত করতে স্পষ্টভাবে
+`tx storage allow-all`, আর সব bind বন্ধ করতে `tx storage deny-all` ব্যবহার করুন।
+Android storage permission না থাকলে `termux-setup-storage` চালান।
 
 ## কী কী পাবেন
 
