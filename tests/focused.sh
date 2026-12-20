@@ -752,26 +752,11 @@ check "Termux APT artifacts live outside the website dist directory" bash -c '
   ! grep -R -q "dist/ternux-apt" "$1/packaging/termux"
 ' _ "$ROOT"
 
-# v2 stable distribution is withdrawn through an explicit Pages deploy. The
-# mode preserves signed RC, omits stable APT, and cannot invoke the v2 publisher.
-if python3 - "$ROOT/.github/workflows/termux-apt-release.yml" <<'PYAPTGUARD'
-from pathlib import Path
-import sys
-
-workflow = Path(sys.argv[1]).read_text()
-assert "          - withdraw-v2" in workflow
-assert "          - publish-v2" not in workflow
-job = workflow.split("  withdraw_v2:", 1)[1].split("  deploy:", 1)[0]
-assert "preserve-pages-apt.sh dist rc" in job
-assert "test ! -e dist/apt" in job and "test ! -L dist/apt" in job
-assert "dist/apt-rc/dists/stable/InRelease" in job
-assert "uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5" in job
-assert "needs.withdraw_v2.result == 'success'" in workflow
-PYAPTGUARD
-then
-  ok "stable v2 APT withdrawal preserves RC and cannot republish v2"
+# v3.1.0 stable APT publication is manual, owner-only, and tag-gated.
+if (cd "$ROOT" && python3 tests/termux_apt_release_workflow_contract.py); then
+  ok "v3.1.0 APT publication is owner-confirmed and tag-gated"
 else
-  not_ok "stable v2 APT withdrawal preserves RC and cannot republish v2"
+  not_ok "v3.1.0 APT publication is owner-confirmed and tag-gated"
 fi
 
 apt_fixture="$TMP/apt-fixture"
