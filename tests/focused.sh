@@ -1682,16 +1682,18 @@ else
   not_ok "VirGL launcher checks the real GLX renderer and keeps llvmpipe as the final fallback"
 fi
 
-# The English and Bengali manual must direct users through the managed desktop
-# lifecycle, whose launcher carries the isolated bind policy.
+# The English and Bengali manuals must use the managed lifecycle and explain
+# the deny-by-default storage policy with explicit scoped grants.
 if grep -q 'ternux start' "$ROOT/docs/MANUAL.md" &&
    grep -q 'ternux start' "$ROOT/bn/docs/MANUAL.md" &&
-   grep -q 'termux-setup-storage' "$ROOT/docs/MANUAL.md" &&
-   grep -q 'termux-setup-storage' "$ROOT/bn/docs/MANUAL.md" &&
+   grep -q 'ternux storage grant /sdcard/DIRECTORY' "$ROOT/docs/MANUAL.md" &&
+   grep -q 'ternux storage grant /sdcard/DIRECTORY' "$ROOT/bn/docs/MANUAL.md" &&
+   grep -qi 'denied by default' "$ROOT/docs/MANUAL.md" &&
+   grep -q 'পূর্বনির্ধারিতভাবে যুক্ত হয় না' "$ROOT/bn/docs/MANUAL.md" &&
    ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=' "$ROOT/docs/MANUAL.md" "$ROOT/bn/docs/MANUAL.md"; then
-  ok "English and Bengali manuals use the managed launcher and document default storage"
+  ok "English and Bengali manuals use the managed launcher and document deny-by-default storage grants"
 else
-  not_ok "English and Bengali manuals use the managed launcher and document default storage"
+  not_ok "English and Bengali manuals use the managed launcher and document deny-by-default storage grants"
 fi
 
 # Required failure must stop dependants and only successful phases are marked.
