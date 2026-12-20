@@ -1688,7 +1688,7 @@ if grep -q 'ternux start' "$ROOT/docs/MANUAL.md" &&
    grep -q 'ternux start' "$ROOT/bn/docs/MANUAL.md" &&
    grep -q 'ternux storage grant /sdcard/DIRECTORY' "$ROOT/docs/MANUAL.md" &&
    grep -q 'ternux storage grant /sdcard/DIRECTORY' "$ROOT/bn/docs/MANUAL.md" &&
-   grep -qi 'denied by default' "$ROOT/docs/MANUAL.md" &&
+   grep -qi 'no Android shared-storage bind by default' "$ROOT/docs/MANUAL.md" &&
    grep -q 'পূর্বনির্ধারিতভাবে যুক্ত হয় না' "$ROOT/bn/docs/MANUAL.md" &&
    ! grep -q '^# TERNUX_DESKTOP_LAUNCHER=' "$ROOT/docs/MANUAL.md" "$ROOT/bn/docs/MANUAL.md"; then
   ok "English and Bengali manuals use the managed launcher and document deny-by-default storage grants"
