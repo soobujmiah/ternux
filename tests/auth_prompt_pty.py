@@ -75,7 +75,7 @@ def submit_over_limit(command: list[str], prompt: bytes, env: dict[str, str]) ->
                 break
             output.extend(chunk)
             if not sent and prompt in output:
-                os.write(fd, b"x" * 1025 + b"\\n")
+                os.write(fd, b"x" * 1025 + b"\n")
                 sent = True
         waited, wait_status = os.waitpid(pid, os.WNOHANG)
         if waited:
@@ -114,14 +114,14 @@ def main() -> None:
 
         password_command = [
             "bash", "-c",
-            'source "$1/lib/auth.sh"; source "$1/lib/password.sh"; tnx_fail(){ printf '%s\n' "$*" >&2; }; _tnx_password_read_new "New startup password"',
+            'source "$1/lib/auth.sh"; source "$1/lib/password.sh"; tnx_fail(){ printf "%s\\n" "$*" >&2; }; _tnx_password_read_new "New startup password"',
             "bash", str(ROOT),
         ]
         interrupt_prompt(password_command, b"New startup password: ", env)
 
         auth_command = [
             "bash", "-c",
-            'source "$1/lib/auth.sh"; tnx_fail(){ printf '%s\n' "$*" >&2; }; tnx_info(){ :; }; tnx_ok(){ :; }; tnx_cmd_auth startup',
+            'source "$1/lib/auth.sh"; tnx_fail(){ printf "%s\\n" "$*" >&2; }; tnx_info(){ :; }; tnx_ok(){ :; }; tnx_cmd_auth startup',
             "bash", str(ROOT),
         ]
         interrupt_prompt(auth_command, b"Ternux startup password: ", env)
