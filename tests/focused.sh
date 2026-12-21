@@ -4171,6 +4171,14 @@ if env HOME="$TMP/ext-host-home-provision" PATH="$EXT_HOST_BIN:$PATH" \
     tnx_state_set user sbj; tnx_state_set distro debian
     getconf(){ return 1; }
     proot-distro(){ printf "unexpected provisioning\n" >> "$HTP_DEPS_LOG"; return 0; }
+    # llama-htp-experimental is packaged and available now; force one
+    # extension to report blocked so this still exercises the reject-
+    # before-side-effects gate itself, independent of catalog state.
+    eval "$(declare -f tnx_workload_get | sed "1s/tnx_workload_get/_orig_tnx_workload_get/")"
+    tnx_workload_get() {
+      [ "${1:-}" = llama-htp-experimental ] && [ "${2:-}" = availability ] && { printf "blocked"; return 0; }
+      _orig_tnx_workload_get "$@"
+    }
     ! tnx_cmd_extension install llama-htp-experimental
   ' _ "$ROOT" >/dev/null 2>&1 &&
   [ ! -e "$TMP/htp-deps.log" ]; then
