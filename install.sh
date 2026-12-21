@@ -23,6 +23,7 @@
 #    --distro NAME                   select one named guest profile
 #    --distros LIST                  comma-separated profiles for multiple guests
 #    --with-dev  --with-llm  --with-network  --with-media  --with-blender
+#    --with-native-gui               install host-side deps for `tx gui`
 #    --all                           all optional workloads
 #    --zsh                           use zsh instead of bash
 #    --resume                        continue an interrupted install
@@ -208,6 +209,7 @@ Options
   --distro NAME                   select one named guest profile
   --distros LIST                  comma-separated profiles for multiple guests
   --with-dev --with-llm --with-network --with-media --with-blender
+  --with-native-gui               install host-side deps for `tx gui`
   --all                           all optional workloads
   --zsh                           use zsh instead of bash
   --resume                        continue an interrupted install
@@ -239,7 +241,7 @@ DISTRO_SET=0
 DISTROS_CHOICE=""
 DISTROS_SET=0
 USER_SET=0; LOCALE_SET=0; BACKEND_SET=0; SHELL_SET=0
-WITH_DEV=0; WITH_LLM=0; WITH_NETWORK=0; WITH_MEDIA=0; WITH_BLENDER=0; WITH_ALL=0
+WITH_DEV=0; WITH_LLM=0; WITH_NETWORK=0; WITH_MEDIA=0; WITH_BLENDER=0; WITH_ALL=0; WITH_NATIVE_GUI=0
 FIX="no"
 
 while [ $# -gt 0 ]; do
@@ -288,6 +290,7 @@ while [ $# -gt 0 ]; do
     --with-network) WITH_NETWORK=1 ;;
     --with-media) WITH_MEDIA=1 ;;
     --with-blender) WITH_BLENDER=1 ;;
+    --with-native-gui) WITH_NATIVE_GUI=1 ;;
     --all) WITH_ALL=1; WITH_DEV=1; WITH_LLM=1; WITH_NETWORK=1; WITH_MEDIA=1; WITH_BLENDER=1 ;;
     --doctor) ACTION="doctor"; [ "${2:-}" = "--fix" ] && { FIX="yes"; shift; } ;;
     --fix) FIX="yes" ;;
@@ -413,6 +416,7 @@ case "${ACTION}" in
       [ "$WITH_MEDIA" = "1" ] && INSTALL_ARGS+=(--with-media)
       [ "$WITH_BLENDER" = "1" ] && INSTALL_ARGS+=(--with-blender)
     fi
+    [ "$WITH_NATIVE_GUI" = "1" ] && INSTALL_ARGS+=(--with-native-gui)
     [ "$SHELL_CHOICE" = "zsh" ] && INSTALL_ARGS+=(--zsh)
     [ "$NO_THEME" = "1" ] && INSTALL_ARGS+=(--no-theme)
     if [ "$DISTRO_SET" = "1" ] && [ "$DISTROS_SET" = "1" ]; then

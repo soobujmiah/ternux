@@ -353,6 +353,7 @@ tx install [options]
 | `--with-media` | Install media tools |
 | `--with-blender` | Install Blender, Xvfb, and Python modules needed by bundled asset add-ons; Alpine also gets `xvfb-run`, NumPy, and `py3-requests`; APT also installs `python3-cattr` and `python3-requests` for Blender asset add-ons |
 | `--with-adt-build-tools` | Install Ternux ADT Android build tools on APT guests |
+| `--with-native-gui` | Install host-side dependencies (`pygobject`, `gtk3`, `xfce4-session`, `xfwm4`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
 | `--all` | Install all optional workloads |
 | `--resume` | Skip completed phases and restore the interrupted run’s saved optional workload set |
 | `--ui MODE` | Installer renderer: `auto` (default), `dashboard`, `plain` or `off` |

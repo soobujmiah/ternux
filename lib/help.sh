@@ -208,6 +208,7 @@ Options:
   --with-network       Install network tools
   --with-media         Install media tools
   --with-blender       Install Blender and headless Xvfb support
+  --with-native-gui    Install host-side deps for the native `tx gui` manager
   --all                Install all optional workloads
   --resume             Continue an interrupted install
   --ui MODE            Renderer: auto, dashboard, plain or off (default: auto)
