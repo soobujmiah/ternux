@@ -160,6 +160,13 @@ _tnx_load_remote() {
     _tnx_bootstrap_cleanup
     exit 1
   }
+  # The fetched snapshot is one commit behind HEAD by construction (a commit
+  # cannot embed its own hash), so its own lib/core.sh carries whatever pin
+  # *it* was created with. Force the value this already-verified bootstrap
+  # just downloaded, so a later guest-cli fallback re-download never chases a
+  # stale or unreachable commit.
+  TERNUX_SOURCE_COMMIT="$_TNX_BOOTSTRAP_COMMIT"
+  TERNUX_SOURCE_SHA256="$_TNX_BOOTSTRAP_SHA256"
   return 0
 }
 
