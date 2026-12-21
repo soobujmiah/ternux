@@ -45,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="327bd7216315da36fbdd58291537ae7a5cb707a2"
-_TNX_BOOTSTRAP_SHA256="645f94be524e78c39121ed63675165325edc155b4800990de76ef647074ea8b1"
+_TNX_BOOTSTRAP_COMMIT="fc83160752deb199ec3511c34190fd28a79067c9"
+_TNX_BOOTSTRAP_SHA256="fe59dd2b88426a078738606bff23a9406434f77eb6bc3a674e53ff2453f95a23"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -160,6 +160,13 @@ _tnx_load_remote() {
     _tnx_bootstrap_cleanup
     exit 1
   }
+  # The fetched snapshot is one commit behind HEAD by construction (a commit
+  # cannot embed its own hash), so its own lib/core.sh carries whatever pin
+  # *it* was created with. Force the value this already-verified bootstrap
+  # just downloaded, so a later guest-cli fallback re-download never chases a
+  # stale or unreachable commit.
+  TERNUX_SOURCE_COMMIT="$_TNX_BOOTSTRAP_COMMIT"
+  TERNUX_SOURCE_SHA256="$_TNX_BOOTSTRAP_SHA256"
   return 0
 }
 
