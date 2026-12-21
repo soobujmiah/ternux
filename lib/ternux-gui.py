@@ -68,6 +68,20 @@ def run_cli_json(*args: str) -> dict:
     return json.loads(completed.stdout.decode("utf-8"))
 
 
+def current_guest_plan_id(name: str) -> str | None:
+    """Fetches a guest's current manager.guest.* plan_id fresh (never
+    cached), since the typed CLI operation rejects a stale one."""
+    try:
+        snapshot = run_cli_json("manager", "guests")
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+    for row in snapshot.get("guests") or []:
+        if isinstance(row, dict) and row.get("name") == name:
+            plan_id = row.get("plan_id")
+            return plan_id if isinstance(plan_id, str) else None
+    return None
+
+
 def run_cli_action(*args: str, timeout: int) -> bool:
     try:
         completed = subprocess.run(
@@ -136,7 +150,10 @@ class GuestRow(Gtk.Box):
         self.action_button.set_label(busy_label)
 
         def worker():
-            ok = run_cli_action("manager", "guest", operation, self.name, timeout=timeout)
+            plan_id = current_guest_plan_id(self.name)
+            ok = plan_id is not None and run_cli_action(
+                "manager", "guest", operation, self.name, plan_id, timeout=timeout
+            )
             GLib.idle_add(self.window.on_action_done, self.name, operation, ok)
 
         threading.Thread(target=worker, daemon=True).start()

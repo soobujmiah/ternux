@@ -54,7 +54,7 @@ class ControlCenterTest(unittest.TestCase):
             "command = sys.argv[2]\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
-            "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified'}]},\n"
+            "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
             "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
             "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':6,'operations':[\n"
             " {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
@@ -327,7 +327,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(final["state"], "SUCCEEDED")
         self.assertFalse(final["cancelable"])
         commands = self.log.read_text().splitlines()
-        self.assertEqual(commands.count("manager guest stop debian"), 1)
+        self.assertEqual(sum(1 for row in commands if row.startswith("manager guest stop debian ")), 1)
         self.assertNotIn(";", commands[-1])
         job_file = next((self.prefix / "var/lib/ternux/control/jobs").glob("*.json"))
         self.assertEqual(job_file.stat().st_mode & 0o777, 0o600)
@@ -367,7 +367,7 @@ class ControlCenterTest(unittest.TestCase):
         conflict = self.post("/api/v1/guest-actions", second_body)
         self.assertEqual(conflict.code, 409)
         self.assertEqual(json.loads(conflict.read())["error"], "IDEMPOTENCY_CONFLICT")
-        self.assertEqual(self.log.read_text().splitlines().count("manager guest stop debian"), 1)
+        self.assertEqual(sum(1 for row in self.log.read_text().splitlines() if row.startswith("manager guest stop debian ")), 1)
         self.assertNotIn("manager guest start debian", self.log.read_text())
 
     def test_stale_confirmation_is_rejected_after_guest_state_changes(self):
@@ -415,7 +415,7 @@ class ControlCenterTest(unittest.TestCase):
             "command = sys.argv[2]\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
-            "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified'}]},\n"
+            "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
             "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
             "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[\n {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']} ]},\n"
             "}\n"

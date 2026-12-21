@@ -54,6 +54,13 @@
               "string",
               "null"
             ]
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
           }
         },
         "additionalProperties": true

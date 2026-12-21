@@ -83,6 +83,8 @@ generic=next(x for x in g['guests'] if x['name']=='image_1')
 assert generic['desktop_profile'] is False and generic['display'] is None
 assert generic['qualification']=='no-desktop-profile'
 assert all(x['state']=='installed' for x in g['guests'])
+assert all(re.fullmatch(r'sha256:[a-f0-9]{64}', x['plan_id']) for x in g['guests'])
+assert {x['name'] for x in g['guests'] if x['running'] is True}=={'alpine','debian'}
 assert d['command']=='manager.displays' and d['schema_version']=='1.3.0' and d['native_display']==0 and d['native_occupied'] is False
 assert d['migration_preview']['status']=='preview-only' and d['migration_preview']['executor_implemented'] is True and d['migration_preview']['ready_to_execute'] is False
 assert re.fullmatch(r'sha256:[a-f0-9]{64}', d['migration_preview']['plan_id'])
@@ -113,9 +115,9 @@ assert by_id['manager.migrate.apply']['access']=='mutating' and by_id['manager.m
 assert by_id['manager.migrate.recover']['access']=='mutating' and by_id['manager.migrate.recover']['argument_count']==0
 assert by_id['manager.cron.enable']['access']=='mutating' and by_id['manager.cron.enable']['argument_count']==1
 assert by_id['manager.cron.disable']['access']=='mutating' and by_id['manager.cron.disable']['argument_count']==1
-assert by_id['manager.guest.restart']['access']=='mutating' and by_id['manager.guest.restart']['argument_count']==1
-assert by_id['manager.guest.start']['access']=='mutating' and by_id['manager.guest.start']['argument_count']==1
-assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.guest.stop']['argument_count']==1
+assert by_id['manager.guest.restart']['access']=='mutating' and by_id['manager.guest.restart']['argument_count']==2
+assert by_id['manager.guest.start']['access']=='mutating' and by_id['manager.guest.start']['argument_count']==2
+assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.guest.stop']['argument_count']==2
 assert by_id['manager.guest.restart']['clients']==['cli','gtk']
 assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
@@ -131,6 +133,32 @@ assert by_id['manager.restart']['clients']==['cli']
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-plan-fresh" HOME="$TMP/home-guest-plan-fresh" TMPDIR="$TMP/tmp-guest-plan-fresh" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  tnx_cmd_stop_impl(){ printf "stopped\n" > "$TERNUX_STATE_DIR/stop-called"; }
+  _tnx_running_guest_sessions(){ printf "debian\n"; }
+  pgrep(){ return 1; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  tnx_cmd_manager guest stop debian "$plan" >/dev/null || exit 1
+  [ -e "$TERNUX_STATE_DIR/stop-called" ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'fresh guest lifecycle plan is accepted and delegates to the real stop'; else not_ok 'fresh guest lifecycle plan is accepted and delegates to the real stop'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-plan-stale" HOME="$TMP/home-guest-plan-stale" TMPDIR="$TMP/tmp-guest-plan-stale" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_cmd_stop_impl(){ printf "stopped\n" > "$TERNUX_STATE_DIR/stop-called"; }
+  TNX_MANAGER_GUESTS=(debian)
+  _tnx_running_guest_sessions(){ printf "debian\n"; }
+  pgrep(){ return 1; }
+  stale="sha256:$(printf 0 | sha256sum | awk "{print \$1}")"
+  output="$(TERNUX_JSON=1 tnx_cmd_manager guest stop debian "$stale" 2>&1)" && exit 1
+  [ ! -e "$TERNUX_STATE_DIR/stop-called" ] || exit 1
+  printf "%s" "$output" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"code\"]==\"PLAN_STALE\""
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'stale guest lifecycle plan is rejected with PLAN_STALE and does not call through to stop'; else not_ok 'stale guest lifecycle plan is rejected with PLAN_STALE and does not call through to stop'; fi
 
 if env TERNUX_STATE_DIR="$TMP/state-plan-id" HOME="$TMP/home-plan-id" TMPDIR="$TMP/tmp-plan-id" bash -c '
   . "$1/lib/manager.sh"

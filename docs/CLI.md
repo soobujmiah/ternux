@@ -108,6 +108,7 @@ tx manager ssh start
 tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
+tx manager guest start|stop|restart NAME sha256:PLAN_ID
 ```
 
 `tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
@@ -188,6 +189,12 @@ Profile and registry files are journaled before the write; a failed write rolls
 both back. If the process is interrupted, guest starts are blocked until
 `tx manager migrate --recover` restores the prior files. No desktop is stopped
 or restarted by migration.
+
+`tx manager guests --json` includes a per-guest `plan_id` bound to that
+guest's current name and running state. `tx manager guest start|stop|restart`
+requires that plan_id as its second argument and refuses with `PLAN_STALE` if
+the guest's state changed since it was read — re-run `tx manager guests
+--json` and retry with the fresh value.
 
 **Configuration backup and restore.** `tx manager backup --json` inventories
 and lists backups. `tx manager backup create` captures only Ternux's allowlisted
