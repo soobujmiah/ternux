@@ -134,7 +134,7 @@ teardown() {
   run env HOME="$root/home" PREFIX="$root" TERNUX_LIB_DIR="$root/stale" \
     bash "$root/bin/ternux" --version
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q '^ternux v3\.1\.0'
+  echo "$output" | grep -q '^ternux v3\.5\.0'
 
   run env HOME="$root/home" PREFIX="$root" TERNUX_FORCE_LIB_DIR=1 TERNUX_LIB_DIR="$root/stale" \
     bash "$root/bin/ternux" --version

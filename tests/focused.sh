@@ -752,11 +752,11 @@ check "Termux APT artifacts live outside the website dist directory" bash -c '
   ! grep -R -q "dist/ternux-apt" "$1/packaging/termux"
 ' _ "$ROOT"
 
-# v3.1.0 stable APT publication is manual, owner-only, and tag-gated.
+# v3.5.0 stable APT publication is manual, owner-only, and tag-gated.
 if (cd "$ROOT" && python3 tests/termux_apt_release_workflow_contract.py); then
-  ok "v3.1.0 APT publication is owner-confirmed and tag-gated"
+  ok "v3.5.0 APT publication is owner-confirmed and tag-gated"
 else
-  not_ok "v3.1.0 APT publication is owner-confirmed and tag-gated"
+  not_ok "v3.5.0 APT publication is owner-confirmed and tag-gated"
 fi
 
 apt_fixture="$TMP/apt-fixture"
