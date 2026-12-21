@@ -50,7 +50,7 @@ class ControlCenterTest(unittest.TestCase):
             f"log = {str(self.log)!r}\n"
             f"state = {str(self.prefix / 'guest-state')!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
-            "if len(sys.argv) > 1 and sys.argv[1] in {'start','stop'}: open(state,'w',encoding='utf-8').write(sys.argv[1]); print(json.dumps({'command':sys.argv[1],'status':'ok'})); sys.exit(0)\n"
+            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop'}: open(state,'w',encoding='utf-8').write(sys.argv[3]); print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
             "command = sys.argv[2]\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
@@ -288,7 +288,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(response.code, 409)
         self.assertEqual(json.loads(response.read())["error"], "GUEST_ACTION_BLOCKED")
         commands = self.log.read_text().splitlines() if self.log.exists() else []
-        self.assertFalse(any(row.startswith(("start ", "stop ")) for row in commands))
+        self.assertFalse(any(row.startswith(("manager guest start ", "manager guest stop ")) for row in commands))
 
     def test_guest_plan_is_typed_and_confirmation_is_bound_to_exact_plan(self):
         self.assertEqual(self.post("/api/v1/guest-plans", {"operation": "start;rm", "guest": "debian"}).code, 400)
@@ -302,7 +302,7 @@ class ControlCenterTest(unittest.TestCase):
         wrong = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": "wrong", "idempotency_key": "test-stop-key-0001"})
         self.assertEqual(wrong.code, 409)
         commands = self.log.read_text().splitlines() if self.log.exists() else []
-        self.assertFalse(any(row.startswith(("start ", "stop ")) for row in commands))
+        self.assertFalse(any(row.startswith(("manager guest start ", "manager guest stop ")) for row in commands))
 
     def test_guest_action_is_journaled_idempotent_and_executes_only_typed_cli_argv(self):
         plan = self.make_plan("stop")
@@ -327,7 +327,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(final["state"], "SUCCEEDED")
         self.assertFalse(final["cancelable"])
         commands = self.log.read_text().splitlines()
-        self.assertEqual(commands.count("stop debian"), 1)
+        self.assertEqual(commands.count("manager guest stop debian"), 1)
         self.assertNotIn(";", commands[-1])
         job_file = next((self.prefix / "var/lib/ternux/control/jobs").glob("*.json"))
         self.assertEqual(job_file.stat().st_mode & 0o777, 0o600)
@@ -367,8 +367,8 @@ class ControlCenterTest(unittest.TestCase):
         conflict = self.post("/api/v1/guest-actions", second_body)
         self.assertEqual(conflict.code, 409)
         self.assertEqual(json.loads(conflict.read())["error"], "IDEMPOTENCY_CONFLICT")
-        self.assertEqual(self.log.read_text().splitlines().count("stop debian"), 1)
-        self.assertNotIn("start debian", self.log.read_text())
+        self.assertEqual(self.log.read_text().splitlines().count("manager guest stop debian"), 1)
+        self.assertNotIn("manager guest start debian", self.log.read_text())
 
     def test_stale_confirmation_is_rejected_after_guest_state_changes(self):
         plan = self.make_plan("stop")
@@ -381,7 +381,7 @@ class ControlCenterTest(unittest.TestCase):
             response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "stale-plan-key-00001"})
         self.assertEqual(response.code, 409)
         self.assertEqual(json.loads(response.read())["error"], "PLAN_STALE")
-        self.assertFalse(self.log.read_text().splitlines()[-1].startswith("stop "))
+        self.assertFalse(self.log.read_text().splitlines()[-1].startswith("manager guest stop "))
 
     def test_command_success_without_observed_guest_state_is_not_reported_as_success(self):
         plan = self.make_plan("stop")
@@ -407,11 +407,11 @@ class ControlCenterTest(unittest.TestCase):
             f"log = {str(self.log)!r}\n"
             f"state = {str(state)!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' started\\n')\n"
-            "if len(sys.argv) > 1 and sys.argv[1] in {'start','stop'}:\n"
+            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop'}:\n"
             "    time.sleep(5)\n"
-            "    open(state,'w',encoding='utf-8').write(sys.argv[1])\n"
+            "    open(state,'w',encoding='utf-8').write(sys.argv[3])\n"
             "    with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' finished\\n')\n"
-            "    print(json.dumps({'command':sys.argv[1],'status':'ok'})); sys.exit(0)\n"
+            "    print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
             "command = sys.argv[2]\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"

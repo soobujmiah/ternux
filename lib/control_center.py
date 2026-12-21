@@ -378,7 +378,7 @@ def _terminate_guest_action(process, operation: str, guest: str):
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
         subprocess.run(
-            [str(cli_path()), "stop", guest], stdin=subprocess.DEVNULL,
+            [str(cli_path()), "manager", "guest", "stop", guest], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             timeout=30,
         )
@@ -409,7 +409,7 @@ def _run_guest_action(server, job_id: str):
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
         process = subprocess.Popen(
-            [str(cli), operation, job["guest"]], stdin=subprocess.DEVNULL,
+            [str(cli), "manager", "guest", operation, job["guest"]], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             start_new_session=True,
         )
