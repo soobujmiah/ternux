@@ -4111,8 +4111,8 @@ tnx_prompt_user_password() {
 # Item catalogue for the interactive optional-software checklist. Keep this
 # list aligned with the case labels in tnx_phase_extras.
 TNX_OPTIONAL_ITEMS=(git python node build rust java golang php ripgrep jq gh sqlite3 htop tree geany neovim micro thonny godot adt-build-tools adt-platform-tools adt-ndk adt-cmake adt-cmdline adt-platform llama-vulkan stable-diffusion llama-htp-experimental nmap tmux ffmpeg vlc mpv audacity gimp krita inkscape imagemagick libreoffice-writer libreoffice-calc libreoffice-draw evolution blender celestia claude codex openai-cli hermes openclaw synaptic)
-TNX_OPTIONAL_GROUPS=(DEV DEV DEV DEV LANG LANG LANG LANG DEV DEV DEV DATA SYSTEM SYSTEM IDE IDE IDE IDE GAME ANDROID ANDROID ANDROID ANDROID ANDROID ANDROID AI AI AI NET NET MEDIA MEDIA MEDIA MEDIA DESIGN DESIGN DESIGN DESIGN OFFICE OFFICE OFFICE OFFICE 3D 3D AGENT AGENT AGENT AGENT AGENT)
-TNX_OPTIONAL_LABELS=("Git" "Python" "Node.js" "C/C++ tools" "Rust" "Java JDK" "Go toolchain" "PHP CLI" "ripgrep" "jq" "GitHub CLI" "SQLite" "htop" "tree" "Geany" "Neovim" "Micro editor" "Thonny IDE" "Godot" "ADT Build Tools" "ADT Platform Tools / ADB" "ADT NDK" "ADT CMake" "SDK Manager" "Android API 36" "llama.cpp Vulkan" "Stable Diffusion CPU + Vulkan" "llama.cpp HTP (experimental)" "Nmap" "tmux" "FFmpeg" "VLC" "mpv" "Audacity" "GIMP" "Krita" "Inkscape" "ImageMagick" "LibreOffice Writer" "LibreOffice Calc" "LibreOffice Draw" "Evolution Mail" "Blender" "Celestia astronomy simulator" "Claude Code" "Codex CLI" "OpenAI API CLI" "Hermes" "OpenClaw")
+TNX_OPTIONAL_GROUPS=(DEV DEV DEV DEV LANG LANG LANG LANG DEV DEV DEV DATA SYSTEM SYSTEM IDE IDE IDE IDE GAME ANDROID ANDROID ANDROID ANDROID ANDROID ANDROID AI AI AI NET NET MEDIA MEDIA MEDIA MEDIA DESIGN DESIGN DESIGN DESIGN OFFICE OFFICE OFFICE OFFICE 3D 3D AGENT AGENT AGENT AGENT AGENT SYSTEM)
+TNX_OPTIONAL_LABELS=("Git" "Python" "Node.js" "C/C++ tools" "Rust" "Java JDK" "Go toolchain" "PHP CLI" "ripgrep" "jq" "GitHub CLI" "SQLite" "htop" "tree" "Geany" "Neovim" "Micro editor" "Thonny IDE" "Godot" "ADT Build Tools" "ADT Platform Tools / ADB" "ADT NDK" "ADT CMake" "SDK Manager" "Android API 36" "llama.cpp Vulkan" "Stable Diffusion CPU + Vulkan" "llama.cpp HTP (experimental)" "Nmap" "tmux" "FFmpeg" "VLC" "mpv" "Audacity" "GIMP" "Krita" "Inkscape" "ImageMagick" "LibreOffice Writer" "LibreOffice Calc" "LibreOffice Draw" "Evolution Mail" "Blender" "Celestia astronomy simulator" "Claude Code" "Codex CLI" "OpenAI API CLI" "Hermes" "OpenClaw" "Synaptic")
 
 # Parse number lists used when a TTY key-reading menu is unavailable.
 tnx_parse_workload_selection() {
@@ -4484,15 +4484,17 @@ tnx_install_single() {
   # Every explicitly supplied option takes precedence over its saved value.
   if [ "$resume" -eq 1 ]; then
     local saved_user="" saved_locale="" saved_backend="" saved_shell="" saved_distro=""
-    local saved_extras="" saved_profile=""
+    local saved_extras="" saved_profile="" saved_native_gui=""
     saved_user="$(tnx_state_get user 2>/dev/null || true)"
     saved_locale="$(tnx_state_get locale 2>/dev/null || true)"
     saved_backend="$(tnx_state_get install_backend 2>/dev/null || true)"
     saved_shell="$(tnx_state_get install_shell 2>/dev/null || true)"
+    saved_native_gui="$(tnx_state_get install_native_gui 2>/dev/null || true)"
     [ "$user_explicit" -eq 1 ] || [ -z "$saved_user" ] || user_name="$saved_user"
     [ "$locale_explicit" -eq 1 ] || [ -z "$saved_locale" ] || locale="$saved_locale"
     [ "$backend_explicit" -eq 1 ] || [ -z "$saved_backend" ] || backend="$saved_backend"
     [ "$shell_explicit" -eq 1 ] || [ -z "$saved_shell" ] || shell_choice="$saved_shell"
+    [ "$native_gui_explicit" -eq 1 ] || [ -z "$saved_native_gui" ] || native_gui_choice="$saved_native_gui"
     saved_distro="$(tnx_state_get distro 2>/dev/null || true)"
     [ "$distro_explicit" -eq 1 ] || [ -z "$saved_distro" ] || distro_choice="$saved_distro"
 
@@ -4679,6 +4681,7 @@ tnx_install_single() {
   tnx_state_set "locale" "$locale"
   tnx_state_set "install_backend" "$backend"
   tnx_state_set "install_shell" "$shell_choice"
+  tnx_state_set "install_native_gui" "$native_gui_choice"
   tnx_state_set "distro" "$distro_choice"
   tnx_distro_state_set "$distro_choice" status installing
   tnx_distro_state_set "$distro_choice" user "$user_name"
@@ -4864,7 +4867,9 @@ tnx_install() {
     normalized+=("$distro")
   done
   local has_optional=0 forwarded_arg
-  for forwarded_arg in "${forwarded[@]}"; do case "$forwarded_arg" in --with-*|--all) has_optional=1 ;; esac; done
+  # --with-native-gui installs Termux host packages, not a guest workload, so
+  # it must not trip the per-guest APT/Blender-only restriction below.
+  for forwarded_arg in "${forwarded[@]}"; do case "$forwarded_arg" in --with-native-gui) ;; --with-*|--all) has_optional=1 ;; esac; done
   if [ "$has_optional" -eq 1 ]; then
     for distro in "${normalized[@]}"; do
       tnx_distro_profile "$distro"
@@ -4872,7 +4877,7 @@ tnx_install() {
         [ "$TNX_DP_FAMILY" = apk ] || { tnx_fail "Optional workloads currently support APT guests and Blender on Alpine; '$distro' supports the base desktop profile."; return 2; }
         for forwarded_arg in "${forwarded[@]}"; do
           case "$forwarded_arg" in
-            --with-blender) ;;
+            --with-blender|--with-native-gui) ;;
             --all) tnx_fail "--all is not available for Alpine; select Blender explicitly."; return 2 ;;
             --with-*) tnx_fail "$forwarded_arg is not currently supported on Alpine; select Blender."; return 2 ;;
           esac
