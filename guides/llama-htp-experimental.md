@@ -7,6 +7,17 @@ not a supported or production-ready Ternux feature.
 
 ## Current evidence and limits
 
+**2026-12-21 update:** the published release asset now bundles Ternux's
+broker/launcher (`bin/htp-run`, `libexec/htp-broker.py`,
+`lib/libternux-htp-broker.so`), so `ternux extension install
+llama-htp-experimental` installs successfully. A fresh known-answer re-test on
+Redmi Turbo 4 Pro / SM8735 through the managed install returned `4` for `What
+is 2 + 2? Reply with only the number.`, with all layers on HTP0 and a clean
+broker `closeSession [0, 0]`. This closes the packaging/lifecycle gate for the
+one pinned safe configuration below; it does not change the open HMX/flash-
+attention correctness gaps documented here and in
+[`docs/ACCELERATOR-QUALIFICATION.md`](../docs/ACCELERATOR-QUALIFICATION.html).
+
 The known-answer-safe configuration observed on SM8735 uses HVX-only matmul
 (`GGML_HEXAGON_MM_SELECT=1`) with flash attention disabled. A short
 CPU/HTP comparison and a 2,955-token prompt / 511-token generation returned the

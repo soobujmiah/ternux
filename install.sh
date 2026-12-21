@@ -45,8 +45,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="0817e3c6292671af463c4372e6d99266af09ab93"
-_TNX_BOOTSTRAP_SHA256="2944dc3c8157a836fbdf61fddb25e5591b3aad626f412b6903905c1da50b6068"
+_TNX_BOOTSTRAP_COMMIT="327bd7216315da36fbdd58291537ae7a5cb707a2"
+_TNX_BOOTSTRAP_SHA256="645f94be524e78c39121ed63675165325edc155b4800990de76ef647074ea8b1"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -299,7 +299,7 @@ while [ $# -gt 0 ]; do
     --resume) ACTION="resume" ;;
     --status) ACTION="status" ;;
     --uninstall) ACTION="uninstall" ;;
-    --version) echo "ternux installer v${TERNUX_VERSION:-3.1.0} — https://github.com/soobujmiah/ternux"; exit 0 ;;
+    --version) echo "ternux installer v${TERNUX_VERSION:-3.5.0} — https://github.com/soobujmiah/ternux"; exit 0 ;;
     -h|--help) tnx_installer_usage; exit 0 ;;
     *) echo "[FAIL]  Unknown option: $1" >&2; exit 2 ;;
   esac

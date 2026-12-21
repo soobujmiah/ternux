@@ -14,7 +14,7 @@ tnx_cmd_extension() {
   module_dir="$(CDPATH= cd -- "$(dirname -- "$module")" 2>/dev/null && pwd -P)" || return 1
   _tnx_extension_load_registry "$module_dir" || return 1
   if ! getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
-    user="$(tnx_state_get user)"
+    user="$(tnx_distro_user)"
     [ -n "$user" ] || { _tnx_extension_fail "Install Ternux before installing extensions."; return 1; }
     . "$module_dir/phases.sh"
     if [[ "$subcmd" == install || "$subcmd" == repair ]]; then
@@ -141,7 +141,7 @@ _tnx_extension_install() {
   local -a runtime_libraries required_executables required_files required_directories post_install_notes
   [ -n "$name" ] || { _tnx_extension_fail "Choose an extension: ternux extension list"; return 2; }
   case "$mode" in install|repair) ;; *) _tnx_extension_fail "Unknown extension operation '$mode'."; return 2 ;; esac
-  _tnx_extension_load_registry || return 1
+  { [ "${#TNX_WORKLOAD[@]}" -gt 0 ] 2>/dev/null || _tnx_extension_load_registry; } || return 1
   if ! tnx_workload_get "$name" display_name >/dev/null 2>&1; then
     _tnx_extension_fail "Unknown extension '$name'. Run: ternux extension list"
     return 2
@@ -365,7 +365,7 @@ _tnx_extension_install() {
 _tnx_extension_remove() {
   local name="${1:-}" artifact base dest
   [ -n "$name" ] || { _tnx_extension_fail "Choose an extension: ternux extension list"; return 2; }
-  _tnx_extension_load_registry || return 1
+  { [ "${#TNX_WORKLOAD[@]}" -gt 0 ] 2>/dev/null || _tnx_extension_load_registry; } || return 1
   artifact="$(tnx_workload_get "$name" release_tag 2>/dev/null)" || {
     _tnx_extension_fail "Unknown extension '$name'. Run: ternux extension list"; return 2;
   }

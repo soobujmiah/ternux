@@ -752,11 +752,11 @@ check "Termux APT artifacts live outside the website dist directory" bash -c '
   ! grep -R -q "dist/ternux-apt" "$1/packaging/termux"
 ' _ "$ROOT"
 
-# v3.1.0 stable APT publication is manual, owner-only, and tag-gated.
+# v3.5.0 stable APT publication is manual, owner-only, and tag-gated.
 if (cd "$ROOT" && python3 tests/termux_apt_release_workflow_contract.py); then
-  ok "v3.1.0 APT publication is owner-confirmed and tag-gated"
+  ok "v3.5.0 APT publication is owner-confirmed and tag-gated"
 else
-  not_ok "v3.1.0 APT publication is owner-confirmed and tag-gated"
+  not_ok "v3.5.0 APT publication is owner-confirmed and tag-gated"
 fi
 
 apt_fixture="$TMP/apt-fixture"
@@ -4171,6 +4171,16 @@ if env HOME="$TMP/ext-host-home-provision" PATH="$EXT_HOST_BIN:$PATH" \
     tnx_state_set user sbj; tnx_state_set distro debian
     getconf(){ return 1; }
     proot-distro(){ printf "unexpected provisioning\n" >> "$HTP_DEPS_LOG"; return 0; }
+    # llama-htp-experimental is packaged and available now; force one
+    # extension to report blocked (right after every registry (re)load,
+    # since tnx_cmd_extension sources workload-registry.sh itself) so this
+    # still exercises the reject-before-side-effects gate, independent of
+    # catalog state.
+    eval "$(declare -f _tnx_extension_load_registry | sed "1s/_tnx_extension_load_registry/_orig_tnx_extension_load_registry/")"
+    _tnx_extension_load_registry() {
+      _orig_tnx_extension_load_registry "$@" || return 1
+      TNX_WORKLOAD["llama-htp-experimental|availability"]=blocked
+    }
     ! tnx_cmd_extension install llama-htp-experimental
   ' _ "$ROOT" >/dev/null 2>&1 &&
   [ ! -e "$TMP/htp-deps.log" ]; then
