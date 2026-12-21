@@ -136,8 +136,9 @@ then ok 'manager snapshots validate against schemas; capability list matches dis
 
 if env TERNUX_STATE_DIR="$TMP/state-guest-plan-fresh" HOME="$TMP/home-guest-plan-fresh" TMPDIR="$TMP/tmp-guest-plan-fresh" bash -c '
   . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
   tnx_cmd_stop_impl(){ printf "stopped\n" > "$TERNUX_STATE_DIR/stop-called"; }
-  TNX_MANAGER_GUESTS=(debian)
   _tnx_running_guest_sessions(){ printf "debian\n"; }
   pgrep(){ return 1; }
   plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
