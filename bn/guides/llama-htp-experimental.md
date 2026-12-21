@@ -7,6 +7,16 @@ experiment; supported বা production-ready Ternux feature নয়।
 
 ## বর্তমান evidence ও সীমা
 
+**2026-12-21 update:** published release asset-এ এখন Ternux-এর broker/launcher
+(`bin/htp-run`, `libexec/htp-broker.py`, `lib/libternux-htp-broker.so`) bundled
+আছে, তাই `ternux extension install llama-htp-experimental` সফলভাবে install হয়।
+Redmi Turbo 4 Pro / SM8735-এ managed install দিয়ে fresh known-answer re-test-এ
+`What is 2 + 2? Reply with only the number.`-এর উত্তর `4` এসেছে, সব layer
+HTP0-এ, এবং broker `closeSession [0, 0]` পরিষ্কার। এটি নিচের একমাত্র pinned
+safe configuration-এর packaging/lifecycle gate বন্ধ করে; এখানে এবং
+[`docs/ACCELERATOR-QUALIFICATION.md`](../docs/ACCELERATOR-QUALIFICATION.html)-এ
+উল্লিখিত open HMX/flash-attention correctness gap পরিবর্তন করে না।
+
 SM8735-এ known-answer-safe configuration-এ HVX-only matmul
 (`GGML_HEXAGON_MM_SELECT=1`) এবং flash attention বন্ধ ছিল। এই device-এ ছোট
 CPU/HTP তুলনা এবং 2,955-token prompt / 511-token generation প্রত্যাশিত recall

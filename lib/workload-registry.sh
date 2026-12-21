@@ -108,14 +108,15 @@ TNX_WORKLOAD['llama-htp-experimental|source_repository']=https://github.com/ggml
 TNX_WORKLOAD['llama-htp-experimental|source_version']=b11582
 TNX_WORKLOAD['llama-htp-experimental|source_commit']=af50f2f248b475d9760f8e67503d01c0f194f5f4
 TNX_WORKLOAD['llama-htp-experimental|manifest_path']=build-manifest.json
-TNX_WORKLOAD['llama-htp-experimental|archive_sha256']=dffcf83fa969f3ccfad238217b4ca7f3d47040e5e5b2fa834ebd3f123d144ea5
-TNX_WORKLOAD['llama-htp-experimental|sidecar_sha256']=5c7e1bad7f1398987c20243f780e3654f3087bbedba822bcba4c03ffd791a50b
+TNX_WORKLOAD['llama-htp-experimental|archive_sha256']=d044fc68d5c3e50a1a37d8597be252fa527c4683921228c78d69023fd7ce1b41
+TNX_WORKLOAD['llama-htp-experimental|sidecar_sha256']=54d2f783cd2d7bff227b75a7db824cf75be25eceadbb240db3fd87cd42fd24d0
 TNX_WORKLOAD['llama-htp-experimental|license_status']=incomplete
-TNX_WORKLOAD['llama-htp-experimental|license_inventory_path']=''
-TNX_WORKLOAD['llama-htp-experimental|license_checksum_path']=''
+TNX_WORKLOAD['llama-htp-experimental|license_inventory_path']=TERNUX-LICENSE
+TNX_WORKLOAD['llama-htp-experimental|license_checksum_path']=ternux-llama-htp-sm8735-b11582.tar.gz.sha256
 TNX_WORKLOAD['llama-htp-experimental|license_expressions']='MIT
-Apache-2.0'
-TNX_WORKLOAD['llama-htp-experimental|license_limitations']='The published prerelease archive contains no broker/launcher files or bundled notice inventory; comprehensive redistribution accounting is incomplete.'
+Apache-2.0
+GPL-3.0-or-later'
+TNX_WORKLOAD['llama-htp-experimental|license_limitations']='Broker/launcher (GPL-3.0-or-later, Ternux'"'"'s own tools/llama-htp/) and llama.cpp'"'"'s MIT/Apache-2.0 LICENSE text are now bundled; a full third-party notice inventory for llama.cpp'"'"'s own bundled dependencies has not been independently audited.'
 TNX_WORKLOAD['llama-htp-experimental|required_permissions']='Existing accessible Qualcomm FastRPC device nodes are required; installer does not change Android permissions.'
 TNX_WORKLOAD['llama-htp-experimental|hardware_requirements']='Linux AArch64 glibc 2.38 or newer.
 Qualcomm SM8735 with Hexagon HTP V73 and existing FastRPC access; other SoCs are not qualified.'
@@ -123,8 +124,8 @@ TNX_WORKLOAD['llama-htp-experimental|verification_commands']='ternux doctor exte
 Run a known-answer through bin/htp-run; verify HTP layer assignment and cancellation/reopen.'
 TNX_WORKLOAD['llama-htp-experimental|cleanup_behavior']='ternux extension remove removes only the recognized managed extension directory; model weights and files outside it are preserved.'
 TNX_WORKLOAD['llama-htp-experimental|support_status']=experimental
-TNX_WORKLOAD['llama-htp-experimental|availability']=blocked
-TNX_WORKLOAD['llama-htp-experimental|availability_note']='The current public prerelease lacks the broker/launcher files required by the Ternux manager; install is disabled until a compatible artifact is published.'
+TNX_WORKLOAD['llama-htp-experimental|availability']=available
+TNX_WORKLOAD['llama-htp-experimental|availability_note']='Packaged with Ternux'"'"'s broker/launcher (tools/llama-htp/); known-answer verified on Redmi Turbo 4 Pro / SM8735 with HVX matmul and flash attention off. Other operator configurations remain unqualified; see docs/ACCELERATOR-QUALIFICATION.md.'
 TNX_WORKLOAD['llama-htp-experimental|minimum_glibc']=2.38
 TNX_WORKLOAD['llama-htp-experimental|primary_binary']=llama-cli
 TNX_WORKLOAD['llama-htp-experimental|required_executables']='bin/llama-cli

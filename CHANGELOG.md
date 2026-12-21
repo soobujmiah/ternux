@@ -10,8 +10,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ---
 
-## Unreleased
+## [3.5.0] — 2026-12-21
 
+- Package Ternux's Binder/FastRPC broker and launcher (`tools/llama-htp/`) into the `llama-htp-experimental` release asset so the managed `tx extension install llama-htp-experimental` path works; the prior published asset lacked these files and installation was disabled. Known-answer re-verified on Redmi Turbo 4 Pro / SM8735 (HVX matmul, flash attention off, full HTP0 layer placement, clean broker shutdown). HMX matmul and flash-attention numerical correctness remain open and unqualified; see `docs/ACCELERATOR-QUALIFICATION.md`.
+- Fix `tx distro_user` resolution in `lib/extension.sh` to respect a guest's own per-distro username instead of only the host's global default user.
 - Consolidate ternuxx into ternux: native, read-only-first `tx manager adb/backup/ssh/cron` diagnostics, with mutating follow-ons for backup create/restore and SSH/cron enable-disable, each hardened against the security defects an owner review found in the source branch (PR #397).
 - Add experimental Hexagon HTP and sustained Vulkan inference benchmark reports, including a 10-minute sustained-load thermal/throttling test and documented caveats about background-app confounds (PRs #412-#415).
 - Rebuild the Ternux website from the information architecture up and redesign it as a rack-and-rule Linux workstation console UI, then rebrand to the product Green colorway (PRs #407-#411).
