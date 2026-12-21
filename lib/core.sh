@@ -15,7 +15,7 @@ TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
 TERNUX_SOURCE_COMMIT="a21d1e67c2e832cec70a4ed751acf7489aa1ee50"
-TERNUX_SOURCE_SHA256="3e9ae17c17c26246c84a6ebe81c6ead4e005397d48ea891f67ff87baf319828f"
+TERNUX_SOURCE_SHA256="e90b17ef8d0b03a751ef2942078b10fb02e1e073a935923b549216bc15acc3b3"
 TERNUX_GUEST_CLI_SHA256="cd9f83e9ed08f920e698a7e69be3424c709cee8f9c420155d1b80137256d0286"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
