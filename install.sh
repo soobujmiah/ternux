@@ -46,8 +46,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="fc83160752deb199ec3511c34190fd28a79067c9"
-_TNX_BOOTSTRAP_SHA256="fe59dd2b88426a078738606bff23a9406434f77eb6bc3a674e53ff2453f95a23"
+_TNX_BOOTSTRAP_COMMIT="4e9aba98c8c8515b5e517b0f9eadab08c13f4b67"
+_TNX_BOOTSTRAP_SHA256="893a43eb8321aacffcf98e6a86aaf67e0edbfbcf9b332fd40ee1fed9a5eb1a1b"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
