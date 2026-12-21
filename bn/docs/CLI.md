@@ -372,6 +372,7 @@ tx install [options]
 | `--with-media` | ছবি ও শব্দের কাজের সরঞ্জাম যোগ করে |
 | `--with-blender` | `Blender`, `Xvfb` এবং `Python module for bundled asset add-ons` যোগ করে; `Alpine`-এ `xvfb-run`, `NumPy` ও `py3-requests` যোগ হয় |
 | `--with-adt-build-tools` | `APT` গেস্টে `Ternux ADT Android build tools` ইনস্টল করে |
+| `--with-native-gui` | নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`pygobject`, `gtk3`, `xfce4-session`, `xfwm4`, `xterm`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
 | `--all` | সব ঐচ্ছিক কাজের সরঞ্জাম যোগ করে |
 | `--resume` | শেষ হওয়া ধাপ বাদ দিয়ে থেমে যাওয়া ইনস্টল চালিয়ে যায় |
 

@@ -3962,7 +3962,7 @@ if env TERNUX_STATE_DIR="$TMP/state-resume-profile" HOME="$TMP/home-resume-profi
     tnx_require_termux(){ :; }
     tnx_confirm(){ return 0; }
     _tnx_execute_install_phase(){
-      local phase="$1"; shift 5
+      local phase="$1"; shift 6
       [ "$phase" != extras ] || printf "%s\n" "$*" > "$TERNUX_STATE_DIR/resumed-extras"
     }
     tnx_install --yes --resume >/dev/null &&

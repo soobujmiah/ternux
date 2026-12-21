@@ -2881,6 +2881,7 @@ tnx_phase_extras() {
       gh) apt_packages+=(gh) ;;
       evolution) apt_packages+=(evolution gnome-online-accounts-gtk) ;;
       celestia) celestia_selected=1; apt_packages+=(python3 gnupg ca-certificates) ;;
+      synaptic) apt_packages+=(synaptic) ;;
       # Every selected ADT component also runs the command-line-tools setup
       # first. Preinstall its Java/unzip requirements here as guest root so
       # ADT's own sudo fallback cannot prompt or stall in the install phase.
@@ -3052,7 +3053,7 @@ TNX_APT_OPTIONAL_INSTALL
   done
   for opt in "${install_opts[@]}"; do
     case "$opt" in
-      dev|llm|network|media|git|python|node|build|rust|java|golang|php|sqlite3|ripgrep|jq|htop|tree|godot|geany|neovim|micro|thonny|gh|nmap|tmux|ffmpeg|vlc|mpv|gimp|krita|inkscape|audacity|imagemagick|libreoffice-writer|libreoffice-calc|libreoffice-draw|blender) ;;
+      dev|llm|network|media|git|python|node|build|rust|java|golang|php|sqlite3|ripgrep|jq|htop|tree|godot|geany|neovim|micro|thonny|gh|nmap|tmux|ffmpeg|vlc|mpv|gimp|krita|inkscape|audacity|imagemagick|libreoffice-writer|libreoffice-calc|libreoffice-draw|blender|synaptic) ;;
       adt-build-tools|adt-platform-tools|adt-ndk|adt-cmake|adt-cmdline|adt-platform)
         if tnx_guest_login --shared-tmp --user "$user_name" -- bash -lc '
           set -e
@@ -3640,16 +3641,39 @@ TX_WRAPPER
   return 0
 }
 
+# Optional host-side dependencies for `tx gui` (the native GTK manager
+# window). Orthogonal to any guest, so this runs once regardless of how many
+# distros are selected. Skips entirely when the owner declined the prompt;
+# tnx_cmd_gui (lib/manager.sh) checks for exactly these packages and reports
+# the matching `pkg install` hint itself if any are still missing.
+tnx_phase_native_gui() {
+  local selected="${1:-0}"
+  [ "$selected" = 1 ] || { tnx_info "Native GUI not selected; skipping."; return 0; }
+  if python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1 &&
+     tnx_has_cmd startxfce4 && tnx_has_cmd xterm; then
+    tnx_ok "Native GUI host dependencies already installed."
+    return 0
+  fi
+  tnx_spin_run "Install native GUI host dependencies" \
+    pkg install -y pygobject gtk3 xfce4-session xfwm4 xterm || {
+    tnx_fail "Could not install native GUI host dependencies."
+    return 1
+  }
+  tnx_ok "Native GUI host dependencies installed. Open it with: tx gui"
+  return 0
+}
+
 # Run one phase through a single call site so its complete stdout/stderr stream
 # can be framed and logged without putting the phase itself in charge of UI.
 _tnx_execute_install_phase() {
-  local phase="$1" user_name="$2" backend="$3" locale="$4" shell_choice="$5"
-  shift 5
+  local phase="$1" user_name="$2" backend="$3" locale="$4" shell_choice="$5" native_gui_choice="$6"
+  shift 6
   local phase_extras=("$@")
   case "$phase" in
     preflight)   tnx_phase_preflight ;;
     packages)    tnx_phase_packages "$backend" ;;
     cli)         tnx_phase_cli ;;
+    native_gui)  tnx_phase_native_gui "$native_gui_choice" ;;
     debian)      tnx_phase_debian "$user_name" ;;
     root_password) tnx_phase_root_password ;;
     user_password) tnx_phase_user_password "$user_name" ;;
@@ -3909,6 +3933,40 @@ tnx_prompt_shell() {
   esac
 }
 
+# Prompt to install the native management GUI's host-side dependencies
+# (pygobject, gtk3, xfce4-session, xfwm4, xterm). Optional and host-wide
+# regardless of how many guests are selected, so it defaults to "no" on
+# timeout or a non-interactive run rather than always answering something,
+# unlike tnx_prompt_shell above.
+tnx_prompt_native_gui() {
+  local timeout="${1:-20}"
+  local tty_fd="" input=""
+
+  if { exec 3<>/dev/tty; } 2>/dev/null; then
+    tty_fd=3
+  elif [ -t 0 ]; then
+    tty_fd=0
+  fi
+
+  if [ -z "$tty_fd" ]; then
+    printf '0\n'
+    return 0
+  fi
+
+  printf "${TNX_CC}?${TNX_C0} Install the native management GUI (tx gui)? [y/N] (${timeout}s): " >&2
+  if ! IFS= read -r -t "$timeout" -u "$tty_fd" input; then
+    printf "\n${TNX_CY}[INFO]${TNX_C0}  Native GUI prompt timed out; skipping.\n" >&2
+    printf '0\n'
+    return 0
+  fi
+
+  input="$(printf '%s' "$input" | tr -d '\r\n' | tr '[:upper:]' '[:lower:]')"
+  case "$input" in
+    y|yes) printf '1\n' ;;
+    *)     printf '0\n' ;;
+  esac
+}
+
 # Prompt for a Debian username when none was explicitly supplied.
 # Falls back to 'ternux' if the prompt times out, input is empty, input is
 # invalid and not corrected before the deadline, or if running non-interactively.
@@ -4052,9 +4110,9 @@ tnx_prompt_user_password() {
 
 # Item catalogue for the interactive optional-software checklist. Keep this
 # list aligned with the case labels in tnx_phase_extras.
-TNX_OPTIONAL_ITEMS=(git python node build rust java golang php ripgrep jq gh sqlite3 htop tree geany neovim micro thonny godot adt-build-tools adt-platform-tools adt-ndk adt-cmake adt-cmdline adt-platform llama-vulkan stable-diffusion llama-htp-experimental nmap tmux ffmpeg vlc mpv audacity gimp krita inkscape imagemagick libreoffice-writer libreoffice-calc libreoffice-draw evolution blender celestia claude codex openai-cli hermes openclaw)
-TNX_OPTIONAL_GROUPS=(DEV DEV DEV DEV LANG LANG LANG LANG DEV DEV DEV DATA SYSTEM SYSTEM IDE IDE IDE IDE GAME ANDROID ANDROID ANDROID ANDROID ANDROID ANDROID AI AI AI NET NET MEDIA MEDIA MEDIA MEDIA DESIGN DESIGN DESIGN DESIGN OFFICE OFFICE OFFICE OFFICE 3D 3D AGENT AGENT AGENT AGENT AGENT)
-TNX_OPTIONAL_LABELS=("Git" "Python" "Node.js" "C/C++ tools" "Rust" "Java JDK" "Go toolchain" "PHP CLI" "ripgrep" "jq" "GitHub CLI" "SQLite" "htop" "tree" "Geany" "Neovim" "Micro editor" "Thonny IDE" "Godot" "ADT Build Tools" "ADT Platform Tools / ADB" "ADT NDK" "ADT CMake" "SDK Manager" "Android API 36" "llama.cpp Vulkan" "Stable Diffusion CPU + Vulkan" "llama.cpp HTP (experimental)" "Nmap" "tmux" "FFmpeg" "VLC" "mpv" "Audacity" "GIMP" "Krita" "Inkscape" "ImageMagick" "LibreOffice Writer" "LibreOffice Calc" "LibreOffice Draw" "Evolution Mail" "Blender" "Celestia astronomy simulator" "Claude Code" "Codex CLI" "OpenAI API CLI" "Hermes" "OpenClaw")
+TNX_OPTIONAL_ITEMS=(git python node build rust java golang php ripgrep jq gh sqlite3 htop tree geany neovim micro thonny godot adt-build-tools adt-platform-tools adt-ndk adt-cmake adt-cmdline adt-platform llama-vulkan stable-diffusion llama-htp-experimental nmap tmux ffmpeg vlc mpv audacity gimp krita inkscape imagemagick libreoffice-writer libreoffice-calc libreoffice-draw evolution blender celestia claude codex openai-cli hermes openclaw synaptic)
+TNX_OPTIONAL_GROUPS=(DEV DEV DEV DEV LANG LANG LANG LANG DEV DEV DEV DATA SYSTEM SYSTEM IDE IDE IDE IDE GAME ANDROID ANDROID ANDROID ANDROID ANDROID ANDROID AI AI AI NET NET MEDIA MEDIA MEDIA MEDIA DESIGN DESIGN DESIGN DESIGN OFFICE OFFICE OFFICE OFFICE 3D 3D AGENT AGENT AGENT AGENT AGENT SYSTEM)
+TNX_OPTIONAL_LABELS=("Git" "Python" "Node.js" "C/C++ tools" "Rust" "Java JDK" "Go toolchain" "PHP CLI" "ripgrep" "jq" "GitHub CLI" "SQLite" "htop" "tree" "Geany" "Neovim" "Micro editor" "Thonny IDE" "Godot" "ADT Build Tools" "ADT Platform Tools / ADB" "ADT NDK" "ADT CMake" "SDK Manager" "Android API 36" "llama.cpp Vulkan" "Stable Diffusion CPU + Vulkan" "llama.cpp HTP (experimental)" "Nmap" "tmux" "FFmpeg" "VLC" "mpv" "Audacity" "GIMP" "Krita" "Inkscape" "ImageMagick" "LibreOffice Writer" "LibreOffice Calc" "LibreOffice Draw" "Evolution Mail" "Blender" "Celestia astronomy simulator" "Claude Code" "Codex CLI" "OpenAI API CLI" "Hermes" "OpenClaw" "Synaptic")
 
 # Parse number lists used when a TTY key-reading menu is unavailable.
 tnx_parse_workload_selection() {
@@ -4340,6 +4398,7 @@ tnx_install_single() {
   local extras=() yes=0 resume=0 full=0 profile="base"
   local user_explicit=0 locale_explicit=0 backend_explicit=0 shell_explicit=0
   local workloads_explicit=0 batch_confirmed=0 workload_csv=""
+  local native_gui_choice=0 native_gui_explicit=0
 
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -4356,6 +4415,7 @@ tnx_install_single() {
         ;;
       --zsh) shell_choice="zsh"; shell_explicit=1 ;;
       --shell) shell_choice="${2:-}"; shell_explicit=1; shift ;;
+      --with-native-gui) native_gui_choice=1; native_gui_explicit=1 ;;
       --workloads)
         [ $# -ge 2 ] || { tnx_fail "--workloads needs a comma-separated list or 'none'."; return 2; }
         workload_csv="$2"; workloads_explicit=1; shift ;;
@@ -4424,15 +4484,17 @@ tnx_install_single() {
   # Every explicitly supplied option takes precedence over its saved value.
   if [ "$resume" -eq 1 ]; then
     local saved_user="" saved_locale="" saved_backend="" saved_shell="" saved_distro=""
-    local saved_extras="" saved_profile=""
+    local saved_extras="" saved_profile="" saved_native_gui=""
     saved_user="$(tnx_state_get user 2>/dev/null || true)"
     saved_locale="$(tnx_state_get locale 2>/dev/null || true)"
     saved_backend="$(tnx_state_get install_backend 2>/dev/null || true)"
     saved_shell="$(tnx_state_get install_shell 2>/dev/null || true)"
+    saved_native_gui="$(tnx_state_get install_native_gui 2>/dev/null || true)"
     [ "$user_explicit" -eq 1 ] || [ -z "$saved_user" ] || user_name="$saved_user"
     [ "$locale_explicit" -eq 1 ] || [ -z "$saved_locale" ] || locale="$saved_locale"
     [ "$backend_explicit" -eq 1 ] || [ -z "$saved_backend" ] || backend="$saved_backend"
     [ "$shell_explicit" -eq 1 ] || [ -z "$saved_shell" ] || shell_choice="$saved_shell"
+    [ "$native_gui_explicit" -eq 1 ] || [ -z "$saved_native_gui" ] || native_gui_choice="$saved_native_gui"
     saved_distro="$(tnx_state_get distro 2>/dev/null || true)"
     [ "$distro_explicit" -eq 1 ] || [ -z "$saved_distro" ] || distro_choice="$saved_distro"
 
@@ -4454,6 +4516,9 @@ tnx_install_single() {
       fi
       if [ "$distro_explicit" -eq 0 ]; then
         distro_choice="$(tnx_prompt_distro "$distro_choice" 300)"
+      fi
+      if [ "$native_gui_explicit" -eq 0 ]; then
+        native_gui_choice="$(tnx_prompt_native_gui 20)"
       fi
     fi
   fi
@@ -4552,6 +4617,7 @@ tnx_install_single() {
         libreoffice-draw) workload_label="LibreOffice Draw (PDF editing and export)" ;;
         evolution) workload_label="Evolution Mail (optional; no mail default)" ;;
         celestia) workload_label="Celestia astronomy simulator" ;;
+        synaptic) workload_label="Synaptic package manager" ;;
         llama-vulkan) workload_label="llama.cpp Vulkan release" ;;
         stable-diffusion) workload_label="Stable Diffusion CPU + Vulkan image generator" ;;
         llama-htp-experimental) workload_label="llama.cpp HTP experimental release" ;;
@@ -4582,7 +4648,7 @@ tnx_install_single() {
     return 0
   fi
 
-  local phases="preflight packages cli debian root_password user_password startup_password gpu audio_fonts launcher aliases extras phantom verify"
+  local phases="preflight packages cli native_gui debian root_password user_password startup_password gpu audio_fonts launcher aliases extras phantom verify"
   local total=14 rc=0 current=0 phase_rc=0 required_failed=0 failed_phase="" failed_current=0 phase="" title=""
   local -a warning_phases=()
 
@@ -4615,6 +4681,7 @@ tnx_install_single() {
   tnx_state_set "locale" "$locale"
   tnx_state_set "install_backend" "$backend"
   tnx_state_set "install_shell" "$shell_choice"
+  tnx_state_set "install_native_gui" "$native_gui_choice"
   tnx_state_set "distro" "$distro_choice"
   tnx_distro_state_set "$distro_choice" status installing
   tnx_distro_state_set "$distro_choice" user "$user_name"
@@ -4641,11 +4708,11 @@ tnx_install_single() {
 
     phase_rc=0
     if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-      _tnx_execute_install_phase "$phase" "$user_name" "$backend" "$locale" "$shell_choice" "${extras[@]}" \
+      _tnx_execute_install_phase "$phase" "$user_name" "$backend" "$locale" "$shell_choice" "$native_gui_choice" "${extras[@]}" \
         2>&1 | tnx_frame_stream
       phase_rc=${PIPESTATUS[0]}
     else
-      _tnx_execute_install_phase "$phase" "$user_name" "$backend" "$locale" "$shell_choice" "${extras[@]}" || phase_rc=$?
+      _tnx_execute_install_phase "$phase" "$user_name" "$backend" "$locale" "$shell_choice" "$native_gui_choice" "${extras[@]}" || phase_rc=$?
     fi
 
     if [ "$phase_rc" -eq 0 ]; then
@@ -4800,7 +4867,9 @@ tnx_install() {
     normalized+=("$distro")
   done
   local has_optional=0 forwarded_arg
-  for forwarded_arg in "${forwarded[@]}"; do case "$forwarded_arg" in --with-*|--all) has_optional=1 ;; esac; done
+  # --with-native-gui installs Termux host packages, not a guest workload, so
+  # it must not trip the per-guest APT/Blender-only restriction below.
+  for forwarded_arg in "${forwarded[@]}"; do case "$forwarded_arg" in --with-native-gui) ;; --with-*|--all) has_optional=1 ;; esac; done
   if [ "$has_optional" -eq 1 ]; then
     for distro in "${normalized[@]}"; do
       tnx_distro_profile "$distro"
@@ -4808,7 +4877,7 @@ tnx_install() {
         [ "$TNX_DP_FAMILY" = apk ] || { tnx_fail "Optional workloads currently support APT guests and Blender on Alpine; '$distro' supports the base desktop profile."; return 2; }
         for forwarded_arg in "${forwarded[@]}"; do
           case "$forwarded_arg" in
-            --with-blender) ;;
+            --with-blender|--with-native-gui) ;;
             --all) tnx_fail "--all is not available for Alpine; select Blender explicitly."; return 2 ;;
             --with-*) tnx_fail "$forwarded_arg is not currently supported on Alpine; select Blender."; return 2 ;;
           esac
