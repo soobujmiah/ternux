@@ -195,12 +195,16 @@ for the full before/after.
 
 ## Known, deferred security debt
 
-- **Startup-password hashing is currently a single salted SHA-256 round**
-  (`lib/auth.sh`, `lib/password.sh`) — not a proper password KDF.
-  The owner has moved migration into v3.1.0 scope (SECURITY-006), but the
-  current implementation remains unchanged until the versioned format,
-  legacy verification/rehash path, recovery behavior and tests are delivered.
-  See [RISK-REGISTER.md](RISK-REGISTER.md).
+- **Startup-password KDF migration is in implementation review** (SECURITY-006,
+  Draft PR #437). The shipped baseline still uses the legacy single salted
+  SHA-256 record until the PR is reviewed and released. The proposed v3.1.0
+  implementation adds Argon2id v2 records, retains legacy verification, and
+  permits only a host-side atomic migration after all installed managed guest
+  hooks and Argon2 packages are ready. Guest hooks are verification-only and
+  never write the host verifier. The shell comparison loop is not a formal
+  constant-time primitive; startup authentication remains a convenience gate,
+  not a security boundary. See [RISK-REGISTER.md](RISK-REGISTER.md) and
+  [KDF-MIGRATION-ADR.md](KDF-MIGRATION-ADR.md).
 - **`backup_restore.py`'s own real-device-only bug** (fixed this session):
   it assumed `os.open()` on the filesystem root succeeds, which Android's
   app sandbox denies — not a security defect in the narrow sense (it

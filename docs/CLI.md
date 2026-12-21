@@ -363,12 +363,26 @@ An interactive install asks for a shared **startup** password and a **sudo/root*
 password for each selected guest before installation begins. Each guest's one
 sudo/root password is applied to both its selected user and its root account;
 `sudo` still requires authentication. The sudo password is stored as a normal
-`/etc/shadow` hash. The startup password is
-checked when an interactive native Termux or managed guest Bash/Zsh shell opens;
-managed Alpine `ash` shells use the same check. Change them with `tx password sudo`
-and `tx password startup`. Only a salted digest of the startup password is
-stored in the mode-0600 Termux config file. `su -` uses the same password as
-that guest user's sudo account.
+`/etc/shadow` hash. The startup password is checked when an interactive native
+Termux or managed guest Bash/Zsh shell opens; managed Alpine `ash` shells use the
+same check. Change them with `tx password sudo` and `tx password startup`.
+
+New startup-password records use Argon2id v2 (PHC format) in the mode-0600
+Termux config file. Existing salted SHA-256 records remain supported until
+migration. Run `tx auth migrate` to verify the legacy password, prepare Argon2
+and the updated verifier hook in every installed managed guest, then atomically
+replace the host record. If any guest cannot be prepared, the legacy record is
+preserved. `tx auth startup` verifies the password and automatically upgrades a
+legacy record only when all installed guests are already ready. `tx password
+startup` creates or replaces a v2 record after guest readiness is confirmed.
+During `tx install`, the startup-password phase writes a v2 record when Argon2
+and the verifier hook are already present in every installed managed guest;
+otherwise it writes a legacy record that `tx auth startup` or `tx auth migrate`
+upgrades once the guests are ready. Startup passwords are limited to 1024 bytes.
+Guest hooks verify the bound record; they never write the host verifier. Host
+and guest prompts disable terminal echo before displaying the password prompt;
+cancellation and rejected over-limit input restore terminal settings.
+`su -` uses the same password as that guest user's sudo account.
 
 The startup check is a convenience gate, not a security boundary. The Termux app
 owner can access guest files and can bypass shell startup files, including by

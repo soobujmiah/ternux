@@ -245,7 +245,7 @@ _tnx_switch_mirror() {
 # if the current mirror yields 404 or missing package archives.
 _tnx_install_core_packages() {
   local apt_force="$1"
-  local pkgs="pulseaudio proot-distro virglrenderer-android util-linux zsh git curl wget nano tar termux-api vulkan-tools"
+  local pkgs="pulseaudio proot-distro virglrenderer-android util-linux zsh git curl wget nano tar termux-api vulkan-tools argon2"
 
   tnx_termux_pkg install -y $apt_force $pkgs && return 0
 
@@ -486,7 +486,7 @@ tnx_phase_debian() {
     return 1
   }
   local welcome_b64 welcome_gui_b64 window_fit_b64 camera_gui_b64 recorder_gui_b64 flashlight_gui_b64 panel_shortcuts_b64 ternux_assets_b64 proot_bwrap_b64 gtk3_user_css_b64 gtk4_user_css_b64 firefox_installer_b64 terfetch_b64 resource
-  for resource in ternux-welcome.sh ternux-welcome-gui.py ternux-window-fit.lua ternux-camera.py ternux-recorder.py ternux-flashlight.py ternux-panel-shortcuts.sh ternux-assets/bin/ternux-proot-bwrap ternux-assets/bin/ternux-rasterize-icons ternux-assets/bin/ternux-ibus-session-init ternux-assets/bin/ternux-ibus-next-engine ternux-assets/bin/ternux-window-fit-x11 ternux-assets/bin/ternux-session-bus ternux-assets/bin/ternux-configure-prompt; do
+  for resource in ternux-welcome.sh ternux-welcome-gui.py ternux-window-fit.lua ternux-camera.py ternux-recorder.py ternux-flashlight.py ternux-panel-shortcuts.sh ternux-assets/bin/ternux-proot-bwrap ternux-assets/bin/ternux-rasterize-icons ternux-assets/bin/ternux-ibus-session-init ternux-assets/bin/ternux-ibus-next-engine ternux-assets/bin/ternux-window-fit-x11 ternux-assets/bin/ternux-session-bus ternux-assets/bin/ternux-configure-prompt ternux-assets/bin/ternux-authenticate; do
     if [ ! -s "$resource_dir/$resource" ] || [ ! -r "$resource_dir/$resource" ]; then
       tnx_fail "Required Ternux desktop resource is missing or unreadable: $resource_dir/$resource"
       return 1
@@ -595,7 +595,7 @@ tnx_phase_debian() {
           printf 'Package: snapd\nPin: version *\nPin-Priority: -1\n' > /etc/apt/preferences.d/ternux-no-snapd
           apt-mark hold snapd >/dev/null 2>&1 || true
         fi
-        timeout --signal=TERM --kill-after=10 3600 apt install -y -o APT::Install-Recommends=false \$DPKG_FORCE -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 sudo nano ca-certificates mousepad galculator evince fonts-noto-core python3-gi python3-xlib gir1.2-gtk-3.0 ibus ibus-gtk3 ibus-gtk4 ibus-avro devilspie2 dbus-x11 pulseaudio pulseaudio-utils pavucontrol x11-utils x11-xkb-utils mesa-utils libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers vulkan-tools adwaita-icon-theme xfce4 xfce4-taskmanager xfce4-terminal zenity vlc ffmpeg ristretto qt5-gtk-platformtheme colord xdg-utils desktop-file-utils util-linux libglib2.0-bin gsettings-desktop-schemas xfconf
+        timeout --signal=TERM --kill-after=10 3600 apt install -y -o APT::Install-Recommends=false \$DPKG_FORCE -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 sudo argon2 nano ca-certificates mousepad galculator evince fonts-noto-core python3-gi python3-xlib gir1.2-gtk-3.0 ibus ibus-gtk3 ibus-gtk4 ibus-avro devilspie2 dbus-x11 pulseaudio pulseaudio-utils pavucontrol x11-utils x11-xkb-utils mesa-utils libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers vulkan-tools adwaita-icon-theme xfce4 xfce4-taskmanager xfce4-terminal zenity vlc ffmpeg ristretto qt5-gtk-platformtheme colord xdg-utils desktop-file-utils util-linux libglib2.0-bin gsettings-desktop-schemas xfconf
         timeout --signal=TERM --kill-after=10 900 apt install -y \$DPKG_FORCE -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 --no-install-recommends synaptic
         if [ '$(tnx_distro)' = ubuntu ]; then apt-mark hold snapd >/dev/null 2>&1 || true; fi
         timeout --signal=TERM --kill-after=10 900 apt remove -y \$DPKG_FORCE -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 guvcview >/dev/null 2>&1 || true
@@ -609,7 +609,7 @@ tnx_phase_debian() {
           # installing libadwaita. Install it without package hooks first.
           pkg_retry apk add --no-scripts appstream
         fi
-        pkg_retry apk add sudo bash shadow musl-utils nano mousepad galculator evince font-noto python3 py3-xlib py3-gobject3 gtk+3.0 glib ibus ibus-gtk3 ibus-gtk4 dbus-x11 pulseaudio pulseaudio-utils pavucontrol mesa mesa-dri-gallium mesa-utils vulkan-loader vulkan-tools desktop-file-utils xdg-utils xdpyinfo setxkbmap util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4 xfce4-taskmanager xfce4-terminal zenity vlc ffmpeg ristretto qt5-qtbase colord
+        pkg_retry apk add sudo bash argon2 shadow musl-utils nano mousepad galculator evince font-noto python3 py3-xlib py3-gobject3 gtk+3.0 glib ibus ibus-gtk3 ibus-gtk4 dbus-x11 pulseaudio pulseaudio-utils pavucontrol mesa mesa-dri-gallium mesa-utils vulkan-loader vulkan-tools desktop-file-utils xdg-utils xdpyinfo setxkbmap util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4 xfce4-taskmanager xfce4-terminal zenity vlc ffmpeg ristretto qt5-qtbase colord
         if [ "$(tnx_distro)" = alpine ]; then
           pkg_retry apk add vlc-qt m17n-lib m17n-db font-noto-bengali rsvg-convert xrdb
         fi
@@ -618,21 +618,21 @@ tnx_phase_debian() {
       pacman)
         pkg_retry pacman -Syu --noconfirm --needed
         install_proot_bwrap_shim
-        pkg_retry pacman -S --noconfirm --needed sudo bash nano mousepad galculator evince noto-fonts python-gobject gtk3 glib2 ibus devilspie2 xorg-xhost xorg-setxkbmap pulseaudio pavucontrol mesa mesa-utils vulkan-icd-loader vulkan-freedreno vulkan-tools xorg-xdpyinfo xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4 xfce4-goodies xfce4-terminal zenity vlc ffmpeg ristretto qt5ct colord
+        pkg_retry pacman -S --noconfirm --needed sudo bash argon2 nano mousepad galculator evince noto-fonts python-gobject gtk3 glib2 ibus devilspie2 xorg-xhost xorg-setxkbmap pulseaudio pavucontrol mesa mesa-utils vulkan-icd-loader vulkan-freedreno vulkan-tools xorg-xdpyinfo xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4 xfce4-goodies xfce4-terminal zenity vlc ffmpeg ristretto qt5ct colord
         ;;
       dnf)
         install_proot_bwrap_shim
-        pkg_retry dnf install -y sudo bash nano mousepad galculator evince google-noto-sans-fonts python3-gobject gtk3 glib2 ibus devilspie2 dbus-x11 pulseaudio pulseaudio-utils pavucontrol mesa-dri-drivers mesa-vulkan-drivers vulkan-loader vulkan-tools glx-utils xorg-x11-utils setxkbmap xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4-panel xfce4-session xfce4-settings xfce4-terminal xfce4-taskmanager zenity vlc ffmpeg ristretto qt5-qtbase colord
+        pkg_retry dnf install -y sudo bash argon2 nano mousepad galculator evince google-noto-sans-fonts python3-gobject gtk3 glib2 ibus devilspie2 dbus-x11 pulseaudio pulseaudio-utils pavucontrol mesa-dri-drivers mesa-vulkan-drivers vulkan-loader vulkan-tools glx-utils xorg-x11-utils setxkbmap xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4-panel xfce4-session xfce4-settings xfce4-terminal xfce4-taskmanager zenity vlc ffmpeg ristretto qt5-qtbase colord
         ;;
       zypper)
         pkg_retry zypper --non-interactive refresh
         install_proot_bwrap_shim
-        pkg_retry zypper --non-interactive install -y sudo bash nano mousepad galculator evince google-noto-sans-fonts python3-gobject gtk3 glib2-tools ibus dbus-1-x11 pulseaudio pulseaudio-utils pavucontrol Mesa-dri Mesa-demo-x libvulkan1 libvulkan_freedreno vulkan-tools xorg-x11-utils setxkbmap xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4-panel xfce4-session xfce4-settings xfce4-terminal xfce4-taskmanager zenity vlc ffmpeg ristretto libqt5-qtbase colord
+        pkg_retry zypper --non-interactive install -y sudo bash argon2 nano mousepad galculator evince google-noto-sans-fonts python3-gobject gtk3 glib2-tools ibus dbus-1-x11 pulseaudio pulseaudio-utils pavucontrol Mesa-dri Mesa-demo-x libvulkan1 libvulkan_freedreno vulkan-tools xorg-x11-utils setxkbmap xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4-panel xfce4-session xfce4-settings xfce4-terminal xfce4-taskmanager zenity vlc ffmpeg ristretto libqt5-qtbase colord
         ;;
       xbps)
         pkg_retry xbps-install -Suy
         install_proot_bwrap_shim
-        pkg_retry xbps-install -Sy sudo bash nano mousepad galculator evince noto-fonts-ttf python3-gobject gtk+3 glib ibus dbus pulseaudio pulseaudio-utils pavucontrol mesa-dri mesa-demos vulkan-loader mesa-vulkan-freedreno vulkan-tools setxkbmap xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4 xfce4-terminal xfce4-taskmanager zenity vlc ffmpeg ristretto qt5-base colord
+        pkg_retry xbps-install -Sy sudo bash argon2 nano mousepad galculator evince noto-fonts-ttf python3-gobject gtk+3 glib ibus dbus pulseaudio pulseaudio-utils pavucontrol mesa-dri mesa-demos vulkan-loader mesa-vulkan-freedreno vulkan-tools setxkbmap xdg-utils desktop-file-utils util-linux fontconfig gsettings-desktop-schemas xfconf adwaita-icon-theme xfce4 xfce4-terminal xfce4-taskmanager zenity vlc ffmpeg ristretto qt5-base colord
         ;;
       *) echo \"Unsupported package manager family: \$FAMILY\" >&2; exit 2 ;;
     esac
@@ -738,6 +738,7 @@ VLC_DESKTOP
     install -m 0755 "\$asset_stage/bin/ternux-ibus-next-engine" /usr/local/bin/ternux-ibus-next-engine
     install -m 0755 "\$asset_stage/bin/ternux-session-bus" /usr/local/bin/ternux-session-bus
     install -m 0755 "\$asset_stage/bin/ternux-window-fit-x11" /usr/local/bin/ternux-window-fit-x11
+    install -m 0755 "\$asset_stage/bin/ternux-authenticate" /usr/local/bin/ternux-authenticate
     install -m 0755 "\$asset_stage/bin/ternux-configure-prompt" /usr/local/bin/ternux-configure-prompt
     printf '%s' '$terfetch_b64' | base64 -d > /usr/local/bin/terfetch
     chmod 0755 /usr/local/bin/terfetch
@@ -1132,15 +1133,43 @@ tnx_phase_user_password() {
 
 # Persist only a salted digest for the interactive startup prompt. The same
 # host-private file is visible from Termux and every PRoot guest.
+# Startup passwords are capped at 1024 bytes so the host and guest verifiers
+# can always check the stored record.
+_tnx_startup_password_fits() {
+  local LC_ALL=C password="$1"
+  [ -n "$password" ] && (( ${#password} <= 1024 ))
+}
+
 tnx_phase_startup_password() {
-  local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest
+  local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest auth_dir
   export -n TERNUX_STARTUP_PASSWORD 2>/dev/null || true
   [ -n "$password" ] || { tnx_fail "A startup password is required."; return 1; }
+  _tnx_startup_password_fits "$password" || { tnx_fail "Startup password must be between 1 and 1024 bytes."; return 1; }
   command -v sha256sum >/dev/null 2>&1 || { tnx_fail "sha256sum is required to configure the startup password."; return 1; }
   mkdir -p -m 0700 "$config" || return 1
   [ ! -L "$config" ] || { tnx_fail "Refusing symlinked startup password directory."; return 1; }
   file="$config/startup-password"
   [ ! -L "$file" ] || { tnx_fail "Refusing symlinked startup password file."; return 1; }
+  # Fresh installs write an Argon2id (v2) record when the host and every
+  # installed managed guest can verify it; otherwise keep the legacy record so
+  # no shell is locked out, and `tx auth migrate` can upgrade it later.
+  if ! declare -F _tnx_auth_write_v2 >/dev/null 2>&1; then
+    for auth_dir in "${_TNX_LIB_DIR:-}" "${_TNX_SRC:+$_TNX_SRC/lib}" "${BASH_SOURCE[0]%/*}"; do
+      if [ -n "$auth_dir" ] && [ -f "$auth_dir/auth.sh" ] && [ ! -L "$auth_dir/auth.sh" ]; then
+        # shellcheck source=/dev/null
+        . "$auth_dir/auth.sh" && break
+      fi
+    done
+  fi
+  if declare -F _tnx_auth_write_v2 >/dev/null 2>&1 && command -v argon2 >/dev/null 2>&1 &&
+     _tnx_auth_guest_ready; then
+    if _tnx_auth_write_v2 "$file" "$password"; then
+      unset password
+      tnx_ok "Shared Argon2id startup password configured for native Termux and managed guest shells."
+      return 0
+    fi
+    tnx_warn "Could not write an Argon2id startup record; using the legacy record. Run tx auth migrate later."
+  fi
   salt="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
   [[ "$salt" =~ ^[0-9a-f]{32}$ ]] || { tnx_fail "Could not generate startup password salt."; return 1; }
   digest="$(builtin printf '%s:%s' "$salt" "$password" | sha256sum | awk '{print $1}')"
@@ -3959,6 +3988,11 @@ tnx_prompt_startup_password() {
     IFS= read -r -s -t "$remaining" -u "$tty_fd" first || { printf '\n%s\n' '[ERROR] Startup password prompt timed out.' >&2; break; }
     printf '\n' >&2
     [ -n "$first" ] || { printf '%s[WARN]%s  A password is required.\n' "$TNX_CY" "$TNX_C0" >&2; continue; }
+    if ! LC_ALL=C _tnx_startup_password_fits "$first"; then
+      printf '%s[WARN]%s  Startup password must be at most 1024 bytes.\n' "$TNX_CY" "$TNX_C0" >&2
+      first=""
+      continue
+    fi
     remaining=$((timeout - (SECONDS - start_time)))
     [ "$remaining" -gt 0 ] || { first=""; break; }
     printf 'Confirm startup password: ' >&2

@@ -48,7 +48,7 @@ jobs:
           set -u
           for attempt in 1 2 3; do
             if sudo apt-get update -o Acquire::Retries=3 &&
-               sudo apt-get install --yes --no-install-recommends bats shellcheck python3-numpy curl gnupg xz-utils lua5.4 zsh; then
+               sudo apt-get install --yes --no-install-recommends argon2 bats shellcheck util-linux python3-numpy curl gnupg xz-utils lua5.4 zsh; then
               exit 0
             fi
             echo "apt attempt ${attempt} failed; retrying..."

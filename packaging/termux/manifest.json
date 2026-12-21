@@ -6,7 +6,7 @@
     "Maintainer": "Sobuj Miah <soobujmiah@users.noreply.github.com>",
     "Section": "science",
     "Priority": "optional",
-    "Depends": "bash, coreutils, grep, sed, gawk, procps, termux-tools",
+    "Depends": "argon2, bash, coreutils, grep, sed, gawk, procps, termux-tools, util-linux",
     "Recommends": "curl, proot-distro",
     "Homepage": "https://github.com/soobujmiah/ternux",
     "Description": [
@@ -278,6 +278,10 @@
     },
     "lib/ternux/ternux-assets/bin/ternux-configure-prompt": {
       "source": "lib/ternux-assets/bin/ternux-configure-prompt",
+      "perm": "755"
+    },
+    "lib/ternux/ternux-assets/bin/ternux-authenticate": {
+      "source": "lib/ternux-assets/bin/ternux-authenticate",
       "perm": "755"
     },
     "lib/ternux/ternux-assets/bin/ternux-ibus-next-engine": {

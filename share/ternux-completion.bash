@@ -10,7 +10,7 @@
 _ternux_completions() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
   local prev="${COMP_WORDS[COMP_CWORD-1]}"
-  local cmds="install distro manager mng manage control extension ext storage guides guide start stop restart status doctor repair verify benchmark profile backend gpu info state logs mic cam update uninstall"
+  local cmds="install distro manager mng manage control extension ext storage guides guide start stop restart status doctor repair verify benchmark profile backend gpu info state logs mic cam auth password update uninstall"
   local global_opts="--help -h --json --verbose --quiet --version -V"
 
   # Top-level: suggest commands and global options
@@ -23,6 +23,16 @@ _ternux_completions() {
 
   # Command-specific completions
   case "$cmd" in
+    auth)
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=($(compgen -W "startup migrate --json --help" -- "$cur"))
+      fi
+      ;;
+    password)
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=($(compgen -W "startup sudo --json --help" -- "$cur"))
+      fi
+      ;;
     profile)
       if [ "$COMP_CWORD" -eq 2 ]; then
         COMPREPLY=($(compgen -W "show save load list compare --json --help" -- "$cur"))

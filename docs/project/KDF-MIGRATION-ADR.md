@@ -6,16 +6,18 @@ lang: "en"
 
 ## Startup-password KDF migration
 
-**Status: DESIGN BASELINE — implementation not started.**
+**Status: IMPLEMENTATION IN PROGRESS — Draft PR #437; not shipped.**
 **Requirement:** SECURITY-006, v3.1.0.
 
 ## 1. Current state
 
-The current startup verifier stores a 32-character hexadecimal salt and a
+The released baseline still stores a 32-character hexadecimal salt and a
 64-character SHA-256 digest in `~/.config/ternux/startup-password`.
-`lib/password.sh` creates the record; `lib/auth.sh` verifies it; generated
-Bash, Zsh and Alpine shell hooks repeat the verification inside PRoot guests.
-The record is selectively bind-mounted into managed guest sessions.
+Draft PR #437 changes the record writer/verifier to Argon2id v2 while retaining
+legacy verification, and replaces duplicated inline guest checks with one
+shared POSIX verifier helper. The host record remains selectively
+bind-mounted into managed guest sessions. This PR is not shipped until review
+and validation complete.
 
 This is a salted one-round digest, not a password KDF. It is not an OS
 security boundary and must not be described as one.
@@ -63,6 +65,7 @@ References:
 | Parallelism | 1 (`-p 1`) | Predictable CPU and memory use on mobile |
 | Output | 32 bytes (`-l 32`) | Standard output length |
 | Salt | 16 random bytes, represented as 32 lowercase hex characters | 128 bits of random salt entropy |
+| Password input | 1–1024 bytes | Same byte limit on host and guest; no Unicode normalization is performed |
 
 These are initial parameters, not a performance or support claim. Before
 finalizing them, benchmark on the reference Android device under idle and
@@ -98,47 +101,72 @@ Legacy records remain recognized only in the exact existing
    value; do not use a first-difference shell utility as the password check.
 3. For a legacy record, verify the existing SHA-256 construction exactly as
    before. A failed password never changes any record.
-4. After a successful legacy verification, create a v2 record using a fresh
-   random salt. Do not overwrite the only valid legacy record from inside a
-   guest shell until an atomic promotion path has been proven.
-5. The preferred guest migration design is a separate pending-record handoff:
-   guest hook writes a bounded v2 candidate to a dedicated pending file; the
-   host promotes it atomically only if the legacy source record still matches
-   the source fingerprint recorded with the candidate. A concurrent password
-   change invalidates the pending migration. The host-side `tx password
-   startup` path may promote directly using a same-directory temporary file
-   and atomic rename.
-6. If migration fails after successful legacy verification, allow the
-   authenticated session but retain the legacy record and emit a generic,
-   secret-free diagnostic. A later successful authentication retries.
-7. Never store plaintext, put a password in argv/environment, log entered
+4. **Only the host-side Ternux process may promote a legacy record.** The
+   migration entry points are `tx auth migrate` and a successful host-side
+   `tx auth startup`. Both must verify the legacy password, confirm Argon2 is
+   available on the host and every installed managed guest, and confirm the
+   updated Bash/Zsh/Alpine hook is installed in every such guest before
+   replacing the verifier.
+5. `tx password startup` on an existing installation must prepare all
+   installed managed guests before writing a new v2 record. New installations
+   install the host and guest Argon2 dependencies and the v1/v2-capable hook
+   before creating the first v2 record.
+6. Re-check the legacy source fingerprint under a host-side lock immediately
+   before promotion. Write the new record to a same-directory temporary file,
+   set mode 0600, fsync where supported, and atomically rename it over the old
+   record. A concurrent password change or any failed guest preparation
+   aborts promotion and leaves the original legacy record intact.
+7. Guest hooks are verification-only. They may read the bound verifier but
+   must never write, rename, delete or otherwise mutate the host verifier.
+   No guest-side pending-record handoff is required or permitted.
+8. If Argon2 or hook preparation fails, retain the legacy record. A successful
+   legacy authentication may still open the current session, but must report
+   that migration was not completed and give the explicit `tx auth migrate`
+   follow-up. Do not silently downgrade a v2 record to SHA-256.
+9. Never store plaintext, put a password in argv/environment, log entered
    secrets, or delete the only valid verifier during an interrupted update.
-
-The guest migration handoff is a design constraint and must be implemented
-and tested before calling SECURITY-006 complete. Do not claim automatic
-migration based only on host CLI migration.
 
 ## 5. Runtime and packaging requirements
 
-- Add the `argon2` executable to the Termux host dependency set and every
-  supported managed guest profile that installs the startup hook.
+The upstream [Argon2 reference CLI](https://github.com/P-H-C/phc-winner-argon2) reads passwords from stdin and supports Argon2id, time/memory/parallelism/output parameters, encoded PHC output and explicit version 13. The following sources establish package recipes or metadata for the base families; they do not prove every derivative profile's configured mirror is reachable or installable at runtime.
+
+| Runtime/package family | Named Ternux profiles | Package | Evidence |
+|---|---|---|---|
+| Termux host | Native Termux | `argon2` | [Termux package recipe](https://github.com/termux/termux-packages/tree/master/packages/argon2) |
+| APT | Debian, Ubuntu, Kali, Deepin, Pardus | `argon2` | [Debian ARM64 package](https://packages.debian.org/bookworm/arm64/argon2); each derivative repository is checked during preflight |
+| APK | Alpine, Chimera, Adélie | `argon2` | [Alpine ARM64 package](https://pkgs.alpinelinux.org/package/v3.22/main/aarch64/argon2), [Chimera package template](https://github.com/chimera-linux/cports/tree/master/main/argon2); Adélie repository availability remains a runtime preflight gate |
+| pacman | Arch Linux ARM, Artix, Manjaro | `argon2` | [Arch Linux ARM aarch64 package](https://archlinuxarm.org/packages/aarch64/argon2); Artix and Manjaro repositories are checked during preflight |
+| DNF | Fedora, Rocky Linux | `argon2` | [Fedora package](https://packages.fedoraproject.org/pkgs/argon2/argon2/); Rocky/EPEL availability is checked during preflight |
+| Zypper | openSUSE | `argon2` | [openSUSE ARM64 repository package index](https://download.opensuse.org/pub/opensuse/distribution/openSUSE-current/repo/oss/aarch64/) |
+| XBPS | Void | `argon2` | [Void upstream package template](https://github.com/void-linux/void-packages/blob/master/srcpkgs/argon2/template); the configured ARM64 repository transaction is checked during preflight |
+
+The installer and migration preflight must run the actual package-manager
+transaction and verify `command -v argon2` in each installed guest. It then
+runs a fixed, non-secret stdin probe using Argon2id v=19, m=32768 KiB, t=1,
+p=1, 32-byte output and encoded PHC output. The probe validates the exact
+version/parameter prefix and 43-character Base64 salt/hash fields. If a
+profile's repository does not provide the package or the CLI contract differs,
+migration must stop before the v2 record is promoted. Do not infer package
+availability for an individual profile solely from its package-manager family.
+
 - Validate the CLI version, stdin handling, PHC output and error behavior on
   Termux, Debian, Ubuntu, Kali and Alpine first; then verify the remaining
   currently named distro recipes without turning that into a new-SoC support
   qualification exercise.
-- If Argon2 is missing or fails, fail closed for authentication; do not fall
-  back to one-round SHA-256 for new records. Legacy verification remains
+- If Argon2 is missing or fails, fail closed for v2 authentication; do not
+  fall back to one-round SHA-256 for new records. Legacy verification remains
   available only to complete migration.
 - Keep Bash, Zsh and Alpine POSIX-shell hooks behaviorally equivalent.
 - Ensure non-interactive commands do not prompt and do not accidentally
   trigger startup verification.
-- Bound password length and input size; avoid command-line argument leakage.
+- Bound password input to 1024 bytes on both host and guest; count bytes under the C locale.
+- Treat the terminal input as an opaque byte sequence: UTF-8 input is hashed as entered, with no Unicode normalization; do not pass passwords through argv or logs.
 - Preserve the existing startup-password Ctrl+C review requirement: restore
   terminal echo/state on every exit path and verify cancellation behavior.
 
 ## 6. Required tests
 
-- Known Argon2id v=19 test vector and deterministic PHC output.
+- Fixed Argon2id v=19 test vector and deterministic PHC output, independently cross-checked against an Argon2 reference implementation.
 - Correct password, incorrect password, empty input, long input and invalid
   UTF-8/byte handling policy.
 - Strict parsing: unsupported version/algorithm/cost, huge cost values,
@@ -148,7 +176,7 @@ migration based only on host CLI migration.
 - Pending migration promotion, stale source fingerprint, concurrent password
   change, concurrent guest logins, interrupted pending write and atomic
   promotion recovery.
-- Host CLI, Bash, Zsh and Alpine shell-hook parity.
+- Host CLI, Bash, Zsh and Alpine shell-hook parity; guest hooks never mutate the bound verifier.
 - Secret-leak tests for stdout, stderr, argv, environment, state and logs.
 - Package presence and CLI contract across each named distro family.
 - Reference-device latency, memory, thermal and repeated-login evidence.
