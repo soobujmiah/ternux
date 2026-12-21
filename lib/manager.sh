@@ -34,6 +34,8 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.cron.disable]=tnx_manager_op_cron_disable
   [manager.cron.enable]=tnx_manager_op_cron_enable
   [manager.displays]=tnx_manager_displays
+  [manager.guest.start]=tnx_manager_op_guest_start
+  [manager.guest.stop]=tnx_manager_op_guest_stop
   [manager.guests]=tnx_manager_guests
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
   [manager.migrate.recover]=tnx_manager_op_migrate_recover
@@ -60,6 +62,8 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.cron.disable]="Disable the specified Ternux-owned scheduled job."
   [manager.cron.enable]="Enable the specified Ternux-owned scheduled job."
   [manager.displays]="Read current and planned workspace display assignments."
+  [manager.guest.start]="Start an installed Ternux desktop guest by name; identical to the top-level 'ternux start' command."
+  [manager.guest.stop]="Stop a running Ternux desktop guest by name; identical to the top-level 'ternux stop' command."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
   [manager.migrate.apply]="Apply an exact, current display migration plan."
   [manager.migrate.recover]="Recover interrupted display migration journals."
@@ -86,6 +90,8 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.cron.disable]="cli"
   [manager.cron.enable]="cli"
   [manager.displays]="cli,gtk,managerd,control_center_snapshot"
+  [manager.guest.start]="cli,control_center"
+  [manager.guest.stop]="cli,control_center"
   [manager.guests]="cli,managerd,control_center_snapshot"
   [manager.migrate.apply]="cli"
   [manager.migrate.recover]="cli"
@@ -106,6 +112,8 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.boot.enable]="mutating"
   [manager.cron.disable]="mutating"
   [manager.cron.enable]="mutating"
+  [manager.guest.start]="mutating"
+  [manager.guest.stop]="mutating"
   [manager.migrate.apply]="mutating"
   [manager.migrate.recover]="mutating"
   [manager.restart]="mutating"
@@ -119,6 +127,8 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.backup.restore]=1
   [manager.cron.disable]=1
   [manager.cron.enable]=1
+  [manager.guest.start]=1
+  [manager.guest.stop]=1
   [manager.migrate.apply]=1
   [manager.ssh.enroll]=1
 )
@@ -126,6 +136,8 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.backup.restore]="sha256-manifest"
   [manager.cron.disable]="cron-job"
   [manager.cron.enable]="cron-job"
+  [manager.guest.start]="guest-name"
+  [manager.guest.stop]="guest-name"
   [manager.migrate.apply]="sha256-plan"
   [manager.ssh.enroll]="ssh-public-key"
 )
@@ -144,6 +156,8 @@ tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
 tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
 tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
 tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
+tnx_manager_op_guest_start() { tnx_cmd_start "$1"; }
+tnx_manager_op_guest_stop() { tnx_cmd_stop "$1"; }
 tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
 tnx_manager_op_restart() { tnx_cmd_manager_restart; }
@@ -538,6 +552,9 @@ tnx_manager_dispatch() {
       ;;
     cron-job)
       [ "$1" = backup-create ] || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown Ternux scheduled job."; return 2; }
+      ;;
+    guest-name)
+      [[ "$1" =~ ^[a-z][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest name must be a lowercase Ternux distro identifier."; return 2; }
       ;;
     ssh-public-key)
       [ -n "$1" ] && [ "${#1}" -le 16384 ] && [[ "$1" != *$'\\n'* && "$1" != *$'\\r'* ]] || {
@@ -1101,6 +1118,11 @@ tnx_cmd_manager() {
     boot)
       [ "$#" -eq 1 ] && [[ "$1" =~ ^(enable|disable|status)$ ]] || { tnx_fail "Usage: tx manager boot enable|disable|status"; return 2; }
       operation="manager.boot.$1"
+      shift
+      ;;
+    guest)
+      [ "$#" -eq 2 ] && [[ "$1" =~ ^(start|stop)$ ]] || { tnx_fail "Usage: tx manager guest start|stop NAME"; return 2; }
+      operation="manager.guest.$1"
       shift
       ;;
     serve)

@@ -48,7 +48,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["cli", "gtk", "managerd", "control_center_snapshot"]
+              "enum": ["cli", "gtk", "managerd", "control_center", "control_center_snapshot"]
             },
             "uniqueItems": true
           }
