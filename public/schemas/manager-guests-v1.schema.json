@@ -20,7 +20,7 @@
     "guest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "state", "desktop_profile", "display", "qualification"],
+      "required": ["name", "state", "desktop_profile", "display", "qualification", "running", "plan_id"],
       "properties": {
         "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
         "state": { "const": "installed" },
@@ -33,7 +33,9 @@
         },
         "qualification": {
           "enum": ["device-qualified", "not-device-qualified", "no-desktop-profile"]
-        }
+        },
+        "running": { "type": "boolean" },
+        "plan_id": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
       },
       "allOf": [
         {

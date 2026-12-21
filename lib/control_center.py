@@ -290,6 +290,15 @@ def _plan_snapshot(operation: str, guest: str) -> dict:
     canonical = json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     plan["plan_id"] = "sha256:" + hashlib.sha256(canonical).hexdigest()
     plan["already_satisfied"] = before == (operation == "start")
+    # The underlying `tx manager guest start|stop` CLI operation now requires
+    # its own plan_id (manager.guest.* in lib/manager.sh), independent of
+    # this Control Center plan. Carry the one already present in the guest
+    # snapshot through so the eventual CLI call can use it; it is not part
+    # of this plan's own hashed canonical content.
+    cli_plan_id = item.get("plan_id")
+    if not isinstance(cli_plan_id, str) or not re.fullmatch(r"sha256:[a-f0-9]{64}", cli_plan_id):
+        raise RuntimeError("Manager guest lifecycle plan identity is unavailable.")
+    plan["cli_plan_id"] = cli_plan_id
     return plan
 
 
@@ -361,6 +370,22 @@ def _terminate_process_group(process):
             pass
 
 
+def _current_guest_cli_plan_id(cli: Path, guest: str) -> str | None:
+    """Fetches a guest's current manager.guest.* plan_id fresh. Used only for
+    best-effort cleanup below, where the plan captured at the original
+    request time may already be stale (the guest's state is exactly what's
+    being cleaned up), so this must not reuse that captured value."""
+    try:
+        snapshot = _read_manager_command(cli, "guests")
+    except RuntimeError:
+        return None
+    for row in snapshot.get("guests") or []:
+        if isinstance(row, dict) and row.get("name") == guest:
+            plan_id = row.get("plan_id")
+            return plan_id if isinstance(plan_id, str) else None
+    return None
+
+
 def _terminate_guest_action(process, operation: str, guest: str):
     """Stops the CLI wrapper's own process group, then -- for a start action
     only -- also runs a synchronous `ternux stop` for the guest. `tx start`
@@ -374,11 +399,15 @@ def _terminate_guest_action(process, operation: str, guest: str):
     if operation != "start":
         return
     try:
+        cli = cli_path()
+        plan_id = _current_guest_cli_plan_id(cli, guest)
+        if plan_id is None:
+            return
         env = os.environ.copy()
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
         subprocess.run(
-            [str(cli_path()), "manager", "guest", "stop", guest], stdin=subprocess.DEVNULL,
+            [str(cli), "manager", "guest", "stop", guest, plan_id], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             timeout=30,
         )
@@ -409,7 +438,7 @@ def _run_guest_action(server, job_id: str):
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
         process = subprocess.Popen(
-            [str(cli), "manager", "guest", operation, job["guest"]], stdin=subprocess.DEVNULL,
+            [str(cli), "manager", "guest", operation, job["guest"], job["cli_plan_id"]], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             start_new_session=True,
         )
@@ -799,6 +828,7 @@ class Handler(BaseHTTPRequestHandler):
                     "client_digest": client_digest,
                     "idempotency_digest": idempotency_digest,
                     "plan_id": plan_id,
+                    "cli_plan_id": plan["cli_plan_id"],
                     "error": None,
                 }
                 _write_job(jobs, job)

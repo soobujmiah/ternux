@@ -111,6 +111,7 @@ tx manager ssh start
 tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
+tx manager guest start|stop|restart NAME sha256:PLAN_ID
 ```
 
 `tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
@@ -195,6 +196,12 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 ফেরানো হয়। মাঝপথে প্রক্রিয়া বন্ধ হলে গেস্ট চালুর আগে
 `tx manager migrate --recover` দিন। স্থানান্তর নিজে ডেস্কটপ বন্ধ বা আবার চালু
 করে না।
+
+`tx manager guests --json`-এ প্রতি গেস্টের জন্য তার নাম ও চলমান অবস্থার সঙ্গে
+বাঁধা একটি `plan_id` থাকে। `tx manager guest start|stop|restart` কমান্ডের
+দ্বিতীয় যুক্তি হিসেবে এই `plan_id` আবশ্যক; এই যুক্তি পড়ার পর গেস্টের অবস্থা
+বদলে গেলে কমান্ডটি `PLAN_STALE` দিয়ে আটকে যায় — তখন আবার `tx manager guests
+--json` চালিয়ে নতুন মান দিয়ে পুনরায় চেষ্টা করতে হবে।
 
 **কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
 তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx manager backup create` শুধু

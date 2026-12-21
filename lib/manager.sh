@@ -131,9 +131,9 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.backup.restore]=1
   [manager.cron.disable]=1
   [manager.cron.enable]=1
-  [manager.guest.restart]=1
-  [manager.guest.start]=1
-  [manager.guest.stop]=1
+  [manager.guest.restart]=2
+  [manager.guest.start]=2
+  [manager.guest.stop]=2
   [manager.migrate.apply]=1
   [manager.ssh.enroll]=1
 )
@@ -141,9 +141,9 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.backup.restore]="sha256-manifest"
   [manager.cron.disable]="cron-job"
   [manager.cron.enable]="cron-job"
-  [manager.guest.restart]="guest-name"
-  [manager.guest.start]="guest-name"
-  [manager.guest.stop]="guest-name"
+  [manager.guest.restart]="guest-name-plan"
+  [manager.guest.start]="guest-name-plan"
+  [manager.guest.stop]="guest-name-plan"
   [manager.migrate.apply]="sha256-plan"
   [manager.ssh.enroll]="ssh-public-key"
 )
@@ -163,7 +163,11 @@ tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
 tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
 tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
 tnx_manager_op_guest_restart() {
-  local distro="$1" rc
+  local distro="$1" plan="$2" rc
+  _tnx_manager_guest_plan_check "$distro" "$plan" || {
+    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+    return 1
+  }
   # tnx_cmd_restart is stop-then-start; each emits its own JSON object under
   # TERNUX_JSON=1, which would print two adjacent objects instead of one
   # valid document. Run it in text mode and discard that output, then emit
@@ -180,8 +184,20 @@ tnx_manager_op_guest_restart() {
   fi
   tnx_cmd_restart "$distro"
 }
-tnx_manager_op_guest_start() { tnx_cmd_start "$1"; }
-tnx_manager_op_guest_stop() { tnx_cmd_stop "$1"; }
+tnx_manager_op_guest_start() {
+  _tnx_manager_guest_plan_check "$1" "$2" || {
+    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+    return 1
+  }
+  tnx_cmd_start "$1"
+}
+tnx_manager_op_guest_stop() {
+  _tnx_manager_guest_plan_check "$1" "$2" || {
+    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+    return 1
+  }
+  tnx_cmd_stop "$1"
+}
 tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
 tnx_manager_op_restart() { tnx_cmd_manager_restart; }
@@ -204,15 +220,49 @@ tnx_manager_load_guests() {
 }
 
 tnx_manager_guest_json() {
-  local name="$1" profile=false display=null qualification="no-desktop-profile"
+  local name="$1" profile=false display=null qualification="no-desktop-profile" running=false plan_id
+  if [ -n "${2:-}" ]; then
+    local -n running_guest_ref="$2"
+    [ "${running_guest_ref[$name]:-0}" = 1 ] && running=true
+  fi
   if tnx_distro_known "$name"; then
     profile=true
     display="$(tnx_distro_display "$name" 2>/dev/null || true)"
     [[ "$display" =~ ^[0-9]{1,2}$ ]] || display=null
     if tnx_distro_verified "$name"; then qualification="device-qualified"; else qualification="not-device-qualified"; fi
   fi
-  printf '{"name":"%s","state":"installed","desktop_profile":%s,"display":%s,"qualification":"%s"}' \
-    "$name" "$profile" "$display" "$qualification"
+  plan_id="$(_tnx_manager_guest_plan_id "$name" "$running")"
+  printf '{"name":"%s","state":"installed","desktop_profile":%s,"display":%s,"qualification":"%s","running":%s,"plan_id":"sha256:%s"}' \
+    "$name" "$profile" "$display" "$qualification" "$running" "$plan_id"
+}
+
+# Deterministic plan_id for the guest lifecycle mutations (manager.guest.*):
+# sha256 of a versioned namespace, the guest name and its current running
+# state. Stable as long as that guest's running state hasn't changed, and
+# recomputed fresh (never trusted from a cached snapshot) by the mutation
+# handlers below, mirroring tnx_manager_displays_json_impl's migration
+# plan_id pattern.
+_tnx_manager_guest_plan_id() {
+  local name="$1" running="${2:-false}"
+  printf 'ternux-guest-lifecycle-plan-v1\n%s\n%s\n' "$name" "$running" | sha256sum | awk '{print $1}'
+}
+
+_tnx_manager_guest_is_running() {
+  local name="$1" running_name
+  while IFS= read -r running_name; do
+    [ "$running_name" = "$name" ] && return 0
+  done < <(_tnx_running_guest_sessions)
+  return 1
+}
+
+# Recomputes the guest's plan_id fresh (not from any cached listing) and
+# compares it to the caller-supplied "sha256:..." plan_id. Guards every
+# manager.guest.* mutation so a listing fetched before the guest's running
+# state changed cannot be replayed against the new state.
+_tnx_manager_guest_plan_check() {
+  local name="$1" expected="$2" running=false
+  _tnx_manager_guest_is_running "$name" && running=true
+  [ "sha256:$(_tnx_manager_guest_plan_id "$name" "$running")" = "$expected" ]
 }
 
 tnx_manager_display_entry_json() {
@@ -424,9 +474,14 @@ _tnx_manager_action() {
         elif [ "$rc" -eq 69 ]; then tnx_fail "proot-distro is not installed."; else tnx_fail "Could not read the installed PRoot guest list."; fi
         return 1
       }
+      local -A running_map=()
+      local running_name
+      while IFS= read -r running_name; do
+        [[ "$running_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] && running_map["$running_name"]=1
+      done < <(_tnx_running_guest_sessions)
       for name in "${TNX_MANAGER_GUESTS[@]}"; do
         [ "$first" -eq 1 ] || guests_json+=","; first=0
-        guests_json+="$(tnx_manager_guest_json "$name")"
+        guests_json+="$(tnx_manager_guest_json "$name" running_map)"
       done
       guests_json+="]"
       if [ "${TERNUX_JSON:-0}" = 1 ]; then
@@ -579,6 +634,10 @@ tnx_manager_dispatch() {
       ;;
     guest-name)
       [[ "$1" =~ ^[a-z][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest name must be a lowercase Ternux distro identifier."; return 2; }
+      ;;
+    guest-name-plan)
+      [[ "$1" =~ ^[a-z][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest name must be a lowercase Ternux distro identifier."; return 2; }
+      [[ "$2" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest plan identity must be a lowercase SHA-256 digest."; return 2; }
       ;;
     ssh-public-key)
       [ -n "$1" ] && [ "${#1}" -le 16384 ] && [[ "$1" != *$'\\n'* && "$1" != *$'\\r'* ]] || {
@@ -1145,7 +1204,7 @@ tnx_cmd_manager() {
       shift
       ;;
     guest)
-      [ "$#" -eq 2 ] && [[ "$1" =~ ^(start|stop|restart)$ ]] || { tnx_fail "Usage: tx manager guest start|stop|restart NAME"; return 2; }
+      [ "$#" -eq 3 ] && [[ "$1" =~ ^(start|stop|restart)$ ]] || { tnx_fail "Usage: tx manager guest start|stop|restart NAME PLAN_ID (PLAN_ID from 'tx manager guests --json')"; return 2; }
       operation="manager.guest.$1"
       shift
       ;;
