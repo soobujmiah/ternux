@@ -30,7 +30,7 @@ for rows, cols in [(15, 32), (16, 32), (24, 44), (30, 100)]:
             pos += 1
             chunks.append(lines[pos].strip())
         assert ' '.join(chunks) == expected, (expected, chunks)
-        assert '49 selected / 49 available' in '\n'.join(lines)
+        assert '50 selected / 50 available' in '\n'.join(lines)
         assert 'Space/number: toggle' in lines and 'Enter: review | Q: base' in lines
 # Every current catalog label must fit the minimum interactive page budget.
 all_script = r'''
