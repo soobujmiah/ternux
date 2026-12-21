@@ -101,8 +101,8 @@ renderer depends on the device and Android graphics stack, so check it with
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b6eedee239904e7b2f32aefc29079aabfc9f36a8/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b6eedee239904e7b2f32aefc29079aabfc9f36a8/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/0d1d7dc7792d953a0e49bcc1cceda72f2c55ffff/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/0d1d7dc7792d953a0e49bcc1cceda72f2c55ffff/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
