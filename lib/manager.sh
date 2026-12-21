@@ -162,7 +162,24 @@ tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
 tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
 tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
 tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
-tnx_manager_op_guest_restart() { tnx_cmd_restart "$1"; }
+tnx_manager_op_guest_restart() {
+  local distro="$1" rc
+  # tnx_cmd_restart is stop-then-start; each emits its own JSON object under
+  # TERNUX_JSON=1, which would print two adjacent objects instead of one
+  # valid document. Run it in text mode and discard that output, then emit
+  # exactly one JSON result for this operation.
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    TERNUX_JSON=0 tnx_cmd_restart "$distro" >/dev/null
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+      tnx_json_object "restart" "ok" "guest" "$distro"
+    else
+      tnx_json_object "restart" "error" "guest" "$distro" "reason" "restart_failed"
+    fi
+    return "$rc"
+  fi
+  tnx_cmd_restart "$distro"
+}
 tnx_manager_op_guest_start() { tnx_cmd_start "$1"; }
 tnx_manager_op_guest_stop() { tnx_cmd_stop "$1"; }
 tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
