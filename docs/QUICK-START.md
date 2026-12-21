@@ -27,8 +27,8 @@ Open Termux and paste:
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/3e365d37166cea6d9e1ed857bb3055ca6666c588/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/3e365d37166cea6d9e1ed857bb3055ca6666c588/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/224514b258ad1e1357e7b5fec588fe8e54a112bf/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/224514b258ad1e1357e7b5fec588fe8e54a112bf/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

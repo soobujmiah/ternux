@@ -4,8 +4,8 @@
 Runs natively in Termux on the reserved native display (ADR-0005: display
 :0 is reserved for the native Termux workspace and Control Center; guest
 desktops start at :1). This is a local GTK front-end over the same `tx
-manager`/`tx start`/`tx stop` CLI the user could type themselves -- there is
-no network listener and so no CSRF/bearer-token concern the way the
+manager` CLI the user could type themselves -- there is no network
+listener and so no CSRF/bearer-token concern the way the
 loopback browser Control Center has; the trust boundary is just "whoever
 can run commands in this Termux session," same as any other desktop app.
 
@@ -136,7 +136,7 @@ class GuestRow(Gtk.Box):
         self.action_button.set_label(busy_label)
 
         def worker():
-            ok = run_cli_action(operation, self.name, timeout=timeout)
+            ok = run_cli_action("manager", "guest", operation, self.name, timeout=timeout)
             GLib.idle_add(self.window.on_action_done, self.name, operation, ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -404,7 +404,7 @@ class ManagerWindow(Gtk.Window):
 
     def on_action_done(self, name: str, operation: str, ok: bool):
         if not ok:
-            self.status_label.set_text(f"Could not {operation} {name}; check `tx {operation} {name}` for details.")
+            self.status_label.set_text(f"Could not {operation} {name}; check `tx manager guest {operation} {name}` for details.")
         self.refresh()
         return False
 
