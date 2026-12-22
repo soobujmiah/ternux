@@ -316,7 +316,7 @@ so `tx gui stop` is the only way to close it from the CLI.
 Open the mobile-first Control Center in a browser on this device. It shows
 manager health, installed guests, active desktops, display conflicts, a display
 migration preview, and copyable host commands. For installed Ternux desktop
-guests, it can request start or stop through a state-bound plan, explicit browser
+guests, it can request start, stop, or restart through a state-bound plan, explicit browser
 confirmation, and a durable local job record. It does not manage generic OCI
 images or perform install/uninstall. The loopback-only server uses a one-hour
 in-memory bearer token, same-origin and CSRF checks for actions, and fixed typed

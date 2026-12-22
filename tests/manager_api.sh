@@ -118,7 +118,7 @@ assert by_id['manager.cron.disable']['access']=='mutating' and by_id['manager.cr
 assert by_id['manager.guest.restart']['access']=='mutating' and by_id['manager.guest.restart']['argument_count']==2
 assert by_id['manager.guest.start']['access']=='mutating' and by_id['manager.guest.start']['argument_count']==2
 assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.guest.stop']['argument_count']==2
-assert by_id['manager.guest.restart']['clients']==['cli','gtk']
+assert by_id['manager.guest.restart']['clients']==['cli','gtk','control_center']
 assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
 assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
