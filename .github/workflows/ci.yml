@@ -154,6 +154,9 @@ jobs:
       - name: Check theme files match the shared color token table
         run: python3 tests/palette_consistency.py
 
+      - name: Check GTK Manager actions gate on the capability catalog
+        run: python3 tests/gui_capabilities.py
+
       - name: Check JavaScript syntax
         run: |
           node --check scripts/finalize-site.mjs
