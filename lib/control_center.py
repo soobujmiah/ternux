@@ -247,6 +247,23 @@ def _public_job(value: dict) -> dict:
     return public
 
 
+def _cli_job_status(job_id: str) -> dict:
+    # A missing, pruned or unreadable job is a normal outcome for a second
+    # caller (the CLI) that did not create the job and cannot know its
+    # lifetime -- report it as simply not found rather than as an error,
+    # and never surface internal read-failure detail to that caller.
+    try:
+        uuid.UUID(job_id)
+    except (ValueError, AttributeError, TypeError):
+        return {"found": False}
+    try:
+        jobs = _control_jobs_dir()
+        value = _read_job(jobs / f"{job_id}.json")
+    except (ValueError, OSError, RuntimeError):
+        return {"found": False}
+    return {"found": True, "job": _public_job(value)}
+
+
 def _snapshot_guest(snapshot: dict, guest: str) -> tuple[dict, dict]:
     data = snapshot.get("snapshot", {})
     guests = data.get("guests", {}).get("guests")
@@ -987,8 +1004,18 @@ def serve(open_browser: bool = True) -> int:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Run the loopback-only Ternux Control Center.", allow_abbrev=False)
-    parser.add_argument("--no-open", action="store_true", help="print the local URL without opening a browser")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    serve_parser = sub.add_parser("serve", help="run the loopback dashboard (default caller: tx control)")
+    serve_parser.add_argument("--no-open", action="store_true", help="print the local URL without opening a browser")
+
+    status_parser = sub.add_parser("job-status", help="print the durable state of one job by ID")
+    status_parser.add_argument("job_id")
+
     args = parser.parse_args(argv)
+    if args.command == "job-status":
+        print(json.dumps(_cli_job_status(args.job_id), separators=(",", ":"), ensure_ascii=False))
+        return 0
     try:
         return serve(open_browser=not args.no_open)
     except (OSError, RuntimeError) as exc:

@@ -39,6 +39,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.guest.start]=tnx_manager_op_guest_start
   [manager.guest.stop]=tnx_manager_op_guest_stop
   [manager.guests]=tnx_manager_guests
+  [manager.job.status]=tnx_manager_job_status
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
   [manager.migrate.recover]=tnx_manager_op_migrate_recover
   [manager.restart]=tnx_manager_op_restart
@@ -68,6 +69,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.guest.start]="Start an installed Ternux desktop guest by name; identical to the top-level 'ternux start' command."
   [manager.guest.stop]="Stop a running Ternux desktop guest by name; identical to the top-level 'ternux stop' command."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
+  [manager.job.status]="Report the durable state of a job recorded by Control Center or another manager client."
   [manager.migrate.apply]="Apply an exact, current display migration plan."
   [manager.migrate.recover]="Recover interrupted display migration journals."
   [manager.restart]="Restart the supervised manager service."
@@ -97,6 +99,7 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.guest.start]="cli,gtk,control_center"
   [manager.guest.stop]="cli,gtk,control_center"
   [manager.guests]="cli,managerd,control_center_snapshot"
+  [manager.job.status]="cli"
   [manager.migrate.apply]="cli"
   [manager.migrate.recover]="cli"
   [manager.restart]="cli"
@@ -135,6 +138,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.guest.restart]=2
   [manager.guest.start]=2
   [manager.guest.stop]=2
+  [manager.job.status]=1
   [manager.migrate.apply]=1
   [manager.ssh.enroll]=1
 )
@@ -145,6 +149,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.guest.restart]="guest-name-plan"
   [manager.guest.start]="guest-name-plan"
   [manager.guest.stop]="guest-name-plan"
+  [manager.job.status]="job-id"
   [manager.migrate.apply]="sha256-plan"
   [manager.ssh.enroll]="ssh-public-key"
 )
@@ -558,6 +563,51 @@ tnx_manager_error() {
 
 tnx_manager_status() { _tnx_manager_action status; }
 tnx_manager_guests() { _tnx_manager_action guests; }
+
+tnx_manager_job_status() {
+  local job_id="$1" script="${_TNX_LIB_DIR}/control_center.py" raw
+  if [ ! -f "$script" ] || ! command -v python3 >/dev/null 2>&1; then
+    tnx_manager_error "JOB_QUERY_UNAVAILABLE" "The durable job store needs Control Center's Python runtime."
+    return 1
+  fi
+  raw="$(python3 "$script" job-status "$job_id")" || {
+    tnx_manager_error "JOB_QUERY_FAILED" "Could not query the durable job store."
+    return 1
+  }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "manager.job.status"
+    tnx_json_add "status" "available"
+    tnx_json_add "timestamp" "$( __tnx_ts )"
+    tnx_json_add_raw "result" "$raw"
+    tnx_json_end
+    return 0
+  fi
+  local found state phase guest kind created updated
+  IFS=$'\t' read -r found state phase guest kind created updated < <(
+    python3 -c '
+import json, sys
+value = json.loads(sys.argv[1])
+job = value.get("job") or {}
+fields = [str(bool(value.get("found"))).lower()]
+fields += [job.get(key, "") for key in ("state", "phase", "guest", "kind", "created_at", "updated_at")]
+print("\t".join(fields))
+' "$raw"
+  )
+  tnx_header "Manager Job"
+  if [ "$found" != true ]; then
+    tnx_print_field 'Job:' 'not found (unknown or expired)'
+    return 0
+  fi
+  tnx_print_field 'ID:' "$job_id"
+  tnx_print_field 'Kind:' "$kind"
+  tnx_print_field 'Guest:' "$guest"
+  tnx_print_field 'State:' "$state"
+  tnx_print_field 'Phase:' "$phase"
+  tnx_print_field 'Created:' "$created"
+  tnx_print_field 'Updated:' "$updated"
+}
 tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action displays; }
 
 tnx_manager_capabilities() {
@@ -637,6 +687,9 @@ tnx_manager_dispatch() {
     guest-name-plan)
       [[ "$1" =~ ^[a-z][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest name must be a lowercase Ternux distro identifier."; return 2; }
       [[ "$2" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest plan identity must be a lowercase SHA-256 digest."; return 2; }
+      ;;
+    job-id)
+      [[ "$1" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Job ID must be a canonical UUID."; return 2; }
       ;;
     ssh-public-key)
       [ -n "$1" ] && [ "${#1}" -le 16384 ] && [[ "$1" != *$'\\n'* && "$1" != *$'\\r'* ]] || {
@@ -888,7 +941,7 @@ tnx_cmd_control() {
     tnx_fail "The Control Center needs Python 3. Install it with: pkg install python"
     return 69
   fi
-  exec python3 "$script" "$@"
+  exec python3 "$script" serve "$@"
 }
 
 # ---------------------------------------------------------------------------
@@ -1211,6 +1264,11 @@ tnx_cmd_manager() {
         return 2
       }
       operation="manager.guest.$1"
+      shift
+      ;;
+    job)
+      [ "$#" -eq 2 ] && [ "$1" = status ] || { tnx_fail "Usage: tx manager job status JOB_ID"; return 2; }
+      operation=manager.job.status
       shift
       ;;
     serve)
