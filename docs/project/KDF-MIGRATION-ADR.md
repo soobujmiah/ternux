@@ -6,18 +6,23 @@ lang: "en"
 
 ## Startup-password KDF migration
 
-**Status: IMPLEMENTATION IN PROGRESS — Draft PR #437; not shipped.**
+**Status: IMPLEMENTATION SHIPPED (PR #437, merged) — reference-device
+benchmark still partial; see §2 and §7.** Real `tx auth migrate`/`tx password
+startup` runs on a real device after #437 merged found two further bugs that
+made the shipped migration path fail end-to-end on every device (a quote-
+nesting bug truncating the guest readiness-verification script, and the
+`password` command never loading the library that defines the functions it
+calls); both are fixed in PR #472.
 **Requirement:** SECURITY-006, v3.1.0.
 
 ## 1. Current state
 
-The released baseline still stores a 32-character hexadecimal salt and a
+The previous baseline stored a 32-character hexadecimal salt and a
 64-character SHA-256 digest in `~/.config/ternux/startup-password`.
-Draft PR #437 changes the record writer/verifier to Argon2id v2 while retaining
-legacy verification, and replaces duplicated inline guest checks with one
+PR #437 changed the record writer/verifier to Argon2id v2 while retaining
+legacy verification, and replaced duplicated inline guest checks with one
 shared POSIX verifier helper. The host record remains selectively
-bind-mounted into managed guest sessions. This PR is not shipped until review
-and validation complete.
+bind-mounted into managed guest sessions.
 
 This is a salted one-round digest, not a password KDF. It is not an OS
 security boundary and must not be described as one.
@@ -73,6 +78,40 @@ memory-pressure conditions. Record median and tail latency, peak memory,
 thermal behavior, and repeated-login stability. Do not silently lower
 parameters on slow devices; any parameter change requires a versioned policy
 and new evidence.
+
+**Partial reference-device evidence (informal, not a full qualification
+pass).** Collected directly against the upstream `argon2` CLI with the exact
+parameters above (`-id -t 3 -m 15 -p 1 -l 32 -e -v 13`), 50 runs, on a Xiaomi
+25053RT47C (aarch64, Qualcomm SM8735, Adreno 825 GPU, 8 CPU cores):
+
+| Metric | Result |
+|---|---:|
+| Median latency | 93 ms |
+| p95 latency | 116 ms |
+| Worst observed latency | 117 ms |
+| Peak RSS | ~36.3 MB |
+| Battery temperature (before → after) | 35.6°C → 35.6°C (no measurable change) |
+
+Caveats that keep this from counting as the full device-qualification pass
+required by §7:
+
+- The device was under heavy session-induced background load during this
+  run (load average ~14–15, ~575–608 MB free, heavy swap) — closer to an
+  incidental memory-pressure condition than a clean idle baseline. No
+  separate clean-idle run was captured, so idle-vs-pressure latency cannot
+  be compared.
+- Repeated-login stability (the same real record, verified many times across
+  separate process invocations rather than a benchmark loop) was not
+  separately exercised.
+- Thermal behavior was observed only over the 50-run window; a sustained
+  higher-duty-cycle thermal check (closer to `tx doctor`'s own thermal
+  sampling method) was not run.
+
+Median latency around 90 ms is well within an interactive login gate even
+under load, and peak memory is small relative to typical device RAM, so
+nothing here indicates the initial parameters need to change. The gap is in
+evidence completeness (idle baseline, explicit memory-pressure run,
+repeated-login stability), not in a known performance problem.
 
 ## 3. Record format
 
@@ -183,10 +222,17 @@ availability for an individual profile solely from its package-manager family.
 
 ## 7. Release gate
 
-SECURITY-006 remains `NOT_STARTED` until the implementation, migration
-handoff, all automated tests, package matrix and reference-device benchmark
-pass. The SHA-256 legacy verifier must remain readable for upgrade; do not
-remove it before the v3.1.0 migration window and rollback path are proven.
+The implementation, migration handoff, and automated test suite have
+shipped (PR #437, with the two real-device dispatch/quote-nesting bugs found
+afterward fixed in PR #472 — see §1). The package matrix is covered by the
+runtime/packaging table in §5. SECURITY-006 is not yet fully device-qualified
+for release gate purposes: the reference-device benchmark in §2 is partial
+(no clean-idle baseline, no explicit memory-pressure run distinct from
+incidental load, no separate repeated-login stability pass). Do not close
+SECURITY-006 as fully qualified until that evidence gap is closed; do not
+silently lower the §2 parameters based on the partial evidence above. The
+SHA-256 legacy verifier must remain readable for upgrade; do not remove it
+before the v3.1.0 migration window and rollback path are proven.
 
 This KDF protects only the Ternux startup prompt. It does not isolate PRoot,
 encrypt guest data, protect an unlocked Termux app from processes under the
