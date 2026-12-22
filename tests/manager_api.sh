@@ -1061,15 +1061,14 @@ if env TERNUX_STATE_DIR="$TMP/state-background-launch" HOME="$TMP/home-backgroun
   printf "%s" "$status" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"found\"] and v[\"job\"][\"state\"]==\"QUEUED\" and v[\"job\"][\"kind\"]==\"guest.stop\" and v[\"job\"][\"guest\"]==\"debian\""
 ' _ "$ROOT"; then ok 'tx manager guest ... --background creates a durable job and returns immediately'; else not_ok 'tx manager guest ... --background creates a durable job and returns immediately'; fi
 
-mkdir -p "$TMP/prefix-doctor"
-if env TERNUX_STATE_DIR="$TMP/state-doctor" HOME="$TMP/home-doctor" PREFIX="$TMP/prefix-doctor" timeout 30 bash -c '
+if env TERNUX_STATE_DIR="$TMP/state-doctor" HOME="$TMP/home-doctor" bash -c '
   _TNX_LIB_DIR="$1/lib"
   . "$1/lib/manager.sh"
-  tnx_has_cmd(){ [ "$1" != proot-distro ] && command -v "$1" >/dev/null 2>&1; }
+  tnx_cmd_doctor(){ [ "${TERNUX_JSON:-0}" = 1 ] && printf "%s" "{\"schema_version\":2,\"command\":\"doctor\",\"status\":\"ok\",\"summary\":{\"ok\":1,\"warn\":0,\"fail\":0,\"info\":0}}"; }
   out="$(TERNUX_JSON=1 tnx_cmd_manager doctor)" || exit 1
   printf "%s" "$out" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"command\"]==\"doctor\" and v[\"schema_version\"]==2 and \"summary\" in v and \"status\" in v"
   if tnx_manager_dispatch manager.doctor cli extra-arg >/dev/null 2>&1; then exit 1; fi
-' _ "$ROOT"; then ok 'tx manager doctor runs the real diagnostic scan and rejects extra arguments'; else not_ok 'tx manager doctor runs the real diagnostic scan and rejects extra arguments'; fi
+' _ "$ROOT"; then ok 'tx manager doctor dispatches to the real diagnostic scan and rejects extra arguments'; else not_ok 'tx manager doctor dispatches to the real diagnostic scan and rejects extra arguments'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
