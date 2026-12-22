@@ -99,6 +99,7 @@ tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
+tx manager doctor [--json]
 tx manager backup [--json]
 tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
@@ -122,6 +123,13 @@ tx manager job status JOB_ID [--json]
 কমান্ড পাঠায় না। অবস্থা হতে পারে `available` (সার্ভারের প্রোটোকল সংস্করণসহ),
 `protocol_error` (ওই পোর্টে কিছু শুনছে কিন্তু প্রত্যাশিত প্রোটোকলে কথা বলছে না),
 অথবা `not_observed` (ওখানে কিছু পাওয়া যায়নি)।
+
+`tx manager doctor`, `tx doctor`-এর ঠিক একই শুধু-পাঠ্য পরীক্ষাগুলো
+(`system`, `host`, `guest`, `graphics`, `extensions`) চালায়, একটি `typed
+operation` হিসেবে — যাতে `native GUI`-ও এটি চালাতে পারে (`GUI-002 Phase
+E`)। সরাসরি `tx doctor`-এর মতো এটি কোনো `category`, `guest` নাম,
+`--quick`, বা `--strict` নেয় না — সেগুলো শুধু `CLI`-এই থাকে; `tx manager
+doctor` সবসময় পূর্ণ, অ-ফিল্টার করা `scan`।
 
 `tx manager backup` হলো ternux এর নিজের ছোট, `allowlisted` কনফিগারেশন
 ফাইলের শুধু-পাঠ্য তালিকা (`state`, `phases`, `storage-allowlist`,

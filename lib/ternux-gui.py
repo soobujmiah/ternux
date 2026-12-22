@@ -60,10 +60,10 @@ def cli_path() -> Path:
     raise RuntimeError("ternux CLI not found")
 
 
-def run_cli_json(*args: str) -> dict:
+def run_cli_json(*args: str, timeout: int = 15) -> dict:
     completed = subprocess.run(
         [str(cli_path()), *args, "--json"], stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=False,
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, check=False,
         start_new_session=True,
     )
     return json.loads(completed.stdout.decode("utf-8"))
@@ -352,6 +352,72 @@ class BackendSection(Gtk.Box):
         self.info_label.set_text(f"Current: {backend} ({gpu})")
 
 
+class DiagnosticsSection(Gtk.Box):
+    """Wraps `tx manager doctor` -- the same read-only checks as `tx
+    doctor`, surfaced in the native GUI (GUI-002 Phase E). No category,
+    guest, --quick or --strict filtering here; that stays CLI-only via
+    `tx doctor` directly.
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.get_style_context().add_class("gui-section")
+
+        header = Gtk.Label(label="Diagnostics")
+        header.set_xalign(0)
+        header.get_style_context().add_class("section-title")
+        self.pack_start(header, False, False, 0)
+
+        self.summary_label = Gtk.Label(label="Not run yet.")
+        self.summary_label.set_xalign(0)
+        self.summary_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.summary_label, False, False, 0)
+
+        self.run_button = Gtk.Button(label="Run diagnostics")
+        self.run_button.connect("clicked", self._on_run_clicked)
+        self.pack_start(self.run_button, False, False, 0)
+
+        self.issues_label = Gtk.Label(label="")
+        self.issues_label.set_xalign(0)
+        self.issues_label.set_line_wrap(True)
+        self.issues_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.issues_label, False, False, 0)
+
+        self.refresh()
+
+    def _on_run_clicked(self, _button):
+        self.run_button.set_sensitive(False)
+        self.summary_label.set_text("Running...")
+
+        def worker():
+            try:
+                result = run_cli_json("manager", "doctor", timeout=60)
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                result = None
+            GLib.idle_add(self._on_done, result)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_done(self, result: dict | None):
+        self.refresh()
+        if result is None:
+            self.summary_label.set_text("Diagnostics failed; check `tx doctor` for details.")
+            self.issues_label.set_text("")
+            return False
+        summary = result.get("summary") or {}
+        status = result.get("status", "?")
+        self.summary_label.set_text(
+            f"Status: {status} · ok {summary.get('ok', 0)} · warn {summary.get('warn', 0)} · fail {summary.get('fail', 0)}"
+        )
+        issues = result.get("issues") or []
+        self.issues_label.set_text("\n".join(str(issue) for issue in issues) if issues else "No issues found.")
+        return False
+
+    def refresh(self):
+        self.run_button.set_sensitive(operation_allowed(self.window.capabilities, "manager.doctor"))
+
+
 class ManagerWindow(Gtk.Window):
     def __init__(self):
         super().__init__(title="Ternux Manager")
@@ -398,6 +464,8 @@ class ManagerWindow(Gtk.Window):
         self.service_section = ManagerServiceSection(self)
         sections.pack_start(self.service_section, False, False, 0)
         sections.pack_start(BackendSection(self), False, False, 0)
+        self.diagnostics_section = DiagnosticsSection(self)
+        sections.pack_start(self.diagnostics_section, False, False, 0)
         outer.pack_start(sections, False, False, 0)
 
         self.status_label = Gtk.Label(label="")
@@ -444,6 +512,7 @@ class ManagerWindow(Gtk.Window):
     def refresh(self):
         self.capabilities = fetch_capabilities()
         self.service_section.refresh()
+        self.diagnostics_section.refresh()
         try:
             status = run_cli_json("manager", "status")
             displays = run_cli_json("manager", "displays")

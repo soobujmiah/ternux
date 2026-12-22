@@ -7,6 +7,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/core.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/desktop.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/detect.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/doctor.sh"
 
 TNX_MANAGER_GUESTS=()
 TNX_MANAGER_DISPLAY_ENTRY_JSON=""
@@ -35,6 +36,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.cron.disable]=tnx_manager_op_cron_disable
   [manager.cron.enable]=tnx_manager_op_cron_enable
   [manager.displays]=tnx_manager_displays
+  [manager.doctor]=tnx_manager_doctor
   [manager.guest.restart]=tnx_manager_op_guest_restart
   [manager.guest.start]=tnx_manager_op_guest_start
   [manager.guest.stop]=tnx_manager_op_guest_stop
@@ -65,6 +67,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.cron.disable]="Disable the specified Ternux-owned scheduled job."
   [manager.cron.enable]="Enable the specified Ternux-owned scheduled job."
   [manager.displays]="Read current and planned workspace display assignments."
+  [manager.doctor]="Read-only full diagnostic scan (same checks as 'tx doctor'), categorized by system/host/guest/graphics/extensions."
   [manager.guest.restart]="Restart a Ternux desktop guest by name; identical to the top-level 'ternux restart' command."
   [manager.guest.start]="Start an installed Ternux desktop guest by name; identical to the top-level 'ternux start' command."
   [manager.guest.stop]="Stop a running Ternux desktop guest by name; identical to the top-level 'ternux stop' command."
@@ -95,6 +98,7 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.cron.disable]="cli"
   [manager.cron.enable]="cli"
   [manager.displays]="cli,gtk,managerd,control_center_snapshot"
+  [manager.doctor]="cli,gtk"
   [manager.guest.restart]="cli,gtk,control_center"
   [manager.guest.start]="cli,gtk,control_center"
   [manager.guest.stop]="cli,gtk,control_center"
@@ -609,6 +613,8 @@ print("\t".join(fields))
   tnx_print_field 'Updated:' "$updated"
 }
 tnx_manager_displays() { tnx_display_migration_shared_call _tnx_manager_action displays; }
+
+tnx_manager_doctor() { tnx_cmd_doctor; }
 
 tnx_manager_capabilities() {
   local operation first=1 operations="[" access arg_count clients_json client
@@ -1366,7 +1372,7 @@ tnx_cmd_manager() {
       fi
       exec python3 "$daemon" serve
       ;;
-    start|stop|restart|status|guests|displays|capabilities|adb)
+    start|stop|restart|status|guests|displays|capabilities|adb|doctor)
       operation="manager.$action"
       ;;
     *)

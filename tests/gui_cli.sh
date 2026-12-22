@@ -76,6 +76,11 @@ out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-terminal" tnx_cmd_gui 2>&1)"; 
 python3 -c "import ast; ast.parse(open('$ROOT/lib/ternux-gui.py').read())" ||
   fail "lib/ternux-gui.py failed to parse as valid Python" ""
 
+grep -q "class DiagnosticsSection" "$ROOT/lib/ternux-gui.py" ||
+  fail "lib/ternux-gui.py is missing the GUI-002 Phase E DiagnosticsSection" ""
+grep -q 'operation_allowed(self.window.capabilities, "manager.doctor")' "$ROOT/lib/ternux-gui.py" ||
+  fail "DiagnosticsSection does not gate its run button on manager.doctor's capability entry" ""
+
 # `tx gui stop` with nothing tracked must report cleanly, not error.
 out="$(_TNX_LIB_DIR="$ROOT/lib" tnx_cmd_gui stop 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||

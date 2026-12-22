@@ -96,6 +96,7 @@ tx manager guests [--json]
 tx manager displays [--json]
 tx manager capabilities [--json]
 tx manager adb [--json]
+tx manager doctor [--json]
 tx manager backup [--json]
 tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
@@ -119,6 +120,13 @@ auto-start a server as a side effect), lists no devices, and sends no device
 command. Status is `available` (with the server's protocol version),
 `protocol_error` (something is listening on that port but didn't speak the
 expected protocol), or `not_observed` (nothing reachable there).
+
+`tx manager doctor` runs the exact same read-only checks as `tx doctor`
+(system, host, guest, graphics, extensions), surfaced as a typed operation
+so the native GUI can run it too (GUI-002 Phase E). Unlike `tx doctor`
+directly, it does not accept a category, guest name, `--quick`, or
+`--strict` — those stay CLI-only; `tx manager doctor` is always the full,
+unfiltered scan.
 
 `tx manager backup` is a read-only inventory of ternux's own small,
 allowlisted configuration files (`state`, `phases`, `storage-allowlist`,
