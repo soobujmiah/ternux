@@ -230,6 +230,14 @@ _tnx_dispatch() {
       tnx_print_two_col 'Workloads' 'https://soobujmiah.github.io/ternux/docs/WORKLOADS.html' "$TNX_CC"
       printf '\nOpen a link in a browser when needed. This command only prints guidance.\n'
       return 0 ;;
+    password)
+      # lib/password.sh calls _tnx_auth_lock/_tnx_auth_guest_ready/
+      # _tnx_auth_prepare_guests/_tnx_auth_password_within_limit, which all
+      # live in lib/auth.sh, not lib/password.sh itself. Nothing else in this
+      # dispatcher loads auth.sh for the `password` command (only `auth`
+      # does), so those calls previously hit "command not found".
+      _tnx_use "auth" 2>/dev/null || true
+      lib_map="password" ;;
     start|stop|restart|status) lib_map="desktop" ;;
     distro)                    lib_map="distro" ;;
     manager|control|gui)       lib_map="manager" ;;

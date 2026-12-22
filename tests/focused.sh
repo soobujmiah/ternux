@@ -4880,6 +4880,7 @@ check "known and verified distributions are separate claims" bash -c '
 ' _ "$ROOT"
 check "generated distro desktop and locale scripts parse for all named profiles" bash "$ROOT/tests/distro_recipes.sh"
 check "Argon2id host record and migration invariants" bash "$ROOT/tests/auth_kdf.sh"
+check "tx password dispatch loads lib/auth.sh so startup-password helpers resolve" bash "$ROOT/tests/password_dispatch.sh"
 check "install-time startup password is capped and stored as Argon2id" bash "$ROOT/tests/startup_password_phase.sh"
 check "guest startup verifier v1/v2 behavior and terminal echo restoration" python3 "$ROOT/tests/guest_auth_pty.py"
 check "host startup-password prompts restore terminal echo on Ctrl+C" python3 "$ROOT/tests/auth_prompt_pty.py"
