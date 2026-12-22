@@ -162,6 +162,9 @@ jobs:
           node --check scripts/finalize-site.mjs
           node --check lib/control-center/app.js
 
+      - name: Check Control Center confirm-dialog string building
+        run: node tests/control_center_confirm_dialog.mjs
+
       - name: Temporary Prettier diagnostic
         run: |
           npx prettier --plugin prettier-plugin-astro --write src/pages/index.astro src/pages/bn/index.astro src/pages/bn/installation.astro src/components/DistroDetail.astro src/components/DocumentationLayout.astro src/layouts/SiteLayout.astro src/pages/bn/architecture.astro src/pages/bn/evidence.astro src/pages/bn/evidence/htp-soak.astro src/pages/platform.astro src/pages/bn/platform.astro

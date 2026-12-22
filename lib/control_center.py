@@ -262,6 +262,33 @@ def _snapshot_guest(snapshot: dict, guest: str) -> tuple[dict, dict]:
     return item, display
 
 
+def _guest_operation_allowed(operation: str) -> bool:
+    """Whether manager.guest.{operation} is registered with "control_center"
+    as an allowed client, derived from the same catalog the CLI dispatcher
+    itself enforces -- not a second, independently-maintained allowlist.
+    Unlike the native GTK Manager's deliberate fail-open choice for this
+    same kind of check (a single-user desktop app, where the only
+    consequence is a button staying enabled), this fails closed on any
+    fetch error: Control Center is an HTTP mutation endpoint, even if
+    loopback-only, and this project's mutation protocol fails closed when
+    a check can't be positively confirmed."""
+    try:
+        capabilities = _read_manager_command(cli_path(), "capabilities")
+    except (OSError, RuntimeError):
+        return False
+    operations = capabilities.get("operations")
+    if not isinstance(operations, list):
+        return False
+    descriptor = next(
+        (item for item in operations if isinstance(item, dict) and item.get("id") == f"manager.guest.{operation}"),
+        None,
+    )
+    if descriptor is None:
+        return False
+    clients = descriptor.get("clients")
+    return isinstance(clients, list) and "control_center" in clients
+
+
 def _plan_snapshot(operation: str, guest: str) -> dict:
     snapshot = read_snapshot()
     if any(snapshot.get("snapshot", {}).get(name, {}).get("status") not in {"ok", "available"} for name in ("guests", "displays")):
@@ -289,7 +316,15 @@ def _plan_snapshot(operation: str, guest: str) -> dict:
         raise ActionBlocked("A display migration is required before Control Center lifecycle actions. Use the Ternux CLI to stop the guest, migrate the saved display, then start it again.")
     canonical = json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     plan["plan_id"] = "sha256:" + hashlib.sha256(canonical).hexdigest()
-    plan["already_satisfied"] = before == (operation == "start")
+    # Restart has no "nothing to do" state -- it always has a real effect
+    # regardless of the guest's current running state, unlike start/stop's
+    # idempotent no-op cases. desired_running is the separate question of
+    # what state the guest should be in *after* a successful run (used for
+    # post-execution verification in _guest_reached_desired_state, which
+    # must still work for restart even though it's never "already satisfied").
+    desired_running = operation != "stop"
+    plan["desired_running"] = desired_running
+    plan["already_satisfied"] = operation != "restart" and before == desired_running
     # The underlying `tx manager guest start|stop` CLI operation now requires
     # its own plan_id (manager.guest.* in lib/manager.sh), independent of
     # this Control Center plan. Carry the one already present in the guest
@@ -341,7 +376,7 @@ def _guest_reached_desired_state(operation: str, guest: str, timeout: int) -> bo
     while True:
         try:
             plan = _plan_snapshot(operation, guest)
-            if plan["already_satisfied"]:
+            if plan["observed"]["running"] == plan["desired_running"]:
                 return True
         except (RuntimeError, ValueError):
             pass
@@ -387,16 +422,17 @@ def _current_guest_cli_plan_id(cli: Path, guest: str) -> str | None:
 
 
 def _terminate_guest_action(process, operation: str, guest: str):
-    """Stops the CLI wrapper's own process group, then -- for a start action
-    only -- also runs a synchronous `ternux stop` for the guest. `tx start`
-    detaches its actual desktop launcher with `setsid` (lib/desktop.sh), which
-    moves it into a new session outside this wrapper's process group, so
-    signalling only the wrapper leaves a detached launcher running to
-    completion while the job is already recorded as CANCELLED/INTERRUPTED.
-    `tx stop` already has the identity-verified logic to find and stop that
-    launcher; reuse it instead of re-deriving process/session identity here."""
+    """Stops the CLI wrapper's own process group, then -- for start or
+    restart only -- also runs a synchronous `ternux stop` for the guest.
+    `tx start` (and the start half of `tx restart`) detaches its actual
+    desktop launcher with `setsid` (lib/desktop.sh), which moves it into a
+    new session outside this wrapper's process group, so signalling only
+    the wrapper leaves a detached launcher running to completion while the
+    job is already recorded as CANCELLED/INTERRUPTED. `tx stop` already has
+    the identity-verified logic to find and stop that launcher; reuse it
+    instead of re-deriving process/session identity here."""
     _terminate_process_group(process)
-    if operation != "start":
+    if operation not in ("start", "restart"):
         return
     try:
         cli = cli_path()
@@ -424,13 +460,14 @@ def _run_guest_action(server, job_id: str):
         if job.get("state") != "QUEUED":
             return
         now = int(time.time())
-        job.update(state="RUNNING", phase="starting" if job["kind"] == "guest.start" else "stopping", updated_at=now)
+        phase = {"guest.start": "starting", "guest.stop": "stopping", "guest.restart": "restarting"}[job["kind"]]
+        job.update(state="RUNNING", phase=phase, updated_at=now)
         _write_job(jobs, job)
     finally:
         os.close(fd)
 
-    operation = "start" if job["kind"] == "guest.start" else "stop"
-    timeout = 300 if operation == "start" else 120
+    operation = job["kind"].removeprefix("guest.")
+    timeout = 120 if operation == "stop" else 300
     process = None
     try:
         cli = cli_path()
@@ -718,7 +755,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": "INVALID_PLAN_REQUEST"})
             return
         operation, guest = request.get("operation"), request.get("guest")
-        if operation not in {"start", "stop"} or not isinstance(guest, str) or not GUEST_NAME.fullmatch(guest):
+        if (operation not in {"start", "stop", "restart"} or not isinstance(guest, str)
+                or not GUEST_NAME.fullmatch(guest) or not _guest_operation_allowed(operation)):
             self._json(400, {"error": "INVALID_PLAN_REQUEST"})
             return
         try:

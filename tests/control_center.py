@@ -50,18 +50,21 @@ class ControlCenterTest(unittest.TestCase):
             f"log = {str(self.log)!r}\n"
             f"state = {str(self.prefix / 'guest-state')!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
-            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop'}: open(state,'w',encoding='utf-8').write(sys.argv[3]); print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
+            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop','restart'}: open(state,'w',encoding='utf-8').write('start' if sys.argv[3] in ('start','restart') else 'stop'); print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
             "command = sys.argv[2]\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
             "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
-            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':6,'operations':[\n"
+            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':9,'operations':[\n"
             " {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
             " {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
             " {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
             " {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n"
             " {'id':'manager.backup','access':'mutating','argument_count':'variable','clients':['cli','gtk']},\n"
+            " {'id':'manager.guest.start','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n"
+            " {'id':'manager.guest.stop','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n"
+            " {'id':'manager.guest.restart','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n"
             " {'id':'manager.adb','access':'read-only','argument_count':0,'clients':['cli']} ]},\n"
             "}\n"
             "print(json.dumps(rows[command]))\n"
@@ -335,6 +338,49 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(job_file.stat().st_mode & 0o777, 0o600)
         self.assertNotIn("test-session-key", job_file.read_text())
 
+    def test_guest_restart_is_never_already_satisfied_and_executes_through_the_catalog(self):
+        # Restart has no "nothing to do" state, unlike start/stop's idempotent
+        # no-op cases -- the fake guest starts already running (per the
+        # default guest-state fixture), and a restart plan for it must still
+        # require a real action instead of short-circuiting as satisfied.
+        plan = self.make_plan("restart")
+        self.assertFalse(plan["plan"]["already_satisfied"])
+        body = {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "test-restart-key-0001"}
+        response = self.post("/api/v1/guest-actions", body)
+        self.assertEqual(response.status, 202)
+        job = json.loads(response.read())["job"]
+        self.assertEqual(job["kind"], "guest.restart")
+        deadline = time.monotonic() + 3
+        final = job
+        while time.monotonic() < deadline:
+            response = self.request(f"/api/v1/jobs/{job['id']}", token="test-session-key")
+            final = json.loads(response.read())["job"]
+            if final["state"] in {"SUCCEEDED", "FAILED", "INTERRUPTED"}:
+                break
+            time.sleep(0.02)
+        self.assertEqual(final["state"], "SUCCEEDED")
+        commands = self.log.read_text().splitlines()
+        executed = next(row for row in commands if row.startswith("manager guest restart debian "))
+        self.assertIn("--idempotency-key test-restart-key-0001", executed)
+
+    def test_guest_plan_rejects_an_operation_the_catalog_does_not_allow_for_this_client(self):
+        original = control._read_manager_command
+        def capabilities_without_control_center(cli, command):
+            value = original(cli, command)
+            if command == "capabilities":
+                value = dict(value)
+                value["operations"] = [
+                    op if op.get("id") != "manager.guest.restart" else {**op, "clients": ["cli", "gtk"]}
+                    for op in value["operations"]
+                ]
+            return value
+        with patch.object(control, "_read_manager_command", side_effect=capabilities_without_control_center):
+            response = self.post("/api/v1/guest-plans", {"operation": "restart", "guest": "debian"})
+        self.assertEqual(response.code, 400)
+        self.assertEqual(json.loads(response.read())["error"], "INVALID_PLAN_REQUEST")
+        commands = self.log.read_text().splitlines() if self.log.exists() else []
+        self.assertFalse(any(row.startswith("manager guest restart ") for row in commands))
+
     def test_confirmation_is_reserved_before_concurrent_action_validation(self):
         plan = self.make_plan("stop")
         body = {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "first-reservation-key-01"}
@@ -419,7 +465,7 @@ class ControlCenterTest(unittest.TestCase):
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
             "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
-            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[\n {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']} ]},\n"
+            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':7,'operations':[\n {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guest.start','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n {'id':'manager.guest.stop','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n {'id':'manager.guest.restart','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']} ]},\n"
             "}\n"
             "print(json.dumps(rows[command]))\n"
         )
