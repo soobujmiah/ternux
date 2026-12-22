@@ -668,6 +668,39 @@ class ControlCenterTest(unittest.TestCase):
         after = set(jobs_dir.glob("*.json")) if jobs_dir.exists() else set()
         self.assertEqual(before, after)
 
+    def test_cli_job_create_and_set_state_roundtrip_through_cli_job_status(self):
+        created = control._cli_job_create("guest.start", "debian")
+        job_id = created["id"]
+        status = control._cli_job_status(job_id)
+        self.assertTrue(status["found"])
+        self.assertEqual(status["job"]["state"], "QUEUED")
+        self.assertEqual(status["job"]["phase"], "queued")
+        self.assertEqual(status["job"]["kind"], "guest.start")
+        self.assertEqual(status["job"]["guest"], "debian")
+
+        self.assertEqual(control._cli_job_set_state(job_id, "RUNNING", "starting"), {"found": True})
+        self.assertEqual(control._cli_job_status(job_id)["job"]["state"], "RUNNING")
+
+        self.assertEqual(
+            control._cli_job_set_state(job_id, "FAILED", "error", {"code": "X", "message": "boom"}),
+            {"found": True},
+        )
+        failed = control._cli_job_status(job_id)["job"]
+        self.assertEqual(failed["state"], "FAILED")
+        self.assertEqual(failed["error"], {"code": "X", "message": "boom"})
+
+    def test_cli_job_set_state_reports_not_found_for_an_unknown_job(self):
+        self.assertEqual(
+            control._cli_job_set_state("11111111-1111-1111-1111-111111111111", "RUNNING", "starting"),
+            {"found": False},
+        )
+
+    def test_cli_job_create_rejects_an_unsupported_kind_or_guest_name(self):
+        with self.assertRaises(ValueError):
+            control._cli_job_create("guest.frobnicate", "debian")
+        with self.assertRaises(ValueError):
+            control._cli_job_create("guest.start", "Not-A-Valid-Name")
+
     def test_manager_errors_are_preserved_as_status_instead_of_becoming_empty_guest_list(self):
         cli = self.prefix / "bin/ternux"
         cli.write_text(

@@ -1003,5 +1003,62 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-start-guard" HOME="$TMP/home-backup-s
   [ -d "$TERNUX_STATE_DIR/config-backups/.restoring-active" ]
 ' _ "$ROOT" "$TMP"; then ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; else not_ok 'guest start is blocked when interrupted restore recovery would rewrite an active profile'; fi
 
+mkdir -p "$TMP/prefix-job-id-dispatch"
+if env TERNUX_STATE_DIR="$TMP/state-job-id-dispatch" HOME="$TMP/home-job-id-dispatch" PREFIX="$TMP/prefix-job-id-dispatch" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  plan="sha256:$(printf "a%.0s" $(seq 1 64))"
+  job="$(python3 "$1/lib/control_center.py" job-create --kind guest.start --guest debian | python3 -c "import json,sys; print(json.load(sys.stdin)[\"id\"])")" || exit 1
+  TNX_MANAGER_OPERATION_HANDLER[manager.guest.start]=tnx_fake_guest_handler_ok
+  tnx_fake_guest_handler_ok(){ return 0; }
+  tnx_manager_dispatch manager.guest.start cli debian "$plan" --job-id "$job" >/dev/null || exit 1
+  status="$(python3 "$1/lib/control_center.py" job-status "$job")" || exit 1
+  printf "%s" "$status" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"found\"] and v[\"job\"][\"state\"]==\"SUCCEEDED\" and v[\"job\"][\"phase\"]==\"complete\""
+' _ "$ROOT"; then ok 'a job-id threaded through a successful guest dispatch transitions RUNNING then SUCCEEDED'; else not_ok 'a job-id threaded through a successful guest dispatch transitions RUNNING then SUCCEEDED'; fi
+
+mkdir -p "$TMP/prefix-job-id-dispatch-fail"
+if env TERNUX_STATE_DIR="$TMP/state-job-id-dispatch-fail" HOME="$TMP/home-job-id-dispatch-fail" PREFIX="$TMP/prefix-job-id-dispatch-fail" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  plan="sha256:$(printf "a%.0s" $(seq 1 64))"
+  job="$(python3 "$1/lib/control_center.py" job-create --kind guest.stop --guest debian | python3 -c "import json,sys; print(json.load(sys.stdin)[\"id\"])")" || exit 1
+  TNX_MANAGER_OPERATION_HANDLER[manager.guest.stop]=tnx_fake_guest_handler_fail
+  tnx_fake_guest_handler_fail(){ return 1; }
+  if tnx_manager_dispatch manager.guest.stop cli debian "$plan" --job-id "$job" >/dev/null; then exit 1; fi
+  status="$(python3 "$1/lib/control_center.py" job-status "$job")" || exit 1
+  printf "%s" "$status" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"found\"] and v[\"job\"][\"state\"]==\"FAILED\" and v[\"job\"][\"phase\"]==\"error\" and v[\"job\"][\"error\"][\"code\"]==\"COMMAND_FAILED\""
+' _ "$ROOT"; then ok 'a job-id threaded through a failing guest dispatch transitions RUNNING then FAILED with an error'; else not_ok 'a job-id threaded through a failing guest dispatch transitions RUNNING then FAILED with an error'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-job-id-malformed" HOME="$TMP/home-job-id-malformed" PREFIX="$TMP/prefix-job-id-malformed" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  plan="sha256:$(printf "a%.0s" $(seq 1 64))"
+  if tnx_manager_dispatch manager.guest.start cli debian "$plan" --job-id not-a-uuid >/dev/null 2>&1; then exit 1; fi
+' _ "$ROOT"; then ok 'a malformed --job-id is rejected before the handler ever runs'; else not_ok 'a malformed --job-id is rejected before the handler ever runs'; fi
+
+mkdir -p "$TMP/prefix-job-id-wrong-op"
+if env TERNUX_STATE_DIR="$TMP/state-job-id-wrong-op" HOME="$TMP/home-job-id-wrong-op" PREFIX="$TMP/prefix-job-id-wrong-op" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  job="$(python3 "$1/lib/control_center.py" job-create --kind guest.start --guest debian | python3 -c "import json,sys; print(json.load(sys.stdin)[\"id\"])")" || exit 1
+  if tnx_manager_dispatch manager.status cli --job-id "$job" >/dev/null 2>&1; then exit 1; fi
+' _ "$ROOT"; then ok '--job-id is refused for an operation other than guest start/stop/restart'; else not_ok '--job-id is refused for an operation other than guest start/stop/restart'; fi
+
+mkdir -p "$TMP/prefix-background-launch" "$TMP/tmp-background-launch"
+if env TERNUX_STATE_DIR="$TMP/state-background-launch" HOME="$TMP/home-background-launch" PREFIX="$TMP/prefix-background-launch" TMPDIR="$TMP/tmp-background-launch" bash -c '
+  . "$1/lib/core.sh"
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  out="$(TERNUX_JSON=1 tnx_cmd_manager guest stop debian "$plan" --background)" || exit 1
+  job="$(printf "%s" "$out" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"status\"]==\"accepted\"; print(v[\"job_id\"])")" || exit 1
+  status="$(python3 "$1/lib/control_center.py" job-status "$job")" || exit 1
+  printf "%s" "$status" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"found\"] and v[\"job\"][\"state\"]==\"QUEUED\" and v[\"job\"][\"kind\"]==\"guest.stop\" and v[\"job\"][\"guest\"]==\"debian\""
+' _ "$ROOT"; then ok 'tx manager guest ... --background creates a durable job and returns immediately'; else not_ok 'tx manager guest ... --background creates a durable job and returns immediately'; fi
+
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

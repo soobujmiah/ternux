@@ -663,10 +663,31 @@ tnx_manager_dispatch() {
   for declared in "${clients[@]}"; do [ "$declared" = "$client" ] && allowed_client=1; done
   [ "$allowed_client" -eq 1 ] || { tnx_manager_error "CLIENT_NOT_ALLOWED" "Client '$client' cannot invoke '$operation'."; return 2; }
   TNX_MANAGER_IDEMPOTENCY_KEY=""
-  if [ "$#" -ge 2 ] && [ "${@: -2:1}" = "--idempotency-key" ]; then
-    _tnx_manager_idempotency_key_valid "${@: -1}" || { tnx_manager_error "INVALID_ARGUMENTS" "Idempotency key must be 16-128 characters of letters, digits, '.', '_', ':' or '-'."; return 2; }
-    TNX_MANAGER_IDEMPOTENCY_KEY="${@: -1}"
-    set -- "${@:1:$#-2}"
+  TNX_MANAGER_JOB_ID=""
+  local _tnx_stripped=1
+  while [ "$_tnx_stripped" -eq 1 ] && [ "$#" -ge 2 ]; do
+    _tnx_stripped=0
+    case "${@: -2:1}" in
+      --idempotency-key)
+        _tnx_manager_idempotency_key_valid "${@: -1}" || { tnx_manager_error "INVALID_ARGUMENTS" "Idempotency key must be 16-128 characters of letters, digits, '.', '_', ':' or '-'."; return 2; }
+        TNX_MANAGER_IDEMPOTENCY_KEY="${@: -1}"
+        set -- "${@:1:$#-2}"
+        _tnx_stripped=1
+        ;;
+      --job-id)
+        local _tnx_job_id_arg="${*: -1}"
+        [[ "$_tnx_job_id_arg" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Job ID must be a canonical UUID."; return 2; }
+        TNX_MANAGER_JOB_ID="$_tnx_job_id_arg"
+        set -- "${@:1:$#-2}"
+        _tnx_stripped=1
+        ;;
+    esac
+  done
+  if [ -n "$TNX_MANAGER_JOB_ID" ]; then
+    case "$operation" in
+      manager.guest.start|manager.guest.stop|manager.guest.restart) ;;
+      *) tnx_manager_error "INVALID_ARGUMENTS" "--job-id is only supported for manager.guest.start, manager.guest.stop, or manager.guest.restart."; return 2 ;;
+    esac
   fi
   [[ "$expected" =~ ^[0-9]+$ ]] || { tnx_manager_error "INVALID_OPERATION_SCHEMA" "Operation '$operation' has an invalid argument contract."; return 2; }
   [ "$#" -eq "$expected" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Operation '$operation' expects $expected argument(s)."; return 2; }
@@ -699,7 +720,40 @@ tnx_manager_dispatch() {
       ;;
     *) tnx_manager_error "INVALID_OPERATION_SCHEMA" "Operation '$operation' has an unsupported argument type."; return 2 ;;
   esac
+  if [ -n "$TNX_MANAGER_JOB_ID" ]; then
+    local _tnx_job_phase rc
+    case "$operation" in
+      manager.guest.start) _tnx_job_phase=starting ;;
+      manager.guest.stop) _tnx_job_phase=stopping ;;
+      manager.guest.restart) _tnx_job_phase=restarting ;;
+    esac
+    _tnx_manager_job_set_state "$TNX_MANAGER_JOB_ID" RUNNING "$_tnx_job_phase"
+    "$handler" "$@"
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+      _tnx_manager_job_set_state "$TNX_MANAGER_JOB_ID" SUCCEEDED complete
+    else
+      _tnx_manager_job_set_state "$TNX_MANAGER_JOB_ID" FAILED error COMMAND_FAILED "The guest action did not complete successfully."
+    fi
+    return "$rc"
+  fi
   "$handler" "$@"
+}
+
+# Best-effort: a CLI-originated job's RUNNING/terminal transitions are
+# observability, not a correctness gate -- a failed transition write must
+# never change the guest action's own exit code (same reasoning already
+# documented on _run_guest_action's own best-effort cancel-flag read).
+_tnx_manager_job_set_state() {
+  local job_id="$1" state="$2" phase="$3" error_code="${4:-}" error_message="${5:-}"
+  local script="${_TNX_LIB_DIR}/control_center.py"
+  [ -f "$script" ] && command -v python3 >/dev/null 2>&1 || return 0
+  if [ -n "$error_code" ]; then
+    python3 "$script" job-set-state "$job_id" --state "$state" --phase "$phase" --error-code "$error_code" --error-message "$error_message" >/dev/null 2>&1
+  else
+    python3 "$script" job-set-state "$job_id" --state "$state" --phase "$phase" >/dev/null 2>&1
+  fi
+  return 0
 }
 
 # ---------------------------------------------------------------------------
@@ -1259,10 +1313,41 @@ tnx_cmd_manager() {
       shift
       ;;
     guest)
+      local _tnx_background=0
+      if [ "$#" -ge 1 ] && [ "${@: -1}" = "--background" ]; then
+        _tnx_background=1
+        set -- "${@:1:$#-1}"
+      fi
       { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart)$ ]] || {
-        tnx_fail "Usage: tx manager guest start|stop|restart NAME PLAN_ID [--idempotency-key KEY] (PLAN_ID from 'tx manager guests --json')"
+        tnx_fail "Usage: tx manager guest start|stop|restart NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx manager guests --json')"
         return 2
       }
+      if [ "$_tnx_background" -eq 1 ]; then
+        local _bg_verb="$1" _bg_name="$2" _bg_plan="$3" _bg_script="${_TNX_LIB_DIR}/control_center.py" _bg_create _bg_job
+        [ -f "$_bg_script" ] && command -v python3 >/dev/null 2>&1 || { tnx_fail "The durable job store needs Control Center's Python runtime."; return 69; }
+        _bg_create="$(python3 "$_bg_script" job-create --kind "guest.$_bg_verb" --guest "$_bg_name")" || { tnx_fail "Could not create a durable job record."; return 1; }
+        _bg_job="$(printf '%s' "$_bg_create" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' 2>/dev/null)"
+        [ -n "$_bg_job" ] || { tnx_fail "Could not create a durable job record."; return 1; }
+        mkdir -p "$TERNUX_LOG_DIR" 2>/dev/null || true
+        if [ "$#" -eq 5 ]; then
+          setsid env LD_LIBRARY_PATH= nohup "$0" manager guest "$_bg_verb" "$_bg_name" "$_bg_plan" --idempotency-key "$5" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
+        else
+          setsid env LD_LIBRARY_PATH= nohup "$0" manager guest "$_bg_verb" "$_bg_name" "$_bg_plan" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
+        fi
+        disown 2>/dev/null || true
+        if [ "${TERNUX_JSON:-0}" = 1 ]; then
+          tnx_json_init
+          tnx_json_add "schema_version" "1.0.0"
+          tnx_json_add "command" "manager.guest.$_bg_verb"
+          tnx_json_add "status" "accepted"
+          tnx_json_add "timestamp" "$( __tnx_ts )"
+          tnx_json_add "job_id" "$_bg_job"
+          tnx_json_end
+        else
+          tnx_ok "Job $_bg_job accepted; check 'tx manager job status $_bg_job'."
+        fi
+        return 0
+      fi
       operation="manager.guest.$1"
       shift
       ;;
