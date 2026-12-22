@@ -602,6 +602,56 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(job["phase"], "reconcile-required")
         self.assertEqual(job["error"]["code"], "SERVICE_INTERRUPTED")
 
+    def test_cli_job_status_agrees_with_control_centers_own_durable_job_record(self):
+        # This is the actual proof that "durable shared jobs" is no longer a
+        # Control-Center-process-private concept: a second surface (the real
+        # CLI, via lib/manager.sh's new manager.job.status operation) reads
+        # the exact same on-disk job record Control Center's own HTTP API
+        # reports, through the same _public_job() projection.
+        plan = self.make_plan("stop")
+        response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "job-status-cli-key-0001"})
+        self.assertEqual(response.status, 202)
+        job_id = json.loads(response.read())["job"]["id"]
+        deadline = time.monotonic() + 5
+        http_job = None
+        while time.monotonic() < deadline:
+            http_job = json.loads(self.request(f"/api/v1/jobs/{job_id}", token="test-session-key").read())["job"]
+            if http_job["state"] not in ("QUEUED", "RUNNING"):
+                break
+            time.sleep(0.02)
+        self.assertNotIn(http_job["state"], ("QUEUED", "RUNNING"), "job did not reach a terminal state in time")
+        completed = subprocess.run(
+            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", job_id],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
+            env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        cli_result = json.loads(completed.stdout)["result"]
+        self.assertTrue(cli_result["found"])
+        self.assertEqual(cli_result["job"], http_job)
+
+    def test_cli_job_status_reports_not_found_for_an_unknown_job(self):
+        completed = subprocess.run(
+            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", "11111111-1111-1111-1111-111111111111"],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
+            env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertFalse(json.loads(completed.stdout)["result"]["found"])
+
+    def test_cli_job_status_rejects_a_malformed_job_id_before_touching_the_store(self):
+        jobs_dir = self.prefix / "var/lib/ternux/control/jobs"
+        before = set(jobs_dir.glob("*.json")) if jobs_dir.exists() else set()
+        completed = subprocess.run(
+            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", "not-a-uuid"],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
+            env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertEqual(json.loads(completed.stdout)["code"], "INVALID_ARGUMENTS")
+        after = set(jobs_dir.glob("*.json")) if jobs_dir.exists() else set()
+        self.assertEqual(before, after)
+
     def test_manager_errors_are_preserved_as_status_instead_of_becoming_empty_guest_list(self):
         cli = self.prefix / "bin/ternux"
         cli.write_text(

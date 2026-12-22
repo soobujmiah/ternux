@@ -112,6 +112,7 @@ tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx manager job status JOB_ID [--json]
 ```
 
 `tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
@@ -212,6 +213,15 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 গেস্ট বা ভিন্ন `PLAN_ID`-র সঙ্গে ব্যবহার করলে `IDEMPOTENCY_CONFLICT` দিয়ে
 আটকে যায়। `KEY` না দিলে আগের মতোই কাজ করে — হাতে-চালানো ব্যবহারে এটি কখনো
 আবশ্যক নয়।
+
+`tx manager job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
+(`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` এবং `phase`) তার `ID`
+দিয়ে জানায় — `Control Center` ব্রাউজার ড্যাশবোর্ড থেকে শুরু হওয়া জবও এর
+মধ্যে পড়ে, কারণ দুটোই একই স্থায়ী জব-সংরক্ষণাগার থেকে পড়ে। অজানা বা মেয়াদ-উত্তীর্ণ
+জব `ID` ত্রুটি নয়, বরং "পাওয়া যায়নি" হিসেবে জানানো হয়। এই কমান্ড শুধু একটি জব
+পর্যবেক্ষণ করে; এটি কোনো জব তৈরি, বাতিল বা পুনরায় চালায় না — `CLI` থেকে সরাসরি
+জব তৈরি করা `MANAGER-013`-এর "`durable shared jobs`" অংশের এখনও বাস্তবায়িত না
+হওয়া অংশ হিসেবেই থেকে যাচ্ছে।
 
 **কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
 তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx manager backup create` শুধু

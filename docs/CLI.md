@@ -109,6 +109,7 @@ tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx manager job status JOB_ID [--json]
 ```
 
 `tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
@@ -205,6 +206,15 @@ key, guest and plan returns the first call's result without running it a
 second time; reusing the key with a different guest or plan fails closed
 with `IDEMPOTENCY_CONFLICT`. Omitting the key keeps today's behavior — it
 is never required for interactive use.
+
+`tx manager job status JOB_ID` reports the durable state
+(`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` and phase) of a job
+by its ID — including a job the Control Center browser dashboard started,
+since both read the one durable job store it owns. An unknown or expired job
+ID reports as not found, not an error. This command only observes a job; it
+does not create, cancel, or retry one — creating a job from the CLI directly
+remains a separate, not-yet-implemented piece of MANAGER-013's "durable
+shared jobs" item.
 
 **Configuration backup and restore.** `tx manager backup --json` inventories
 and lists backups. `tx manager backup create` captures only Ternux's allowlisted

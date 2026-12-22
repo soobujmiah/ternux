@@ -101,10 +101,11 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guests','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
+assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli']
 assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
 assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
 assert by_id['manager.ssh']['access']=='read-only' and by_id['manager.ssh']['argument_count']==0
