@@ -45,6 +45,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
   [manager.migrate.recover]=tnx_manager_op_migrate_recover
   [manager.restart]=tnx_manager_op_restart
+  [manager.schedule.list]=tnx_manager_schedule_list
   [manager.ssh]=tnx_manager_ssh
   [manager.ssh.enroll]=tnx_manager_op_ssh_enroll
   [manager.ssh.start]=tnx_manager_op_ssh_start
@@ -76,6 +77,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.migrate.apply]="Apply an exact, current display migration plan."
   [manager.migrate.recover]="Recover interrupted display migration journals."
   [manager.restart]="Restart the supervised manager service."
+  [manager.schedule.list]="Read-only list of Ternux-owned scheduled jobs and their durable records."
   [manager.ssh]="Read-only OpenSSH diagnostic; never reads key or credential content."
   [manager.ssh.enroll]="Enroll a validated public SSH key."
   [manager.ssh.start]="Start the loopback-restricted SSH service."
@@ -107,6 +109,7 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.migrate.apply]="cli"
   [manager.migrate.recover]="cli"
   [manager.restart]="cli"
+  [manager.schedule.list]="cli,gtk"
   [manager.ssh]="cli"
   [manager.ssh.enroll]="cli"
   [manager.ssh.start]="cli"
@@ -1360,6 +1363,11 @@ tnx_cmd_manager() {
     job)
       [ "$#" -eq 2 ] && [ "$1" = status ] || { tnx_fail "Usage: tx manager job status JOB_ID"; return 2; }
       operation=manager.job.status
+      shift
+      ;;
+    schedule)
+      [ "$#" -eq 1 ] && [ "$1" = list ] || { tnx_fail "Usage: tx manager schedule list"; return 2; }
+      operation=manager.schedule.list
       shift
       ;;
     serve)

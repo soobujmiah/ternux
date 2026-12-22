@@ -103,6 +103,7 @@ tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
 tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
+tx manager schedule list [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -186,7 +187,11 @@ unrestricted shell-management surface this project avoids elsewhere.
 Enabling adds one ternux-owned crontab line, paired with a `# ternux:cron:
 backup-create` marker comment so it can be found and removed without ever
 touching any of the user's own unrelated crontab entries; enabling or
-disabling twice is a no-op, not a duplicate or an error.
+disabling twice is a no-op, not a duplicate or an error. Enabling and
+disabling write a durable, schema-validated job record (the first slice of
+SCHED-001's general scheduler); `tx manager schedule list [--json]` is a
+read-only view of it — currently only the one `backup-create` job can
+exist, since creating additional named jobs is not supported yet.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,

@@ -101,11 +101,12 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.list','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
 assert by_id['manager.doctor']['access']=='read-only' and by_id['manager.doctor']['argument_count']==0 and by_id['manager.doctor']['clients']==['cli','gtk']
+assert by_id['manager.schedule.list']['access']=='read-only' and by_id['manager.schedule.list']['argument_count']==0 and by_id['manager.schedule.list']['clients']==['cli','gtk']
 assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli']
 assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
 assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
@@ -695,8 +696,8 @@ if env TERNUX_STATE_DIR="$TMP/state-cron" HOME="$TMP/home-cron" bash -c '
   tnx_has_cmd(){ [ "$1" = crond ] || [ "$1" = crontab ]; }
   pgrep(){ [ "$1" = -x ] && [ "$2" = crond ]; }
   crontab(){ [ "$1" = -l ] && return 0; }
-  mkdir -p "$TERNUX_STATE_DIR/cron"
-  touch "$TERNUX_STATE_DIR/cron/job1" "$TERNUX_STATE_DIR/cron/job2"
+  mkdir -p "$TERNUX_STATE_DIR/schedule/jobs"
+  touch "$TERNUX_STATE_DIR/schedule/jobs/job1" "$TERNUX_STATE_DIR/schedule/jobs/job2"
   TERNUX_JSON=1 tnx_manager_cron
 ' _ "$ROOT" > "$TMP/cron-populated" 2>/dev/null && python3 - "$TMP/cron-populated" <<'PY'
 import json,sys
@@ -939,37 +940,41 @@ if env PATH="$TMP_CRONBIN:$PATH" TERNUX_STATE_DIR="$TMP/state-cron-enable" HOME=
   . "$1/lib/manager.sh"
   enable1="$(TERNUX_JSON=1 tnx_cmd_manager cron enable --job backup-create)" || exit 1
   after_enable="$(crontab -l)"
-  registry_after_enable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
+  record_after_enable="$(cat "$TERNUX_STATE_DIR/schedule/jobs/backup-create" 2>/dev/null)"
   enable2="$(TERNUX_JSON=1 tnx_manager_cron_enable backup-create)" || exit 1
   disable1="$(TERNUX_JSON=1 tnx_cmd_manager cron disable --job backup-create)" || exit 1
   after_disable="$(crontab -l)"
-  registry_after_disable="$(ls "$TERNUX_STATE_DIR/cron" 2>/dev/null)"
+  record_after_disable="$(cat "$TERNUX_STATE_DIR/schedule/jobs/backup-create" 2>/dev/null)"
   disable2="$(TERNUX_JSON=1 tnx_manager_cron_disable backup-create)" || exit 1
   if tnx_cmd_manager cron enable --job not-a-real-job >/dev/null 2>&1; then exit 1; fi
   printf "%s\n---AE---\n%s\n---RAE---\n%s\n---E2---\n%s\n---D1---\n%s\n---AD---\n%s\n---RAD---\n%s\n---D2---\n%s\n" \
-    "$enable1" "$after_enable" "$registry_after_enable" "$enable2" "$disable1" "$after_disable" "$registry_after_disable" "$disable2"
+    "$enable1" "$after_enable" "$record_after_enable" "$enable2" "$disable1" "$after_disable" "$record_after_disable" "$disable2"
 ' _ "$ROOT" > "$TMP/cron-mutation-result" 2>/dev/null; then
   python3 - "$TMP/cron-mutation-result" <<'PY'
 import sys, json
 text = open(sys.argv[1]).read()
 enable1, rest = text.split('\n---AE---\n')
 after_enable, rest = rest.split('\n---RAE---\n')
-registry_after_enable, rest = rest.split('\n---E2---\n')
+record_after_enable, rest = rest.split('\n---E2---\n')
 enable2, rest = rest.split('\n---D1---\n')
 disable1, rest = rest.split('\n---AD---\n')
 after_disable, rest = rest.split('\n---RAD---\n')
-registry_after_disable, disable2 = rest.split('\n---D2---\n')
+record_after_disable, disable2 = rest.split('\n---D2---\n')
 enable1 = json.loads(enable1); enable2 = json.loads(enable2)
 disable1 = json.loads(disable1); disable2 = json.loads(disable2)
 assert enable1['already_enabled'] == 'no'
 assert '/some/unrelated/script.sh' in after_enable
 assert '# ternux:cron:backup-create' in after_enable
-assert registry_after_enable.strip() == 'backup-create'
+enable_fields = record_after_enable.strip().split('\t')
+assert enable_fields[0:6] == ['1', 'backup-create', 'Scheduled configuration backup', 'manager.backup.create', '0 3 * * *', enable_fields[5]]
+assert enable_fields[6] == 'true'
 assert enable2['already_enabled'] == 'yes'
 assert disable1['was_enabled'] == 'yes'
 assert after_disable.strip() == '0 0 * * * /some/unrelated/script.sh'
 assert 'ternux:cron' not in after_disable
-assert registry_after_disable.strip() == ''
+disable_fields = record_after_disable.strip().split('\t')
+assert disable_fields[6] == 'false'
+assert disable_fields[7] == enable_fields[7]  # created_at is preserved, not reset
 assert disable2['was_enabled'] == 'no'
 PY
   [ $? -eq 0 ] && ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries' || not_ok 'cron enable/disable manages a marked crontab line idempotently without touching unrelated entries'
@@ -1069,6 +1074,60 @@ if env TERNUX_STATE_DIR="$TMP/state-doctor" HOME="$TMP/home-doctor" bash -c '
   printf "%s" "$out" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"command\"]==\"doctor\" and v[\"schema_version\"]==2 and \"summary\" in v and \"status\" in v"
   if tnx_manager_dispatch manager.doctor cli extra-arg >/dev/null 2>&1; then exit 1; fi
 ' _ "$ROOT"; then ok 'tx manager doctor dispatches to the real diagnostic scan and rejects extra arguments'; else not_ok 'tx manager doctor dispatches to the real diagnostic scan and rejects extra arguments'; fi
+
+mkdir -p "$TMP/prefix-schedule"
+if env TERNUX_STATE_DIR="$TMP/state-schedule-empty" HOME="$TMP/home-schedule-empty" PREFIX="$TMP/prefix-schedule" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  out="$(TERNUX_JSON=1 tnx_cmd_manager schedule list)" || exit 1
+  printf "%s" "$out" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"command\"]==\"manager.schedule.list\" and v[\"jobs\"]==[]"
+  if tnx_manager_dispatch manager.schedule.list cli extra-arg >/dev/null 2>&1; then exit 1; fi
+' _ "$ROOT"; then ok 'manager.schedule.list reports an empty list before anything is enabled and rejects extra arguments'; else not_ok 'manager.schedule.list reports an empty list before anything is enabled and rejects extra arguments'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-schedule-enabled" HOME="$TMP/home-schedule-enabled" PREFIX="$TMP/prefix-schedule" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  crontab() { if [ "$1" = "-l" ]; then cat "$TERNUX_STATE_DIR/fake-crontab" 2>/dev/null; else cat > "$TERNUX_STATE_DIR/fake-crontab"; fi; }
+  pgrep() { return 0; }
+  tnx_has_cmd() { [ "$1" = crontab ] && return 0; [ "$1" = crond ] && return 0; return 1; }
+  tnx_cmd_manager cron enable --job backup-create >/dev/null || exit 1
+  out="$(TERNUX_JSON=1 tnx_cmd_manager schedule list)" || exit 1
+  printf "%s" "$out"
+' _ "$ROOT" | python3 -c '
+import json, sys
+v = json.load(sys.stdin)
+assert v["command"] == "manager.schedule.list"
+assert len(v["jobs"]) == 1
+job = v["jobs"][0]
+assert job["id"] == "backup-create"
+assert job["operation_id"] == "manager.backup.create"
+assert job["schedule"] == "0 3 * * *"
+assert job["enabled"] is True
+assert job["created_at"] == job["updated_at"]
+'; then ok 'manager.schedule.list reports the enabled backup-create job with the correct shape'; else not_ok 'manager.schedule.list reports the enabled backup-create job with the correct shape'; fi
+
+mkdir -p "$TMP/schedule-outside"
+if env TERNUX_STATE_DIR="$TMP/state-schedule-symlink" HOME="$TMP/home-schedule-symlink" PREFIX="$TMP/prefix-schedule" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  crontab() { if [ "$1" = "-l" ]; then cat "$TERNUX_STATE_DIR/fake-crontab" 2>/dev/null; else cat > "$TERNUX_STATE_DIR/fake-crontab"; fi; }
+  pgrep() { return 0; }
+  tnx_has_cmd() { [ "$1" = crontab ] && return 0; [ "$1" = crond ] && return 0; return 1; }
+  mkdir -p "$TERNUX_STATE_DIR/schedule"
+  ln -s "$2" "$TERNUX_STATE_DIR/schedule/jobs"
+  if tnx_cmd_manager cron enable --job backup-create >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager schedule list >/dev/null 2>&1; then exit 1; fi
+  [ -z "$(ls -A "$2" 2>/dev/null)" ] || exit 1
+' _ "$ROOT" "$TMP/schedule-outside"; then ok 'a symlinked schedule jobs directory is refused on both enable and list, writing nothing through it'; else not_ok 'a symlinked schedule jobs directory is refused on both enable and list, writing nothing through it'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-schedule-malformed" HOME="$TMP/home-schedule-malformed" PREFIX="$TMP/prefix-schedule" bash -c '
+  _TNX_LIB_DIR="$1/lib"
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/schedule/jobs"
+  printf "not a valid record\n" > "$TERNUX_STATE_DIR/schedule/jobs/backup-create"
+  out="$(TERNUX_JSON=1 tnx_cmd_manager schedule list)" || exit 1
+  printf "%s" "$out" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"jobs\"]==[]"
+' _ "$ROOT"; then ok 'manager.schedule.list skips a malformed job record instead of crashing or trusting it'; else not_ok 'manager.schedule.list skips a malformed job record instead of crashing or trusting it'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
