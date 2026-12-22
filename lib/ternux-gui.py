@@ -69,6 +69,39 @@ def run_cli_json(*args: str) -> dict:
     return json.loads(completed.stdout.decode("utf-8"))
 
 
+def fetch_capabilities() -> dict | None:
+    """Returns {operation_id: descriptor} from `manager.capabilities`, or
+    None if the catalog could not be fetched (fail-open below, not
+    fail-closed, so a transient CLI error doesn't disable every button)."""
+    try:
+        payload = run_cli_json("manager", "capabilities")
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+        return None
+    operations = payload.get("operations")
+    if not isinstance(operations, list):
+        return None
+    result = {}
+    for descriptor in operations:
+        if isinstance(descriptor, dict) and isinstance(descriptor.get("id"), str):
+            result[descriptor["id"]] = descriptor
+    return result
+
+
+def operation_allowed(capabilities: dict | None, operation_id: str) -> bool:
+    """True if `operation_id` is registered with "gtk" as an allowed
+    client. capabilities=None (catalog fetch failed) fails open -- treat
+    as allowed rather than disabling every action on a transient error.
+    A successfully-fetched catalog that is simply missing the operation,
+    or declares it without "gtk", fails closed."""
+    if capabilities is None:
+        return True
+    descriptor = capabilities.get(operation_id)
+    if descriptor is None:
+        return False
+    clients = descriptor.get("clients")
+    return isinstance(clients, list) and "gtk" in clients
+
+
 def current_guest_plan_id(name: str) -> str | None:
     """Fetches a guest's current manager.guest.* plan_id fresh (never
     cached), since the typed CLI operation rejects a stale one."""
@@ -142,8 +175,13 @@ class GuestRow(Gtk.Box):
         self.status_dot.get_style_context().add_class("status-running" if running else "status-stopped")
         self.detail_label.set_text(f"display :{current_display}" if current_display is not None else "")
         self.action_button.set_label("Stop" if running else "Start")
-        self.action_button.set_sensitive(True)
-        self.restart_button.set_sensitive(True)
+        action_operation = "manager.guest.stop" if running else "manager.guest.start"
+        action_allowed = operation_allowed(self.window.capabilities, action_operation)
+        self.action_button.set_sensitive(action_allowed)
+        self.action_button.set_tooltip_text(None if action_allowed else "Not available to the native Manager")
+        restart_allowed = operation_allowed(self.window.capabilities, "manager.guest.restart")
+        self.restart_button.set_sensitive(restart_allowed)
+        self.restart_button.set_tooltip_text("Restart" if restart_allowed else "Not available to the native Manager")
 
     def _run_action(self, operation: str, busy_label: str, timeout: int):
         self.action_button.set_sensitive(False)
@@ -238,6 +276,11 @@ class ManagerServiceSection(Gtk.Box):
             self.boot_enabled = False
         self.boot_label.set_text(f"Boot autostart: {'enabled' if self.boot_enabled else 'disabled'}")
         self.boot_button.set_label("Disable boot" if self.boot_enabled else "Enable boot")
+        capabilities = self.window.capabilities
+        self.start_button.set_sensitive(operation_allowed(capabilities, "manager.start"))
+        self.stop_button.set_sensitive(operation_allowed(capabilities, "manager.stop"))
+        boot_operation = "manager.boot.disable" if self.boot_enabled else "manager.boot.enable"
+        self.boot_button.set_sensitive(operation_allowed(capabilities, boot_operation))
 
 
 class BackendSection(Gtk.Box):
@@ -316,6 +359,7 @@ class ManagerWindow(Gtk.Window):
         self.set_default_size(360, 420)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.connect("destroy", lambda *_: Gtk.main_quit())
+        self.capabilities: dict | None = None
 
         self.apply_css()
 
@@ -351,7 +395,8 @@ class ManagerWindow(Gtk.Window):
         sections = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         sections.set_margin_start(12)
         sections.set_margin_end(12)
-        sections.pack_start(ManagerServiceSection(self), False, False, 0)
+        self.service_section = ManagerServiceSection(self)
+        sections.pack_start(self.service_section, False, False, 0)
         sections.pack_start(BackendSection(self), False, False, 0)
         outer.pack_start(sections, False, False, 0)
 
@@ -397,6 +442,8 @@ class ManagerWindow(Gtk.Window):
         return True
 
     def refresh(self):
+        self.capabilities = fetch_capabilities()
+        self.service_section.refresh()
         try:
             status = run_cli_json("manager", "status")
             displays = run_cli_json("manager", "displays")
