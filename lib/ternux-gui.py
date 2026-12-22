@@ -19,6 +19,7 @@ tests/palette_consistency.py instead of imported.
 import json
 import subprocess
 import threading
+import uuid
 from pathlib import Path
 
 import gi
@@ -152,7 +153,8 @@ class GuestRow(Gtk.Box):
         def worker():
             plan_id = current_guest_plan_id(self.name)
             ok = plan_id is not None and run_cli_action(
-                "manager", "guest", operation, self.name, plan_id, timeout=timeout
+                "manager", "guest", operation, self.name, plan_id,
+                "--idempotency-key", uuid.uuid4().hex, timeout=timeout
             )
             GLib.idle_add(self.window.on_action_done, self.name, operation, ok)
 

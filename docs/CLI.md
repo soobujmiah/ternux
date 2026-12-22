@@ -108,7 +108,7 @@ tx manager ssh start
 tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
-tx manager guest start|stop|restart NAME sha256:PLAN_ID
+tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
 ```
 
 `tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
@@ -194,7 +194,13 @@ or restarted by migration.
 guest's current name and running state. `tx manager guest start|stop|restart`
 requires that plan_id as its second argument and refuses with `PLAN_STALE` if
 the guest's state changed since it was read — re-run `tx manager guests
---json` and retry with the fresh value.
+--json` and retry with the fresh value. An optional trailing
+`--idempotency-key KEY` (16-128 characters of letters, digits, `.`, `_`,
+`:` or `-`) makes the call replay-safe: calling again with the exact same
+key, guest and plan returns the first call's result without running it a
+second time; reusing the key with a different guest or plan fails closed
+with `IDEMPOTENCY_CONFLICT`. Omitting the key keeps today's behavior — it
+is never required for interactive use.
 
 **Configuration backup and restore.** `tx manager backup --json` inventories
 and lists backups. `tx manager backup create` captures only Ternux's allowlisted
