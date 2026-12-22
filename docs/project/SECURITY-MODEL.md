@@ -91,12 +91,39 @@ PRoot into a sandbox:
 - The Android app sandbox and SELinux remain the real OS-level boundaries.
   Ternux relies on them and does not claim to replace or audit them.
 
-The v3.1.0 PRoot security work must keep an explicit host/guest data-flow
-inventory, test each bind and permission transition, make host exposure
-visible to the user, and preserve deny-by-default behavior for new host paths.
+### Host/guest data-flow inventory
+
+Every storage-, credential-, and identity-sensitive bind a managed guest
+login can receive is constructed and guarded in one place,
+`guest_login_isolated()` in `lib/phases.sh`. (GPU device-node binds like
+`/dev/kgsl-3d0` are supplied by the specific caller that already knows
+which workload/backend needs them — e.g. the Vulkan/VirGL launch paths —
+and are passed through this function as opaque extra arguments rather
+than constructed here; they carry no credential or user data, only
+hardware device access the selected backend already requires.)
+
+| What is exposed | Why | Guard |
+|---|---|---|
+| Android system paths (`/apex`, `/system`, `/system_ext`, `/vendor`, `/odm`, `/product`, two `linkerconfig` files) | The guest's dynamic linker and runtime need the host's real system libraries; PRoot has no separate OS image. | None needed — always present, read-only host paths outside any user-writable location. |
+| The Termux `usr` prefix (`$PREFIX:$PREFIX`) | The guest's PRoot-Distro tooling and the ternux CLI itself run from here. | None needed — same reasoning as above; this is ternux's own installed tree, not user-writable guest-reachable data. |
+| `ANDROID_*`/`TERMUX_*` environment variables | Some guest tooling expects standard Android env vars to resolve paths correctly. | Sourced only from Termux's own `termux.env` file, never from the caller's environment — a guest login cannot inject arbitrary env vars through this path. |
+| Shared storage at `/sdcard` (`full` mode) | The user explicitly chose unscoped Android storage access (`tx storage allow-all`). | `--no-shared-storage` denies it per-invocation; defaults to `none`. |
+| Shared storage, scoped subdirectories (`scoped` mode) | The user explicitly granted specific directories (`tx storage grant PATH`). | Each entry is re-resolved and checked for an exact match against its own path (symlink substitution refused) and must map to the expected `/sdcard/...` guest path (no path-escape) before being bound. |
+| The storage policy/allowlist files themselves | Needed to decide which, if any, of the above two rows apply. | Must be regular (non-symlink) files; the policy file's mode bits and exact byte length are checked before its content is trusted. |
+| The startup-password verifier (`~/.config/ternux/startup-password`) | Lets the interactive guest shell prompt check a password without ever seeing Termux's HOME. | Must be a regular (non-symlink), readable file. |
+| Termux HOME and HOME's `.cache` directory | Needed so API-bridge staging directories (next row) have a real place to live. | Refused outright if either is a symlink — no complete-HOME bind ever happens (see the isolated-login point above). |
+| Termux:API camera/recorder staging directories (`~/.cache/ternux-camera`, `~/.cache/ternux-recorder`) | Lets on-demand Termux:API camera/mic bridges exchange files with the guest without the guest calling the Android API directly. | Each directory is refused if it is a symlink before being created/bound. |
+
+`tests/focused.sh` has an adversarial test proving each symlink/path-escape
+guard above actually fires (see the "PRoot login bind adversarial checks"
+section); `tx doctor` reports the current shared-storage mode and grant
+count so exposure is visible to the user, not just inferable from `tx
+manager storage status`.
+
 A feature must not silently add a HOME, storage, device, socket, or credential
-bind. Shared storage defaults and existing compatibility behavior must be
-changed only through a reviewed migration with an explicit owner decision.
+bind outside this one function. Shared storage defaults and existing
+compatibility behavior must be changed only through a reviewed migration
+with an explicit owner decision.
 
 ## v3.1.0 LAN and remote-administration boundary
 

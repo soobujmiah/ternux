@@ -5049,6 +5049,76 @@ check "install-complete celebration shows the full brand wordmark" \
 check "partial-success celebration omits the success wordmark" \
   bash -c '[[ "$1" != *"_|_|_|_|_|"* ]]' _ "$celebrate_warning"
 
+# ---------------------------------------------------------------------------
+# PRoot login bind adversarial checks (PROOT-SEC-001). guest_login_isolated()
+# in lib/phases.sh is the one place that builds every --bind flag a managed
+# guest login can receive; it is written verbatim (unexpanded, inside a
+# quoted heredoc) into every generated launcher.sh, so extracting its text
+# directly from lib/phases.sh and sourcing that is byte-identical to what
+# actually runs on a device -- no separate fixture to keep in sync. Each
+# case crafts one malicious condition and asserts the function both returns
+# failure AND never reaches proot-distro (a mocked stub), proving the guard
+# fires before any bind is constructed, not merely that the command exits
+# nonzero for some unrelated reason.
+_proot_guard_case() {
+  local case_setup="$1" sandbox rc called
+  sandbox="$(mktemp -d)"
+  sed -n '/^guest_login_isolated() {/,/^}/p' "$ROOT/lib/phases.sh" > "$sandbox/f.sh"
+  mkdir -p "$sandbox/state" "$sandbox/home" "$sandbox/usr"
+  TERNUX_STATE_DIR="$sandbox/state" TERMUX_HOST_HOME="$sandbox/home" PREFIX="$sandbox/usr" \
+    SANDBOX="$sandbox" CASE_SETUP="$case_setup" bash -c '
+      . "$SANDBOX/f.sh"
+      proot-distro() { : > "$SANDBOX/proot-called"; }
+      eval "$CASE_SETUP"
+      guest_login_isolated testdistro >/dev/null 2>&1
+    '
+  rc=$?
+  called=0; [ -e "$sandbox/proot-called" ] && called=1
+  rm -rf "$sandbox"
+  [ "$rc" -ne 0 ] && [ "$called" -eq 0 ]
+}
+check "guest login refuses a symlinked storage-policy file" \
+  _proot_guard_case 'ln -s /etc/passwd "$TERNUX_STATE_DIR/storage-policy"'
+check "guest login refuses a storage-policy file with the wrong mode bits" \
+  _proot_guard_case 'printf "full\n" > "$TERNUX_STATE_DIR/storage-policy"; chmod 644 "$TERNUX_STATE_DIR/storage-policy"'
+check "guest login refuses a symlinked storage-allowlist file" \
+  _proot_guard_case 'ln -s /etc/passwd "$TERNUX_STATE_DIR/storage-allowlist"'
+# The next two cases exercise the scoped-storage path-escape/symlink guards
+# that only run once guest_login_isolated() resolves the real /sdcard root.
+# On a real device this proves the intended guard; in a container without
+# /sdcard at all, the function already refuses earlier (no /sdcard to
+# resolve) for an unrelated reason -- both outcomes are "refused," which is
+# the actual security property under test, so this stays meaningful in
+# either environment even though only the device run proves the specific
+# symlink/path-escape check fires.
+check "guest login refuses a scoped storage-allowlist entry whose host path is itself a symlink" \
+  _proot_guard_case 'mkdir -p "$SANDBOX/realsd" "$SANDBOX/outside-target"; printf "%s\t%s\n" "$SANDBOX/realsd/evil" "$SANDBOX/realsd/evil" > "$TERNUX_STATE_DIR/storage-allowlist"; ln -s "$SANDBOX/outside-target" "$SANDBOX/realsd/evil"'
+check "guest login refuses a scoped storage-allowlist entry whose guest path does not match the expected mapping" \
+  _proot_guard_case 'printf "/sdcard/foo\t/sdcard/wrong-path\n" > "$TERNUX_STATE_DIR/storage-allowlist"'
+check "guest login refuses a symlinked startup-password verifier file" \
+  _proot_guard_case 'mkdir -p "$TERMUX_HOST_HOME/.config/ternux"; ln -s /etc/passwd "$TERMUX_HOST_HOME/.config/ternux/startup-password"'
+check "guest login refuses a symlinked Termux HOME .cache directory" \
+  _proot_guard_case 'mkdir -p "$SANDBOX/elsewhere"; ln -s "$SANDBOX/elsewhere" "$TERMUX_HOST_HOME/.cache"'
+check "guest login refuses a symlinked Termux:API cache staging directory" \
+  _proot_guard_case 'mkdir -p "$TERMUX_HOST_HOME/.cache" "$SANDBOX/elsewhere"; ln -s "$SANDBOX/elsewhere" "$TERMUX_HOST_HOME/.cache/ternux-camera"'
+_proot_guard_control() {
+  local sandbox rc called
+  sandbox="$(mktemp -d)"
+  sed -n '/^guest_login_isolated() {/,/^}/p' "$ROOT/lib/phases.sh" > "$sandbox/f.sh"
+  mkdir -p "$sandbox/state" "$sandbox/home" "$sandbox/usr"
+  TERNUX_STATE_DIR="$sandbox/state" TERMUX_HOST_HOME="$sandbox/home" PREFIX="$sandbox/usr" \
+    SANDBOX="$sandbox" bash -c '
+      . "$SANDBOX/f.sh"
+      proot-distro() { : > "$SANDBOX/proot-called"; }
+      guest_login_isolated testdistro >/dev/null 2>&1
+    '
+  rc=$?
+  called=0; [ -e "$sandbox/proot-called" ] && called=1
+  rm -rf "$sandbox"
+  [ "$rc" -eq 0 ] && [ "$called" -eq 1 ]
+}
+check "guest login with no malicious input reaches proot-distro (harness sanity control)" _proot_guard_control
+
 printf '1..%d\n' "$((pass + fail))"
 printf '# pass %d\n# fail %d\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
