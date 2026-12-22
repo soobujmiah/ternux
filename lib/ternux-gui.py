@@ -166,6 +166,12 @@ class GuestRow(Gtk.Box):
         self.action_button.connect("clicked", self.on_action_clicked)
         self.pack_start(self.action_button, False, False, 0)
 
+        self.uninstall_button = Gtk.Button(label="🗑")
+        self.uninstall_button.set_tooltip_text("Uninstall")
+        self.uninstall_button.get_style_context().add_class("ternux-uninstall")
+        self.uninstall_button.connect("clicked", self.on_uninstall_clicked)
+        self.pack_start(self.uninstall_button, False, False, 0)
+
         self.running = False
 
     def update(self, running: bool, current_display):
@@ -182,10 +188,14 @@ class GuestRow(Gtk.Box):
         restart_allowed = operation_allowed(self.window.capabilities, "manager.guest.restart")
         self.restart_button.set_sensitive(restart_allowed)
         self.restart_button.set_tooltip_text("Restart" if restart_allowed else "Not available to the native Manager")
+        uninstall_allowed = operation_allowed(self.window.capabilities, "manager.guest.uninstall")
+        self.uninstall_button.set_sensitive(uninstall_allowed)
+        self.uninstall_button.set_tooltip_text("Uninstall" if uninstall_allowed else "Not available to the native Manager")
 
     def _run_action(self, operation: str, busy_label: str, timeout: int):
         self.action_button.set_sensitive(False)
         self.restart_button.set_sensitive(False)
+        self.uninstall_button.set_sensitive(False)
         self.action_button.set_label(busy_label)
 
         def worker():
@@ -203,6 +213,39 @@ class GuestRow(Gtk.Box):
         busy_label = "Stopping…" if self.running else "Starting…"
         timeout = 130 if operation == "stop" else 310
         self._run_action(operation, busy_label, timeout)
+
+    def on_uninstall_clicked(self, _button):
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"Permanently delete '{self.name}'?",
+        )
+        dialog.format_secondary_text(
+            "This removes the guest and all of its files. This cannot be undone."
+        )
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        delete_button = dialog.add_button("Delete", Gtk.ResponseType.OK)
+        delete_button.get_style_context().add_class("destructive-action")
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK:
+            return
+        self.action_button.set_sensitive(False)
+        self.restart_button.set_sensitive(False)
+        self.uninstall_button.set_sensitive(False)
+        self.uninstall_button.set_label("…")
+
+        def worker():
+            plan_id = current_guest_plan_id(self.name)
+            ok = plan_id is not None and run_cli_action(
+                "manager", "guest", "uninstall", self.name, plan_id,
+                "--idempotency-key", uuid.uuid4().hex, timeout=130
+            )
+            GLib.idle_add(self.window.on_action_done, self.name, "uninstall", ok)
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def on_restart_clicked(self, _button):
         # `tx restart` is stop + a short delay + start, so it needs at least
@@ -498,6 +541,9 @@ class ManagerWindow(Gtk.Window):
             button.ternux-action:hover {{ background-color: {accent_dark}; color: {fg}; }}
             button.ternux-restart {{ background: transparent; color: {muted}; border: 1px solid {border}; border-radius: 6px; padding: 2px 6px; font-size: 11px; margin-right: 4px; }}
             button.ternux-restart:hover {{ color: {fg}; border-color: {accent}; }}
+            button.ternux-uninstall {{ background: transparent; color: {muted}; border: 1px solid {border}; border-radius: 6px; padding: 2px 6px; font-size: 11px; }}
+            button.ternux-uninstall:hover {{ color: {fg}; border-color: #cc4433; }}
+            button.destructive-action {{ color: #cc4433; font-weight: 700; }}
             .gui-section {{ border-top: 1px solid {border}; padding: 8px 0; }}
             .section-title {{ color: {fg}; font-size: 11px; font-weight: 700; }}
         """.format(**palette)).encode("utf-8"))
@@ -523,18 +569,26 @@ class ManagerWindow(Gtk.Window):
         self.summary_label.set_text(
             f"{status.get('installed_guest_count', 0)} guest(s) installed · {len(running)} running"
         )
+        current_names = set()
         for entry in displays.get("guests", []):
             name = entry.get("name")
             if not name:
                 continue
+            current_names.add(name)
             row = self.rows.get(name)
             if row is None:
                 row = GuestRow(self, name)
                 self.rows[name] = row
                 self.guest_list.pack_start(row, False, False, 0)
                 row.show_all()
-            if row.action_button.get_sensitive() or row.action_button.get_label() not in ("Starting…", "Stopping…", "Restarting…"):
+            busy = row.action_button.get_label() in ("Starting…", "Stopping…", "Restarting…") or row.uninstall_button.get_label() == "…"
+            if not busy:
                 row.update(bool(entry.get("running")), entry.get("current_display"))
+        # A guest can disappear (uninstall) between refreshes; nothing
+        # previously removed a row once its guest was gone, since nothing
+        # used to make a guest vanish while the window was open.
+        for stale_name in [name for name in self.rows if name not in current_names]:
+            self.rows.pop(stale_name).destroy()
         self.status_label.set_text("")
 
     def on_action_done(self, name: str, operation: str, ok: bool):

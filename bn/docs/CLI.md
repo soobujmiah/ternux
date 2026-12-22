@@ -114,6 +114,7 @@ tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
+tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
 tx manager job status JOB_ID [--json]
 ```
 
@@ -235,6 +236,21 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়া কমান্ডটি আগের মতোই
 `block` করে ও গেস্ট `action`-এর নিজস্ব ফলাফল ফেরত দেয়; `--background`
 সম্পূর্ণ `additive`।
+
+`tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]`
+(`GUI-002` `Phase D`-র প্রথম `slice`) হলো `tx distro uninstall NAME --yes`-র
+টাইপড রূপ: এটি চলমান থাকলে গেস্টটি থামায়, তার `PRoot` `container` সরিয়ে
+দেয়, আর `Ternux`-এর নিজস্ব `state`-এ সেটিকে `uninstalled` চিহ্নিত করে। উপরের
+`start/stop/restart`-এর মতোই একই `plan_id`/`PLAN_STALE`/`idempotency-key`
+চুক্তি মেনে চলে, কারণ এখানকার `plan`/`confirmation` স্তর — `native` `GUI`-র
+নিজস্ব `confirmation` `dialog`, বা `CLI`-তে কলকারীর নিজস্ব বিবেচনা — এটিকে
+স্বয়ংক্রিয় করা নিরাপদ করে তোলে, তার নিচের এখন-অপ্রয়োজনীয় `interactive`
+`prompt` যা `--yes` এড়িয়ে যায় তা নয়। এটি `--background` সমর্থন করে না:
+`install`-এর বিপরীতে, আগে থেকে থামানো একটি `container` সরানো একটিমাত্র
+সীমাবদ্ধ কল, কয়েক-মিনিট-ব্যাপী কাজ নয় যার জন্য `poll` করার মতো স্থায়ী `job`
+দরকার। পূর্ণ গেস্ট `install` `wizard` (`distro/profile/workload` নির্বাচন,
+আর এমন কয়েক-মিনিট-ব্যাপী কাজের জন্য প্রকৃতপক্ষে যে `async` `job` নকশা
+দরকার) আলাদা, বড়, এখনও-শুরু-না-হওয়া কাজ হিসেবেই থেকে যায়।
 
 `tx manager job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` এবং `phase`) তার `ID`
