@@ -101,7 +101,7 @@ tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
 tx manager backup create
-tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
 tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
@@ -109,7 +109,7 @@ tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
 tx manager ssh stop
-tx manager migrate --apply sha256:PLAN_ID
+tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
 ```
@@ -195,7 +195,11 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 নিবন্ধনের অনুলিপি লেনদেন-নথিতে রাখা হয়; লেখা ব্যর্থ হলে দুটোই আগের অবস্থায়
 ফেরানো হয়। মাঝপথে প্রক্রিয়া বন্ধ হলে গেস্ট চালুর আগে
 `tx manager migrate --recover` দিন। স্থানান্তর নিজে ডেস্কটপ বন্ধ বা আবার চালু
-করে না।
+করে না। গেস্ট লাইফসাইকেল কমান্ডের জন্য নিচে বর্ণিত একই ঐচ্ছিক শেষের
+`--idempotency-key KEY`-ও প্রয়োগের সময় গ্রহণ করা যায়: সফলভাবে প্রয়োগের পর
+একই `KEY` ও `PLAN_ID` দিয়ে আবার চালালে তা নতুন `PLAN_STALE` ত্রুটির বদলে
+প্রথমবারের ফলাফল ফেরত দেয় — কারণ প্রয়োগ নিজেই সেই পরিকল্পনা বদলে দেয় যা
+পুনরায় যাচাই করার কথা ছিল।
 
 `tx manager guests --json`-এ প্রতি গেস্টের জন্য তার নাম ও চলমান অবস্থার সঙ্গে
 বাঁধা একটি `plan_id` থাকে। `tx manager guest start|stop|restart` কমান্ডের
@@ -218,7 +222,7 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 ```bash
 tx manager backup [--json]
 tx manager backup create [--json]
-tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
 tx manager backup recover
 ```
 
@@ -231,7 +235,10 @@ tx manager backup recover
 পুনরুদ্ধারের কথা জানায়—সফলতার দাবি করে না। পরবর্তী ফেরানোর চেষ্টা বা নতুন
 গেস্ট চালুর আগে মাঝপথে থেমে যাওয়া লেনদেন ফেরানো হয়। `tx manager backup recover`
 দিয়ে নিজে থেকেও এটি চালানো যায়। সংশ্লিষ্ট গেস্টের ব্যবস্থাপক-অবস্থা চালু থাকলে
-তার বিন্যাস-ফাইল ফেরানো হয় না। এই ব্যাকআপ স্থানীয় ব্যবহারকারীর তথ্য; দূরবর্তী
+তার বিন্যাস-ফাইল ফেরানো হয় না। উপরে বর্ণিত গেস্ট লাইফসাইকেল কমান্ডের একই
+ঐচ্ছিক শেষের `--idempotency-key KEY`-ও ফেরানোর সময় গ্রহণ করা যায়: একই `KEY`
+ও `MANIFEST_HASH` দিয়ে আবার চালালে তা পুনরায় না চালিয়ে প্রথমবারের ফলাফল
+ফেরত দেয়। এই ব্যাকআপ স্থানীয় ব্যবহারকারীর তথ্য; দূরবর্তী
 বা সর্বসাধারণের জন্য উন্মুক্ত সার্ভারে রাখা ব্যাকআপ নয়। দুর্যোগ-পুনরুদ্ধারের
 জন্য আলাদা করে কপি ও অখণ্ডতা যাচাই করুন।
 

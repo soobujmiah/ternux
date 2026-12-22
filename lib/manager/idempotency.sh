@@ -49,30 +49,33 @@ _tnx_manager_idempotency_write_record_locked() {
     rm -f "$path"
     records=("${records[@]:1}")
   done
+  return 0
 }
 
-# Shared wrapper for the three guest lifecycle operations: runs "$@" as-is
-# when no idempotency key was supplied (TNX_MANAGER_IDEMPOTENCY_KEY empty,
-# the default, so every existing caller is unaffected).
+# Core primitive any mutation can use for optional replay-safety. Runs "$@"
+# as-is when no idempotency key was supplied (TNX_MANAGER_IDEMPOTENCY_KEY
+# empty, the default, so every existing caller is unaffected). "$@" must
+# perform its own staleness/validation check (if any) immediately before its
+# side effect -- this primitive only manages the idempotency cache itself,
+# never an operation's own preconditions.
 #
-# Otherwise the store's exclusive lock is held across the *entire* lookup,
-# plan check, execution and record sequence for a miss, not released and
-# reacquired between steps: a concurrent request sharing the same key would
-# otherwise be able to also observe a miss and run the real operation a
-# second time before either call finishes recording its result. A replay
-# match is checked, and returned, *before* the plan-staleness check: a
-# successful run changes the guest's running state (and so its current
-# plan_id), so re-validating the caller's now-superseded plan on a replay
-# would reject a legitimate retry with PLAN_STALE instead of ever reaching
-# the cached result. Only a successful run is persisted, so a failed attempt
-# stays retryable rather than being cached as a permanent failure.
-_tnx_manager_guest_idempotent_run() {
-  local operation="$1" name="$2" plan="$3"; shift 3
+# When a key is supplied, the store's exclusive lock is held across the
+# *entire* lookup, "$@" execution and record sequence for a miss, not
+# released and reacquired between steps: a concurrent request sharing the
+# same key would otherwise be able to also observe a miss and run the real
+# operation a second time before either call finishes recording its result.
+# A replay match is checked, and returned, *before* "$@" ever runs: a
+# successful mutation can change the exact state its own staleness check
+# re-validates (e.g. a guest's running state, or a migration's remaining
+# move set), so calling "$@" again on a replay -- even just to let it
+# re-validate and fail -- would reject a legitimate retry instead of ever
+# reaching the cached result. Only a successful run is persisted, so a
+# failed attempt stays retryable rather than being cached as a permanent
+# failure.
+_tnx_manager_idempotent_call() {
+  local operation="$1" digest_seed="$2"; shift 2
+  [ "${1:-}" = "--" ] && shift
   if [ -z "$TNX_MANAGER_IDEMPOTENCY_KEY" ]; then
-    _tnx_manager_guest_plan_check "$name" "$plan" || {
-      tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-      return 1
-    }
     "$@"
     return $?
   fi
@@ -80,7 +83,7 @@ _tnx_manager_guest_idempotent_run() {
   dir="$(_tnx_manager_idempotency_dir)"
   mkdir -m 700 -p "$dir" || return 1
   [ ! -L "$dir" ] || return 1
-  digest="$(printf '%s\n%s\n%s' "$operation" "$name" "$plan" | sha256sum | awk '{print $1}')"
+  digest="$(printf '%s\n%s' "$operation" "$digest_seed" | sha256sum | awk '{print $1}')"
   record_file="$dir/$(printf '%s\0%s' "$operation" "$TNX_MANAGER_IDEMPOTENCY_KEY" | sha256sum | awk '{print $1}').record"
   exec {lock_fd}<"$dir" || return 1
   flock -x "$lock_fd" || { exec {lock_fd}>&-; return 1; }
@@ -94,18 +97,42 @@ _tnx_manager_guest_idempotent_run() {
       printf '%s\n' "$stored_result"
       return 0
     fi
-    tnx_manager_error "IDEMPOTENCY_CONFLICT" "An idempotency key was reused with a different guest or plan."
+    tnx_manager_error "IDEMPOTENCY_CONFLICT" "An idempotency key was reused with a different request."
     return 2
-  fi
-  if ! _tnx_manager_guest_plan_check "$name" "$plan"; then
-    exec {lock_fd}>&-
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
   fi
   output="$("$@")"
   rc=$?
-  [ "$rc" -eq 0 ] && _tnx_manager_idempotency_write_record_locked "$dir" "$record_file" "$digest" "$output"
+  if [ "$rc" -eq 0 ] && ! _tnx_manager_idempotency_write_record_locked "$dir" "$record_file" "$digest" "$output"; then
+    # The operation itself already succeeded (its side effect happened), but
+    # its result could not be saved for replay -- reporting plain success
+    # here would silently defeat the caller's reason for supplying a key at
+    # all (a crash before seeing this response, followed by a retry, would
+    # run the operation again). Fail closed with a distinct code instead of
+    # printing the successful output, so the caller knows to check actual
+    # state directly rather than trust a replay that can't be honored.
+    exec {lock_fd}>&-
+    tnx_manager_error "IDEMPOTENCY_RECORD_FAILED" "The operation completed but its result could not be saved for replay; check state directly before retrying."
+    return 1
+  fi
   exec {lock_fd}>&-
   printf '%s\n' "$output"
   return "$rc"
+}
+
+# Guest-lifecycle wrapper: name+plan form the digest seed, and the plan
+# check runs as part of the command passed to the core primitive (so it is
+# only ever evaluated on a cache miss, inside the held lock, immediately
+# before the real start/stop/restart -- never on a replay).
+_tnx_manager_guest_idempotent_checked() {
+  local name="$1" plan="$2"; shift 2
+  _tnx_manager_guest_plan_check "$name" "$plan" || {
+    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+    return 1
+  }
+  "$@"
+}
+_tnx_manager_guest_idempotent_run() {
+  local operation="$1" name="$2" plan="$3"; shift 3
+  _tnx_manager_idempotent_call "$operation" "$(printf '%s\n%s' "$name" "$plan")" -- \
+    _tnx_manager_guest_idempotent_checked "$name" "$plan" "$@"
 }
