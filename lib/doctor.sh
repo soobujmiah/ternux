@@ -248,6 +248,21 @@ _tnx_dr_host() {
     enabled) _tnx_dr_add warn host phantom_process_killer_enabled "Android child-process monitoring appears ENABLED" "" "Review Android process restrictions and other Signal 9 causes (see docs)" ;;
     disabled) _tnx_dr_add ok host phantom_process_killer "Android child-process monitoring appears disabled" ;;
   esac
+  local storage_mode storage_allowlist storage_count
+  if storage_mode="$(_tnx_storage_policy_mode 2>/dev/null)"; then
+    case "$storage_mode" in
+      none) _tnx_dr_add ok host storage_exposure "Shared storage: deny-all (no Android storage mounts)" ;;
+      full) _tnx_dr_add warn host storage_exposure "Shared storage: allow-all (/sdcard fully exposed to managed guests)" "" "Review with: tx manager storage status" ;;
+      scoped)
+        storage_allowlist="$TERNUX_STATE_DIR/storage-allowlist"
+        storage_count=0
+        [ -L "$storage_allowlist" ] || [ ! -f "$storage_allowlist" ] || storage_count="$(grep -c '' "$storage_allowlist" 2>/dev/null || printf '0')"
+        _tnx_dr_add info host storage_exposure "Shared storage: scoped ($storage_count granted)"
+        ;;
+    esac
+  else
+    _tnx_dr_add warn host storage_exposure_unsafe "Shared storage policy/allowlist file is unsafe" "" "Inspect \$TERNUX_STATE_DIR/storage-policy and storage-allowlist"
+  fi
 }
 
 _tnx_dr_guest() {

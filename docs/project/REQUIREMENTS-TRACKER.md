@@ -38,7 +38,7 @@ in-scope features is still required. Inclusion is not evidence of completion.
 | ACCEL-SD-001 | Stable Diffusion full hardware-acceleration qualification | Demonstrated hardware backend for named model/precision combinations; output correctness; memory/cancellation/thermal tests; repeatable benchmark and honest fallback | NOT_STARTED |
 | SCHED-001 | General-purpose cron scheduler | Multiple named jobs; validated schedule/timezone semantics; durable registry/history; concurrency and missed-run policy; cancellation; bounded resources; explicit execution authority and security tests | NOT_STARTED |
 | REMOTE-001 | LAN/remote administration | Follow [REMOTE-ADMIN-DESIGN.md](REMOTE-ADMIN-DESIGN.md); disabled by default; explicit exposure opt-in; authenticated least-privilege access; TLS; rate limiting; session expiry/revocation; audit; browser CSRF/Origin protections and negative security tests | NOT_STARTED |
-| PROOT-SEC-001 | PRoot security-model hardening | Explicitly state PRoot is not an OS security boundary; document host/guest data flow, mounts and shared storage; least-exposure defaults; adversarial tests and limitations | NOT_STARTED |
+| PROOT-SEC-001 | PRoot security-model hardening | Explicitly state PRoot is not an OS security boundary; document host/guest data flow, mounts and shared storage; least-exposure defaults; adversarial tests and limitations | DONE (`docs/project/SECURITY-MODEL.md`'s bind-by-bind inventory; `tests/focused.sh`'s "PRoot login bind adversarial checks"; `tx doctor` now surfaces shared-storage exposure; closes RISK-012) |
 
 ## Phase 0 — Audit and Documentation
 
