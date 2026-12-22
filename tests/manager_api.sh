@@ -101,7 +101,7 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.list','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.list','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
@@ -123,6 +123,7 @@ assert by_id['manager.guest.start']['access']=='mutating' and by_id['manager.gue
 assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.guest.stop']['argument_count']==2
 assert by_id['manager.guest.restart']['clients']==['cli','gtk','control_center']
 assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center']
+assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','gtk']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
 assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
 assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
@@ -222,6 +223,91 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-poststate" HOME="$TMP/home-
   [ "$(wc -c < "$calls")" -eq 1 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'replaying a guest-lifecycle idempotency key after the operation changed guest state still returns the cached result, not PLAN_STALE'; else not_ok 'replaying a guest-lifecycle idempotency key after the operation changed guest state still returns the cached result, not PLAN_STALE'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-uninstall" HOME="$TMP/home-guest-uninstall" TMPDIR="$TMP/tmp-guest-uninstall" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){
+    case "$1" in
+      list) printf "debian\n" ;;
+      remove) printf x >> "$TERNUX_STATE_DIR/remove-calls"; return 0 ;;
+      ps) return 0 ;;
+      *) return 1 ;;
+    esac
+  }
+  # _tnx_uninstall_container calls the real tnx_cmd_stop (lib/uninstall.sh
+  # lazily re-sources lib/desktop.sh at call time, which would clobber a
+  # tnx_cmd_stop_impl override defined before that point anyway) -- with no
+  # live managed session in this sandbox it safely no-ops, so this only
+  # asserts the parts this slice actually owns: the container is removed
+  # and Ternux forgets the guest.
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  tnx_distro_state_set debian status ready || exit 1
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  tnx_cmd_manager guest uninstall debian "$plan" >/dev/null || exit 1
+  [ -e "$TERNUX_STATE_DIR/remove-calls" ] || exit 1
+  [ "$(tnx_distro_state_get debian status)" = uninstalled ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'guest uninstall removes a registered container and marks its Ternux state uninstalled'; else not_ok 'guest uninstall removes a registered container and marks its Ternux state uninstalled'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-uninstall-stale" HOME="$TMP/home-guest-uninstall-stale" TMPDIR="$TMP/tmp-guest-uninstall-stale" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ [ "$1" = list ] && printf "debian\n" || return 1; }
+  TNX_MANAGER_GUESTS=(debian)
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  tnx_distro_state_set debian status ready || exit 1
+  stale="sha256:$(printf 0 | sha256sum | awk "{print \$1}")"
+  output="$(TERNUX_JSON=1 tnx_cmd_manager guest uninstall debian "$stale" 2>&1)" && exit 1
+  [ "$(tnx_distro_state_get debian status)" = ready ] || exit 1
+  printf "%s" "$output" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"code\"]==\"PLAN_STALE\""
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'stale plan rejects guest uninstall with PLAN_STALE and leaves the guest untouched'; else not_ok 'stale plan rejects guest uninstall with PLAN_STALE and leaves the guest untouched'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-uninstall-unregistered" HOME="$TMP/home-guest-uninstall-unregistered" TMPDIR="$TMP/tmp-guest-uninstall-unregistered" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){
+    case "$1" in
+      list) printf "rogue\n" ;;
+      remove) printf x >> "$TERNUX_STATE_DIR/remove-calls"; return 0 ;;
+      *) return 1 ;;
+    esac
+  }
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"rogue\"))")" || exit 1
+  tnx_cmd_manager guest uninstall rogue "$plan" >/dev/null 2>&1 && exit 1
+  [ ! -e "$TERNUX_STATE_DIR/remove-calls" ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'guest uninstall refuses an unregistered PRoot guest Ternux never installed'; else not_ok 'guest uninstall refuses an unregistered PRoot guest Ternux never installed'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-uninstall-replay" HOME="$TMP/home-guest-uninstall-replay" TMPDIR="$TMP/tmp-guest-uninstall-replay" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  calls="$TERNUX_STATE_DIR/remove-calls"
+  removed=0
+  proot-distro(){
+    case "$1" in
+      list) [ "$removed" -eq 1 ] && printf "" || printf "debian\n" ;;
+      remove) printf x >> "$calls"; removed=1; return 0 ;;
+      ps) return 0 ;;
+      *) return 1 ;;
+    esac
+  }
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  tnx_distro_state_set debian status ready || exit 1
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  first="$(tnx_cmd_manager guest uninstall debian "$plan" --idempotency-key "$key")" || exit 1
+  second="$(tnx_cmd_manager guest uninstall debian "$plan" --idempotency-key "$key")" || exit 1
+  [ "$first" = "$second" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'replaying a guest-uninstall idempotency key after the guest is gone still returns the cached result without removing twice'; else not_ok 'replaying a guest-uninstall idempotency key after the guest is gone still returns the cached result without removing twice'; fi
 
 if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-race" HOME="$TMP/home-guest-idempotent-race" TMPDIR="$TMP/tmp-guest-idempotent-race" bash -c '
   . "$1/lib/manager.sh"

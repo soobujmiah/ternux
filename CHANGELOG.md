@@ -10,6 +10,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ---
 
+## [Unreleased]
+
+- Add a typed, mutating `manager.guest.uninstall` operation (same guest-name-plan/idempotency-key/`PLAN_STALE` contract as start/stop/restart), wrapping `tx distro uninstall NAME --yes`; `lib/ternux-gui.py`'s native Manager window gains an uninstall button per guest, confirmed via a dialog before it runs (GUI-002 Phase D slice 1).
+
 ## [3.5.0] — 2026-12-21
 
 - Package Ternux's Binder/FastRPC broker and launcher (`tools/llama-htp/`) into the `llama-htp-experimental` release asset so the managed `tx extension install llama-htp-experimental` path works; the prior published asset lacked these files and installation was disabled. Known-answer re-verified on Redmi Turbo 4 Pro / SM8735 (HVX matmul, flash attention off, full HTP0 layer placement, clean broker shutdown). HMX matmul and flash-attention numerical correctness remain open and unqualified; see `docs/ACCELERATOR-QUALIFICATION.md`.

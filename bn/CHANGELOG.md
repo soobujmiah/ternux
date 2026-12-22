@@ -12,6 +12,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 
 ## অপ্রকাশিত
 
+- নতুন টাইপড, mutating `manager.guest.uninstall` অপারেশন যোগ করা হলো (start/stop/restart-এর মতোই guest-name-plan/idempotency-key/`PLAN_STALE` চুক্তি মেনে), যা `tx distro uninstall NAME --yes` wrap করে; `lib/ternux-gui.py`-র নেটিভ Manager উইন্ডোতে প্রতিটি গেস্টের জন্য uninstall বোতাম যোগ হলো, রান হওয়ার আগে একটি ডায়ালগে নিশ্চিত করতে হয় (GUI-002 Phase D স্লাইস ১)।
 - ternuxx-কে ternux-এ একীভূত করা হলো: নেটিভ `tx manager adb/backup/ssh/cron` ডায়াগনস্টিকস (read-only প্রথমে), পরে ব্যাকআপ create/restore ও SSH/cron enable-disable-এর মতো mutating ফিচার — উৎস ব্রাঞ্চে owner review-এ পাওয়া নিরাপত্তা ত্রুটিগুলো ঠিক করার পর (PR #397)।
 - পরীক্ষামূলক Hexagon HTP ও sustained Vulkan inference বেঞ্চমার্ক রিপোর্ট যোগ করা হলো, যার মধ্যে ১০-মিনিটের sustained-load থার্মাল/থ্রটলিং টেস্ট এবং background-app confound সংক্রান্ত সতর্কতা অন্তর্ভুক্ত (PR #412-#415)।
 - Ternux ওয়েবসাইট তথ্য-স্থাপত্য থেকে পুনর্নির্মাণ করে rack-and-rule Linux workstation কনসোল UI-তে পুনর্ডিজাইন, তারপর প্রোডাক্ট Green কালারওয়ে-তে রিব্র্যান্ড করা হলো (PR #407-#411)।

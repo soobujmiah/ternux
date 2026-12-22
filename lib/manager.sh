@@ -7,6 +7,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/core.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/desktop.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/detect.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/distro.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/doctor.sh"
 
 TNX_MANAGER_GUESTS=()
@@ -40,6 +41,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.guest.restart]=tnx_manager_op_guest_restart
   [manager.guest.start]=tnx_manager_op_guest_start
   [manager.guest.stop]=tnx_manager_op_guest_stop
+  [manager.guest.uninstall]=tnx_manager_op_guest_uninstall
   [manager.guests]=tnx_manager_guests
   [manager.job.status]=tnx_manager_job_status
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
@@ -72,6 +74,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.guest.restart]="Restart a Ternux desktop guest by name; identical to the top-level 'ternux restart' command."
   [manager.guest.start]="Start an installed Ternux desktop guest by name; identical to the top-level 'ternux start' command."
   [manager.guest.stop]="Stop a running Ternux desktop guest by name; identical to the top-level 'ternux stop' command."
+  [manager.guest.uninstall]="Permanently remove an installed, Ternux-registered guest and its files; identical to 'tx distro uninstall NAME --yes'."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
   [manager.job.status]="Report the durable state of a job recorded by Control Center or another manager client."
   [manager.migrate.apply]="Apply an exact, current display migration plan."
@@ -104,6 +107,7 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.guest.restart]="cli,gtk,control_center"
   [manager.guest.start]="cli,gtk,control_center"
   [manager.guest.stop]="cli,gtk,control_center"
+  [manager.guest.uninstall]="cli,gtk"
   [manager.guests]="cli,managerd,control_center_snapshot"
   [manager.job.status]="cli"
   [manager.migrate.apply]="cli"
@@ -129,6 +133,7 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.guest.restart]="mutating"
   [manager.guest.start]="mutating"
   [manager.guest.stop]="mutating"
+  [manager.guest.uninstall]="mutating"
   [manager.migrate.apply]="mutating"
   [manager.migrate.recover]="mutating"
   [manager.restart]="mutating"
@@ -145,6 +150,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.guest.restart]=2
   [manager.guest.start]=2
   [manager.guest.stop]=2
+  [manager.guest.uninstall]=2
   [manager.job.status]=1
   [manager.migrate.apply]=1
   [manager.ssh.enroll]=1
@@ -156,6 +162,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.guest.restart]="guest-name-plan"
   [manager.guest.start]="guest-name-plan"
   [manager.guest.stop]="guest-name-plan"
+  [manager.guest.uninstall]="guest-name-plan"
   [manager.job.status]="job-id"
   [manager.migrate.apply]="sha256-plan"
   [manager.ssh.enroll]="ssh-public-key"
@@ -202,6 +209,14 @@ tnx_manager_op_guest_start() {
 }
 tnx_manager_op_guest_stop() {
   _tnx_manager_guest_idempotent_run manager.guest.stop "$1" "$2" tnx_cmd_stop "$1"
+}
+# 'tx distro uninstall NAME --yes' already sets TERNUX_YES=1 before calling
+# _tnx_uninstall_container, so no separate non-interactive path is needed
+# here -- this operation's own plan/confirm/idempotency discipline (the GTK
+# wizard's confirmation dialog) is the real confirmation gate; --yes only
+# bypasses the CLI's own now-redundant interactive prompt underneath it.
+tnx_manager_op_guest_uninstall() {
+  _tnx_manager_guest_idempotent_run manager.guest.uninstall "$1" "$2" tnx_cmd_distro uninstall "$1" --yes
 }
 tnx_manager_op_migrate_apply() { _tnx_manager_idempotent_call manager.migrate.apply "$1" -- tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
@@ -1327,10 +1342,18 @@ tnx_cmd_manager() {
         _tnx_background=1
         set -- "${@:1:$#-1}"
       fi
-      { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart)$ ]] || {
-        tnx_fail "Usage: tx manager guest start|stop|restart NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx manager guests --json')"
+      { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart|uninstall)$ ]] || {
+        tnx_fail "Usage: tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx manager guests --json')"
         return 2
       }
+      # --background creates a durable job polled via 'tx manager job
+      # status', reserved for start/stop/restart (tnx_manager_dispatch's own
+      # --job-id allowlist agrees); uninstall is a single bounded call, not
+      # multi-minute, so it only ever uses the plain idempotency-key path.
+      if [ "$_tnx_background" -eq 1 ] && [ "$1" = uninstall ]; then
+        tnx_fail "Usage: tx manager guest uninstall NAME PLAN_ID [--idempotency-key KEY] (no --background)"
+        return 2
+      fi
       if [ "$_tnx_background" -eq 1 ]; then
         local _bg_verb="$1" _bg_name="$2" _bg_plan="$3" _bg_script="${_TNX_LIB_DIR}/control_center.py" _bg_create _bg_job
         [ -f "$_bg_script" ] && command -v python3 >/dev/null 2>&1 || { tnx_fail "The durable job store needs Control Center's Python runtime."; return 69; }

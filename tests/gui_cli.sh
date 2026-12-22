@@ -81,6 +81,11 @@ grep -q "class DiagnosticsSection" "$ROOT/lib/ternux-gui.py" ||
 grep -q 'operation_allowed(self.window.capabilities, "manager.doctor")' "$ROOT/lib/ternux-gui.py" ||
   fail "DiagnosticsSection does not gate its run button on manager.doctor's capability entry" ""
 
+grep -q 'operation_allowed(self.window.capabilities, "manager.guest.uninstall")' "$ROOT/lib/ternux-gui.py" ||
+  fail "GuestRow does not gate its uninstall button on manager.guest.uninstall's capability entry" ""
+grep -q "Gtk.MessageDialog(" "$ROOT/lib/ternux-gui.py" ||
+  fail "GuestRow's uninstall action must confirm through a modal dialog before removing a guest" ""
+
 # `tx gui stop` with nothing tracked must report cleanly, not error.
 out="$(_TNX_LIB_DIR="$ROOT/lib" tnx_cmd_gui stop 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||

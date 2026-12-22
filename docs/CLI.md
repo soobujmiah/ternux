@@ -111,6 +111,7 @@ tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
+tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
 tx manager job status JOB_ID [--json]
 ```
 
@@ -228,6 +229,21 @@ than waiting for the guest action to finish. Poll the result with `tx
 manager job status JOB_ID`. Without `--background`, the command blocks and
 returns the guest action's own result as before; `--background` is purely
 additive.
+
+`tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]`
+(GUI-002 Phase D's first slice) is the typed form of `tx distro uninstall
+NAME --yes`: it stops the guest if it's running, removes its PRoot
+container, and marks Ternux's own state for it uninstalled. It takes the
+same `plan_id`/`PLAN_STALE`/idempotency-key contract as start/stop/restart
+above, since the plan/confirmation layer here — the native GUI's own
+confirmation dialog, or the caller's own judgment on the CLI — is what
+makes this safe to automate, not the now-redundant interactive prompt
+`--yes` bypasses underneath it. It does not support `--background`: unlike
+install, removing an already-stopped container is a single bounded call,
+not a multi-minute operation that needs a durable job to poll. The full
+guest **install** wizard (distro/profile/workload selection, and the async
+job design a multi-minute operation like that actually needs) remains
+separate, larger, not-yet-started work.
 
 `tx manager job status JOB_ID` reports the durable state
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` and phase) of a job
