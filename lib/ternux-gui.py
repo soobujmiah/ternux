@@ -395,7 +395,8 @@ class ManagerWindow(Gtk.Window):
         sections = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         sections.set_margin_start(12)
         sections.set_margin_end(12)
-        sections.pack_start(ManagerServiceSection(self), False, False, 0)
+        self.service_section = ManagerServiceSection(self)
+        sections.pack_start(self.service_section, False, False, 0)
         sections.pack_start(BackendSection(self), False, False, 0)
         outer.pack_start(sections, False, False, 0)
 
@@ -442,6 +443,7 @@ class ManagerWindow(Gtk.Window):
 
     def refresh(self):
         self.capabilities = fetch_capabilities()
+        self.service_section.refresh()
         try:
             status = run_cli_json("manager", "status")
             displays = run_cli_json("manager", "displays")
