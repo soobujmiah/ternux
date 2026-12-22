@@ -49,6 +49,7 @@ _tnx_manager_idempotency_write_record_locked() {
     rm -f "$path"
     records=("${records[@]:1}")
   done
+  return 0
 }
 
 # Core primitive any mutation can use for optional replay-safety. Runs "$@"
@@ -101,7 +102,18 @@ _tnx_manager_idempotent_call() {
   fi
   output="$("$@")"
   rc=$?
-  [ "$rc" -eq 0 ] && _tnx_manager_idempotency_write_record_locked "$dir" "$record_file" "$digest" "$output"
+  if [ "$rc" -eq 0 ] && ! _tnx_manager_idempotency_write_record_locked "$dir" "$record_file" "$digest" "$output"; then
+    # The operation itself already succeeded (its side effect happened), but
+    # its result could not be saved for replay -- reporting plain success
+    # here would silently defeat the caller's reason for supplying a key at
+    # all (a crash before seeing this response, followed by a retry, would
+    # run the operation again). Fail closed with a distinct code instead of
+    # printing the successful output, so the caller knows to check actual
+    # state directly rather than trust a replay that can't be honored.
+    exec {lock_fd}>&-
+    tnx_manager_error "IDEMPOTENCY_RECORD_FAILED" "The operation completed but its result could not be saved for replay; check state directly before retrying."
+    return 1
+  fi
   exec {lock_fd}>&-
   printf '%s\n' "$output"
   return "$rc"

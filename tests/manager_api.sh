@@ -241,6 +241,27 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-race" HOME="$TMP/home-guest
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'two concurrent requests sharing a guest-lifecycle idempotency key collapse into exactly one real call'; else not_ok 'two concurrent requests sharing a guest-lifecycle idempotency key collapse into exactly one real call'; fi
 
+if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-record-fail" HOME="$TMP/home-guest-idempotent-record-fail" TMPDIR="$TMP/tmp-guest-idempotent-record-fail" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  calls="$TERNUX_STATE_DIR/stop-calls"
+  tnx_cmd_stop_impl(){ printf x >> "$calls"; printf "stopped\n"; }
+  _tnx_running_guest_sessions(){ printf "debian\n"; }
+  pgrep(){ return 1; }
+  # Simulate a storage failure writing the idempotency record after the real
+  # operation already succeeded: the call must fail closed with a distinct
+  # error instead of reporting the normal success text it cannot actually
+  # guarantee a safe replay for.
+  _tnx_manager_idempotency_write_record_locked(){ return 1; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  output="$(TERNUX_JSON=1 tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key" 2>&1)" && exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ] || exit 1
+  printf "%s" "$output" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"code\"]==\"IDEMPOTENCY_RECORD_FAILED\""
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'a failed idempotency record write fails closed instead of reporting unguaranteed success'; else not_ok 'a failed idempotency record write fails closed instead of reporting unguaranteed success'; fi
+
 if env TERNUX_STATE_DIR="$TMP/state-plan-id" HOME="$TMP/home-plan-id" TMPDIR="$TMP/tmp-plan-id" bash -c '
   . "$1/lib/manager.sh"
   tnx_distro_state_set debian display 0 || exit 1
