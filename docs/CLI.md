@@ -98,7 +98,7 @@ tx manager capabilities [--json]
 tx manager adb [--json]
 tx manager backup [--json]
 tx manager backup create
-tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
 tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
@@ -106,7 +106,7 @@ tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
 tx manager ssh stop
-tx manager migrate --apply sha256:PLAN_ID
+tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
 ```
@@ -188,7 +188,11 @@ malformed or mismatched registries, and guests whose lifecycle is not stopped.
 Profile and registry files are journaled before the write; a failed write rolls
 both back. If the process is interrupted, guest starts are blocked until
 `tx manager migrate --recover` restores the prior files. No desktop is stopped
-or restarted by migration.
+or restarted by migration. Apply also accepts the same optional trailing
+`--idempotency-key KEY` described below for guest lifecycle commands:
+replaying the same key and plan after a successful apply returns that
+result instead of a fresh staleness error, since the apply itself changes
+the plan it would otherwise re-check.
 
 `tx manager guests --json` includes a per-guest `plan_id` bound to that
 guest's current name and running state. `tx manager guest start|stop|restart`
@@ -211,7 +215,7 @@ shown by the backup list:
 ```bash
 tx manager backup [--json]
 tx manager backup create [--json]
-tx manager backup restore --apply sha256:MANIFEST_HASH
+tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
 tx manager backup recover
 ```
 
@@ -225,7 +229,10 @@ journal is retained and the command reports incomplete recovery instead of
 claiming success. An interrupted transaction is recovered before a subsequent
 restore attempt; `tx start` also recovers pending journals before starting a guest.
 Use `tx manager backup recover` to recover one explicitly. Recovery refuses to
-rewrite a guest profile while its manager lifecycle is active. Backups are local
+rewrite a guest profile while its manager lifecycle is active. Restore also
+accepts the same optional trailing `--idempotency-key KEY` described above
+for guest lifecycle commands: replaying the same key and manifest hash
+returns the first restore's result instead of running it again. Backups are local
 user data, not an off-device or public-host backup; copy and verify them
 separately for disaster recovery.
 

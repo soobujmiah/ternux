@@ -408,6 +408,78 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-stale" HOME="$TMP/home-migration-s
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'stale migration plan is refused without changing the profile'; else not_ok 'stale migration plan is refused without changing the profile'; fi
 
+if env TERNUX_STATE_DIR="$TMP/state-migration-idempotent" HOME="$TMP/home-migration-idempotent" TMPDIR="$TMP/tmp-migration-idempotent" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  tnx_distro_state_set debian display 0 || exit 1
+  tnx_workspace_registry_update debian STOPPED 0 || exit 1
+  tnx_manager_load_guests || exit 1
+  TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
+  plan="sha256:$TNX_MANAGER_PLAN_ID"
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  first="$(tnx_cmd_manager migrate --apply "$plan" --idempotency-key "$key")" || exit 1
+  # A successful apply moves debian onto its new display, which changes the
+  # overall migration plan_id -- replaying the original plan afterward must
+  # still return the cached result instead of hitting that fresh staleness.
+  [ "$(tnx_distro_state_get debian display)" != 0 ] || exit 1
+  second="$(tnx_cmd_manager migrate --apply "$plan" --idempotency-key "$key")" || exit 1
+  [ "$first" = "$second" ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'replaying a migration idempotency key after a successful apply still returns the cached result, not a fresh staleness error'; else not_ok 'replaying a migration idempotency key after a successful apply still returns the cached result, not a fresh staleness error'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-migration-conflict" HOME="$TMP/home-migration-conflict" TMPDIR="$TMP/tmp-migration-conflict" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\nalpine\n"; }
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  tnx_distro_state_set debian display 0 || exit 1
+  tnx_distro_state_set alpine display 5 || exit 1
+  tnx_workspace_registry_update debian STOPPED 0 || exit 1
+  tnx_workspace_registry_update alpine STOPPED 5 || exit 1
+  tnx_manager_load_guests || exit 1
+  TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
+  plan="sha256:$TNX_MANAGER_PLAN_ID"
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  tnx_cmd_manager migrate --apply "$plan" --idempotency-key "$key" >/dev/null || exit 1
+  tnx_manager_load_guests || exit 1
+  TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
+  plan2="sha256:$TNX_MANAGER_PLAN_ID"
+  [ "$plan" != "$plan2" ] || exit 1
+  output="$(TERNUX_JSON=1 tnx_cmd_manager migrate --apply "$plan2" --idempotency-key "$key" 2>&1)" && exit 1
+  printf "%s" "$output" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"code\"]==\"IDEMPOTENCY_CONFLICT\""
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'reusing a migration idempotency key with a different plan is rejected with IDEMPOTENCY_CONFLICT'; else not_ok 'reusing a migration idempotency key with a different plan is rejected with IDEMPOTENCY_CONFLICT'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-migration-race" HOME="$TMP/home-migration-race" TMPDIR="$TMP/tmp-migration-race" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  _tnx_running_guest_sessions(){ :; }
+  pgrep(){ return 1; }
+  calls="$TERNUX_STATE_DIR/apply-calls"
+  tnx_distro_state_set debian display 0 || exit 1
+  tnx_workspace_registry_update debian STOPPED 0 || exit 1
+  tnx_manager_load_guests || exit 1
+  TERNUX_JSON=1 tnx_manager_displays_json >/dev/null || exit 1
+  plan="sha256:$TNX_MANAGER_PLAN_ID"
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  eval "$(declare -f tnx_workspace_registry_update | sed "1s/.*/_tnx_orig_registry_update()/")"
+  tnx_workspace_registry_update(){ sleep 0.3; printf x >> "$calls"; _tnx_orig_registry_update "$@"; }
+  out1="$TERNUX_STATE_DIR/out1" out2="$TERNUX_STATE_DIR/out2"
+  tnx_cmd_manager migrate --apply "$plan" --idempotency-key "$key" > "$out1" &
+  pid1=$!
+  tnx_cmd_manager migrate --apply "$plan" --idempotency-key "$key" > "$out2" &
+  pid2=$!
+  wait "$pid1" "$pid2"
+  [ "$(cat "$out1")" = "$(cat "$out2")" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'two concurrent requests sharing a migration idempotency key collapse into exactly one real apply'; else not_ok 'two concurrent requests sharing a migration idempotency key collapse into exactly one real apply'; fi
+
 if env TERNUX_STATE_DIR="$TMP/state-migration-lock" HOME="$TMP/home-migration-lock" TMPDIR="$TMP/tmp-migration-lock" bash -c '
   . "$1/lib/manager.sh"
   tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
@@ -687,6 +759,68 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-stale" HOME="$TMP/home-backup-stale" 
 ' _ "$ROOT" "$TMP"; then
   grep -q "No backup matches that manifest hash" "$TMP/restore-stale-err" && ok 'backup restore refuses a manifest hash that matches no existing backup' || not_ok 'backup restore refuses a manifest hash that matches no existing backup'
 else not_ok 'backup restore refuses a manifest hash that matches no existing backup'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-idempotent" HOME="$TMP/home-backup-idempotent" TMPDIR="$TMP/tmp-backup-idempotent" bash -c '
+  . "$1/lib/manager.sh"
+  calls="$TERNUX_STATE_DIR/restore-calls"
+  real_python3="$(command -v python3)"
+  python3(){
+    case "$*" in *backup_restore.py*) sleep 0.2; printf x >> "'"$TMP"'/state-backup-idempotent/restore-calls" ;; esac
+    "$real_python3" "$@"
+  }
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  create="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
+  hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  first="$(TERNUX_JSON=1 tnx_cmd_manager backup restore --apply "$hash" --idempotency-key "$key")" || exit 1
+  second="$(TERNUX_JSON=1 tnx_cmd_manager backup restore --apply "$hash" --idempotency-key "$key")" || exit 1
+  [ "$first" = "$second" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'replaying a backup-restore idempotency key returns the cached result without restoring twice'; else not_ok 'replaying a backup-restore idempotency key returns the cached result without restoring twice'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-conflict" HOME="$TMP/home-backup-conflict" TMPDIR="$TMP/tmp-backup-conflict" bash -c '
+  . "$1/lib/manager.sh"
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  create1="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
+  hash1="$(printf "%s" "$create1" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")" || exit 1
+  printf "display=2\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  sleep 1
+  create2="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
+  hash2="$(printf "%s" "$create2" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")" || exit 1
+  [ "$hash1" != "$hash2" ] || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  tnx_cmd_manager backup restore --apply "$hash1" --idempotency-key "$key" >/dev/null || exit 1
+  output="$(TERNUX_JSON=1 tnx_cmd_manager backup restore --apply "$hash2" --idempotency-key "$key" 2>&1)" && exit 1
+  printf "%s" "$output" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"code\"]==\"IDEMPOTENCY_CONFLICT\""
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'reusing a backup-restore idempotency key with a different manifest hash is rejected with IDEMPOTENCY_CONFLICT'; else not_ok 'reusing a backup-restore idempotency key with a different manifest hash is rejected with IDEMPOTENCY_CONFLICT'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-race" HOME="$TMP/home-backup-race" TMPDIR="$TMP/tmp-backup-race" bash -c '
+  . "$1/lib/manager.sh"
+  calls="$TERNUX_STATE_DIR/restore-calls"
+  real_python3="$(command -v python3)"
+  python3(){
+    case "$*" in *backup_restore.py*) sleep 0.3; printf x >> "'"$TMP"'/state-backup-race/restore-calls" ;; esac
+    "$real_python3" "$@"
+  }
+  mkdir -p "$TERNUX_STATE_DIR/distros/debian"
+  printf "display=1\n" > "$TERNUX_STATE_DIR/distros/debian/profile"
+  create="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
+  hash="$(printf "%s" "$create" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"manifest_hash\"])")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  out1="$TERNUX_STATE_DIR/out1" out2="$TERNUX_STATE_DIR/out2"
+  tnx_cmd_manager backup restore --apply "$hash" --idempotency-key "$key" > "$out1" &
+  pid1=$!
+  tnx_cmd_manager backup restore --apply "$hash" --idempotency-key "$key" > "$out2" &
+  pid2=$!
+  wait "$pid1" "$pid2"
+  [ "$(cat "$out1")" = "$(cat "$out2")" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'two concurrent requests sharing a backup-restore idempotency key collapse into exactly one real restore'; else not_ok 'two concurrent requests sharing a backup-restore idempotency key collapse into exactly one real restore'; fi
 
 if env HOME="$TMP/home-ssh-enroll" bash -c '
   . "$1/lib/manager.sh"

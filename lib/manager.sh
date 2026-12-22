@@ -158,7 +158,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
 # reaches its existing implementation through the same typed dispatcher.
 tnx_manager_op_backup_create() { tnx_manager_backup_create; }
 tnx_manager_op_backup_recover() { tnx_manager_backup_recover_pending; }
-tnx_manager_op_backup_restore() { tnx_manager_backup_restore "$1"; }
+tnx_manager_op_backup_restore() { _tnx_manager_idempotent_call manager.backup.restore "$1" -- tnx_manager_backup_restore "$1"; }
 tnx_manager_op_boot_disable() { tnx_cmd_manager_boot disable; }
 tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
 tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
@@ -191,7 +191,7 @@ tnx_manager_op_guest_start() {
 tnx_manager_op_guest_stop() {
   _tnx_manager_guest_idempotent_run manager.guest.stop "$1" "$2" tnx_cmd_stop "$1"
 }
-tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
+tnx_manager_op_migrate_apply() { _tnx_manager_idempotent_call manager.migrate.apply "$1" -- tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
 tnx_manager_op_restart() { tnx_cmd_manager_restart; }
 tnx_manager_op_ssh_enroll() { tnx_manager_ssh_enroll "$1"; }
@@ -1140,11 +1140,11 @@ tnx_cmd_manager() {
       if [ "$#" -eq 1 ] && [ "$1" = --recover ]; then
         operation=manager.migrate.recover
         shift
-      elif [ "$#" -eq 2 ] && [ "$1" = --apply ]; then
+      elif { [ "$#" -eq 2 ] || { [ "$#" -eq 4 ] && [ "$3" = "--idempotency-key" ]; }; } && [ "$1" = --apply ]; then
         operation=manager.migrate.apply
         shift
       else
-        tnx_fail "Usage: tx manager migrate --apply sha256:PLAN_ID | --recover"
+        tnx_fail "Usage: tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY] | --recover"
         return 2
       fi
       ;;
@@ -1158,7 +1158,10 @@ tnx_cmd_manager() {
             shift
             ;;
           restore)
-            [ "$#" -eq 3 ] && [ "$2" = --apply ] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
+            { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [ "$2" = --apply ] || {
+              tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]"
+              return 2
+            }
             operation=manager.backup.restore
             shift 2
             ;;
