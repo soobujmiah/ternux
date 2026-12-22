@@ -36,6 +36,26 @@ probe="$(printf '%s' 'ternux-kdf-contract-check' | argon2 "$salt" -id -t 1 -m 15
 printf '%s\n' "$probe" | awk -F '\044' 'NF == 6 && $1 == "" && $2 == "argon2id" && $3 == "v=19" && $4 == "m=32768,t=1,p=1" && length($5) == 43 && length($6) == 43 { ok=1 } END { exit !ok }' || fail "guest CLI PHC contract"
 pass "guest Argon2 CLI stdin and PHC contract probe"
 
+# _tnx_auth_guest_ready used to build its verification script as a plain
+# single-quoted `sh -c '...'` argument containing its own embedded single
+# quotes (the argon2 salt literal, the awk program) -- bash has no quote
+# nesting, so the first embedded quote silently closed the outer one and
+# truncated the script mid-command-substitution. This only failed on a
+# real device with real guests prepared; nothing in CI exercised the real
+# function (the rest of this file replaces it with a mock below), so the
+# bug shipped in #437 until a real run of `tx auth migrate` hit it.
+captured_script=""
+tnx_guest_run_script() { captured_script="$1"; return 0; }
+tnx_distro_installed_managed_list() { printf 'debian\nalpine\n'; }
+tnx_distro_user() { [ "$1" = alpine ] && printf 'different-user\n' || printf 'sbj\n'; }
+_tnx_auth_guest_ready || fail "guest readiness check must succeed once the guest script is well-formed"
+[ -n "$captured_script" ] || fail "guest readiness check must build a verification script"
+bash -n <<< "$captured_script" || fail "guest readiness verification script must be syntactically valid bash"
+printf '%s' "$captured_script" | grep -Fq "getent passwd 'different-user'" || fail "guest readiness script must substitute the resolved per-guest username"
+printf '%s' "$captured_script" | grep -Fq '[ "alpine" != alpine ]' || fail "guest readiness script must compare against the real distro name, not a stale value"
+unset -f tnx_guest_run_script tnx_distro_installed_managed_list tnx_distro_user
+pass "guest readiness verification script is well-formed bash and substitutes the right user/distro"
+
 legacy_salt=abcdef0123456789abcdef0123456789
 legacy_digest="$(printf '%s:%s' "$legacy_salt" 'legacy password' | sha256sum | awk '{print $1}')"
 printf '%s %s\n' "$legacy_salt" "$legacy_digest" > "$file"

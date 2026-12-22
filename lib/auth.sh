@@ -110,22 +110,34 @@ _tnx_auth_write_v2() {
 }
 
 _tnx_auth_guest_ready() {
-  local distro _TNX_DISTRO user
+  local distro _TNX_DISTRO user script
   while IFS= read -r distro; do
     [ -n "$distro" ] || continue
     user="$(tnx_distro_user "$distro")"
-    _TNX_DISTRO="$distro" tnx_guest_login --no-shared-storage --user root -- sh -c '
-      U="$1"; D="$2"; H="$(getent passwd "$U" | cut -d: -f6)"
-      command -v argon2 >/dev/null 2>&1 &&
-        probe="$(printf '%s' 'ternux-kdf-contract-check' | argon2 '0123456789abcdef0123456789abcdef' -id -t 1 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null)" &&
-        printf '%s\n' "$probe" | awk -F '\044' "NF == 6 && \$1 == \"\" && \$2 == \"argon2id\" && \$3 == \"v=19\" && \$4 == \"m=32768,t=1,p=1\" && length(\$5) == 43 && length(\$6) == 43 { ok=1 } END { exit !ok }" &&
-        [ -x /usr/local/bin/ternux-authenticate ] && [ ! -L /usr/local/bin/ternux-authenticate ] &&
-        [ -x /usr/local/bin/ternux-configure-prompt ] && [ ! -L /usr/local/bin/ternux-configure-prompt ] &&
-        [ -n "$H" ] && [ ! -L "$H/.bashrc" ] && [ ! -L "$H/.zshrc" ] &&
-        grep -Fq "/usr/local/bin/ternux-authenticate" "$H/.bashrc" &&
-        grep -Fq "/usr/local/bin/ternux-authenticate" "$H/.zshrc" &&
-        { [ "$D" != alpine ] || { [ ! -L "$H/.profile" ] && grep -Fq "/usr/local/bin/ternux-authenticate" "$H/.profile"; }; }
-    ' sh "$user" "$distro" >/dev/null 2>&1 || return 1
+    [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || return 1
+    # A plain single-quoted `sh -c '...'` argument cannot itself contain the
+    # single-quoted literals this check needs (the argon2 salt, the awk
+    # program) -- bash has no quote nesting, so the embedded quotes used to
+    # silently close the outer one early and truncate the script. A heredoc
+    # has no such problem (quote characters inside it are just text), and
+    # matches the pattern _tnx_auth_prepare_guests already uses for its own
+    # probe. $user is validated above and $distro only ever comes from
+    # tnx_distro_installed_managed_list, so both are safe to interpolate
+    # directly; every other `$` must reach the guest shell literally.
+    script="$(cat <<EOF
+H="\$(getent passwd '$user' | cut -d: -f6)"
+command -v argon2 >/dev/null 2>&1 &&
+  probe="\$(printf '%s' 'ternux-kdf-contract-check' | argon2 '0123456789abcdef0123456789abcdef' -id -t 1 -m 15 -p 1 -l 32 -e -v 13 2>/dev/null)" &&
+  printf '%s\n' "\$probe" | awk -F '\044' 'NF == 6 && \$1 == "" && \$2 == "argon2id" && \$3 == "v=19" && \$4 == "m=32768,t=1,p=1" && length(\$5) == 43 && length(\$6) == 43 { ok=1 } END { exit !ok }' &&
+  [ -x /usr/local/bin/ternux-authenticate ] && [ ! -L /usr/local/bin/ternux-authenticate ] &&
+  [ -x /usr/local/bin/ternux-configure-prompt ] && [ ! -L /usr/local/bin/ternux-configure-prompt ] &&
+  [ -n "\$H" ] && [ ! -L "\$H/.bashrc" ] && [ ! -L "\$H/.zshrc" ] &&
+  grep -Fq "/usr/local/bin/ternux-authenticate" "\$H/.bashrc" &&
+  grep -Fq "/usr/local/bin/ternux-authenticate" "\$H/.zshrc" &&
+  { [ "$distro" != alpine ] || { [ ! -L "\$H/.profile" ] && grep -Fq "/usr/local/bin/ternux-authenticate" "\$H/.profile"; }; }
+EOF
+)" || return 1
+    _TNX_DISTRO="$distro" tnx_guest_run_script "$script" --no-shared-storage --user root >/dev/null 2>&1 || return 1
   done < <(tnx_distro_installed_managed_list)
 }
 
