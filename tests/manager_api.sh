@@ -160,6 +160,87 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-plan-stale" HOME="$TMP/home-guest-plan
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'stale guest lifecycle plan is rejected with PLAN_STALE and does not call through to stop'; else not_ok 'stale guest lifecycle plan is rejected with PLAN_STALE and does not call through to stop'; fi
 
+if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-replay" HOME="$TMP/home-guest-idempotent-replay" TMPDIR="$TMP/tmp-guest-idempotent-replay" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  calls="$TERNUX_STATE_DIR/stop-calls"
+  tnx_cmd_stop_impl(){ printf x >> "$calls"; printf "stopped\n"; }
+  _tnx_running_guest_sessions(){ printf "debian\n"; }
+  pgrep(){ return 1; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  first="$(tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key")" || exit 1
+  second="$(tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key")" || exit 1
+  [ "$first" = "$second" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'replaying the same guest-lifecycle idempotency key returns the cached result without calling through twice'; else not_ok 'replaying the same guest-lifecycle idempotency key returns the cached result without calling through twice'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-conflict" HOME="$TMP/home-guest-idempotent-conflict" TMPDIR="$TMP/tmp-guest-idempotent-conflict" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\nalpine\n"; }
+  calls="$TERNUX_STATE_DIR/stop-calls"
+  tnx_cmd_stop_impl(){ printf x >> "$calls"; printf "stopped\n"; }
+  _tnx_running_guest_sessions(){ printf "debian\nalpine\n"; }
+  pgrep(){ return 1; }
+  snapshot="$(TERNUX_JSON=1 tnx_cmd_manager guests)" || exit 1
+  plan_debian="$(printf "%s" "$snapshot" | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  plan_alpine="$(printf "%s" "$snapshot" | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"alpine\"))")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  tnx_cmd_manager guest stop debian "$plan_debian" --idempotency-key "$key" >/dev/null || exit 1
+  output="$(TERNUX_JSON=1 tnx_cmd_manager guest stop alpine "$plan_alpine" --idempotency-key "$key" 2>&1)" && exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ] || exit 1
+  printf "%s" "$output" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"code\"]==\"IDEMPOTENCY_CONFLICT\""
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'reusing a guest-lifecycle idempotency key with a different guest is rejected with IDEMPOTENCY_CONFLICT'; else not_ok 'reusing a guest-lifecycle idempotency key with a different guest is rejected with IDEMPOTENCY_CONFLICT'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-poststate" HOME="$TMP/home-guest-idempotent-poststate" TMPDIR="$TMP/tmp-guest-idempotent-poststate" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  calls="$TERNUX_STATE_DIR/stop-calls"
+  running_flag="$TERNUX_STATE_DIR/running-flag"
+  printf "debian\n" > "$running_flag"
+  _tnx_running_guest_sessions(){ [ -s "$running_flag" ] && cat "$running_flag" || true; }
+  pgrep(){ return 1; }
+  # A real stop flips the guest to not-running, which changes its plan_id --
+  # replaying the original key+plan afterward must not re-validate that now-
+  # superseded plan (it should return the cached result before ever reaching
+  # the plan-staleness check again).
+  tnx_cmd_stop_impl(){ printf x >> "$calls"; : > "$running_flag"; printf "stopped\n"; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  first="$(tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key")" || exit 1
+  [ ! -s "$running_flag" ] || exit 1
+  second="$(tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key")" || exit 1
+  [ "$first" = "$second" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'replaying a guest-lifecycle idempotency key after the operation changed guest state still returns the cached result, not PLAN_STALE'; else not_ok 'replaying a guest-lifecycle idempotency key after the operation changed guest state still returns the cached result, not PLAN_STALE'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-race" HOME="$TMP/home-guest-idempotent-race" TMPDIR="$TMP/tmp-guest-idempotent-race" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_has_cmd(){ [ "$1" = proot-distro ] || command -v "$1" >/dev/null 2>&1; }
+  proot-distro(){ printf "debian\n"; }
+  calls="$TERNUX_STATE_DIR/stop-calls"
+  tnx_cmd_stop_impl(){ sleep 0.3; printf x >> "$calls"; printf "stopped\n"; }
+  _tnx_running_guest_sessions(){ printf "debian\n"; }
+  pgrep(){ return 1; }
+  plan="$(TERNUX_JSON=1 tnx_cmd_manager guests | python3 -c "import json,sys; print(next(g[\"plan_id\"] for g in json.load(sys.stdin)[\"guests\"] if g[\"name\"]==\"debian\"))")" || exit 1
+  key="aaaaaaaaaaaaaaaaaaaaaaaa"
+  out1="$TERNUX_STATE_DIR/out1" out2="$TERNUX_STATE_DIR/out2"
+  tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key" > "$out1" &
+  pid1=$!
+  tnx_cmd_manager guest stop debian "$plan" --idempotency-key "$key" > "$out2" &
+  pid2=$!
+  wait "$pid1" "$pid2"
+  [ "$(cat "$out1")" = "$(cat "$out2")" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'two concurrent requests sharing a guest-lifecycle idempotency key collapse into exactly one real call'; else not_ok 'two concurrent requests sharing a guest-lifecycle idempotency key collapse into exactly one real call'; fi
+
 if env TERNUX_STATE_DIR="$TMP/state-plan-id" HOME="$TMP/home-plan-id" TMPDIR="$TMP/tmp-plan-id" bash -c '
   . "$1/lib/manager.sh"
   tnx_distro_state_set debian display 0 || exit 1

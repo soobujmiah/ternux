@@ -1,0 +1,111 @@
+# =============================================================================
+# Ternux manager: optional mutation idempotency (MANAGER-013)
+#
+# Copyright (c) 2026 Sobuj Miah (@soobujmiah)
+# Licensed under the GNU General Public License v3.0 or later.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# A caller that wants replay-safety on a mutating manager operation supplies
+# its own idempotency key (format mirrors lib/control_center.py's existing
+# IDEMPOTENCY_KEY regex for its HTTP job layer, so both halves of the same
+# contract agree on what a valid key looks like). Replaying the same key with
+# the same canonical request returns the first call's stored result instead
+# of running the operation again; reusing the key with a different request
+# is a stable IDEMPOTENCY_CONFLICT. This store only ever holds a handful of
+# small, short-lived records for fast synchronous operations -- it is not a
+# general job queue or history.
+# ---------------------------------------------------------------------------
+
+_tnx_manager_idempotency_key_valid() {
+  [[ "${1:-}" =~ ^[A-Za-z0-9._:-]{16,128}$ ]]
+}
+
+_tnx_manager_idempotency_dir() {
+  printf '%s\n' "${TERNUX_STATE_DIR:?}/manager-idempotency"
+}
+
+# Writes the result for ($record_file, $request_digest) and prunes records
+# older than 24h or beyond a 256-record cap (smaller than Control Center's
+# own 512-record/30-day job retention since this only ever covers three fast
+# guest-lifecycle operations, not a general job history). Caller must already
+# hold the store's exclusive lock.
+_tnx_manager_idempotency_write_record_locked() {
+  local dir="$1" record_file="$2" request_digest="$3" result="$4"
+  local temp now cutoff path mtime
+  local -a records=()
+  temp="$dir/.record.$$.$RANDOM.tmp"
+  { printf '%s\n' "$request_digest"; printf '%s' "$result"; } > "$temp" || { rm -f "$temp"; return 1; }
+  mv -f "$temp" "$record_file" || { rm -f "$temp"; return 1; }
+  now="$(date -u +%s)"
+  cutoff=$((now - 86400))
+  while IFS= read -r -d '' path; do
+    mtime="$(stat -c %Y "$path" 2>/dev/null || echo 0)"
+    [ "$mtime" -lt "$cutoff" ] && rm -f "$path"
+  done < <(find "$dir" -maxdepth 1 -name '*.record' -print0 2>/dev/null)
+  mapfile -d '' -t records < <(find "$dir" -maxdepth 1 -name '*.record' -printf '%T@ %p\0' 2>/dev/null | sort -zn)
+  while [ "${#records[@]}" -gt 256 ]; do
+    path="${records[0]#* }"
+    rm -f "$path"
+    records=("${records[@]:1}")
+  done
+}
+
+# Shared wrapper for the three guest lifecycle operations: runs "$@" as-is
+# when no idempotency key was supplied (TNX_MANAGER_IDEMPOTENCY_KEY empty,
+# the default, so every existing caller is unaffected).
+#
+# Otherwise the store's exclusive lock is held across the *entire* lookup,
+# plan check, execution and record sequence for a miss, not released and
+# reacquired between steps: a concurrent request sharing the same key would
+# otherwise be able to also observe a miss and run the real operation a
+# second time before either call finishes recording its result. A replay
+# match is checked, and returned, *before* the plan-staleness check: a
+# successful run changes the guest's running state (and so its current
+# plan_id), so re-validating the caller's now-superseded plan on a replay
+# would reject a legitimate retry with PLAN_STALE instead of ever reaching
+# the cached result. Only a successful run is persisted, so a failed attempt
+# stays retryable rather than being cached as a permanent failure.
+_tnx_manager_guest_idempotent_run() {
+  local operation="$1" name="$2" plan="$3"; shift 3
+  if [ -z "$TNX_MANAGER_IDEMPOTENCY_KEY" ]; then
+    _tnx_manager_guest_plan_check "$name" "$plan" || {
+      tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+      return 1
+    }
+    "$@"
+    return $?
+  fi
+  local dir lock_fd record_file digest stored_digest="" stored_result="" rc output
+  dir="$(_tnx_manager_idempotency_dir)"
+  mkdir -m 700 -p "$dir" || return 1
+  [ ! -L "$dir" ] || return 1
+  digest="$(printf '%s\n%s\n%s' "$operation" "$name" "$plan" | sha256sum | awk '{print $1}')"
+  record_file="$dir/$(printf '%s\0%s' "$operation" "$TNX_MANAGER_IDEMPOTENCY_KEY" | sha256sum | awk '{print $1}').record"
+  exec {lock_fd}<"$dir" || return 1
+  flock -x "$lock_fd" || { exec {lock_fd}>&-; return 1; }
+  if [ -f "$record_file" ] && [ ! -L "$record_file" ]; then
+    IFS= read -r stored_digest < "$record_file"
+    stored_result="$(tail -n +2 "$record_file")"
+  fi
+  if [ -n "$stored_digest" ]; then
+    exec {lock_fd}>&-
+    if [ "$stored_digest" = "$digest" ]; then
+      printf '%s\n' "$stored_result"
+      return 0
+    fi
+    tnx_manager_error "IDEMPOTENCY_CONFLICT" "An idempotency key was reused with a different guest or plan."
+    return 2
+  fi
+  if ! _tnx_manager_guest_plan_check "$name" "$plan"; then
+    exec {lock_fd}>&-
+    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+    return 1
+  fi
+  output="$("$@")"
+  rc=$?
+  [ "$rc" -eq 0 ] && _tnx_manager_idempotency_write_record_locked "$dir" "$record_file" "$digest" "$output"
+  exec {lock_fd}>&-
+  printf '%s\n' "$output"
+  return "$rc"
+}

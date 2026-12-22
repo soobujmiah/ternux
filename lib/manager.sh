@@ -15,6 +15,7 @@ TNX_MANAGER_PLAN_ID=""
 TNX_MANAGER_MOVE_NAMES=()
 TNX_MANAGER_BLOCKED_NAMES=()
 TNX_MANAGER_PLAN_BLOCKED=false
+TNX_MANAGER_IDEMPOTENCY_KEY=""
 declare -Ag TNX_MANAGER_MOVE_TO=()
 TNX_MANAGER_BACKUP_ITEMS_JSON=""
 TNX_MANAGER_BACKUP_FIRST=1
@@ -151,6 +152,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
 . "$(dirname "${BASH_SOURCE[0]}")/manager/backup.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/manager/ssh.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/manager/cron.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/manager/idempotency.sh"
 
 # Compatibility adapters: every manager mutation is registered above and
 # reaches its existing implementation through the same typed dispatcher.
@@ -162,12 +164,8 @@ tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
 tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
 tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
 tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
-tnx_manager_op_guest_restart() {
-  local distro="$1" plan="$2" rc
-  _tnx_manager_guest_plan_check "$distro" "$plan" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
-  }
+_tnx_manager_op_guest_restart_impl() {
+  local distro="$1" rc
   # tnx_cmd_restart is stop-then-start; each emits its own JSON object under
   # TERNUX_JSON=1, which would print two adjacent objects instead of one
   # valid document. Run it in text mode and discard that output, then emit
@@ -184,19 +182,14 @@ tnx_manager_op_guest_restart() {
   fi
   tnx_cmd_restart "$distro"
 }
+tnx_manager_op_guest_restart() {
+  _tnx_manager_guest_idempotent_run manager.guest.restart "$1" "$2" _tnx_manager_op_guest_restart_impl "$1"
+}
 tnx_manager_op_guest_start() {
-  _tnx_manager_guest_plan_check "$1" "$2" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
-  }
-  tnx_cmd_start "$1"
+  _tnx_manager_guest_idempotent_run manager.guest.start "$1" "$2" tnx_cmd_start "$1"
 }
 tnx_manager_op_guest_stop() {
-  _tnx_manager_guest_plan_check "$1" "$2" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
-  }
-  tnx_cmd_stop "$1"
+  _tnx_manager_guest_idempotent_run manager.guest.stop "$1" "$2" tnx_cmd_stop "$1"
 }
 tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
@@ -619,6 +612,12 @@ tnx_manager_dispatch() {
   IFS=',' read -r -a clients <<< "${TNX_MANAGER_OPERATION_CLIENTS[$operation]:-cli}"
   for declared in "${clients[@]}"; do [ "$declared" = "$client" ] && allowed_client=1; done
   [ "$allowed_client" -eq 1 ] || { tnx_manager_error "CLIENT_NOT_ALLOWED" "Client '$client' cannot invoke '$operation'."; return 2; }
+  TNX_MANAGER_IDEMPOTENCY_KEY=""
+  if [ "$#" -ge 2 ] && [ "${@: -2:1}" = "--idempotency-key" ]; then
+    _tnx_manager_idempotency_key_valid "${@: -1}" || { tnx_manager_error "INVALID_ARGUMENTS" "Idempotency key must be 16-128 characters of letters, digits, '.', '_', ':' or '-'."; return 2; }
+    TNX_MANAGER_IDEMPOTENCY_KEY="${@: -1}"
+    set -- "${@:1:$#-2}"
+  fi
   [[ "$expected" =~ ^[0-9]+$ ]] || { tnx_manager_error "INVALID_OPERATION_SCHEMA" "Operation '$operation' has an invalid argument contract."; return 2; }
   [ "$#" -eq "$expected" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Operation '$operation' expects $expected argument(s)."; return 2; }
   case "$kind" in
@@ -1204,7 +1203,10 @@ tnx_cmd_manager() {
       shift
       ;;
     guest)
-      [ "$#" -eq 3 ] && [[ "$1" =~ ^(start|stop|restart)$ ]] || { tnx_fail "Usage: tx manager guest start|stop|restart NAME PLAN_ID (PLAN_ID from 'tx manager guests --json')"; return 2; }
+      { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart)$ ]] || {
+        tnx_fail "Usage: tx manager guest start|stop|restart NAME PLAN_ID [--idempotency-key KEY] (PLAN_ID from 'tx manager guests --json')"
+        return 2
+      }
       operation="manager.guest.$1"
       shift
       ;;

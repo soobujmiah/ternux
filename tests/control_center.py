@@ -329,6 +329,8 @@ class ControlCenterTest(unittest.TestCase):
         commands = self.log.read_text().splitlines()
         self.assertEqual(sum(1 for row in commands if row.startswith("manager guest stop debian ")), 1)
         self.assertNotIn(";", commands[-1])
+        executed = next(row for row in commands if row.startswith("manager guest stop debian "))
+        self.assertIn("--idempotency-key test-stop-key-0001", executed)
         job_file = next((self.prefix / "var/lib/ternux/control/jobs").glob("*.json"))
         self.assertEqual(job_file.stat().st_mode & 0o777, 0o600)
         self.assertNotIn("test-session-key", job_file.read_text())

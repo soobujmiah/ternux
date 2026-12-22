@@ -111,7 +111,7 @@ tx manager ssh start
 tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID
 tx manager migrate --recover
-tx manager guest start|stop|restart NAME sha256:PLAN_ID
+tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
 ```
 
 `tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
@@ -201,7 +201,13 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 বাঁধা একটি `plan_id` থাকে। `tx manager guest start|stop|restart` কমান্ডের
 দ্বিতীয় যুক্তি হিসেবে এই `plan_id` আবশ্যক; এই যুক্তি পড়ার পর গেস্টের অবস্থা
 বদলে গেলে কমান্ডটি `PLAN_STALE` দিয়ে আটকে যায় — তখন আবার `tx manager guests
---json` চালিয়ে নতুন মান দিয়ে পুনরায় চেষ্টা করতে হবে।
+--json` চালিয়ে নতুন মান দিয়ে পুনরায় চেষ্টা করতে হবে। শেষে ঐচ্ছিক
+`--idempotency-key KEY` (১৬-১২৮ অক্ষরের ইংরেজি হরফ, সংখ্যা, `.`, `_`, `:` বা
+`-`) দিলে একই `KEY`, একই গেস্টের নাম ও একই `PLAN_ID` দিয়ে পুনরায় চালালে তা
+দ্বিতীয়বার আসল কাজ না করেই প্রথমবারের ফলাফল ফিরিয়ে দেয়; একই `KEY` ভিন্ন
+গেস্ট বা ভিন্ন `PLAN_ID`-র সঙ্গে ব্যবহার করলে `IDEMPOTENCY_CONFLICT` দিয়ে
+আটকে যায়। `KEY` না দিলে আগের মতোই কাজ করে — হাতে-চালানো ব্যবহারে এটি কখনো
+আবশ্যক নয়।
 
 **কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
 তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx manager backup create` শুধু

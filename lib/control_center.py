@@ -438,7 +438,8 @@ def _run_guest_action(server, job_id: str):
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
         process = subprocess.Popen(
-            [str(cli), "manager", "guest", operation, job["guest"], job["cli_plan_id"]], stdin=subprocess.DEVNULL,
+            [str(cli), "manager", "guest", operation, job["guest"], job["cli_plan_id"],
+             "--idempotency-key", job["idempotency_key"]], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             start_new_session=True,
         )
@@ -827,6 +828,7 @@ class Handler(BaseHTTPRequestHandler):
                     "request_digest": request_digest,
                     "client_digest": client_digest,
                     "idempotency_digest": idempotency_digest,
+                    "idempotency_key": idempotency_key,
                     "plan_id": plan_id,
                     "cli_plan_id": plan["cli_plan_id"],
                     "error": None,
