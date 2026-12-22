@@ -1,0 +1,7 @@
+event_id: commit-540ba4e48e47-c210d98ef55be9d8
+repository: soobujmiah/ternux
+commit: 540ba4e48e47b6018c788ab80f85a38d8eb3b390
+kind: commit
+occurred_at: '2026-12-21T22:28:31Z'
+status: completed
+summary: 'build: re-pin bootstrap source to main HEAD after squash merge (#452)'

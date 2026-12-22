@@ -2,15 +2,15 @@
 # ternux -- deterministic status
 
 - Repository: `soobujmiah/ternux`
-- Generated at: 2026-12-19T17:44:56Z (by `tools/repo_knowledge collect`)
-- Version: `v3.0.0-217-g0bd4c585`
-- Head: `0bd4c58539d1b992db42f049a5d84e39a22d9a11` on `main` (2026-12-19T17:41:41Z)
+- Generated at: 2026-12-21T22:33:24Z (by `tools/repo_knowledge collect`)
+- Version: `v3.5.0-4-g540ba4e4`
+- Head: `540ba4e48e47b6018c788ab80f85a38d8eb3b390` on `main` (2026-12-21T22:28:31Z)
 
 ## Build / test
 
-- Build: **passed** (run `50518791911`)
-- Test: **passed** -- focused regressions + manager socket + Control Center + Bats + UI + site build + docs + JavaScript syntax + whitespace + repo knowledge tests (ci.yml)
-- Last successful build: `0bd4c58539d1b992db42f049a5d84e39a22d9a11` at 2026-12-19T17:44:56Z
+- Build: **passed** (run `50914641788`)
+- Test: **failed** -- focused regressions + manager socket + Control Center + Bats + UI + site build + docs + JavaScript syntax + whitespace + repo knowledge tests (ci.yml)
+- Last successful build: `540ba4e48e47b6018c788ab80f85a38d8eb3b390` at 2026-12-21T22:33:24Z
 
 ## Phases
 - Not configured (no `.repo/phases.yaml`).
@@ -19,4 +19,4 @@
 
 - Status: ok
 - Source: ci
-- Last synced at: 2026-12-19T17:44:56Z
+- Last synced at: 2026-12-21T22:33:24Z
