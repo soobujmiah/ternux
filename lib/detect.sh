@@ -24,6 +24,12 @@ tnx_detect_arch() {
   uname -m 2>/dev/null || echo "unknown"
 }
 
+tnx_detect_timezone() {
+  local zone
+  zone="$(getprop persist.sys.timezone 2>/dev/null)"
+  printf '%s\n' "${zone:-UTC}"
+}
+
 tnx_detect_model() {
   getprop ro.product.model 2>/dev/null || echo "unknown"
 }

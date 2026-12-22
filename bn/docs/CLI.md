@@ -106,6 +106,7 @@ tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
 tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
+tx manager schedule list [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -192,7 +193,11 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 `crontab` লাইন যুক্ত হয়, একটি `# ternux:cron:backup-create` `marker`
 `comment` সহ, যাতে ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না
 ছুঁয়ে এটি খুঁজে মুছে ফেলা যায়; দুইবার `enable` বা `disable` করলে তা কোনো
-ডুপ্লিকেট বা ত্রুটি তৈরি করে না।
+ডুপ্লিকেট বা ত্রুটি তৈরি করে না। `enable`/`disable` একটি স্থায়ী,
+`schema-validated` জব রেকর্ড লেখে (`SCHED-001`-এর সাধারণ `scheduler`-এর
+প্রথম `slice`); `tx manager schedule list [--json]` তার একটি শুধু-পাঠ্য দৃশ্য —
+এখন পর্যন্ত শুধু একটি `backup-create` জবই থাকতে পারে, কারণ নতুন নামের জব
+তৈরি করা এখনও সমর্থিত নয়।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের
