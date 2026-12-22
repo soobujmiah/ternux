@@ -498,6 +498,72 @@ class ControlCenterTest(unittest.TestCase):
         # in the job record -- it never reached its own "finished" line.
         self.assertNotIn("finished", self.log.read_text())
 
+    def test_cancelling_a_running_restart_cleans_up_like_a_cancelled_start(self):
+        # _cancel_job() derived the operation it passes to the cleanup
+        # helper with the same binary "start"-or-"stop" check
+        # _run_guest_action's dispatch used to have -- for any other kind
+        # (including the new guest.restart), it always said "stop", so the
+        # cleanup helper's restart-aware branch was never reached. A
+        # cancelled restart's detached desktop launcher (started by the
+        # same tx start call restart's own start-half makes) could then
+        # keep running after the job was marked cancelled.
+        cli = self.prefix / "bin" / "ternux"
+        state = self.prefix / "guest-state"
+        cli.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys, time\n"
+            f"log = {str(self.log)!r}\n"
+            f"state = {str(state)!r}\n"
+            "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' started\\n')\n"
+            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop','restart'}:\n"
+            "    time.sleep(2)\n"
+            "    open(state,'w',encoding='utf-8').write('start' if sys.argv[3] in ('start','restart') else 'stop')\n"
+            "    with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' finished\\n')\n"
+            "    print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
+            "command = sys.argv[2]\n"
+            "rows = {\n"
+            "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
+            "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
+            "'displays': {'schema_version':'1.3.0','command':'manager.displays','status':'ok','native_display':0,'count':1,'migration_preview':{'status':'preview-only','executor_implemented':True,'ready_to_execute':False,'plan_id':'sha256:'+'0'*64},'guests':[{'name':'debian','current_display':1,'target_display':1,'registry_lifecycle':'READY','running':not os.path.exists(state) or open(state,encoding='utf-8').read() == 'start','target_conflict':False,'migration_required':False,'target_socket_present':False,'target_lock_present':False,'target_server_running':False,'migration_action':'keep','migration_blockers':[]}]},\n"
+            "'capabilities': {'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':7,'operations':[\n {'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},\n {'id':'manager.guest.start','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n {'id':'manager.guest.stop','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n {'id':'manager.guest.restart','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']} ]},\n"
+            "}\n"
+            "print(json.dumps(rows[command]))\n"
+        )
+        cli.chmod(0o755)
+        plan = self.make_plan("restart")
+        response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "cancel-restart-key-0001"})
+        self.assertEqual(response.status, 202)
+        job_id = json.loads(response.read())["job"]["id"]
+        deadline = time.monotonic() + 3
+        running = None
+        while time.monotonic() < deadline:
+            running = json.loads(self.request(f"/api/v1/jobs/{job_id}", token="test-session-key").read())["job"]
+            if running["state"] == "RUNNING" and job_id in self.server.job_processes:
+                break
+            time.sleep(0.02)
+        self.assertEqual(running["state"], "RUNNING")
+        cancel = self.request(f"/api/v1/jobs/{job_id}", token="test-session-key", csrf="test-session-key", origin=self.origin, method="DELETE")
+        self.assertEqual(cancel.status, 202)
+        deadline = time.monotonic() + 3
+        final = running
+        while time.monotonic() < deadline:
+            final = json.loads(self.request(f"/api/v1/jobs/{job_id}", token="test-session-key").read())["job"]
+            if final["state"] != "RUNNING":
+                break
+            time.sleep(0.02)
+        self.assertEqual(final["state"], "CANCELLED")
+        # The cleanup stop call is a separate subprocess invocation that
+        # runs to completion (unlike the terminated main one); give it
+        # enough time to appear in the log.
+        deadline = time.monotonic() + 5
+        cleanup_ran = False
+        while time.monotonic() < deadline:
+            if any(row.startswith("manager guest stop debian ") for row in self.log.read_text().splitlines()):
+                cleanup_ran = True
+                break
+            time.sleep(0.05)
+        self.assertTrue(cleanup_ran, "a cancelled restart must run the same cleanup stop a cancelled start does")
+
     def test_cancel_requires_mutation_auth_and_rejects_terminal_jobs(self):
         plan = self.make_plan("stop")
         response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "cancel-auth-key-0001"})

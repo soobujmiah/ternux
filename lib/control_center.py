@@ -935,7 +935,7 @@ class Handler(BaseHTTPRequestHandler):
                 with self.server.state_lock:
                     process = self.server.job_processes.get(job_id)
                 if process is not None:
-                    operation = "start" if job["kind"] == "guest.start" else "stop"
+                    operation = job["kind"].removeprefix("guest.")
                     _terminate_guest_action(process, operation, job["guest"])
             self._json(202, {"status": "cancel-requested", "job": _public_job(job)})
         except FileNotFoundError:
