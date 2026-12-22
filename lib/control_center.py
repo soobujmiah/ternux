@@ -264,6 +264,63 @@ def _cli_job_status(job_id: str) -> dict:
     return {"found": True, "job": _public_job(value)}
 
 
+def _cli_job_create(kind: str, guest: str) -> dict:
+    # Mirrors the exact shape _run_guest_action's own QUEUED job creation
+    # uses (minus request_digest/client_digest, which only make sense for
+    # Control Center's own idempotency-key dedup -- a CLI-originated job has
+    # no idempotency key in that sense).
+    if kind not in {"guest.start", "guest.stop", "guest.restart"} or not GUEST_NAME.fullmatch(guest):
+        raise ValueError("Unsupported job kind or guest name.")
+    jobs = _control_jobs_dir(create=True)
+    fd = _job_lock(jobs)
+    try:
+        records = [entry for entry in os.scandir(jobs) if entry.name.endswith(".json") and entry.is_file(follow_symlinks=False)]
+        if len(records) >= MAX_JOBS:
+            raise RuntimeError("The manager job store is full.")
+        job_id = str(uuid.uuid4())
+        now = int(time.time())
+        job = {
+            "id": job_id,
+            "kind": kind,
+            "guest": guest,
+            "state": "QUEUED",
+            "phase": "queued",
+            "created_at": now,
+            "updated_at": now,
+            "cancel_requested": False,
+        }
+        _write_job(jobs, job)
+        return {"id": job_id}
+    finally:
+        os.close(fd)
+
+
+def _cli_job_set_state(job_id: str, state: str, phase: str, error: dict | None = None) -> dict:
+    if state not in {"QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED"}:
+        raise ValueError("Unsupported job state.")
+    try:
+        uuid.UUID(job_id)
+    except (ValueError, AttributeError, TypeError):
+        return {"found": False}
+    jobs = _control_jobs_dir(create=True)
+    fd = _job_lock(jobs)
+    try:
+        path = jobs / f"{job_id}.json"
+        try:
+            value = _read_job(path)
+        except (ValueError, OSError, RuntimeError):
+            return {"found": False}
+        value["state"] = state
+        value["phase"] = phase
+        value["updated_at"] = int(time.time())
+        if error is not None:
+            value["error"] = error
+        _write_job(jobs, value)
+        return {"found": True}
+    finally:
+        os.close(fd)
+
+
 def _snapshot_guest(snapshot: dict, guest: str) -> tuple[dict, dict]:
     data = snapshot.get("snapshot", {})
     guests = data.get("guests", {}).get("guests")
@@ -1012,10 +1069,38 @@ def main(argv=None) -> int:
     status_parser = sub.add_parser("job-status", help="print the durable state of one job by ID")
     status_parser.add_argument("job_id")
 
+    create_parser = sub.add_parser("job-create", help="create a new QUEUED job record and print its ID")
+    create_parser.add_argument("--kind", required=True)
+    create_parser.add_argument("--guest", required=True)
+
+    set_state_parser = sub.add_parser("job-set-state", help="transition an existing job record")
+    set_state_parser.add_argument("job_id")
+    set_state_parser.add_argument("--state", required=True)
+    set_state_parser.add_argument("--phase", required=True)
+    set_state_parser.add_argument("--error-code")
+    set_state_parser.add_argument("--error-message")
+
     args = parser.parse_args(argv)
     if args.command == "job-status":
         print(json.dumps(_cli_job_status(args.job_id), separators=(",", ":"), ensure_ascii=False))
         return 0
+    if args.command == "job-create":
+        try:
+            result = _cli_job_create(args.kind, args.guest)
+        except (ValueError, OSError, RuntimeError) as exc:
+            print(f"[control-center] {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+        return 0
+    if args.command == "job-set-state":
+        error = {"code": args.error_code, "message": args.error_message} if args.error_code else None
+        try:
+            result = _cli_job_set_state(args.job_id, args.state, args.phase, error)
+        except (ValueError, OSError, RuntimeError) as exc:
+            print(f"[control-center] {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+        return 0 if result.get("found") else 1
     try:
         return serve(open_browser=not args.no_open)
     except (OSError, RuntimeError) as exc:

@@ -108,7 +108,7 @@ tx manager ssh start
 tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
-tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx manager job status JOB_ID [--json]
 ```
 
@@ -207,14 +207,22 @@ second time; reusing the key with a different guest or plan fails closed
 with `IDEMPOTENCY_CONFLICT`. Omitting the key keeps today's behavior — it
 is never required for interactive use.
 
+Adding a trailing `--background` to `tx manager guest start|stop|restart`
+makes the call non-blocking: it creates a durable job in the same store
+Control Center uses, prints that job's ID immediately, and runs the actual
+guest action in a detached process — the command returns right away rather
+than waiting for the guest action to finish. Poll the result with `tx
+manager job status JOB_ID`. Without `--background`, the command blocks and
+returns the guest action's own result as before; `--background` is purely
+additive.
+
 `tx manager job status JOB_ID` reports the durable state
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` and phase) of a job
-by its ID — including a job the Control Center browser dashboard started,
-since both read the one durable job store it owns. An unknown or expired job
-ID reports as not found, not an error. This command only observes a job; it
-does not create, cancel, or retry one — creating a job from the CLI directly
-remains a separate, not-yet-implemented piece of MANAGER-013's "durable
-shared jobs" item.
+by its ID — including a job the Control Center browser dashboard started, or
+one the CLI itself created with `--background`, since all three read and
+write the one durable job store Control Center owns. An unknown or expired
+job ID reports as not found, not an error. This command only observes a
+job; it does not cancel or retry one.
 
 **Configuration backup and restore.** `tx manager backup --json` inventories
 and lists backups. `tx manager backup create` captures only Ternux's allowlisted

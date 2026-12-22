@@ -111,7 +111,7 @@ tx manager ssh start
 tx manager ssh stop
 tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
-tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx manager job status JOB_ID [--json]
 ```
 
@@ -214,14 +214,22 @@ manager backup create`, যে একটি `cron` ব্যবহারের �
 আটকে যায়। `KEY` না দিলে আগের মতোই কাজ করে — হাতে-চালানো ব্যবহারে এটি কখনো
 আবশ্যক নয়।
 
+`tx manager guest start|stop|restart` কমান্ডের শেষে `--background` দিলে
+কল-টি `non-blocking` হয়ে যায়: এটি `Control Center`-এর একই স্থায়ী
+জব-সংরক্ষণাগারে একটি জব তৈরি করে, সঙ্গে সঙ্গে সেই জবের `ID` দেখায়, আর আসল
+গেস্ট `action` একটি `detached` `process`-এ চালায় — কমান্ডটি গেস্ট `action`
+শেষ হওয়ার অপেক্ষা না করেই সঙ্গে সঙ্গে ফিরে আসে। ফলাফল জানতে `tx manager job
+status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়া কমান্ডটি আগের মতোই
+`block` করে ও গেস্ট `action`-এর নিজস্ব ফলাফল ফেরত দেয়; `--background`
+সম্পূর্ণ `additive`।
+
 `tx manager job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` এবং `phase`) তার `ID`
-দিয়ে জানায় — `Control Center` ব্রাউজার ড্যাশবোর্ড থেকে শুরু হওয়া জবও এর
-মধ্যে পড়ে, কারণ দুটোই একই স্থায়ী জব-সংরক্ষণাগার থেকে পড়ে। অজানা বা মেয়াদ-উত্তীর্ণ
+দিয়ে জানায় — `Control Center` ব্রাউজার ড্যাশবোর্ড থেকে শুরু হওয়া জব, অথবা
+`CLI` নিজেই `--background` দিয়ে তৈরি করা জব, দুটোই এর মধ্যে পড়ে, কারণ তিনটি
+`surface`-ই একই স্থায়ী জব-সংরক্ষণাগার পড়ে ও লেখে। অজানা বা মেয়াদ-উত্তীর্ণ
 জব `ID` ত্রুটি নয়, বরং "পাওয়া যায়নি" হিসেবে জানানো হয়। এই কমান্ড শুধু একটি জব
-পর্যবেক্ষণ করে; এটি কোনো জব তৈরি, বাতিল বা পুনরায় চালায় না — `CLI` থেকে সরাসরি
-জব তৈরি করা `MANAGER-013`-এর "`durable shared jobs`" অংশের এখনও বাস্তবায়িত না
-হওয়া অংশ হিসেবেই থেকে যাচ্ছে।
+পর্যবেক্ষণ করে; এটি কোনো জব বাতিল বা পুনরায় চালায় না।
 
 **কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
 তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx manager backup create` শুধু
