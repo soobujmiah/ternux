@@ -183,25 +183,12 @@ _tnx_manager_op_guest_restart_impl() {
   tnx_cmd_restart "$distro"
 }
 tnx_manager_op_guest_restart() {
-  local distro="$1" plan="$2"
-  _tnx_manager_guest_plan_check "$distro" "$plan" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
-  }
-  _tnx_manager_guest_idempotent_run manager.guest.restart "$distro" "$plan" _tnx_manager_op_guest_restart_impl "$distro"
+  _tnx_manager_guest_idempotent_run manager.guest.restart "$1" "$2" _tnx_manager_op_guest_restart_impl "$1"
 }
 tnx_manager_op_guest_start() {
-  _tnx_manager_guest_plan_check "$1" "$2" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
-  }
   _tnx_manager_guest_idempotent_run manager.guest.start "$1" "$2" tnx_cmd_start "$1"
 }
 tnx_manager_op_guest_stop() {
-  _tnx_manager_guest_plan_check "$1" "$2" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
-    return 1
-  }
   _tnx_manager_guest_idempotent_run manager.guest.stop "$1" "$2" tnx_cmd_stop "$1"
 }
 tnx_manager_op_migrate_apply() { tnx_manager_migration_apply "$1"; }
