@@ -99,8 +99,8 @@ directory grant করতে হবে; পুরো `/sdcard` যুক্ত �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/30c98af936108c73554471383944109c1d2dca48/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/30c98af936108c73554471383944109c1d2dca48/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/0b651594c2099f58e6849cb86a75dab269aedad4/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/0b651594c2099f58e6849cb86a75dab269aedad4/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
