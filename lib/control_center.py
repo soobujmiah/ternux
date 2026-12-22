@@ -259,7 +259,7 @@ def _cli_job_status(job_id: str) -> dict:
     try:
         jobs = _control_jobs_dir()
         value = _read_job(jobs / f"{job_id}.json")
-    except (OSError, RuntimeError):
+    except (ValueError, OSError, RuntimeError):
         return {"found": False}
     return {"found": True, "job": _public_job(value)}
 

@@ -630,6 +630,22 @@ class ControlCenterTest(unittest.TestCase):
         self.assertTrue(cli_result["found"])
         self.assertEqual(cli_result["job"], http_job)
 
+    def test_cli_job_status_reports_not_found_for_a_corrupted_job_record(self):
+        # _read_job raises json.JSONDecodeError (a ValueError) for invalid
+        # JSON; the CLI lookup must catch that the same way the HTTP lookup
+        # already does (line ~739), not let it propagate as a traceback.
+        jobs = control._control_jobs_dir(create=True)
+        job_id = "00000000-0000-4000-8000-000000000002"
+        (jobs / f"{job_id}.json").write_text("not valid json", encoding="utf-8")
+        self.assertEqual(control._cli_job_status(job_id), {"found": False})
+        completed = subprocess.run(
+            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", job_id],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
+            env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertFalse(json.loads(completed.stdout)["result"]["found"])
+
     def test_cli_job_status_reports_not_found_for_an_unknown_job(self):
         completed = subprocess.run(
             ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", "11111111-1111-1111-1111-111111111111"],
