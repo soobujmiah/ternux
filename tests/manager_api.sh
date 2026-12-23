@@ -101,18 +101,18 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.list','manager.schedule.remove','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backend.detect','manager.backend.set','manager.backend.show','manager.backend.update','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.distro.image_install','manager.distro.list','manager.distro.search','manager.doctor','manager.extension.install','manager.extension.list','manager.extension.remove','manager.extension.repair','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.status','manager.logs.clear','manager.logs.list','manager.logs.show','manager.migrate.apply','manager.migrate.recover','manager.profile.compare','manager.profile.list','manager.profile.load','manager.profile.save','manager.profile.show','manager.repair','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.history','manager.schedule.list','manager.schedule.remove','manager.schedule.run','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.grant','manager.storage.list','manager.storage.policy','manager.storage.revoke','manager.storage.status','manager.theme.list','manager.theme.set','manager.theme.show','manager.update.check','manager.update.run','manager.verify','manager.wallpaper.current','manager.wallpaper.list','manager.wallpaper.refresh','manager.wallpaper.set']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
-assert by_id['manager.doctor']['access']=='read-only' and by_id['manager.doctor']['argument_count']==0 and by_id['manager.doctor']['clients']==['cli','gtk','tui']
-assert by_id['manager.schedule.list']['access']=='read-only' and by_id['manager.schedule.list']['argument_count']==0 and by_id['manager.schedule.list']['clients']==['cli','gtk','tui']
-assert by_id['manager.schedule.create']['access']=='mutating' and by_id['manager.schedule.create']['argument_count']==6 and by_id['manager.schedule.create']['clients']==['cli','gtk']
-assert by_id['manager.schedule.update']['access']=='mutating' and by_id['manager.schedule.update']['argument_count']==4 and by_id['manager.schedule.update']['clients']==['cli','gtk']
-assert by_id['manager.schedule.enable']['access']=='mutating' and by_id['manager.schedule.enable']['argument_count']==1 and by_id['manager.schedule.enable']['clients']==['cli','gtk','tui']
-assert by_id['manager.schedule.disable']['access']=='mutating' and by_id['manager.schedule.disable']['argument_count']==1 and by_id['manager.schedule.disable']['clients']==['cli','gtk','tui']
-assert by_id['manager.schedule.remove']['access']=='mutating' and by_id['manager.schedule.remove']['argument_count']==1 and by_id['manager.schedule.remove']['clients']==['cli','gtk']
-assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli']
+assert by_id['manager.doctor']['access']=='read-only' and by_id['manager.doctor']['argument_count']==0 and by_id['manager.doctor']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.schedule.list']['access']=='read-only' and by_id['manager.schedule.list']['argument_count']==0 and by_id['manager.schedule.list']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.schedule.create']['access']=='mutating' and by_id['manager.schedule.create']['argument_count']==6 and by_id['manager.schedule.create']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.schedule.update']['access']=='mutating' and by_id['manager.schedule.update']['argument_count']==4 and by_id['manager.schedule.update']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.schedule.enable']['access']=='mutating' and by_id['manager.schedule.enable']['argument_count']==1 and by_id['manager.schedule.enable']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.schedule.disable']['access']=='mutating' and by_id['manager.schedule.disable']['argument_count']==1 and by_id['manager.schedule.disable']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.schedule.remove']['access']=='mutating' and by_id['manager.schedule.remove']['argument_count']==1 and by_id['manager.schedule.remove']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
 assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
 assert by_id['manager.ssh']['access']=='read-only' and by_id['manager.ssh']['argument_count']==0
@@ -126,25 +126,36 @@ assert by_id['manager.cron.disable']['access']=='mutating' and by_id['manager.cr
 assert by_id['manager.guest.restart']['access']=='mutating' and by_id['manager.guest.restart']['argument_count']==2
 assert by_id['manager.guest.start']['access']=='mutating' and by_id['manager.guest.start']['argument_count']==2
 assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.guest.stop']['argument_count']==2
-assert by_id['manager.guest.restart']['clients']==['cli','gtk','control_center','tui']
-assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center','tui'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center','tui']
-assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','gtk','tui']
-assert by_id['manager.guest.install']['access']=='mutating' and by_id['manager.guest.install']['argument_count']==1 and by_id['manager.guest.install']['clients']==['cli','gtk']
+assert by_id['manager.guest.restart']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.guest.start']['clients']==['cli','control_center','gtk','tui'] and by_id['manager.guest.stop']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.guest.install']['access']=='mutating' and by_id['manager.guest.install']['argument_count']==1 and by_id['manager.guest.install']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
 assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
 assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
 assert by_id['manager.boot.status']['access']=='read-only'
-assert by_id['manager.status']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.backup']['clients']==['cli','gtk','tui']
-assert by_id['manager.backup.create']['clients']==['cli','gtk','tui']
-assert by_id['manager.backup.recover']['clients']==['cli','gtk','tui']
-assert by_id['manager.backup.remove']['clients']==['cli','gtk','tui']
-assert by_id['manager.backup.restore']['clients']==['cli','gtk']
+assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.extension.list','manager.profile.list','manager.update.check'))
+assert by_id['manager.profile.load']['access']=='read-only' and by_id['manager.profile.load']['argument_count']==1
+assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==1 for op in ('manager.profile.save','manager.storage.grant','manager.storage.revoke'))
+assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.logs.clear','manager.repair'))
+assert all(by_id[op]['clients']==['cli','control_center','gtk','tui'] for op in ('manager.extension.list','manager.logs.clear','manager.profile.list','manager.profile.load','manager.profile.save','manager.repair','manager.storage.grant','manager.storage.revoke','manager.update.check'))
+# Only the service that carries the socket client is kept off the browser.
+assert {x['id'] for x in c['operations'] if 'control_center' not in x['clients']}=={'manager.start','manager.stop','manager.restart'}
+assert by_id['manager.storage.policy']['argument_kind']=='storage-policy' and all('argument_kind' in x for x in c['operations'] if x['argument_count'])
+# The web snapshot reads each of these through _read_manager_command, which
+# requires a manager-shaped reply; a plain command view there breaks the page.
+assert {x['id'] for x in c['operations'] if 'control_center_snapshot' in x['clients']}=={'manager.capabilities','manager.guests','manager.displays','manager.status'}
+assert by_id['manager.status']['clients']==['cli','control_center','control_center_snapshot','managerd','gtk','tui']
+assert by_id['manager.backup']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.backup.create']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.backup.recover']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.backup.remove']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.backup.restore']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.backup.remove']['access']=='mutating' and by_id['manager.backup.remove']['argument_count']==1
-assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot','tui']
-assert by_id['manager.boot.enable']['clients']==['cli','gtk','tui'] and by_id['manager.boot.disable']['clients']==['cli','gtk','tui'] and by_id['manager.boot.status']['clients']==['cli','gtk','tui']
+assert by_id['manager.displays']['clients']==['cli','control_center','control_center_snapshot','managerd','gtk','tui']
+assert by_id['manager.boot.enable']['clients']==['cli','control_center','gtk','tui'] and by_id['manager.boot.disable']['clients']==['cli','control_center','gtk','tui'] and by_id['manager.boot.status']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.start']['clients']==['cli','gtk','tui']
-assert by_id['manager.restart']['clients']==['cli']
+assert by_id['manager.restart']['clients']==['cli','gtk','tui']
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY
 then ok 'manager snapshots validate against schemas; capability list matches dispatch allowlist'; else not_ok 'v1 manager outputs validate against schemas; capability list matches dispatch allowlist'; fi
@@ -1376,6 +1387,177 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-remove" HOME="$TMP/home-backup-remove
   printf "%s" "$list2" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"backup_count\"]==0"
   if tnx_cmd_manager backup remove "$bid" >/dev/null 2>&1; then exit 1; fi
 ' _ "$ROOT"; then ok 'manager.backup.remove deletes exactly the named backup, rejects malformed/path-traversal/nonexistent ids, and refuses a repeat removal'; else not_ok 'manager.backup.remove deletes exactly the named backup, rejects malformed/path-traversal/nonexistent ids, and refuses a repeat removal'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-readonly-ops" HOME="$TMP/home-readonly-ops" bash -c '
+  . "$1/lib/manager.sh"
+  # Argument-kind validation must reject bad input before any handler runs.
+  if tnx_cmd_manager backend set bogus-backend >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager theme set "bad name" >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager wallpaper set "../escape" >/dev/null 2>&1; then exit 1; fi
+  # Arity is enforced for both the zero-argument and one-argument forms.
+  if tnx_cmd_manager info extra >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager backend set >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager backend show extra >/dev/null 2>&1; then exit 1; fi
+  # An unregistered verb of a registered command family is still refused.
+  if tnx_cmd_manager logs tail >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager storage allow-all >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager extension install ../x >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager extension uninstall llama-vulkan >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager storage policy open >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager distro shell debian >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager update self >/dev/null 2>&1; then exit 1; fi
+  for bad in /sdcard /sdcard/../x /data/x /sdcard/a:b "/sdcard/a
+b"; do
+    if tnx_cmd_manager storage grant "$bad" >/dev/null 2>&1; then exit 1; fi
+  done
+  for bad in ../x "a b" ""; do
+    if tnx_cmd_manager profile save "$bad" >/dev/null 2>&1; then exit 1; fi
+  done
+  if tnx_cmd_manager backend set llvmpipe >/dev/null 2>&1; then exit 1; fi
+' _ "$ROOT"; then ok 'read-only/mutating command operations enforce their argument kinds, arity, and reject unregistered verbs'; else not_ok 'read-only/mutating command operations enforce their argument kinds, arity, and reject unregistered verbs'; fi
+
+# Every --json failure must be one parseable document that carries the reason,
+# and the flag parser must leave everything after `--` to the guest command.
+if TMP="$TMP" ROOT="$ROOT" python3 - <<'PY'
+import json,os,pathlib,subprocess
+tmp=pathlib.Path(os.environ["TMP"])/"json-guard"; root=os.environ["ROOT"]
+for d in ("home","tmp","state","bin"): (tmp/d).mkdir(parents=True)
+env={**os.environ,"HOME":str(tmp/"home"),"TMPDIR":str(tmp/"tmp"),"TERNUX_STATE_DIR":str(tmp/"state")}
+env.pop("TERNUX_JSON",None)
+def tx(*args,**extra):
+    r=subprocess.run(["bash",root+"/bin/ternux",*args],env={**env,**extra},capture_output=True,text=True,timeout=60,stdin=subprocess.DEVNULL)
+    return r.returncode,json.loads(r.stdout)
+def failed(args,code,text):
+    rc,out=tx("manager",*args,"--json")
+    assert rc and out["command"]=="manager.error" and out["code"]==code and text in out["message"],(args,rc,out)
+failed(("backend","set","llvmpipe"),"INVALID_ARGUMENTS","auto, zink or virgl")
+failed(("theme","set","Nope"),"OPERATION_FAILED","Unknown theme")
+failed(("profile","load","nope"),"OPERATION_FAILED","Profile not found: nope")
+failed(("repair","extra"),"INVALID_ARGUMENTS","Usage:")
+failed(("schedule","create","--id"),"INVALID_ARGUMENTS","Usage:")
+rc,out=tx("profile","load","nope","--json"); assert rc and out["command"]=="error" and "nope" in out["message"]
+rc,out=tx("backend","set","bad","--json"); assert rc and "bad" in out["message"]
+rc,out=tx("manager","update","check","--json",TERNUX_UPDATE_RELEASE_API="http://127.0.0.1:9/x")
+assert rc==1 and out["status"]=="unknown" and out["error"]=="release_metadata_unavailable",out
+rc,out=tx("manager","extension","list","--json"); assert rc==0 and out["count"]==len(out["extensions"])>0
+key=("--idempotency-key","abcdefgh12345678","--json")
+assert tx("manager","profile","save","p1",*key)[1]["status"]=="saved"
+assert tx("manager","profile","save","p2",*key)[1]["code"]=="IDEMPOTENCY_CONFLICT"
+assert tx("manager","profile","list","--json")[1]["profiles"]=="p1"
+log=subprocess.run(["bash","-c",'. "$0/lib/core.sh"; printf %s "$TERNUX_LOG_FILE"',root],env=env,capture_output=True,text=True,check=True).stdout
+raw='a "q" \\ \x1b[1mb\nline2\tz'
+pathlib.Path(log).parent.mkdir(parents=True,exist_ok=True); pathlib.Path(log).write_text(raw+"\n")
+assert tx("logs","show","--json")[1]["content"]==raw
+assert tx("manager","logs","clear","--json")[1]["changed"]=="yes" and pathlib.Path(log).read_text()==""
+assert not list((tmp/"tmp").glob(".ternux-json.*"))
+PY
+then ok 'every --json failure is one parseable document carrying its reason'; else not_ok 'every --json failure is one parseable document carrying its reason'; fi
+
+# A schedule must never claim to be enabled when cron did not take the change.
+if env TERNUX_STATE_DIR="$TMP/state-sched-honest" HOME="$TMP/home-sched-honest" bash -c '
+  mkdir -p "$HOME"; . "$1/lib/manager.sh"; . "$1/lib/manager/cron.sh"
+  tnx_detect_timezone() { echo Asia/Dhaka; }
+  have=0; store="$TERNUX_STATE_DIR.crontab"; refuse=0
+  tnx_has_cmd() { [ "$1" != crontab ] || [ "$have" = 1 ]; }
+  _tnx_manager_cron_ensure_daemon() { return 0; }
+  crontab() { if [ "$1" = -l ]; then cat "$store" 2>/dev/null; elif [ "$refuse" = 1 ]; then cat >/dev/null; return 1; else cat > "$store"; fi; }
+  export TERNUX_JSON=1
+  field() { _tnx_schedule_read_job "$1" || return 1; echo "${_TNX_SCHEDULE_JOB_FIELDS[6]}"; }
+  mk() { tnx_cmd_manager schedule create --id "$1" --name N --operation manager.backup.create --schedule "0 4 * * *" "${@:2}"; }
+  mk nocron --enabled >/dev/null 2>&1; [ "$?" = 69 ] || exit 1
+  field nocron >/dev/null && exit 1
+  have=1
+  mk far --timezone UTC | grep -q "\"timezone_applied\":\"\?false" || exit 1
+  mk near | grep -q "\"timezone_applied\":\"\?true" || exit 1
+  tnx_cmd_manager schedule enable --id near >/dev/null && [ "$(field near)" = true ] || exit 1
+  refuse=1
+  tnx_cmd_manager schedule disable --id near >/dev/null 2>&1 && exit 1
+  [ "$(field near)" = true ] || exit 1
+  tnx_cmd_manager schedule enable --id far >/dev/null 2>&1 && exit 1
+  [ "$(field far)" = false ]
+' _ "$ROOT"; then ok 'schedule records never claim a crontab change that did not happen'; else not_ok 'schedule records never claim a crontab change that did not happen'; fi
+
+# The per-client allowlist holds in the manager itself, whatever the client does.
+if env TERNUX_STATE_DIR="$TMP/state-client" HOME="$TMP/home-client" PREFIX="$TMP/prefix-client" bash -c '
+  mkdir -p "$HOME"; . "$1/lib/manager.sh"; export TERNUX_JSON=1
+  for client in control_center gtk tui; do
+    TERNUX_MANAGER_CLIENT=$client tnx_cmd_manager theme list | grep -q "\"active\"" || exit 1
+  done
+  out="$(TERNUX_MANAGER_CLIENT=control_center tnx_cmd_manager stop)" && exit 1
+  printf "%s" "$out" | grep -q CLIENT_NOT_ALLOWED || exit 1
+  TERNUX_MANAGER_CLIENT=nobody tnx_cmd_manager theme list >/dev/null 2>&1 && exit 1
+  # Checked before a durable job is created, not by the job itself.
+  out="$(TERNUX_MANAGER_CLIENT=managerd tnx_cmd_manager guest install debian --background)" && exit 1
+  printf "%s" "$out" | grep -q CLIENT_NOT_ALLOWED || exit 1
+  TERNUX_MANAGER_CLIENT=gtk; tnx_cmd_manager theme list >/dev/null; [ -z "${TERNUX_MANAGER_CLIENT:-}" ]
+' _ "$ROOT"; then ok 'TERNUX_MANAGER_CLIENT is held to the registry allowlist, before any background job'; else not_ok 'TERNUX_MANAGER_CLIENT is held to the registry allowlist, before any background job'; fi
+
+# Commands with a text form only still answer a typed client with one document.
+if env TERNUX_STATE_DIR="$TMP/state-typed" HOME="$TMP/home-typed" PREFIX="$TMP/prefix-typed" TMPDIR="$TMP" bash -c '
+  mkdir -p "$HOME" "$PREFIX/tmp"; . "$1/lib/manager.sh"; export TERNUX_JSON=1
+  tnx_has_cmd() { [ "$1" != proot-distro ] && command -v "$1" >/dev/null; }
+  tnx_cmd_manager storage policy deny-all && echo && tnx_cmd_manager storage status && echo &&
+    tnx_cmd_manager distro list && echo && tnx_cmd_manager profile save sample && echo && tnx_cmd_manager profile compare sample && echo &&
+    tnx_cmd_manager wallpaper current && echo && tnx_cmd_manager logs show
+' _ "$ROOT" > "$TMP/typed-result" 2>/dev/null && python3 - "$TMP/typed-result" <<'PY'
+import json, sys
+policy, status, distros, saved, compared, wallpaper, logs = [json.loads(line) for line in open(sys.argv[1]) if line.strip()]
+assert status["policy"] == "none"
+assert {"debian", "alpine"} <= {row["name"] for row in distros["profiles"]} and distros["images"] == []
+assert all(isinstance(row["installed"], bool) and isinstance(row["display"], int) for row in distros["profiles"])
+assert compared["difference_count"] == 0 and all(row["same"] is True for row in compared["properties"]) and len(compared["properties"]) == 8
+assert all(isinstance(reply, dict) and reply["command"] for reply in (policy, saved, wallpaper, logs))
+PY
+then ok 'the typed storage, distro, profile, wallpaper and logs operations each answer with one JSON document'; else not_ok 'the typed storage, distro, profile, wallpaper and logs operations each answer with one JSON document'; fi
+
+# Runs: every trigger takes the same lock and leaves a record behind.
+if env TERNUX_STATE_DIR="$TMP/state-runs" HOME="$TMP/home-runs" PREFIX="$TMP/prefix-runs" TERNUX_LOG_DIR="$TMP/runs-log" bash -c '
+  mkdir -p "$HOME"; . "$1/lib/manager.sh"; . "$1/lib/manager/cron.sh"; export TERNUX_JSON=1
+  store="$HOME/crontab"
+  tnx_has_cmd() { [ "$1" = crontab ] || command -v "$1" >/dev/null; }
+  _tnx_manager_cron_ensure_daemon() { return 0; }
+  crontab() { if [ "$1" = -l ]; then cat "$store" 2>/dev/null; else cat > "$store"; fi; }
+  states() { tnx_cmd_manager schedule history --id job | python3 -c "import json,sys; print(*[r[\"trigger\"]+\":\"+r[\"state\"] for r in json.load(sys.stdin)[\"runs\"]])"; }
+  tnx_cmd_manager schedule create --id job --name N --operation manager.backup.create --schedule "0 4 * * *" --timezone Etc/GMT+5 --enabled >/dev/null || exit 1
+  grep -q "/bin/ternux manager schedule run --id job --scheduled >>" "$store" || exit 1
+  [ -z "$(states)" ] || exit 1
+  handler() { [ ! -e "$HOME/fail" ]; }
+  TNX_MANAGER_OPERATION_HANDLER[manager.backup.create]=handler
+  tnx_cmd_manager schedule run --id job --scheduled | grep -q "\"state\":\"SUCCEEDED\"" || exit 1
+  touch "$HOME/fail"; sleep 1
+  tnx_cmd_manager schedule run --id job >/dev/null 2>&1 && exit 1
+  [ "$(states)" = "manual:FAILED scheduled:SUCCEEDED" ] || exit 1
+  # A held lock is another run of the same job.
+  dir="$TERNUX_STATE_DIR/schedule/runs/job"; sleep 1
+  exec {held}>"$dir/.lock"; flock -xn "$held" || exit 1
+  (exec {held}>&-; tnx_cmd_manager schedule run --id job --scheduled) | grep -q ALREADY_RUNNING || exit 1
+  exec {held}>&-
+  [ "$(states)" = "scheduled:SKIPPED manual:FAILED scheduled:SUCCEEDED" ] || exit 1
+  # Nobody holds the lock, so a run left RUNNING was killed. Only 50 are kept.
+  for n in $(seq 100 160); do printf "1\t20200101T000$n-1\tmanual\tRUNNING\t-\t-\t-\n" > "$dir/20200101T000$n-1"; done
+  rm "$HOME/fail"; sleep 1
+  tnx_cmd_manager schedule run --id job >/dev/null || exit 1
+  all="$(states)"; [ "$(wc -w <<<"$all")" = 50 ] || exit 1
+  [[ "$all" == "manual:SUCCEEDED scheduled:SKIPPED manual:FAILED scheduled:SUCCEEDED manual:INTERRUPTED"* && "$all" != *RUNNING* ]] || exit 1
+  tnx_cmd_manager schedule run --id absent >/dev/null 2>&1 && exit 1
+  tnx_cmd_manager schedule remove --id job >/dev/null && [ ! -e "$dir" ] || exit 1
+  # A line from a version without run history is rewritten when enabled again.
+  printf "%s\n%s\n" "$(_tnx_manager_cron_marker backup-create)" "0 3 * * * $PREFIX/bin/ternux manager backup create >>x 2>&1" > "$store"
+  printf "5 5 * * * mine\n" >> "$store"
+  tnx_cmd_manager cron enable --job backup-create | grep -q "\"already_enabled\":\"yes\"" || exit 1
+  [ "$(grep -c "schedule run --id backup-create --scheduled" "$store")" = 1 ] && ! grep -q "manager backup create" "$store" && grep -qx "5 5 \* \* \* mine" "$store"
+' _ "$ROOT"; then ok 'schedule run records every trigger, skips an overlap, marks a killed run and keeps 50'; else not_ok 'schedule run records every trigger, skips an overlap, marks a killed run and keeps 50'; fi
+
+# An update that cannot save its record puts the previous cron line back.
+if env TERNUX_STATE_DIR="$TMP/state-upd" HOME="$TMP/home-upd" PREFIX="$TMP/prefix-upd" bash -c '
+  mkdir -p "$HOME"; . "$1/lib/manager.sh"; . "$1/lib/manager/cron.sh"; export TERNUX_JSON=1
+  store="$HOME/crontab"; tnx_has_cmd() { return 0; }; _tnx_manager_cron_ensure_daemon() { return 0; }
+  crontab() { if [ "$1" = -l ]; then cat "$store" 2>/dev/null; else cat > "$store"; fi; }
+  tnx_cmd_manager schedule create --id job --name N --operation manager.doctor --schedule "0 4 * * *" --enabled >/dev/null || exit 1
+  _tnx_schedule_write_job() { return 1; }
+  tnx_cmd_manager schedule update --id job --name N --schedule "0 5 * * *" >/dev/null 2>&1 && exit 1
+  grep -q "^0 4 \* \* \* " "$store" && ! grep -q "^0 5" "$store"
+' _ "$ROOT"; then ok 'a failed schedule update leaves the previous cron line in place'; else not_ok 'a failed schedule update leaves the previous cron line in place'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -67,13 +67,13 @@ const items = [
     tag: "LOOPBACK ONLY",
     tone: "available",
     title: "Browser Control Center",
-    body: "A local browser interface exposes guest start/stop through state-bound plans, explicit confirmation, durable jobs and cancellation. It does not provide LAN or remote administration.",
+    body: "A local browser interface runs the manager operations and asks before any change. Guest start, stop and restart use state-bound plans and durable, cancellable jobs. It does not provide LAN or remote administration.",
   },
   {
     tag: "BOUNDED OPERATIONS",
     tone: "optional",
     title: "Backup, SSH, cron and manager service",
-    body: "The CLI includes guest/display inventory, ADB diagnostics, configuration backup/restore, loopback-only SSH service, one Ternux-owned backup cron job, staged display migration and a supervised read-only manager socket.",
+    body: "The CLI includes guest/display inventory, ADB diagnostics, configuration backup/restore, loopback-only SSH service, scheduled backup, health-check and update-check jobs with run history, staged display migration and a supervised read-only manager socket.",
   },
   {
     tag: "ANDROID INTEGRATION",
@@ -160,11 +160,11 @@ const items = [
         <header class="section-head">
           <span class="section-kicker">02 / MANAGEMENT SURFACES</span>
           <div>
-            <h2>Three interfaces. Different jobs and trust boundaries.</h2>
+            <h2>Four interfaces. One set of manager operations.</h2>
             <p>
               The CLI remains the complete operational interface. The GTK
-              Manager and browser Control Center provide focused views over
-              selected operations.
+              Manager, the terminal UI and the browser Control Center run the
+              same manager operations and ask before any change.
             </p>
           </div>
         </header>
@@ -175,8 +175,8 @@ const items = [
             <p>
               Install and resume guests, start/stop/restart desktops, inspect
               status, run doctor/verify/repair, manage graphics and extensions,
-              inspect logs, and use selected manager operations. Documented
-              commands expose machine-readable output where supported.
+              inspect logs, and use every manager operation. Documented commands
+              expose machine-readable output where supported.
             </p>
             <p>
               <a href={baseUrl("/docs/CLI.html")}>Read the CLI reference ↗</a>
@@ -187,19 +187,27 @@ const items = [
             <h3>GTK Manager</h3>
             <p>
               A native GTK3 window on the reserved Termux display shows guest
-              state and provides guest lifecycle, manager service/boot controls
-              and GPU backend actions. Guest install and uninstall remain CLI
-              workflows.
+              state, installs and controls guests, and covers backups,
+              schedules, SSH, the manager service and the GPU backend. Its
+              Operations page holds every other manager operation.
+            </p>
+          </article>
+          <article class="panel">
+            <span class="pill accent">TERMINAL</span>
+            <h3>Terminal UI</h3>
+            <p>
+              <code>tx tui</code> runs the same operations inside Termux. It
+              needs no X11 display or browser, and works over SSH.
             </p>
           </article>
           <article class="panel">
             <span class="pill accent">LOCAL BROWSER</span>
             <h3>Control Center</h3>
             <p>
-              The loopback-only web UI can start or stop an installed Ternux
-              desktop guest. It creates a state-bound plan, requires
-              confirmation, records a durable job and supports cancellation. It
-              is not exposed as a remote web service.
+              The loopback-only web UI runs every manager operation except
+              starting and stopping the manager service. Guest start, stop and
+              restart get a state-bound plan and a durable job you can cancel.
+              It is not exposed as a remote web service.
             </p>
           </article>
           <article class="panel">

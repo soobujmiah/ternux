@@ -104,6 +104,10 @@
       "source": "lib/control-center/index.html",
       "perm": "644"
     },
+    "lib/ternux/control-center/operations.js": {
+      "source": "lib/control-center/operations.js",
+      "perm": "644"
+    },
     "lib/ternux/control_center.py": {
       "source": "lib/control_center.py",
       "perm": "755"
@@ -200,6 +204,10 @@
       "source": "lib/manager/backup.sh",
       "perm": "644"
     },
+    "lib/ternux/manager/idempotency.sh": {
+      "source": "lib/manager/idempotency.sh",
+      "perm": "644"
+    },
     "lib/ternux/manager/backup_restore.py": {
       "source": "lib/manager/backup_restore.py",
       "perm": "644"
@@ -214,6 +222,18 @@
     },
     "lib/ternux/managerd.py": {
       "source": "lib/managerd.py",
+      "perm": "755"
+    },
+    "lib/ternux/manager_actions.py": {
+      "source": "lib/manager_actions.py",
+      "perm": "644"
+    },
+    "lib/ternux/ternux-gui.py": {
+      "source": "lib/ternux-gui.py",
+      "perm": "755"
+    },
+    "lib/ternux/ternux-tui.py": {
+      "source": "lib/ternux-tui.py",
       "perm": "755"
     },
     "lib/ternux/password.sh": {

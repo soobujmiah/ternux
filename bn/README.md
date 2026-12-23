@@ -31,8 +31,9 @@ Termux host-এ PRoot-managed Linux guest চলে, Termux:X11-এ Xfce desktop
 power policy-র নিয়ন্ত্রণে থাকে; PRoot user-space পরিবেশ, VM বা security
 boundary নয়।
 
-CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও loopback-only
-Browser Control Center সীমিত, confirmed guest action দেয়। **Debian, Ubuntu,
+CLI-ই সম্পূর্ণ operational interface। Native GTK Manager (`tx gui`), terminal UI
+(`tx tui`) ও loopback-only Browser Control Center (`tx web`) একই manager operation
+চালায় এবং পরিবর্তনের আগে সম্মতি চায়। **Debian, Ubuntu,
 Kali Linux ও Alpine** চারটা maintained desktop profile; আরও ১১টা recipe
 আছে কিন্তু same evidence-level না। সঠিক support boundary-র জন্য
 [বর্তমান সক্ষমতা ও বাস্তবায়নের অবস্থা](../docs/project/IMPLEMENTATION-STATUS.md) এবং
@@ -46,10 +47,11 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 | Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, বাংলা input, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect |
 | Dev ও creative | ঐচ্ছিক dev toolchain, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | ৩২টা typed `tx manager` operation; CLI সম্পূর্ণ independent থাকে |
-| Native GTK Manager | Guest start/stop/restart/uninstall, diagnostics, boot ও backend control |
-| Browser Control Center | Loopback-only guest start/stop, durable ও cancellable job-সহ |
-| Backup / SSH / Cron | Config backup/restore, loopback SSH, একটা scheduled backup job |
+| Manager API/CLI | ৭৯টা typed `tx manager` operation, CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
+| Native GTK Manager | `tx gui`: guest lifecycle ও install wizard, backup, schedule, SSH, backend এবং বাকি সব manager operation |
+| Terminal UI | `tx tui`: X11 ছাড়াই একই operation, SSH দিয়েও চলে |
+| Browser Control Center | `tx web`: শুধু loopback; cancellable job-সহ guest start/stop এবং বাকি manager operation |
+| Backup / SSH / Cron | Config backup/restore, loopback SSH, scheduled backup, health check ও update check job, run history-সহ |
 | Android integration | Termux:API দিয়ে camera/mic capture, scoped shared-storage access |
 | Security | Pinned/SHA-verified fetch, Argon2id password KDF, PRoot hardening |
 
@@ -70,8 +72,8 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b6c14cea25252ec4f7347847f73cf8dd08c5c5bd/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b6c14cea25252ec4f7347847f73cf8dd08c5c5bd/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

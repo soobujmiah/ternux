@@ -6,16 +6,25 @@ lang: "en"
 
 ## General-purpose scheduler design
 
-**Status: DESIGN BASELINE — implementation not started.**
+**Status: PARTLY IMPLEMENTED.** Named jobs, run-now, run history and the overlap
+lock work; section 1 lists what does not.
 **Requirement:** SCHED-001, v3.1.0.
 
 ## 1. Current baseline
 
-lib/manager/cron.sh currently supports one hardcoded job:
-backup-create, scheduled at 03:00 daily. It writes one Ternux-owned
-crontab marker and preserves unrelated user entries. It is not a general
-scheduler and does not provide a durable multi-job registry, run history,
-per-job resource policy or cancellation.
+lib/manager/cron.sh stores one JSON record per named job and writes one
+Ternux-owned crontab marker for each enabled job, preserving unrelated lines.
+
+| Part of this design | State |
+|---|---|
+| Create, update, enable, disable, remove, list | Implemented |
+| Schedulable operations | `manager.backup.create`, `manager.doctor`, `manager.update.check` |
+| Run now and run history (newest 50 per job) | Implemented |
+| Skip a run while the previous one is going | Implemented, recorded as SKIPPED |
+| Interrupted-run reconciliation | Implemented, recorded as INTERRUPTED |
+| Missed runs | Skipped, as cron does |
+| Timezone other than the device's | Stored and reported as not applied |
+| Cancel, preview, global limit, script jobs | Not implemented |
 
 The real cronie enable/disable path was exercised on the reference device
 (see RISK-008). That evidence validates the existing single-job integration;
@@ -145,6 +154,6 @@ execution policy or filesystem mutation path.
   job and disable/removal; do not claim success from a PATH stub alone.
 - GUI/API/CLI contract parity and remote authorization negative tests.
 
-SCHED-001 remains NOT_STARTED until the full multi-job lifecycle, security
+SCHED-001 remains IN_PROGRESS until the full multi-job lifecycle, security
 tests, real daemon exercise and documentation pass. The current
 backup-create job remains supported throughout migration.

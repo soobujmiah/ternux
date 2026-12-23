@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="3979377ecc835877692a0d5cb335cffd3d5d31e0"
-TERNUX_SOURCE_SHA256="11fdd90c7e9a2a2c60ff48344708778685f46e13e1387f17bba2cabe7b6fefc2"
+TERNUX_SOURCE_COMMIT="890e740a35cb95700e1aba83eeae01c40464c5fc"
+TERNUX_SOURCE_SHA256="bbf1be2f7495759ac96f6e87e0da5ec254da866a4372be06a65dc97c87be189e"
 TERNUX_GUEST_CLI_SHA256="cd9f83e9ed08f920e698a7e69be3424c709cee8f9c420155d1b80137256d0286"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -660,12 +660,16 @@ fi
 tnx_info() { [ "${TERNUX_QUIET:-0}" != "1" ] && [ "${TERNUX_JSON:-0}" != "1" ] && printf "${TNX_CB}[INFO]${TNX_C0}  %s\n" "$1"; }
 tnx_ok()   { [ "${TERNUX_QUIET:-0}" != "1" ] && [ "${TERNUX_JSON:-0}" != "1" ] && printf "${TNX_CG}[ OK ]${TNX_C0}  %s\n" "$1"; }
 tnx_warn() { [ "${TERNUX_QUIET:-0}" != "1" ] && [ "${TERNUX_JSON:-0}" != "1" ] && printf "${TNX_CY}[WARN]${TNX_C0}  %s\n" "$1"; }
-tnx_fail() { [ "${TERNUX_QUIET:-0}" != "1" ] && [ "${TERNUX_JSON:-0}" != "1" ] && printf "${TNX_CR}[FAIL]${TNX_C0}  %s\n" "$1"; }
+tnx_fail() {
+  if [ "${TERNUX_JSON:-0}" = "1" ]; then _tnx_json_guard_note "$1"; return 1; fi
+  [ "${TERNUX_QUIET:-0}" != "1" ] && printf "${TNX_CR}[FAIL]${TNX_C0}  %s\n" "$1"
+}
 tnx_die()  {
   tnx_fail "$1"
   if [ "${TERNUX_JSON:-0}" = "1" ]; then
     tnx_json_object "error" "fatal" "message" "$1"
   fi
+  _tnx_json_guard_cleanup
   exit "${2:-1}"
 }
 tnx_step() { [ "${TERNUX_JSON:-0}" != "1" ] && printf "\n${TNX_CM}==>${TNX_C0} ${TNX_CW}%s${TNX_C0}\n" "$1"; }
@@ -688,16 +692,33 @@ tnx_json_init() {
   TNX_JSON_PARTS=""
 }
 
-tnx_json_add() {
-  local key="$1" val="$2"
-  # Escape for JSON string
+# Escapes one string for a JSON string literal into $TNX_JSON_ESCAPED. JSON
+# forbids every raw control character, not only newline/tab/CR: a log line
+# carrying an ANSI colour (ESC, 0x1b) would otherwise make the whole document
+# unparseable.
+TNX_JSON_ESCAPED=""
+_tnx_json_escape() {
+  local val="$1" code char hex
   val="${val//\\/\\\\}"
   val="${val//\"/\\\"}"
   val="${val//$'\n'/\\n}"
   val="${val//$'\t'/\\t}"
   val="${val//$'\r'/\\r}"
+  if [[ "$val" == *[[:cntrl:]]* ]]; then
+    for ((code=1; code<32; code++)); do
+      printf -v hex '%02x' "$code"
+      printf -v char "\\x$hex"
+      val="${val//"$char"/\\u00$hex}"
+    done
+  fi
+  TNX_JSON_ESCAPED="$val"
+}
+
+tnx_json_add() {
+  local key="$1"
+  _tnx_json_escape "$2"
   [ -n "$TNX_JSON_PARTS" ] && TNX_JSON_PARTS+=","
-  TNX_JSON_PARTS+="\"${key}\":\"${val}\""
+  TNX_JSON_PARTS+="\"${key}\":\"${TNX_JSON_ESCAPED}\""
 }
 
 tnx_json_add_raw() {
@@ -708,16 +729,12 @@ tnx_json_add_raw() {
 
 tnx_json_add_array() {
   local key="$1"; shift
-  local items="[" item escaped
+  local items="[" item
   local first=1
   for item in "$@"; do
-    escaped="${item//\\/\\\\}"
-    escaped="${escaped//\"/\\\"}"
-    escaped="${escaped//$'\n'/\\n}"
-    escaped="${escaped//$'\t'/\\t}"
-    escaped="${escaped//$'\r'/\\r}"
+    _tnx_json_escape "$item"
     [ "$first" -eq 0 ] && items+=","
-    items+="\"${escaped}\""
+    items+="\"${TNX_JSON_ESCAPED}\""
     first=0
   done
   items+="]"
@@ -726,7 +743,54 @@ tnx_json_add_array() {
 }
 
 tnx_json_end() {
+  [ -z "${_TNX_JSON_GUARD_DIR:-}" ] || { : > "$_TNX_JSON_GUARD_DIR/printed"; } 2>/dev/null || true
   echo "{${TNX_JSON_PARTS}}"
+}
+
+# ---------------------------------------------------------------------------
+# JSON failure guard. tnx_fail prints nothing in JSON mode, so a command that
+# only reports a failure through it exits nonzero with an empty stdout, which
+# a JSON client can neither parse nor explain. tnx_json_guard runs a command
+# and, if it failed without printing any JSON of its own, calls EMIT_ERROR
+# with the last tnx_fail message. The state lives in a private temporary
+# directory rather than a variable because many commands run their real work
+# in a subshell. Without a usable temporary directory the command runs
+# unguarded: the guard must never be the reason an operation cannot run.
+# ---------------------------------------------------------------------------
+# Library modules source this file again, so an active guard must survive that.
+_TNX_JSON_GUARD_DIR="${_TNX_JSON_GUARD_DIR:-}"
+
+_tnx_json_guard_note() {
+  [ -n "${_TNX_JSON_GUARD_DIR:-}" ] || return 0
+  { printf '%s' "$1" > "$_TNX_JSON_GUARD_DIR/message"; } 2>/dev/null || true
+}
+
+_tnx_json_guard_cleanup() {
+  [ -n "${_TNX_JSON_GUARD_DIR:-}" ] || return 0
+  rm -f -- "$_TNX_JSON_GUARD_DIR/message" "$_TNX_JSON_GUARD_DIR/printed" 2>/dev/null
+  rmdir -- "$_TNX_JSON_GUARD_DIR" 2>/dev/null || true
+  _TNX_JSON_GUARD_DIR=""
+}
+
+# tnx_json_guard EMIT_ERROR COMMAND [ARG...]
+tnx_json_guard() {
+  local emit="$1" rc message="" parent; shift
+  if [ "${TERNUX_JSON:-0}" != 1 ] || [ -n "$_TNX_JSON_GUARD_DIR" ]; then "$@"; return $?; fi
+  for parent in "${TMPDIR:-}" "${PREFIX:-/data/data/com.termux/files/usr}/tmp" /tmp; do
+    [ -d "$parent" ] && [ -w "$parent" ] || continue
+    _TNX_JSON_GUARD_DIR="$(mktemp -d "$parent/.ternux-json.XXXXXX" 2>/dev/null)" && break
+    _TNX_JSON_GUARD_DIR=""
+  done
+  # With nowhere to keep notes, still run the command; only the fallback is lost.
+  if [ -z "$_TNX_JSON_GUARD_DIR" ]; then "$@"; return $?; fi
+  "$@"
+  rc=$?
+  if [ "$rc" -ne 0 ] && [ ! -e "$_TNX_JSON_GUARD_DIR/printed" ]; then
+    message="$(cat "$_TNX_JSON_GUARD_DIR/message" 2>/dev/null || true)"
+    "$emit" "${message:-The command failed without reporting a reason.}" "$rc" || true
+  fi
+  _tnx_json_guard_cleanup
+  return "$rc"
 }
 
 tnx_json_object() {
@@ -770,6 +834,30 @@ tnx_require_termux() {
 }
 
 tnx_has_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+# The Termux packages `tx gui` still needs, one per line. The installer's
+# native_gui phase and `tx gui` itself both read this list, so a clean install
+# and a first launch cannot disagree. xfdesktop, the panel and the settings
+# daemon are named outright: apt only *recommends* them with xfce4-session, and
+# tnx_cmd_gui waits for xfdesktop before it opens the window.
+tnx_native_gui_missing_packages() {
+  tnx_has_cmd python3 || echo python
+  python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1 ||
+    printf '%s\n' pygobject gtk3
+  tnx_has_cmd termux-x11 || echo termux-x11-nightly
+  tnx_has_cmd startxfce4 || echo xfce4-session
+  tnx_has_cmd xfwm4 || echo xfwm4
+  tnx_has_cmd xfdesktop || echo xfdesktop
+  tnx_has_cmd xfce4-panel || echo xfce4-panel
+  tnx_has_cmd xfsettingsd || echo xfce4-settings
+  tnx_has_cmd xterm || echo xterm
+}
+
+# x11-repo carries everything above except python and pygobject; a clean Termux
+# without it answers "Unable to locate package".
+tnx_native_gui_install_packages() {
+  tnx_termux_pkg install -y x11-repo && tnx_termux_pkg install -y "$@"
+}
 
 # Probe an installed PRoot-Distro container without depending on the human
 # `list` layout. PRoot-Distro 5 prints installed names with `list --quiet`,

@@ -62,7 +62,7 @@ out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-xfce" tnx_cmd_gui 2>&1)"; rc=$
   fail "missing-startxfce4 case did not fail cleanly with the expected message" "$out"
 
 mkdir -p "$TMP/bin-no-terminal"
-for stub in python3 termux-x11 startxfce4; do
+for stub in python3 termux-x11 startxfce4 xfwm4 xfdesktop; do
   cat > "$TMP/bin-no-terminal/$stub" <<'EOF'
 #!/bin/sh
 exit 0
@@ -72,6 +72,39 @@ done
 out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-terminal" tnx_cmd_gui 2>&1)"; rc=$?
 [ "$rc" -eq 69 ] && printf '%s' "$out" | grep -q "needs a terminal app" ||
   fail "missing-xterm case did not fail cleanly with the expected message" "$out"
+
+# A clean Termux has none of it, and apt only recommends xfdesktop with
+# xfce4-session: both the installer phase and `tx gui` must name every package
+# the launch below waits for, and add x11-repo before asking for them.
+if ! (
+  PATH="$TMP/bin-empty"
+  missing="$(tnx_native_gui_missing_packages | /usr/bin/tr '\n' ' ')"
+  [ "$missing" = "python pygobject gtk3 termux-x11-nightly xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm " ] || exit 1
+  installs=""
+  tnx_termux_pkg() { installs+="$*;"; }
+  tnx_native_gui_install_packages xfdesktop xterm
+  [ "$installs" = "install -y x11-repo;install -y xfdesktop xterm;" ]
+); then fail "a clean Termux would not get every package the native GUI needs" ""; fi
+
+# `tx gui` itself must reach that install: it once called an installer-only
+# helper that does not exist here, so the offer it made never did anything.
+tnx_termux_pkg() { printf '%s\n' "$*" >> "$TMP/gui-pkg-calls"; }
+_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-xfce" tnx_cmd_gui >/dev/null 2>&1
+unset -f tnx_termux_pkg
+. "$ROOT/lib/core.sh"
+[ "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)" = "install -y x11-repo
+install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm" ] ||
+  fail "tx gui does not install the packages it offers to install" "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)"
+
+# The script installer must leave every file under lib/ in place, or a client
+# exists in the checkout and not on the device.
+if ! (
+  export PREFIX="$TMP/clean" HOME="$TMP/clean/home" TMPDIR="$TMP/clean/tmp"
+  export TERNUX_STATE_DIR="$HOME/.local/share/ternux"
+  mkdir -p "$PREFIX/bin" "$HOME" "$TMPDIR"
+  cd "$ROOT" && bash -c '. lib/core.sh; . lib/phases.sh; tnx_phase_cli' >"$TMP/clean.log" 2>&1 &&
+    diff <(cd "$ROOT/lib" && find . -type f ! -path "*__pycache__*" | sort) <(cd "$PREFIX/lib/ternux" && find . -type f | sort)
+); then fail "a clean script install does not contain every file under lib/" "$(tail -5 "$TMP/clean.log")"; fi
 
 python3 -c "import ast; ast.parse(open('$ROOT/lib/ternux-gui.py').read())" ||
   fail "lib/ternux-gui.py failed to parse as valid Python" ""
@@ -181,6 +214,9 @@ def calls_cli_helper(node):
             "run_cli_json", "fetch_capabilities",
         ):
             return True
+        if isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name) and sub.value.id == "manager_actions" \
+                and sub.attr in ("run", "choices", "call"):
+            return True
     return False
 
 
@@ -195,9 +231,9 @@ for class_node in ast.walk(tree):
     if not isinstance(class_node, ast.ClassDef):
         continue
     for item in class_node.body:
-        if isinstance(item, ast.FunctionDef) and item.name == "refresh":
+        if isinstance(item, ast.FunctionDef) and item.name in ("refresh", "__init__", "_start", "update"):
             if calls_cli_helper(item) and not spawns_worker_thread(item):
-                errors.append(f"{class_node.name}.refresh() calls a CLI helper directly without a worker thread")
+                errors.append(f"{class_node.name}.{item.name}() calls a CLI helper directly without a worker thread")
 
 if errors:
     for error in errors:

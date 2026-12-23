@@ -182,14 +182,13 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
         <header class="section-head">
           <span class="section-kicker">03 / CONTROL PLANE</span>
           <div>
-            <h2>One operational CLI, three bounded management surfaces.</h2>
+            <h2>One operational CLI, and clients that share its operations.</h2>
             <p>
-              The CLI is the complete operational interface. Native GTK Manager
-              and Browser Control Center expose bounded actions through separate
-              wrappers; the optional manager socket exposes read-only status and
-              inventory. These surfaces do not yet share one typed operation
-              contract, so their capabilities and limits are documented
-              separately.
+              The CLI is the complete operational interface. Native GTK Manager,
+              the terminal UI and the Browser Control Center run the same typed
+              manager operations, and the CLI refuses any operation not open to
+              that client. The optional manager socket exposes only read-only
+              status and inventory.
             </p>
           </div>
         </header>
@@ -223,29 +222,27 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Architecture" }];
             </a>
           </article>
           <article class="info-card">
-            <article class="info-card">
-              <span class="pill">NATIVE UI</span>
-              <h3>GTK Manager</h3>
-              <p>
-                A local GTK3 window on the native Termux display provides guest
-                start, stop and restart, manager service and boot controls, and
-                graphics backend actions. Installation and removal stay in the
-                CLI.
-              </p>
-              <a class="card-link" href={baseUrl("/capabilities/")}>
-                Capability scope ↗
-              </a>
-            </article>
+            <span class="pill">NATIVE UI</span>
+            <h3>GTK Manager</h3>
+            <p>
+              A local GTK3 window on the native Termux display installs and
+              controls guests and holds every other manager operation.
+            </p>
+            <a class="card-link" href={baseUrl("/capabilities/")}>
+              Capability scope ↗
+            </a>
+          </article>
+          <article class="info-card">
             <span class="pill">UI</span>
             <h3>Control Center</h3>
             <p>
-              A loopback-only browser dashboard for guest start and stop. It
-              creates a state-bound plan, requires explicit confirmation,
-              records a durable job, verifies the requested state and supports
-              cancellation. It is not a LAN or remote administration service.
+              A loopback-only browser dashboard for the manager operations. It
+              asks before any change; guest start, stop and restart use a
+              state-bound plan and a durable job you can cancel. It is not a LAN
+              or remote administration service.
             </p>
             <a class="card-link" href={baseUrl("/docs/CLI.html#tx-web")}>
-              tx control ↗
+              tx web ↗
             </a>
           </article>
         </div>

@@ -11,19 +11,22 @@ lang: "en"
 
 ## 1. Current implementation boundary
 
-The current manager is not one shared API across all surfaces:
+The manager is one registry with several clients:
 
-- lib/manager.sh owns the CLI operation catalog, dispatch and much of the
-  typed JSON output.
+- lib/manager.sh owns the operation registry, the dispatcher, client
+  authorization and the JSON replies.
+- lib/manager_actions.py describes those operations for people (group, label,
+  fields, choices, risk) and builds their CLI arguments. lib/ternux-gui.py,
+  lib/ternux-tui.py and lib/control_center.py all use it.
+- lib/control_center.py adds the loopback HTTP checks, and keeps its own plan
+  and durable job for guest start, stop and restart.
 - lib/managerd.py exposes a separate, deliberately narrow read-only Unix
   socket protocol for status, guests, displays and capabilities. It checks
   SO_PEERCRED and does not serve the GUI or browser.
-- lib/control_center.py independently builds snapshots and implements a
-  constrained loopback HTTP adapter for guest start/stop plans and jobs.
-- lib/ternux-gui.py is a native GTK client that invokes CLI commands and
-  renders its own UI.
 
-These are useful foundations, not proof of a unified management contract. The first implementation slice, PR #435, adds client-surface metadata to the central operation catalog and makes the Control Center snapshot and managerd read-only allowlist derive from it. PR #436 then routes the existing CLI manager operations through one typed registry and dispatcher. Neither slice completes MANAGER-013.
+What the target below still asks for: a plan and expiry for every mutation
+(today: guest lifecycle, migration and backup restore), durable cancellable jobs
+beyond guest operations, and the Native Android adapter.
 The existing socket must not be widened or repurposed as the GUI transport
 without a separate reviewed decision.
 
@@ -164,6 +167,6 @@ Each slice must be independently reviewable and retain existing CLI access.
   smuggled through a typed argument.
 - All existing manager, Control Center and GTK regression tests pass.
 
-MANAGER-013 remains IN_PROGRESS, not complete, until the single
-registry/dispatcher is implemented and all required clients and tests use it. A document or shared
-capability list alone is not completion.
+The registry and dispatcher are implemented, and the CLI, GTK, terminal and
+browser clients use them. MANAGER-013 stays IN_PROGRESS for the gaps listed in
+section 1; the Native Android adapter is deferred.

@@ -44,6 +44,9 @@
           "argument_count": {
             "type": ["integer", "string"]
           },
+          "argument_kind": {
+            "type": "string"
+          },
           "clients": {
             "type": "array",
             "items": {

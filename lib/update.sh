@@ -65,14 +65,19 @@ _tnx_update_latest_tag() {
   printf '%s\n' "${tag#v}"
 }
 
+# Callers read the version from this function's stdout, so it must not print
+# anything else there: its error report used to be captured (and discarded) by
+# the same command substitution, leaving a failed check completely silent.
 _tnx_update_latest_version() {
-  local latest=""
-  latest="$(_tnx_update_latest_tag)" || {
-    [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "unknown" "current" "$TERNUX_VERSION" "error" "release_metadata_unavailable"
-    [ "${TERNUX_JSON:-0}" != 1 ] && tnx_warn "Could not read the latest stable release metadata."
-    return 1
-  }
-  printf '%s\n' "$latest"
+  _tnx_update_latest_tag
+}
+
+_tnx_update_report_unavailable() {
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "update" "unknown" "current" "$TERNUX_VERSION" "error" "release_metadata_unavailable"
+  else
+    tnx_warn "Could not read the latest stable release metadata. Check your network connection and retry."
+  fi
 }
 
 _tnx_update_check() {
@@ -92,19 +97,19 @@ _tnx_update_check() {
       [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "available" "current" "$installed" "latest" "$candidate"
       [ "${TERNUX_JSON:-0}" != 1 ] && tnx_warn "APT update available: $installed → $candidate" && tnx_info "Run: pkg upgrade ternux"
     else
-      [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "current" "version" "$installed"
+      [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "current" "current" "$installed"
       [ "${TERNUX_JSON:-0}" != 1 ] && tnx_ok "You're up to date ($installed)."
     fi
     return 0
   fi
 
   local latest=""
-  latest="$(_tnx_update_latest_version)" || return 1
+  latest="$(_tnx_update_latest_version)" || { _tnx_update_report_unavailable; return 1; }
   if _tnx_update_version_gt "$latest" "$TERNUX_VERSION"; then
     [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "available" "current" "$TERNUX_VERSION" "latest" "$latest"
     [ "${TERNUX_JSON:-0}" != 1 ] && tnx_warn "Stable update available: $TERNUX_VERSION → $latest" && tnx_info "Run: ternux update"
   else
-    [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "current" "version" "$TERNUX_VERSION" "latest_stable" "$latest"
+    [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "current" "current" "$TERNUX_VERSION" "latest_stable" "$latest"
     [ "${TERNUX_JSON:-0}" != 1 ] && tnx_ok "No newer stable release is available (installed: $TERNUX_VERSION; latest stable: $latest)."
   fi
   return 0
@@ -249,9 +254,9 @@ _tnx_update_run() {
   bin_target="$prefix/bin/ternux"
   lib_target="$prefix/lib/ternux"
 
-  latest="$(_tnx_update_latest_version)" || return 1
+  latest="$(_tnx_update_latest_version)" || { _tnx_update_report_unavailable; return 1; }
   if ! _tnx_update_version_gt "$latest" "$old_version"; then
-    [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "current" "version" "$old_version" "latest_stable" "$latest"
+    [ "${TERNUX_JSON:-0}" = 1 ] && tnx_json_object "update" "current" "current" "$old_version" "latest_stable" "$latest"
     [ "${TERNUX_JSON:-0}" != 1 ] && tnx_ok "No newer stable release is available (installed: $old_version; latest stable: $latest)."
     return 0
   fi

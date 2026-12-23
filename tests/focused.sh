@@ -987,9 +987,12 @@ required = {
     **{f"bin/{name}": "bin/ternux-shell-shortcut" for name in
        ("db", "dbr", "dbroot", "ub", "ubr", "ubroot", "alp", "alpr", "alproot")},
 }
+# Everything under lib/ is read by some command, so a file that is missing
+# here is a command that breaks on an APT install.
 required.update({
-    f"lib/ternux/{module.name}": module.relative_to(root).as_posix()
-    for module in (root / "lib").glob("*.sh")
+    f"lib/ternux/{module.relative_to(root / 'lib').as_posix()}": module.relative_to(root).as_posix()
+    for module in (root / "lib").rglob("*")
+    if module.is_file() and "__pycache__" not in module.parts and module.suffix != ".pyc"
 })
 assert all(files.get(dest, {}).get("source") == source for dest, source in required.items())
 assert all((root / source).is_file() for source in required.values())

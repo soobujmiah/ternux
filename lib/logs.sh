@@ -30,13 +30,15 @@ tnx_cmd_logs() {
 
 _tnx_logs_show() {
   local lines="${1:-50}"
-  [ ! -f "$TERNUX_LOG_FILE" ] && { tnx_info "No log file found: $TERNUX_LOG_FILE"; return 0; }
+  if [ ! -f "$TERNUX_LOG_FILE" ]; then
+    [ "${TERNUX_JSON:-0}" = "1" ] && tnx_json_object "logs" "ok" "log_file" "$TERNUX_LOG_FILE" "lines" "$lines" "available" "0" "content" ""
+    tnx_info "No log file found: $TERNUX_LOG_FILE"
+    return 0
+  fi
 
   if [ "${TERNUX_JSON:-0}" = "1" ]; then
     local content
     content="$(tail -n "$lines" "$TERNUX_LOG_FILE" 2>/dev/null)"
-    content="${content//\"/\\\"}"
-    content="${content//$'\n'/\\n}"
     tnx_json_object "logs" "ok" "log_file" "$TERNUX_LOG_FILE" \
       "lines" "$lines" \
       "available" "$(wc -l < "$TERNUX_LOG_FILE" 2>/dev/null || echo 0)" \
@@ -60,11 +62,19 @@ _tnx_logs_tail() {
 }
 
 _tnx_logs_clear() {
-  [ ! -f "$TERNUX_LOG_FILE" ] && { tnx_info "No log to clear"; return 0; }
-  tnx_confirm "Clear $TERNUX_LOG_FILE?" || { tnx_info "Cancelled"; return 0; }
-  : > "$TERNUX_LOG_FILE"
+  if [ ! -f "$TERNUX_LOG_FILE" ]; then
+    [ "${TERNUX_JSON:-0}" = "1" ] && tnx_json_object "logs" "cleared" "log_file" "$TERNUX_LOG_FILE" "changed" "no"
+    tnx_info "No log to clear"
+    return 0
+  fi
+  tnx_confirm "Clear $TERNUX_LOG_FILE?" || {
+    [ "${TERNUX_JSON:-0}" = "1" ] && tnx_json_object "logs" "cancelled" "log_file" "$TERNUX_LOG_FILE" "changed" "no"
+    tnx_info "Cancelled"
+    return 0
+  }
+  { : > "$TERNUX_LOG_FILE"; } 2>/dev/null || { tnx_fail "Could not clear $TERNUX_LOG_FILE."; return 1; }
   tnx_ok "Log cleared"
-  [ "${TERNUX_JSON:-0}" = "1" ] && tnx_json_object "logs" "cleared"
+  [ "${TERNUX_JSON:-0}" = "1" ] && tnx_json_object "logs" "cleared" "log_file" "$TERNUX_LOG_FILE" "changed" "yes"
   return 0
 }
 

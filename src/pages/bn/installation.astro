@@ -3,10 +3,14 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "ইনস্টলেশন" }];
-const installCommand = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b6c14cea25252ec4f7347847f73cf8dd08c5c5bd/install.sh -o \"$s\" ||\n   wget -qO \"$s\" https://raw.githubusercontent.com/soobujmiah/ternux/b6c14cea25252ec4f7347847f73cf8dd08c5c5bd/install.sh) &&\n  bash \"$s\"; r=$?; rm -f \"$s\"; exit \"$r\"\n'";
-const preflight = "uname -m\ngetprop ro.build.version.release\ndf -h \"$HOME\"\nls -l /dev/kgsl-3d0 2>&1";
-const verify = "source ~/.bashrc\ntx start\nternux doctor\nglxinfo -B  # desktop-এর ভেতরের terminal-এ";
-const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list";
+const installCommand =
+  'pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c \'\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh -o "$s" ||\n   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh) &&\n  bash "$s"; r=$?; rm -f "$s"; exit "$r"\n\'';
+const preflight =
+  'uname -m\ngetprop ro.build.version.release\ndf -h "$HOME"\nls -l /dev/kgsl-3d0 2>&1';
+const verify =
+  "source ~/.bashrc\ntx start\nternux doctor\nglxinfo -B  # desktop-এর ভেতরের terminal-এ";
+const distroCommands =
+  "tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list";
 ---
 
 <SiteLayout
@@ -34,8 +38,12 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
           এবং সমস্যা হলে recovery—সব এক জায়গায় রাখা হয়েছে।
         </p>
         <div class="hero-actions">
-          <a class="button primary" href="#command">ইনস্টল কমান্ডে যান ↓</a>
-          <a class="button" href="#requirements">পূর্বশর্ত দেখুন ↗</a>
+          <a class="button primary" href="#command">
+            ইনস্টল কমান্ডে যান ↓
+          </a>
+          <a class="button" href="#requirements">
+            পূর্বশর্ত দেখুন ↗
+          </a>
         </div>
         <div class="page-toc">
           <a href="#outcome">কী ইনস্টল হবে</a>
@@ -93,8 +101,8 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
           <div>
             <h2>কিছু নামানোর আগে ডিভাইস যাচাই করুন।</h2>
             <p>
-              Ternux-এর লক্ষ্য ৬৪-bit ARM Android। নিচের preflight command
-              শুধু তথ্য পড়ে; ফোনে কোনো পরিবর্তন করে না।
+              Ternux-এর লক্ষ্য ৬৪-bit ARM Android। নিচের preflight command শুধু
+              তথ্য পড়ে; ফোনে কোনো পরিবর্তন করে না।
             </p>
           </div>
         </header>
@@ -120,8 +128,13 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
               </tr>
               <tr>
                 <td>সংরক্ষণ-জায়গা</td>
-                <td>Base-এর জন্য প্রায় ৬ GB খালি; সব workload-এর জন্য প্রায় ১৪ GB</td>
-                <td>Download, package cache ও অস্থায়ী ফাইলের জন্য অতিরিক্ত জায়গা লাগে</td>
+                <td>
+                  Base-এর জন্য প্রায় ৬ GB খালি; সব workload-এর জন্য প্রায় ১৪ GB
+                </td>
+                <td>
+                  Download, package cache ও অস্থায়ী ফাইলের জন্য অতিরিক্ত জায়গা
+                  লাগে
+                </td>
               </tr>
               <tr>
                 <td>RAM</td>
@@ -143,7 +156,9 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
         </div>
         <div class="command">
           <pre><code>{preflight}</code></pre>
-          <button type="button" data-copy data-copy-value={preflight}>কমান্ড কপি করুন</button>
+          <button type="button" data-copy data-copy-value={preflight}>
+            কমান্ড কপি করুন
+          </button>
         </div>
         <p class="section-note">
           <code>/dev/kgsl-3d0</code> পাওয়া গেলে Adreno/KGSL graphics path
@@ -162,8 +177,8 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
           <div>
             <h2>দুটি অ্যাপ অপরিহার্য; বাকিগুলো ঐচ্ছিক।</h2>
             <p>
-              Termux ও তার plugin একই signing line থেকে নিন। F-Droid এবং
-              GitHub build একসঙ্গে মেশাবেন না।
+              Termux ও তার plugin একই signing line থেকে নিন। F-Droid এবং GitHub
+              build একসঙ্গে মেশাবেন না।
             </p>
           </div>
         </header>
@@ -175,8 +190,22 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
               Installer, CLI এবং host-side service এখানেই চলে। F-Droid অথবা
               GitHub-এর official release ব্যবহার করুন।
             </p>
-            <a class="card-link" href="https://f-droid.org/packages/com.termux/" target="_blank" rel="noreferrer">Termux — F-Droid ↗</a>
-            <a class="card-link" href="https://github.com/termux/termux-app/releases" target="_blank" rel="noreferrer">Termux — GitHub releases ↗</a>
+            <a
+              class="card-link"
+              href="https://f-droid.org/packages/com.termux/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Termux — F-Droid ↗
+            </a>
+            <a
+              class="card-link"
+              href="https://github.com/termux/termux-app/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Termux — GitHub releases ↗
+            </a>
           </article>
           <article class="info-card">
             <span class="pill ok">অপরিহার্য</span>
@@ -185,7 +214,14 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
               Linux desktop-এর graphical display। প্রথমবার desktop চালুর আগে
               অ্যাপটি একবার খুলুন, তারপর চালু রাখুন।
             </p>
-            <a class="card-link" href="https://github.com/termux/termux-x11/releases/tag/nightly" target="_blank" rel="noreferrer">Termux:X11 nightly ↗</a>
+            <a
+              class="card-link"
+              href="https://github.com/termux/termux-x11/releases/tag/nightly"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Termux:X11 nightly ↗
+            </a>
           </article>
           <article class="info-card">
             <span class="pill">ঐচ্ছিক</span>
@@ -194,23 +230,44 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
               Android camera ও কিছু device API ব্যবহারের জন্য। Ternux-এর base
               desktop বসাতে এটি বাধ্যতামূলক নয়।
             </p>
-            <a class="card-link" href="https://f-droid.org/packages/com.termux.api/" target="_blank" rel="noreferrer">Termux:API ↗</a>
+            <a
+              class="card-link"
+              href="https://f-droid.org/packages/com.termux.api/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Termux:API ↗
+            </a>
           </article>
           <article class="info-card">
             <span class="pill">ঐচ্ছিক</span>
             <h3>Termux:Boot ও Termux:Styling</h3>
             <p>
-              Boot-এর পর script চালানো এবং Termux-এর রং ও font সাজানোর
-              সুবিধা দেয়। এগুলো ছাড়াও Ternux চলে।
+              Boot-এর পর script চালানো এবং Termux-এর রং ও font সাজানোর সুবিধা
+              দেয়। এগুলো ছাড়াও Ternux চলে।
             </p>
-            <a class="card-link" href="https://github.com/termux/termux-boot/releases" target="_blank" rel="noreferrer">Termux:Boot ↗</a>
-            <a class="card-link" href="https://github.com/termux/termux-styling/releases" target="_blank" rel="noreferrer">Termux:Styling ↗</a>
+            <a
+              class="card-link"
+              href="https://github.com/termux/termux-boot/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Termux:Boot ↗
+            </a>
+            <a
+              class="card-link"
+              href="https://github.com/termux/termux-styling/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Termux:Styling ↗
+            </a>
           </article>
         </div>
         <p class="section-note">
           GitHub-signed Termux ব্যবহার করলে Termux:X11-এর shared-UID debug APK
-          foreground scheduling-এ সাহায্য করতে পারে। F-Droid/Play Termux হলে
-          একই X11 release page-এর standard debug APK ব্যবহার করুন।
+          foreground scheduling-এ সাহায্য করতে পারে। F-Droid/Play Termux হলে একই
+          X11 release page-এর standard debug APK ব্যবহার করুন।
         </p>
       </div>
     </section>
@@ -224,22 +281,24 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
             <p>
               Command-টি একটি নির্দিষ্ট ৪০-অক্ষরের Git commit থেকে
               <code>install.sh</code> নামায়। <code>curl</code> ব্যর্থ হলে
-              <code>wget</code> বিকল্প হিসেবে কাজ করে। Script চালানোর পর
-              অস্থায়ী download মুছে ফেলা হয়।
+              <code>wget</code> বিকল্প হিসেবে কাজ করে। Script চালানোর পর অস্থায়ী
+              download মুছে ফেলা হয়।
             </p>
           </div>
         </header>
         <div class="command">
           <div class="code-head">
             <span>install.sh · নির্দিষ্ট commit-এ স্থির</span>
-            <button type="button" data-copy data-copy-value={installCommand}>কমান্ড কপি করুন</button>
+            <button type="button" data-copy data-copy-value={installCommand}>
+              কমান্ড কপি করুন
+            </button>
           </div>
           <pre><code>{installCommand}</code></pre>
         </div>
         <p class="section-note">
           Stable Ternux APT channel বর্তমানে unavailable; তাই
-          <code>pkg install ternux</code> সমর্থিত installation route নয়।
-          উপরের pinned-source command ব্যবহার করুন। এটি নির্দিষ্ট commit চালায়,
+          <code>pkg install ternux</code> সমর্থিত installation route নয়। উপরের
+          pinned-source command ব্যবহার করুন। এটি নির্দিষ্ট commit চালায়,
           branch-এর পরিবর্তনশীল সর্বশেষ ফাইল নয়।
         </p>
         <div class="step-flow">
@@ -280,9 +339,9 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
             <div>
               <h3>Progress ও log দেখুন</h3>
               <p>
-                Installer-এর dashboard-এ device তথ্য, ধাপের অগ্রগতি এবং live
-                log দেখা যায়। কোনো ধাপ ব্যর্থ হলে একই command আবার চালান;
-                অসম্পূর্ণ guest সরিয়ে ফেলার প্রয়োজন নেই।
+                Installer-এর dashboard-এ device তথ্য, ধাপের অগ্রগতি এবং live log
+                দেখা যায়। কোনো ধাপ ব্যর্থ হলে একই command আবার চালান; অসম্পূর্ণ
+                guest সরিয়ে ফেলার প্রয়োজন নেই।
               </p>
             </div>
           </div>
@@ -294,7 +353,13 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
         <div class="command">
           <div class="code-head">
             <span>চারটি maintained profile</span>
-            <button type="button" data-copy data-copy-value="bash install.sh --distros debian,ubuntu,kali,alpine">কমান্ড কপি করুন</button>
+            <button
+              type="button"
+              data-copy
+              data-copy-value="bash install.sh --distros debian,ubuntu,kali,alpine"
+            >
+              কমান্ড কপি করুন
+            </button>
           </div>
           <pre><code>bash install.sh --distros debian,ubuntu,kali,alpine</code></pre>
         </div>
@@ -315,18 +380,25 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
         </header>
         <div class="command">
           <pre><code>{verify}</code></pre>
-          <button type="button" data-copy data-copy-value={verify}>কমান্ড কপি করুন</button>
+          <button type="button" data-copy data-copy-value={verify}>
+            কমান্ড কপি করুন
+          </button>
         </div>
         <div class="card-grid">
           <article class="info-card">
             <span class="pill accent">০১</span>
             <h3>Desktop চালু</h3>
-            <p><code>tx start</code> নির্বাচিত guest-এর Xfce session চালু করে।</p>
+            <p>
+              <code>tx start</code> নির্বাচিত guest-এর Xfce session চালু করে।
+            </p>
           </article>
           <article class="info-card">
             <span class="pill accent">০২</span>
             <h3>Host পরীক্ষা</h3>
-            <p><code>ternux doctor</code> host dependency ও service-এর অবস্থা দেখায়।</p>
+            <p>
+              <code>ternux doctor</code> host dependency ও service-এর অবস্থা
+              দেখায়।
+            </p>
           </article>
           <article class="info-card">
             <span class="pill accent">০৩</span>
@@ -359,9 +431,13 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
         </header>
         <div class="command">
           <pre><code>{distroCommands}</code></pre>
-          <button type="button" data-copy data-copy-value={distroCommands}>কমান্ড কপি করুন</button>
+          <button type="button" data-copy data-copy-value={distroCommands}>
+            কমান্ড কপি করুন
+          </button>
         </div>
-        <a class="text-link" href={baseUrl("/bn/distributions/")}>চারটি Linux profile তুলনা করুন ↗</a>
+        <a class="text-link" href={baseUrl("/bn/distributions/")}>
+          চারটি Linux profile তুলনা করুন ↗
+        </a>
       </div>
     </section>
 
@@ -400,7 +476,14 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
                 App, host service, socket, launcher এবং guest session—এই
                 স্তরগুলো আলাদা করে পরীক্ষা করুন।
               </p>
-              <a class="text-link" href={baseUrl("/bn/docs/TROUBLESHOOTING.html#black-screen-in-termuxx11")}>Termux:X11-এর কালো পর্দার সমাধান ↗</a>
+              <a
+                class="text-link"
+                href={baseUrl(
+                  "/bn/docs/TROUBLESHOOTING.html#black-screen-in-termuxx11",
+                )}
+              >
+                Termux:X11-এর কালো পর্দার সমাধান ↗
+              </a>
             </div>
           </div>
           <div class="step-item">
@@ -417,16 +500,20 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
               <h3>Log ও diagnostics প্রয়োজন</h3>
               <p>
                 <code>ternux logs view</code> দিয়ে সাম্প্রতিক log দেখুন;
-                <code>ternux doctor</code> দিয়ে dependency যাচাই করুন।
-                প্রয়োজন হলে <code>ternux repair</code> নিরাপদ managed artifact
-                repair-এর জন্য ব্যবহার করুন।
+                <code>ternux doctor</code> দিয়ে dependency যাচাই করুন। প্রয়োজন
+                হলে <code>ternux repair</code> নিরাপদ managed artifact repair-এর
+                জন্য ব্যবহার করুন।
               </p>
             </div>
           </div>
         </div>
         <div class="hero-actions">
-          <a class="button" href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}>পূর্ণ সমস্যা সমাধান ↗</a>
-          <a class="button" href={baseUrl("/bn/docs/FAQ.html")}>প্রশ্নোত্তর ↗</a>
+          <a class="button" href={baseUrl("/bn/docs/TROUBLESHOOTING.html")}>
+            পূর্ণ সমস্যা সমাধান ↗
+          </a>
+          <a class="button" href={baseUrl("/bn/docs/FAQ.html")}>
+            প্রশ্নোত্তর ↗
+          </a>
         </div>
       </div>
     </section>
@@ -448,17 +535,31 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
           <article class="panel">
             <h3>সম্পূর্ণ অপসারণ</h3>
             <ul>
-              <li><code>ternux uninstall</code> — interactive full removal</li>
-              <li><code>tx distro uninstall ubuntu --yes</code> — একটি guest সরানো</li>
-              <li>অন্য guest ও Android-এর ব্যক্তিগত ফাইল অক্ষত রাখার জন্য prompt ভালোভাবে পড়ুন।</li>
+              <li>
+                <code>ternux uninstall</code> — interactive full removal
+              </li>
+              <li>
+                <code>tx distro uninstall ubuntu --yes</code> — একটি guest সরানো
+              </li>
+              <li>
+                অন্য guest ও Android-এর ব্যক্তিগত ফাইল অক্ষত রাখার জন্য prompt
+                ভালোভাবে পড়ুন।
+              </li>
             </ul>
           </article>
           <article class="panel">
             <h3>পুনরুদ্ধার</h3>
             <ul>
-              <li><code>bash install.sh --resume</code> — অসম্পূর্ণ install চালিয়ে যাওয়া</li>
-              <li><code>ternux repair</code> — managed artifact মেরামত</li>
-              <li><code>ternux doctor</code> — সমস্যা নির্ণয়</li>
+              <li>
+                <code>bash install.sh --resume</code> — অসম্পূর্ণ install চালিয়ে
+                যাওয়া
+              </li>
+              <li>
+                <code>ternux repair</code> — managed artifact মেরামত
+              </li>
+              <li>
+                <code>ternux doctor</code> — সমস্যা নির্ণয়
+              </li>
             </ul>
           </article>
         </div>
@@ -472,9 +573,18 @@ const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx dis
             </p>
           </div>
           <div class="hero-actions">
-            <a class="button primary" href={baseUrl("/bn/docs/QUICK-START.html")}>দ্রুত শুরু করুন →</a>
-            <a class="button" href={baseUrl("/bn/docs/INSTALLATION.html")}>পূর্ণ installation guide ↗</a>
-            <a class="button" href={baseUrl("/bn/docs/MANUAL.html")}>হাতে-কলমে ইনস্টল ↗</a>
+            <a
+              class="button primary"
+              href={baseUrl("/bn/docs/QUICK-START.html")}
+            >
+              দ্রুত শুরু করুন →
+            </a>
+            <a class="button" href={baseUrl("/bn/docs/INSTALLATION.html")}>
+              পূর্ণ installation guide ↗
+            </a>
+            <a class="button" href={baseUrl("/bn/docs/MANUAL.html")}>
+              হাতে-কলমে ইনস্টল ↗
+            </a>
           </div>
         </div>
       </div>

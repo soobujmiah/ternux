@@ -16,11 +16,21 @@ over a plain SSH session where neither X11 client can run.
 import curses
 import json
 import os
+import shlex
 import subprocess
+import sys
+import threading
+import time
 import uuid
-from pathlib import Path
+
+sys.dont_write_bytecode = True  # leaves no __pycache__ in the installed lib/ternux
+import manager_actions
+from manager_actions import cli_path
 
 CLIENT_ID = "tui"
+# Every CLI call this process makes names it, so the manager can refuse an
+# operation that is not open to this client.
+os.environ["TERNUX_MANAGER_CLIENT"] = CLIENT_ID
 REFRESH_SECONDS = 5
 
 # The same five-row FIGlet-style TERNUX wordmark the installer paints
@@ -36,14 +46,6 @@ WORDMARK = (
     '/_/ /_____/_/ |_/_/ |_/\\____//_/|_|',
 )
 TAGLINE = "~ WORKSTATION IN YOUR POCKET ~"
-
-
-def cli_path() -> Path:
-    prefix = Path(os.environ.get("PREFIX", "/data/data/com.termux/files/usr"))
-    for candidate in (Path(__file__).resolve().parent.parent / "bin/ternux", prefix / "bin/ternux"):
-        if candidate.is_file():
-            return candidate
-    raise RuntimeError("ternux CLI not found")
 
 
 def run_cli_json(*args: str, timeout: int = 15) -> dict:
@@ -120,13 +122,18 @@ def current_guest_plan_id(name: str) -> str | None:
 
 
 class Row:
-    """One selectable line. `action` returns (ok, message)."""
+    """One selectable line. `action` returns (ok, message). `guest` names the
+    guest the r/u keys act on; `local` marks a row that only changes the
+    list, so nothing is read again."""
 
-    def __init__(self, label: str, detail: str = "", action=None, operation: str | None = None):
+    def __init__(self, label: str, detail: str = "", action=None, operation: str | None = None,
+                 guest: str = "", local: bool = False):
         self.label = label
         self.detail = detail
         self.action = action
         self.operation = operation
+        self.guest = guest
+        self.local = local
 
     def selectable(self) -> bool:
         return self.action is not None
@@ -145,21 +152,23 @@ class TernuxTUI:
         self.screen = screen
         self.capabilities: dict | None = None
         self.rows: list[Row] = []
+        self.quick_rows: list[Row] = []
+        self.open_groups: set[str] = set()
         self.cursor = 0
         self.status = "Loading…"
-        self.busy = False
 
     # -- data -------------------------------------------------------------
 
     def reload(self):
         self.capabilities = fetch_capabilities()
         rows: list[Row] = []
+        read_error = ""
 
         try:
             guests = run_cli_json("manager", "guests").get("guests", [])
             displays = run_cli_json("manager", "displays").get("guests", [])
         except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError) as exc:
-            self.status = f"Could not read manager state: {exc}"
+            read_error = f"Could not read manager state: {exc}"
             guests, displays = [], []
 
         display_by_name = {
@@ -183,6 +192,7 @@ class TernuxTUI:
                 f"display :{display}  {state}   [enter] {verb}  [r] restart  [u] uninstall",
                 action=(lambda n=name, v=verb: self.guest_action(n, v)),
                 operation=f"manager.guest.{verb}",
+                guest=name,
             ))
         if not ordered:
             rows.append(Row("  (no guests installed)", ""))
@@ -261,10 +271,33 @@ class TernuxTUI:
         rows.append(Separator("DIAGNOSTICS"))
         rows.append(Row("  Run diagnostics", "", self.run_doctor, "manager.doctor"))
 
+        self.quick_rows = rows
+        self.compose()
+        # Decided from this read alone, so the error clears once a read works.
+        self.status = read_error or "Ready.  [↑/↓ or j/k] move  [enter] act  [R] refresh  [q] quit"
+
+    def compose(self):
+        """The rows above plus every operation of the shared table this
+        client may run, one collapsible line per group."""
+        rows = [*self.quick_rows, Separator("ALL OPERATIONS")]
+        groups: dict[str, list] = {}
+        for action in manager_actions.available(self.capabilities, CLIENT_ID):
+            groups.setdefault(action.group, []).append(action)
+        for group, actions in groups.items():
+            opened = group in self.open_groups
+            rows.append(Row(f"  {'▾' if opened else '▸'} {group}", f"{len(actions)} operations",
+                            (lambda g=group: self.toggle(g)), local=True))
+            if opened:
+                rows += [Row(f"      {action.label}", manager_actions.command_text(action),
+                             (lambda a=action: self.operate(a)), action.id) for action in actions]
+        if not groups:
+            rows.append(Row("  (operation list unavailable)", ""))
         self.rows = rows
-        if not self.status.startswith("Could not read"):
-            self.status = "Ready.  [↑/↓ or j/k] move  [enter] act  [R] refresh  [q] quit"
         self.clamp_cursor()
+
+    def toggle(self, group: str):
+        self.open_groups ^= {group}
+        self.compose()
 
     def clamp_cursor(self):
         if not self.rows:
@@ -319,7 +352,151 @@ class TernuxTUI:
             f"· warn {summary.get('warn', 0)} · fail {summary.get('fail', 0)}"
         )
 
+    def operate(self, action) -> tuple[bool, str]:
+        """Asks for the parameters, confirms a change, runs the operation and
+        shows its reply."""
+        values: dict[str, str] = {}
+        prefill: dict[str, str] = {}
+        for param in action.params:
+            if param.source == "plan":
+                continue
+            if param.source == "text":
+                value = self.prompt(f"{param.label}{' (optional)' if param.optional else ''}",
+                                    param.hint, prefill.get(param.name, ""))
+                if value is None:
+                    return True, "cancelled"
+                values[param.name] = value
+                continue
+            try:
+                options = manager_actions.choices(param.source, CLIENT_ID)
+            except (OSError, RuntimeError, ValueError) as exc:
+                return False, str(exc)
+            if not options:
+                return False, f"nothing to choose for {param.label.lower()} right now"
+            item = self.pick(f"{action.label}: {param.label.lower()}", options)
+            if item is None:
+                return True, "cancelled"
+            values[param.name] = item["value"]
+            prefill.update(item.get("fill", {}))
+            if item.get("plan"):
+                values["plan"] = item["plan"]
+        try:
+            command = shlex.join(manager_actions.build_argv(action, values))
+        except ValueError as exc:
+            return False, str(exc)
+        if action.risk != manager_actions.READ:
+            notes = [action.warning, "", f"tx manager {command}"]
+            if not self.confirm_screen(action.label, [line for line in notes if line or action.warning]):
+                return True, "cancelled"
+        result = self.wait_for(action, values)
+        if result is None:
+            return True, f"{action.label} is still running and will finish on its own"
+        self.pager(f"{action.label}: {'done' if result['ok'] else 'FAILED'}", result["lines"])
+        return result["ok"], f"{action.label}: {'done' if result['ok'] else 'see the reply above'}"
+
+    def wait_for(self, action, values: dict) -> dict | None:
+        """Runs the operation beside the screen. q stops waiting, not the
+        operation: it runs in a session of its own."""
+        state: dict = {"phase": ""}
+
+        def worker():
+            try:
+                state["result"] = manager_actions.run(
+                    action.id, values, CLIENT_ID, progress=lambda phase: state.update(phase=phase))
+            except (OSError, RuntimeError, ValueError) as exc:
+                state["result"] = {"ok": False, "lines": [str(exc)]}
+
+        thread = threading.Thread(target=worker, daemon=True)
+        started = time.monotonic()
+        thread.start()
+        while thread.is_alive():
+            seconds = int(time.monotonic() - started)
+            self.status = f"{action.label}… {state['phase']} {seconds}s   [q] stop waiting"
+            self.draw()
+            thread.join(0.2)
+            if self.screen.getch() in (ord("q"), ord("Q")):
+                return None
+        return state["result"]
+
     # -- input / drawing --------------------------------------------------
+
+    def screen_lines(self, title: str, lines: list[str], first: int, footer: str, marked: int = -1) -> int:
+        """Draws a full-screen list and returns how many lines fit."""
+        self.screen.erase()
+        height, width = self.screen.getmaxyx()
+        self.screen.addnstr(0, 0, title.ljust(width - 1), width - 1, curses.A_BOLD)
+        visible = max(1, height - 3)
+        for offset, line in enumerate(lines[first:first + visible]):
+            attribute = curses.A_REVERSE if first + offset == marked else curses.A_NORMAL
+            self.screen.addnstr(offset + 1, 0, line, width - 1, attribute)
+        self.screen.addnstr(height - 1, 0, footer.ljust(width - 1), width - 1, curses.A_REVERSE)
+        self.screen.refresh()
+        return visible
+
+    def wait_key(self):
+        self.screen.nodelay(False)
+        try:
+            return self.screen.get_wch()
+        except curses.error:
+            return ""
+        finally:
+            self.screen.nodelay(True)
+
+    def pager(self, title: str, lines: list[str]) -> None:
+        first = 0
+        while True:
+            width = max(10, self.screen.getmaxyx()[1] - 1)
+            wrapped = [line[start:start + width] for line in lines or ["Done."]
+                       for start in range(0, max(1, len(line)), width)]
+            visible = self.screen_lines(title, wrapped, first, "[↑/↓ or j/k] scroll  [space] page  [q] close")
+            last = max(0, len(wrapped) - visible)
+            key = self.wait_key()
+            if key in ("q", "Q", "\x1b", "\n", "\r", curses.KEY_ENTER):
+                return
+            step = {"j": 1, curses.KEY_DOWN: 1, "k": -1, curses.KEY_UP: -1, " ": visible,
+                    curses.KEY_NPAGE: visible, curses.KEY_PPAGE: -visible}.get(key, 0)
+            first = max(0, min(last, first + step))
+
+    def pick(self, title: str, options: list[dict]) -> dict | None:
+        index = 0
+        labels = [f"  {item['label']}" for item in options]
+        while True:
+            visible = max(1, self.screen.getmaxyx()[0] - 3)
+            first = max(0, min(index - visible // 2, len(labels) - visible))
+            self.screen_lines(title, labels, first, "[↑/↓ or j/k] move  [enter] choose  [q] cancel", index)
+            key = self.wait_key()
+            if key in ("q", "Q", "\x1b"):
+                return None
+            if key in ("\n", "\r", curses.KEY_ENTER):
+                return options[index]
+            step = {"j": 1, curses.KEY_DOWN: 1, "k": -1, curses.KEY_UP: -1}.get(key, 0)
+            index = max(0, min(len(options) - 1, index + step))
+
+    def confirm_screen(self, title: str, lines: list[str]) -> bool:
+        width = max(10, self.screen.getmaxyx()[1] - 1)
+        wrapped = [line[start:start + width] for line in lines for start in range(0, max(1, len(line)), width)]
+        self.screen_lines(title, wrapped, 0, "Go ahead?  [y] yes  [any other key] no")
+        curses.flushinp()  # a key typed earlier is not an answer
+        return self.wait_key() in ("y", "Y")
+
+    def prompt(self, label: str, hint: str, text: str = "") -> str | None:
+        """One line of input; None when cancelled with Escape."""
+        while True:
+            height, width = self.screen.getmaxyx()
+            shown = f"{label}: {text}_" if text or not hint else f"{label}: _   e.g. {hint}"
+            # The end of a long value matters more than its label.
+            shown = shown if len(shown) < width else "…" + shown[-(width - 2):]
+            self.screen.addnstr(height - 1, 0, shown.ljust(width - 1), width - 1, curses.A_REVERSE)
+            self.screen.refresh()
+            key = self.wait_key()
+            if key == "\x1b":
+                return None
+            if key in ("\n", "\r", curses.KEY_ENTER):
+                return text.strip()
+            if key in ("\x7f", "\b", curses.KEY_BACKSPACE):
+                text = text[:-1]
+            elif isinstance(key, str) and key.isprintable():
+                text += key
 
     def ask(self, question: str) -> bool:
         height, width = self.screen.getmaxyx()
@@ -327,6 +504,7 @@ class TernuxTUI:
         self.screen.addnstr(height - 1, 0, prompt.ljust(width - 1), width - 1, curses.A_REVERSE)
         self.screen.refresh()
         self.screen.nodelay(False)
+        curses.flushinp()  # a key typed earlier is not an answer
         try:
             key = self.screen.getch()
         finally:
@@ -350,12 +528,10 @@ class TernuxTUI:
         return None
 
     def activate(self, action) -> None:
-        self.busy = True
         self.status = "Working…"
         self.draw()
         ok, message = action()
         self.reload()
-        self.busy = False
         self.status = (message or ("done" if ok else "failed")) if not ok or message else "Done."
         if not ok:
             self.status = f"Failed: {message or 'see the CLI for details'}"
@@ -430,13 +606,14 @@ class TernuxTUI:
         countdown = REFRESH_SECONDS * 10
         while True:
             self.draw()
-            curses.napms(100)
-            countdown -= 1
-            if countdown <= 0 and not self.busy:
-                self.reload()
-                countdown = REFRESH_SECONDS * 10
             key = self.screen.getch()
             if key == -1:
+                # Wait only when idle, so held keys move at full speed.
+                curses.napms(100)
+                countdown -= 1
+                if countdown <= 0:
+                    self.reload()
+                    countdown = REFRESH_SECONDS * 10
                 continue
             if key in (ord("q"), ord("Q")):
                 return
@@ -444,18 +621,23 @@ class TernuxTUI:
                 self.move(1)
             elif key in (curses.KEY_UP, ord("k")):
                 self.move(-1)
+            elif key in (curses.KEY_NPAGE, curses.KEY_PPAGE):
+                for _ in range(10):
+                    self.move(1 if key == curses.KEY_NPAGE else -1)
             elif key in (ord("R"),):
                 self.reload()
                 countdown = REFRESH_SECONDS * 10
             elif key in (curses.KEY_ENTER, 10, 13):
                 row = self.selected()
-                if row and row.action and self.allowed(row):
+                if row and row.local:
+                    row.action()
+                elif row and row.action and self.allowed(row):
                     self.activate(row.action)
                     countdown = REFRESH_SECONDS * 10
             elif key in (ord("r"), ord("u")):
                 row = self.selected()
-                if row and row.label.strip() and row.operation and row.operation.startswith("manager.guest."):
-                    name = row.label.strip()
+                if row and row.guest:
+                    name = row.guest
                     if key == ord("r") and operation_allowed(self.capabilities, "manager.guest.restart"):
                         self.activate(lambda n=name: self.guest_action(n, "restart"))
                     elif key == ord("u") and operation_allowed(self.capabilities, "manager.guest.uninstall"):

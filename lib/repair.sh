@@ -30,6 +30,40 @@ tnx_cmd_repair() {
   local rc=0
   local -a repairs_done=()
 
+  # Package managers and driver phases print their own progress. In JSON mode
+  # stdout must hold exactly one document, so that output goes to stderr.
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then _tnx_repair_run_all >&2; else _tnx_repair_run_all; fi
+
+  [ "${TERNUX_JSON:-0}" != "1" ] && echo ""
+
+  mkdir -p "$TERNUX_STATE_DIR"
+  local r
+  for r in "${repairs_done[@]}"; do
+    echo "$(__tnx_ts) $r" >> "$TERNUX_STATE_DIR/repairs"
+  done
+
+  [ "${TERNUX_JSON:-0}" = "1" ] && {
+    tnx_json_object "repair" "$([ $rc -eq 0 ] && echo "ok" || echo "partial")" \
+      "repairs_performed" "$(IFS=,; echo "${repairs_done[*]}")"
+    return "$rc"
+  }
+
+  tnx_header "Repair Summary"
+  if [ ${#repairs_done[@]} -eq 0 ]; then
+    [ "$rc" -eq 0 ] && tnx_ok "No repairs needed." || tnx_warn "No repair completed; review the errors above."
+  else
+    tnx_ok "${#repairs_done[@]} repair(s) performed:"
+    for r in "${repairs_done[@]}"; do
+      printf "  ${TNX_CG}✓${TNX_C0}  ${TNX_CD}%s${TNX_C0}\n" "$r"
+    done
+    echo ""
+    tnx_info "Run 'ternux doctor' and verify the renderer after restarting the desktop."
+  fi
+  return "$rc"
+}
+
+# Runs every repair step, setting the caller's `rc` and `repairs_done`.
+_tnx_repair_run_all() {
   # Each helper reports success even when its component is already healthy.
   # The changed flag keeps the summary from calling a health check a repair.
   tnx_header "1/7  curl/OpenSSL"
@@ -66,33 +100,6 @@ tnx_cmd_repair() {
   _TNX_REPAIR_CHANGED=0
   _tnx_repair_sudo || rc=1
   [ "$_TNX_REPAIR_CHANGED" = "1" ] && repairs_done+=("sudo_policy_repaired")
-
-  [ "${TERNUX_JSON:-0}" != "1" ] && echo ""
-
-  mkdir -p "$TERNUX_STATE_DIR"
-  local r
-  for r in "${repairs_done[@]}"; do
-    echo "$(__tnx_ts) $r" >> "$TERNUX_STATE_DIR/repairs"
-  done
-
-  [ "${TERNUX_JSON:-0}" = "1" ] && {
-    tnx_json_object "repair" "$([ $rc -eq 0 ] && echo "ok" || echo "partial")" \
-      "repairs_performed" "$(IFS=,; echo "${repairs_done[*]}")"
-    return "$rc"
-  }
-
-  tnx_header "Repair Summary"
-  if [ ${#repairs_done[@]} -eq 0 ]; then
-    [ "$rc" -eq 0 ] && tnx_ok "No repairs needed." || tnx_warn "No repair completed; review the errors above."
-  else
-    tnx_ok "${#repairs_done[@]} repair(s) performed:"
-    for r in "${repairs_done[@]}"; do
-      printf "  ${TNX_CG}✓${TNX_C0}  ${TNX_CD}%s${TNX_C0}\n" "$r"
-    done
-    echo ""
-    tnx_info "Run 'ternux doctor' and verify the renderer after restarting the desktop."
-  fi
-  return "$rc"
 }
 
 _tnx_repair_curl() {

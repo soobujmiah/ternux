@@ -61,9 +61,10 @@ are a separate, later initiative and do not block this release.
 ## Manager API / CLI
 | Feature | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (32 operations) | IMPLEMENTED | MANAGER-013 |
-| `tx -h`/`tx manager -h` help text completeness | IMPLEMENTED — all 32 registered operations documented, regression-guarded | HELP-001 |
-| MANAGER-013 unified API (CLI/browser/GTK) | IN_PROGRESS — only the Native Android adapter remains | MANAGER-013 |
+| Typed manager operation catalog (79 operations) | IMPLEMENTED | MANAGER-013 |
+| `tx -h`/`tx manager -h` help text completeness | IMPLEMENTED — every top-level command and all 79 registered operations documented, regression-guarded | HELP-001 |
+| One operation table for GTK, `tx tui` and `tx web`, checked against the CLI registry | IMPLEMENTED | GUI-005 |
+| MANAGER-013 unified API (CLI/browser/GTK/TUI) | IN_PROGRESS — only the Native Android adapter remains | MANAGER-013 |
 | MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
 
 ## Native GTK Manager (GUI-002)
@@ -73,14 +74,23 @@ are a separate, later initiative and do not block this release.
 | Diagnostics | IMPLEMENTED | GUI-002 |
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend controls | IMPLEMENTED | GUI-002 |
-| Guest install wizard | IMPLEMENTED (v1: 4 maintained profiles, no workload picker yet) | GUI-002 |
+| Guest install wizard | IMPLEMENTED (v1: 4 maintained profiles, no workload picker yet; other distros through Operations) | GUI-002 |
 | SSH management panel | IMPLEMENTED | GUI-004 |
-| `tx gui` works on a default fresh install | IMPLEMENTED — offers an on-the-spot dependency install instead of only failing | GUI-003 |
+| Backup and scheduled-job panels | IMPLEMENTED | GUI-005 |
+| Operations page: every manager operation by group | IMPLEMENTED (no reference-device run yet) | GUI-005 |
+| `tx gui` works on a default fresh install | IMPLEMENTED — the installer copies the client files and `tx gui` offers the full package set; not yet run on a clean device | GUI-003 |
+
+## Terminal UI (`tx tui`)
+| Feature | Status | Tracker ID |
+|---|---|---|
+| Guests, manager service, SSH, backups, scheduled jobs, diagnostics | IMPLEMENTED | GUI-005 |
+| ALL OPERATIONS: every manager operation by group | IMPLEMENTED | GUI-005 |
 
 ## Browser Control Center
 | Feature | Status | Tracker ID |
 |---|---|---|
-| Loopback-only guest start/stop, plan+confirmation+durable job+cancellation | IMPLEMENTED | — |
+| Loopback-only guest start/stop/restart, plan+confirmation+durable job+cancellation | IMPLEMENTED | — |
+| Operations: every other manager operation, confirmed before a change (manager service start/stop/restart left out) | IMPLEMENTED | GUI-005 |
 | LAN / remote administration | DROPPED (2026-12-23 owner decision) | REMOTE-001 |
 
 ## Manager socket
@@ -94,8 +104,9 @@ are a separate, later initiative and do not block this release.
 |---|---|---|
 | Config backup/restore (allowlisted, excludes guest rootfs) | IMPLEMENTED, no further work planned now | MANAGER-006, MANAGER-009 |
 | SSH diagnostics/enroll/start/stop (CLI, loopback-only) | IMPLEMENTED | MANAGER-007, MANAGER-010 |
-| Cron: single `backup-create` job | IMPLEMENTED (single-job only) | MANAGER-008, MANAGER-011 |
-| Cron: multi-job scheduler | IN_PROGRESS | SCHED-001 |
+| Cron: `backup-create` shortcut | IMPLEMENTED | MANAGER-008, MANAGER-011 |
+| Scheduled jobs: create, change, enable, run now, history, no overlapping runs | IMPLEMENTED | SCHED-001 |
+| Scheduled jobs: cancel, script jobs, other timezones | IN_PROGRESS | SCHED-001 |
 
 ## Android integration
 | Feature | Status | Tracker ID |
