@@ -58,8 +58,8 @@ the finished installation itself is approximately **4–4.6 GB** or **10.5–12.
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8c05ad0186e21bceb35eff4c3a86a41d8f0580e4/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8c05ad0186e21bceb35eff4c3a86a41d8f0580e4/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/27f6aab02a7932f830d1b0f7fcfc411526a02ad6/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/27f6aab02a7932f830d1b0f7fcfc411526a02ad6/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
