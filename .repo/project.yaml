@@ -1,13 +1,13 @@
 schema_version: 1
 project_id: ternux
 repository: soobujmiah/ternux
-generated_at: '2026-12-22T20:44:30Z'
+generated_at: '2026-12-23T16:03:24Z'
 generated_by: tools/repo_knowledge collect
-version: v3.5.0-26-gfdfadf49
+version: v3.5.0-89-g8f323c68
 head:
-  commit: fdfadf498836e321a1e03f434fa9bd4af253d999
+  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
   branch: main
-  committed_at: '2026-12-22T20:41:14Z'
+  committed_at: '2026-12-23T15:58:24Z'
 phases:
   source: not_configured
   completed: []
@@ -15,34 +15,34 @@ phases:
   next: null
 build:
   status: passed
-  run_id: '51164649930'
-  commit: fdfadf498836e321a1e03f434fa9bd4af253d999
+  run_id: '51375439191'
+  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
   run_attempt: '1'
-  at: '2026-12-22T20:44:30Z'
+  at: '2026-12-23T16:03:24Z'
   timestamp_source: observed
   workflow_name: Repo Knowledge Sync
   event_type: push
   actor: soobujmiah
-  run_url: https://github.com/soobujmiah/ternux/actions/runs/51164649930
+  run_url: https://github.com/soobujmiah/ternux/actions/runs/51375439191
 test:
-  status: failed
-  run_id: '51164649930'
-  commit: fdfadf498836e321a1e03f434fa9bd4af253d999
+  status: passed
+  run_id: '51375439191'
+  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
   run_attempt: '1'
-  at: '2026-12-22T20:44:30Z'
+  at: '2026-12-23T16:03:24Z'
   timestamp_source: observed
   workflow_name: Repo Knowledge Sync
   event_type: push
   actor: soobujmiah
-  run_url: https://github.com/soobujmiah/ternux/actions/runs/51164649930
+  run_url: https://github.com/soobujmiah/ternux/actions/runs/51375439191
   summary: focused regressions + manager socket + Control Center + Bats + UI + site
     build + docs + JavaScript syntax + whitespace + repo knowledge tests (ci.yml)
 last_successful_build:
-  commit: fdfadf498836e321a1e03f434fa9bd4af253d999
-  at: '2026-12-22T20:44:30Z'
-  run_id: '51164649930'
+  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
+  at: '2026-12-23T16:03:24Z'
+  run_id: '51375439191'
 last_failed_build: null
 sync:
   status: ok
-  last_synced_at: '2026-12-22T20:44:30Z'
+  last_synced_at: '2026-12-23T16:03:24Z'
   source: ci
