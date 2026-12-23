@@ -402,7 +402,7 @@ it never signals a stale or reused PID. `tx stop`/`tx distro stop` only
 manage guest desktops (`:1`-`:4`); they do not touch the native `:0` session,
 so `tx gui stop` is the only way to close it from the CLI.
 
-### `tx control`
+### `tx web`
 
 Open the mobile-first Control Center in a browser on this device. It shows
 manager health, installed guests, active desktops, display conflicts, a display
@@ -414,10 +414,12 @@ in-memory bearer token, same-origin and CSRF checks for actions, and fixed typed
 CLI arguments. Press Ctrl-C in Termux to stop it; unfinished jobs are marked for
 status reconciliation on the next launch. Python 3 is optional: `pkg install
 python`. Use `--no-open` to print the local link without launching a browser.
+`tx control` is the older name for this command and still works unchanged.
 
 ```bash
-tx control
-tx control --no-open
+tx web
+tx web --no-open
+tx control          # older name, same command
 ```
 
 The dashboard and manager commands are source-only until the next stable v2-major

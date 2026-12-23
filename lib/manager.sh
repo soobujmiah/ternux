@@ -1080,10 +1080,17 @@ TNXMANAGERBOOT
   return 0
 }
 
-tnx_cmd_control() {
+# `tx web` is the primary name for the browser Control Center -- "control"
+# did not say anywhere in the command itself that it opens a web UI, which
+# is exactly how it reads next to `tx gui` (the native GTK window). The
+# older `tx control` spelling stays a working alias rather than being
+# removed: it is already in released documentation and in the pinned
+# installer's own docs, so dropping it would break a published command for
+# no benefit.
+tnx_cmd_web() {
   local script="${_TNX_LIB_DIR}/control_center.py"
-  [ "$#" -le 1 ] || { tnx_fail "Usage: tx control [--no-open]"; return 2; }
-  [ "$#" -eq 0 ] || [ "$1" = "--no-open" ] || { tnx_fail "Usage: tx control [--no-open]"; return 2; }
+  [ "$#" -le 1 ] || { tnx_fail "Usage: tx web [--no-open]"; return 2; }
+  [ "$#" -eq 0 ] || [ "$1" = "--no-open" ] || { tnx_fail "Usage: tx web [--no-open]"; return 2; }
   [ -f "$script" ] || { tnx_fail "Control Center is missing: $script"; return 69; }
   if ! command -v python3 >/dev/null 2>&1; then
     tnx_fail "The Control Center needs Python 3. Install it with: pkg install python"
@@ -1091,6 +1098,8 @@ tnx_cmd_control() {
   fi
   exec python3 "$script" serve "$@"
 }
+
+tnx_cmd_control() { tnx_cmd_web "$@"; }
 
 # ---------------------------------------------------------------------------
 # Native GUI (GUI-001). ADR-0005 reserves display :0 for the native Termux

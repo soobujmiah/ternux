@@ -41,7 +41,9 @@ tnx_help() {
   tnx_help_tree_row auth '[startup|migrate]'
   tnx_help_tree_row password '[startup|sudo]'
   tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
-  tnx_help_tree_row control '[--no-open]'
+  tnx_help_tree_row gui '[stop] · native GTK Manager window on the Termux desktop'
+  tnx_help_tree_row web '[--no-open] · browser Control Center (local web UI, 127.0.0.1 only)'
+  tnx_help_tree_row control '[--no-open] · older name for `tx web`, still supported'
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
   tnx_help_tree_row storage '[status|list|grant DIRECTORY|revoke DIRECTORY|allow-all|deny-all|scoped-only]'
   tnx_print_two_col guides '[alias: guide]'
@@ -100,9 +102,32 @@ tnx_help_tree_row() {
   tnx_print_two_col "${1:-}" "$right"
 }
 
-tnx_help_control() {
+tnx_help_gui() {
   cat <<'HELP'
-Usage: tx control [--no-open]
+Usage: tx gui
+       tx gui stop
+
+Open the native GTK Ternux Manager window on the Termux desktop (display :0).
+This is the desktop app, not a web page -- for the browser interface use
+`tx control` instead.
+
+It manages installed guests (start, stop, restart, uninstall, and an install
+wizard), the optional manager service and its Termux:Boot autostart, SSH,
+configuration backups, scheduled jobs, the GPU backend, and diagnostics --
+every action goes through the same typed `tx manager ...` operations you can
+run yourself, so nothing here can do more than the CLI already allows.
+
+`tx gui stop` closes a window Ternux started and stops the native desktop
+session it opened. If the native GUI dependencies are missing, `tx gui`
+offers to install them on the spot. Window output is logged to
+$PREFIX/tmp/ternux/gui.log.
+HELP
+}
+
+tnx_help_web() {
+  cat <<'HELP'
+Usage: tx web [--no-open]
+       (tx control is the older name for this command and still works)
 
 Open the local Ternux Control Center in a browser. It binds only to 127.0.0.1
 and uses a temporary session key. It can start or stop installed Ternux desktop
@@ -113,6 +138,8 @@ with `pkg install python`.
 Use --no-open to print the local URL without launching a browser.
 HELP
 }
+
+tnx_help_control() { tnx_help_web; }
 
 tnx_help_manager() {
   cat <<'HELP'
