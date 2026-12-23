@@ -9,7 +9,9 @@ alt_url: "/docs/project/PROJECT-ROADMAP.html"
 
 Ternux Android-এর জন্য capability-led, rootless ARM64 Linux workstation হিসেবে তৈরি হচ্ছে। পণ্যের পরিচয়ে version number বা ভবিষ্যৎ release-এর প্রতিশ্রুতি নয়—ব্যবহারকারী কী করতে পারবেন, কী যাচাই হয়েছে এবং কোথায় সীমা আছে, সেটিই বলা উচিত।
 
-পরিচালিত baseline হলো Debian, Ubuntu, Kali Linux ও Alpine। Source-এ আরও distribution recipe, desktop integration, ঐচ্ছিক development ও creative workload, local compute extension এবং management interface রয়েছে। কোনো কিছু source-এ থাকা আর সমানভাবে qualified হওয়া এক নয়; [বাস্তবায়নের অবস্থা](IMPLEMENTATION-STATUS.html)-তে বর্তমান সারাংশ আছে।
+পরিচালিত baseline হলো Debian, Ubuntu, Kali Linux ও Alpine। Source-এ আরও distribution recipe, desktop integration, ঐচ্ছিক development ও creative workload, local compute extension এবং management interface রয়েছে। কোনো কিছু source-এ থাকা আর সমানভাবে qualified হওয়া এক নয়; [বাস্তবায়নের অবস্থা](IMPLEMENTATION-STATUS.html)-তে বর্তমান সারাংশ আছে। সম্পূর্ণ status index-এর জন্য [all features](ALL-FEATURES.html) এবং সিদ্ধান্তের রেকর্ডের জন্য [REQUIREMENTS-TRACKER.md](https://github.com/soobujmiah/ternux/blob/main/docs/project/REQUIREMENTS-TRACKER.md) দেখুন।
+
+পরবর্তী release **শুধু Termux-এর জন্য**: CLI, native GTK Manager, loopback browser Control Center এবং manager daemon। Native Android Workstation app একটি আলাদা, পরবর্তী initiative — এই release-এর অংশ নয়।
 
 ## প্রকৌশল অগ্রাধিকার
 
@@ -27,6 +29,8 @@ Ternux Android-এর জন্য capability-led, rootless ARM64 Linux workstat
 
 ৭. **দুই ভাষার documentation ও automated check বজায় রাখা।** English ও বাংলা route-এ একই সক্ষমতা ও সীমাবদ্ধতা, মিলযুক্ত navigation এবং command example থাকতে হবে।
 
+৮. **নতুন সম্প্রসারণের আগে desktop experience পরিমার্জন করা।** একটি মাত্র theme (Green), অল্প কিছু অর্থবহ wallpaper concept, বাস্তব resize/rotate-এ টিকে থাকা window-fit service, এবং সত্যিকারের কার্যকর live তথ্য দেখানো Welcome Center — নতুন কিছু যোগ করার আগে।
+
 ## যে qualification এখনো বাকি
 
 | ক্ষেত্র | বর্তমান সীমা | কোন প্রমাণে অবস্থা বদলাবে |
@@ -35,7 +39,7 @@ Ternux Android-এর জন্য capability-led, rootless ARM64 Linux workstat
 | Hexagon HTP / QNN | শুধু পরীক্ষামূলক research; managed HTP extension বন্ধ | Public extension package-এ broker/launcher যোগ করা, operator coverage, numerical correctness, নিরাপদ lifecycle, thermal control, reproducible package এবং স্বাধীন clean-device test এখনো বাকি। |
 | Stable Diffusion | সীমিত CPU/Vulkan preview | একাধিক model, memory budget, guest profile ও দীর্ঘ run-এ পুনরাবৃত্ত output validation। |
 | Xfce থেকে ADT | Shared Termux/PRoot host-এ build-to-device যাচাই; Xfce থেকে আনুষ্ঠানিকভাবে qualified নয় | Guest desktop-এর ভেতর থেকে build, signing, deploy ও device verification যাচাই। |
-| Native GTK Manager | Guest lifecycle, service/boot ও graphics action আছে | CLI-এর একই safety contract বজায় রেখে install/uninstall ও diagnostics flow সম্পূর্ণ করা—যদি প্রয়োজন হয়। |
+| Native GTK Manager | Guest lifecycle (start/stop/restart/uninstall), service/boot, diagnostics ও graphics action আছে; install wizard ও SSH panel এখনো বাকি | CLI-এর একই safety contract বজায় রেখে install wizard ও SSH panel সম্পূর্ণ করা। |
 | Browser Control Center | Confirmation ও durable cancellable job-সহ loopback-only guest start/stop | নতুন action যোগ করতে আলাদা threat model, typed plan ও independent test লাগবে; remote/LAN access লক্ষ্য নয়। |
 | Termux package channel | Stable APT package channel unavailable | ভবিষ্যৎ package route-এর জন্য reproducible build, signing, repository metadata, update/rollback test এবং আলাদা publishing verification। |
 

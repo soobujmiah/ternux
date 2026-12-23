@@ -12,285 +12,96 @@
 [![Android ARM64](https://img.shields.io/badge/Android-ARM64-38bdf8?style=flat-square)](docs/INSTALLATION.md)
 [![No root](https://img.shields.io/badge/root-not%20required-22c55e?style=flat-square)](docs/FAQ.md)
 [![Adreno evidence](https://img.shields.io/badge/GPU-Adreno%20825%20measured-8bf5a6?style=flat-square)](docs/BENCHMARKS.md)
-[![Distro recipes](https://img.shields.io/badge/distro%20recipes-15-b9ff72?style=flat-square)](docs/INSTALLATION.md#choosing-a-guest-distribution)
-[![Desktop](https://img.shields.io/badge/desktop-Xfce%20%2B%20Termux%3AX11-55c2ff?style=flat-square)](docs/QUICK-START.md)
-[![Audio](https://img.shields.io/badge/audio-PulseAudio-8b9dff?style=flat-square)](docs/USAGE.md#android-microphone-input)
-[![Camera and recorder](https://img.shields.io/badge/camera%20%26%20recorder-Android%20integration-ffb86b?style=flat-square)](docs/QUICK-START.md#first-gui-run-browser-and-video)
-[![Optional AI](https://img.shields.io/badge/local%20AI-optional%20extensions-c084fc?style=flat-square)](docs/WORKLOADS.md#the-workloads)
-[![NPU](https://img.shields.io/badge/NPU-experimental%20only-f59e0b?style=flat-square)](docs/ACCELERATOR-QUALIFICATION.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](LICENSE)
 
-[Website](https://soobujmiah.github.io/ternux/) · [বাংলা Origin Story](bn/docs/ORIGIN.md) · [English Origin Story](https://github.com/soobujmiah/ternux/blob/main/docs/ORIGIN.md) · [Quick start](docs/QUICK-START.md) · [All documentation](docs/README.md) · [CLI guide](docs/CLI.md) · [Benchmarks](docs/BENCHMARKS.md) · [বাংলা](bn/README.md) · [Source](https://github.com/soobujmiah/ternux)
+[Website](https://soobujmiah.github.io/ternux/) · [Quick start](docs/QUICK-START.md) · [All documentation](docs/README.md) · [CLI guide](docs/CLI.md) · [All features](docs/project/ALL-FEATURES.md) · [বাংলা](bn/README.md) · [Source](https://github.com/soobujmiah/ternux)
 
 </div>
 
 ## About Ternux
 
 Ternux turns an ARM64 Android phone into a Linux workstation without rooting or
-replacing Android. The pinned source installer builds a native Termux host with
-PRoot-managed Linux guests; Termux:X11 displays Xfce and PulseAudio routes guest
-audio to Android. Android keeps control of the kernel, hardware drivers and
-power policy. PRoot is a user-space environment, not a VM or security boundary.
+replacing Android: a native Termux host runs PRoot-managed Linux guests,
+Termux:X11 displays an Xfce desktop, and PulseAudio routes guest audio to
+Android. Android keeps control of the kernel, drivers and power policy; PRoot
+is a user-space environment, not a VM or security boundary.
 
-The CLI is the complete operational interface. A Native GTK Manager and a
-loopback-only Browser Control Center expose narrower, confirmed guest actions;
-an optional supervised manager socket provides read-only status and inventory.
-The desktop includes everyday browsing, document, media, camera and audio tools,
-plus Bengali input and phone-sized window handling. Developer toolchains,
-Blender workflows and local CPU/Vulkan AI are optional workloads. Guest files
-receive no Android shared-storage mounts by default. Explicit per-directory
-grants or the deliberate `tx storage allow-all` command are required; a
-one-off command can still deny every storage bind with `--no-shared-storage`.
+The CLI is the complete operational interface. A native GTK Manager and a
+loopback-only browser Control Center expose narrower, confirmed guest
+actions. **Debian, Ubuntu, Kali Linux and Alpine** are the four maintained
+desktop profiles; eleven additional recipes exist but aren't covered by the
+same evidence. See [implementation status](docs/project/IMPLEMENTATION-STATUS.md)
+for exact support boundaries and [all features](docs/project/ALL-FEATURES.md)
+for the complete status index.
 
-**The four desktop setups I currently maintain are Debian, Ubuntu, Kali Linux,
-and Alpine.** Most device checks were run on a Redmi Turbo 4 Pro with Android 16
-and Adreno 825; evidence depth differs by distro and feature. See the feature
-matrix for tested scope and limits. Debian is the recommended default. Eleven
-additional named distro recipes are available to try but are not covered by the
-same evidence. Arbitrary OCI images are shell guests until a Ternux desktop
-recipe is added.
+## Feature overview
 
-### Graphics and guest support
+| Area | What's there |
+|---|---|
+| Host & guests | No-root Termux host, 4 maintained PRoot Linux profiles, resumable pinned installer |
+| Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
+| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device |
+| Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
+| Manager API/CLI | 31 typed `tx manager` operations; CLI remains fully independent |
+| Native GTK Manager | Guest start/stop/restart/uninstall, diagnostics, boot and backend controls |
+| Browser Control Center | Loopback-only guest start/stop with durable, cancellable jobs |
+| Backup / SSH / Cron | Config backup/restore, loopback SSH, one scheduled backup job |
+| Android integration | Camera/mic capture via Termux:API, scoped shared-storage access |
+| Security | Pinned/SHA-verified fetches, Argon2id password KDF, PRoot hardening |
 
-All 15 named recipes include distro-specific Mesa GL packages. On Adreno/KGSL,
-Ternux prefers the guest's supported Zink/Freedreno path; Debian Trixie also has
-a validated Turnip payload. VirGL is the compatibility route. The selected
-renderer depends on the device and Android graphics stack, so check it with
-`glxinfo -B` inside the guest.
-
-### Start here
-
-- **New to Ternux?** Follow the [quick start](docs/QUICK-START.md).
-- **Want the current support boundaries?** Read the [implementation status](docs/project/IMPLEMENTATION-STATUS.md).
-- **Want measurements?** Read [benchmarks and their limits](docs/BENCHMARKS.md).
-- **Need a command?** Open the [CLI reference](docs/CLI.md).
-
-![Ternux workstation layers and verified CPU, GPU, and experimental NPU status](docs/assets/ternux-overview.svg)
+See [all features](docs/project/ALL-FEATURES.md) for the full, status-tagged
+list (implemented / in progress / planned / dropped).
 
 ## Install
 
-1. Install [Termux from F-Droid](https://f-droid.org/packages/com.termux/) or
-   [Termux GitHub releases](https://github.com/termux/termux-app/releases), and the
-   [Termux:X11 nightly app](https://github.com/termux/termux-x11/releases/tag/nightly)
-   from compatible sources. The nightly app enables each concurrently running
-   guest to open in its own Android window when selected with `tx start NAME`;
-   older X11 apps fall back to one shared window. Open Termux:X11 once.
-   For better foreground/background CPU scheduling while X11 is open, GitHub
-   Termux users can choose the upstream
-   [shared-UID debug APK](https://github.com/termux/termux-x11/releases/tag/nightly)
-   (`termux-x11-universal-sharedUid-debug.apk`). It runs under Termux's shared
-   Android UID so Android is less likely to throttle the Linux workload when
-   Termux is behind X11. This APK requires the GitHub-signed Termux app; with
-   F-Droid or Google Play Termux, use the standard
-   [`termux-x11-universal-debug.apk`](https://github.com/termux/termux-x11/releases/tag/nightly).
-   Optional companion apps: [Termux:Boot on F-Droid](https://f-droid.org/packages/com.termux.boot/)
-   or [GitHub](https://github.com/termux/termux-boot/releases) starts configured
-   scripts after reboot; [Termux:API on F-Droid](https://f-droid.org/packages/com.termux.api/)
-   or [GitHub](https://github.com/termux/termux-api/releases) adds Android
-   utilities (also install `pkg install termux-api`); and [Termux:Styling on
-   F-Droid](https://f-droid.org/packages/com.termux.styling/) or [GitHub](https://github.com/termux/termux-styling/releases)
-   adds terminal themes and fonts. Ternux desktop apps capture live microphone audio
-   on demand through Termux's OpenSL ES source; the API's recorder is file-based.
-   Install Termux and its add-ons from the same source. For an optional Android
-   on-screen keyboard suited to terminal shortcuts and symbols, install
-   [Unexpected Keyboard from GitHub](https://github.com/Julow/Unexpected-Keyboard/releases)
-   or [Google Play](https://play.google.com/store/apps/details?id=juloo.keyboard2).
-2. Run the source installer directly. It tries curl first, falls back to wget,
-   and removes the downloaded installer script after it exits:
+1. Install [Termux](https://f-droid.org/packages/com.termux/) and
+   [Termux:X11 nightly](https://github.com/termux/termux-x11/releases/tag/nightly)
+   from compatible sources; open Termux:X11 once. Optional companions:
+   [Termux:Boot](https://f-droid.org/packages/com.termux.boot/) (autostart
+   after reboot) and [Termux:API](https://f-droid.org/packages/com.termux.api/)
+   (camera/mic and other Android utilities — also run `pkg install termux-api`).
+   See the [installation guide](docs/INSTALLATION.md) for full device
+   requirements and APK variant notes.
+2. Run the pinned source installer (tries curl, falls back to wget, removes
+   itself after it exits):
 
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/becfad52b8d094952f5027da0e748fabddc22442/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/becfad52b8d094952f5027da0e748fabddc22442/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/dc8d298b082d82052ba44e47b1428e252cd1ff55/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/dc8d298b082d82052ba44e47b1428e252cd1ff55/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
 
-If an installation stops at a required phase, run the same command again. It
-downloads the current installer and automatically resumes the incomplete guest
-from the failed phase; do not remove the guest first.
+If an installation stops at a required phase, run the same command again —
+it resumes the incomplete guest automatically; don't remove the guest first.
 
-Before native Termux package updates, Ternux measures reachable official
-Termux mirrors and selects the fastest one. Debian guest setup measures
-reachable Debian archive mirrors, retries another reachable official mirror
-after a failure, and keeps security updates on the official security archive.
-Other guest package managers use their distro-configured repositories and own
-mirror or failover behavior. Installation logs remain in Termux's Ternux temporary log
-directory for troubleshooting; temporary staged assets are removed when setup
-exits, including after errors.
+**`pkg install ternux` is not available yet** — the stable Termux APT
+channel is withdrawn; see [package-channel status](docs/TERMUX-APT.md). The
+pinned source installer above is the supported route. Base install needs
+about 4–4.6 GB of storage.
 
-If a partial upgrade left `pkg` or curl unable to start, run the installer
-command again. Its host package repair runs through `apt-get` before it retries
-`pkg`. The standalone source installer is the supported install route while the
-stable package channel is withdrawn.
-
-The Termux package repository is currently unavailable, so `pkg install ternux`
-is not an installation route. Use the pinned source installer above; see the
-[package-channel status](docs/TERMUX-APT.md) for details. The [plans for the next
-version](docs/next/README.md) describe future ideas, not released features.
-
-The base install needs about 4–4.6 GB of storage. Keep extra temporary space for
-downloads and package caches.
-
-## Start and use
-
-In Termux, start the desktop:
+## Use
 
 ```bash
 source ~/.bashrc
-tx start
+tx start            # start the desktop, switch to Termux:X11 to see it
+tx status           # short status
+tx distro list      # installed guests
+tx gpu show         # graphics route and renderer
+tx --help           # full command list
 ```
 
-Switch to the Termux:X11 app to see Xfce. Common commands, all run in Termux:
-
-```bash
-tx status         # short command for the Ternux CLI
-ternux verify     # verify the active guest; use verify db/ub/alp to choose
-ternux doctor     # diagnose common problems
-tx stop           # choose one/many running guest desktops
-tx distro list    # show every installed PRoot guest
-tx distro search alpine # search available OCI images
-tx distro uninstall NAME # remove a Ternux-managed guest
-tx theme list     # show Green and Crimson, switch with `tx theme set NAME`
-tx wallpaper list # browse the wallpaper gallery, apply with `tx wallpaper set ID`
-tx logs view      # live-following log viewer: search, export, scroll
-```
-
-Use `tx stop --all` to close every managed Ternux desktop. With the Termux:X11 nightly app, each Ternux desktop guest gets its own tagged Android window and separate settings; `tx start db`, `tx start ub`, `tx start kali`, or `tx start alp` brings the selected window forward. Older X11 apps use one shared window and cannot reliably switch among concurrently running guests. Install multiple profiles with `tx install --distros debian,ubuntu,kali,alpine`; each receives the family-matched Ternux base desktop. `xgo` lists every installed guest and asks which desktop to start when there is more than one. Generic images without a Ternux package recipe are shown as shell-only. See the [support matrix](docs/audit/FEATURE-MATRIX.md) for tested scope and evidence limits.
-
-Use `tx start` to start the saved desktop; `xgo` lists installed guests in catalog order and asks which desktop guest to start. `tx` is the short CLI command. Use `db`/`dbr`/`dbroot`, `ub`/`ubr`/`ubroot`, `alp`/`alpr`/`alproot`, `archx`/`archroot`, `fed`/`fedr`, `suse`/`suser`, `vsh`/`vroot`, or `kali`/`kalir` for the corresponding user/root shells when those guests are installed. Start multiple desktops together, for example `tx start debian ubuntu kali alpine` or `tx start ub db kali alp`. Use `tx distro shell NAME` to enter a profile’s configured regular user (generic images keep their image default), or `tx distro exec NAME -- COMMAND` for any installed PRoot guest. Root remains explicit through `dbroot`, `ubroot`, `alproot` and the matching root aliases. Search PRoot-Distro images with `tx distro search QUERY`; install a generic OCI image with `tx distro image-install IMAGE[:TAG] [NAME]`. Generic images provide guest shells. Named distro profiles use the matching package-manager recipe; arbitrary OCI images provide guest shells until a family recipe is added. Android shared storage is denied by default in every managed guest. Grant only
-the directories a workload needs with `tx storage grant /sdcard/DIRECTORY`;
-`tx storage scoped-only` applies those grants, `tx storage allow-all` explicitly
-exposes the full `/sdcard` tree, and `tx storage deny-all` disables every bind
-without deleting saved grants. Termux must have Android storage permission for
-any grant or full-storage mode; use `termux-setup-storage` if it is not configured. New guest commands and desktop sessions use the saved policy; an already-running desktop keeps its existing mounts until that session exits.
-
-## What you get
-
-**Base desktop:** Debian 13 (Trixie) by default, or another named package-family recipe, in user-space PRoot with Xfce4,
-Termux:X11 display integration, and PulseAudio audio routing. The Debian/Ubuntu APT profile
-includes Bangla-capable Noto fonts and Avro phonetic input (Ctrl+Space). Alpine
-uses a checksum-pinned IBus m17n Avro phonetic engine because its stable APK
-repositories do not package that engine. Ctrl+Space cycles English and Bangla; Ternux syncs IBus's engine order with the preload list and adds an XFCE fallback for apps without an IBus input context. A shared X11 window-fit service keeps new windows inside each guest's phone-sized work area. No extra keyboard button is added to the panel. The base desktop includes VLC,
-PulseAudio Volume Control, Xfce Task Manager, Mousepad, Galculator, Evince PDF
-reader, Ternux Camera, Ternux Sound Recorder,
-Ristretto image viewer, and Firefox browser. Package-manager launchers keep their native names: Synaptic Package Manager (APT), APK, Pacman, DNF, Zypper, and XBPS. Non-APT entries open a menu backed by that distro's own package tools. App availability follows each distro family. Most optional workloads require an APT guest; Alpine currently supports Blender only. Evince is
-the default PDF reader; LibreOffice Draw is optional for editing PDF pages and exporting documents to other formats.
-Celestia is available as an optional astronomy simulator and is not installed by default. No mail client is installed or set as default. Evolution is available as an optional
-mail client; common providers can use OAuth, and other hosts support manual IMAP/POP
-setup. Firefox is installed in every fresh guest and handles OAuth in the guest;
-the Android default browser remains the fallback. One-click Camera, Photos, and Sound Recorder shortcuts
-are on the Xfce panel. Qt5 applications such as VLC use the matching GTK platform theme. The systemwide Ternux GTK theme covers apps, menus, and panel; custom Ternux
-Xfwm frames cover window borders and title bars. Two full theme palettes ship
-today, Green and Crimson, switchable live with `ternux theme set Green|Crimson`
-and no required desktop restart, with the current selection stored per guest. GTK client-side titlebar buttons, including Firefox controls, use visible Ternux styling. The
-Ternux icon theme uses original app, folder, Thunar-action, category, and panel
-icons, plus branded aliases for optional GUI apps such as Blender, GIMP,
-Krita, Inkscape, Audacity, Geany, and LibreOffice; Evince is a base app; Evolution has a branded icon when selected from optional software. Thunar actions have their own
-icon context. Adwaita remains the neutral fallback for uncommon or newly installed apps;
-Papirus is not inherited. A wallpaper gallery offers 15 named concepts in both Green and Crimson
-colorways (30 wallpapers total), browsable with `ternux wallpaper list` and
-applied with `ternux wallpaper set ID`; they preserve their proportions in
-landscape. Ternux Camera lists
-Android front/rear cameras and captures photos through Termux:API after Camera
-permission is granted to the Termux:API app. Each photo appears in the app preview after capture with its EXIF orientation corrected; compact controls fit the window. Photos save in the active guest at `~/Pictures/Ternux`. A validated capture is staged in Termux app storage, then copied into PRoot; no Gallery scan is performed. Ristretto is the
-default image viewer. Termux:API provides still-photo capture; it does not expose a continuous camera stream for live preview.
-Ternux Sound Recorder captures only after you press Start. Save as AAC/M4A by default, or choose MP3; MP3 is encoded with the guest FFmpeg. Recordings stay in the active guest at `~/Music/Ternux`.
-
-A native GTK Welcome Center opens automatically on the first successful
-desktop launch: it reads the live Green/Crimson theme to style itself and
-lists the current day-to-day command set, including theme, wallpaper, and
-log-viewer commands. It falls back to opening the project website in the
-included Firefox ESR only if the guest's GTK bindings are unavailable.
-Ubuntu uses Mozilla’s official ESR build because Ubuntu’s archive Firefox package
-requires Snap, which Ternux disables in PRoot.
-
-**Graphics:** every named desktop recipe installs its distro's Mesa GL driver
-and a GPU route. On Adreno/KGSL, auto prefers native distro Mesa Zink and
-Freedreno where packages exist; Debian Trixie uses the tested direct Zink +
-Turnip stack. VirGL is the compatibility route through the Android host graphics
-stack. Hardware acceleration depends on the guest packages, device and Android
-build. Use `ternux verify` and `glxinfo -B` inside the guest to inspect the
-renderer; opening a desktop alone does not prove hardware acceleration. `ternux gpu` and `ternux backend` inspect and manage the route. See
-[graphics persistence](docs/GRAPHICS-PERSISTENCE.md).
-
-**Optional software:** the interactive installer lets you choose individual
-packages or workload groups. Choices include developer toolchains and editors,
-Android SDK/NDK tools, Firefox, local AI runtimes, network
-utilities, media and graphics apps, office tools, and Blender. The base install
-stays smaller; choose only what you need. The `--all` profile needs roughly
-10.5–12.5 GB installed and about 14 GB free during setup. See
-[workload details](docs/WORKLOADS.md).
-
-**Local AI and GPU tools:** optional extensions provide llama.cpp CPU + Vulkan,
-plus a pinned Stable Diffusion CPU + Vulkan image generator preview; install
-with `ternux extension install llama-vulkan` or
-`ternux extension install stable-diffusion`. Model weights stay outside the runtime and can be used straight from shared
-storage. The separate Hexagon HTP extension remains
-experimental and device-specific. Blender and headless EEVEE tools are optional.
-See the [llama.cpp extension guide](guides/llama-vulkan-extension.md) for
-model setup and memory-conscious context settings. The [Stable Diffusion guide](guides/stable-diffusion-vulkan-extension.md)
-and [qualification guide](docs/ACCELERATOR-QUALIFICATION.md) cover current support limits
-and qualification gates.
-
-## Manage and troubleshoot
-
-The CLI can start, stop and restart a managed background desktop; report
-session, device and install state; run diagnostics and safe repair; verify the
-installation; inspect or update the graphics backend; capture GPU benchmarks
-and device profiles; view logs; update Ternux; manage extensions; and remove
-selected components. Commands support help, and documented commands also offer
-machine-readable JSON. The installer's own dashboard shows live per-package
-download progress during setup, and `ternux logs view` opens an interactive,
-live-following log viewer with search, export, and scrollback paging.
-
-```bash
-ternux info             # device and system summary
-ternux logs desktop show # recent desktop log
-ternux logs view         # interactive live-following log viewer
-ternux gpu show          # graphics route and renderer status
-ternux --help            # command list
-```
-
-See the [CLI reference](docs/CLI.md), [daily use](docs/USAGE.md), and
-[troubleshooting guide](docs/TROUBLESHOOTING.md) for exact behavior. Android
-memory pressure and vendor battery policies can still stop long-running PRoot
-sessions; Ternux reports diagnostics but cannot override every device policy.
-
-For Android app development on this same device, install ADT inside the Ternux
-Debian guest. The build-to-device workflow is validated on the shared Termux +
-PRoot host; use from inside the Ternux Xfce session is not formally tested yet.
-See the [ADT setup steps](docs/INSTALLATION.md#install-adt-tools-inside-the-ternux-debian-guest)
-and [ADT + Ternux notes](https://github.com/soobujmiah/adt/blob/main/docs/TERNUX_RELATIONSHIP.md).
-
-For Blender work, coding agents can use Ternux's local GPU MCP to check the
-render route and run scripts or scenes with the documented EEVEE setup. See the
-[MCP guide](tools/blender-gpu-mcp/README.md) and [render evidence](experiments/cartoon-pipeline/README.md).
+See [quick start](docs/QUICK-START.md) and [daily use](docs/USAGE.md) for
+every command and workflow in detail.
 
 ## More help
 
-- [Current capability and implementation status](docs/project/IMPLEMENTATION-STATUS.md): what exists, how it is exposed, and where qualification is limited.
-- [Project direction](docs/project/PROJECT-ROADMAP.md): current priorities, evidence gaps and engineering decisions.
-- [Deep documentation index](docs/README.md): installation, daily use, configuration, workloads, troubleshooting, architecture and CLI.
-- [Quick start](docs/QUICK-START.md): first install, launch and renderer check.
-- [Benchmarks](docs/BENCHMARKS.md): measured device results and their limits.
-- [Package-channel status](docs/TERMUX-APT.md): why the pinned source installer is the current route.
-
-With a terminal attached, the installer offers a keyboard checklist for one or
-more guest profiles (Space/number toggles, Enter confirms), followed by a
-categorized checklist for optional software. `q` keeps the base desktop;
-`--yes` installs the Debian base profile, while explicit `--with-*` flags or
-`--all` select additional workloads.
-
-The native GTK Manager provides local guest start/stop/restart, manager service
-and boot controls, and graphics backend actions. The loopback-only browser
-Control Center provides confirmed guest start/stop actions with durable,
-cancellable jobs; it is not a LAN administration service. The optional manager
-socket is a separate read-only service with four operations. Configuration
-backup excludes guest root filesystems, SSH is loopback-only, and cron currently
-supports one Ternux-owned backup job. See the [service architecture](docs/project/SERVICE-ARCHITECTURE.md)
-and [current capability status](docs/project/IMPLEMENTATION-STATUS.md).
-
-Hexagon HTP/QNN and wider accelerator qualification remain experimental; see the
-[accelerator qualification plan](docs/ACCELERATOR-QUALIFICATION.md).
+- [Quick start](docs/QUICK-START.md) — first install, launch, renderer check
+- [CLI reference](docs/CLI.md) — every command
+- [All features](docs/project/ALL-FEATURES.md) — complete status-tagged feature list
+- [Implementation status](docs/project/IMPLEMENTATION-STATUS.md) — support boundaries and evidence
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Benchmarks](docs/BENCHMARKS.md) — measured device results and limits
+- [Deep documentation index](docs/README.md) — installation, configuration, workloads, architecture
