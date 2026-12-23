@@ -20,6 +20,7 @@ tnx_cmd_info() {
   fi
 
   local android_ver android_sdk arch model manufacturer ram ram_available storage termux_ver gpu vulkan vulkan_state graphics_state backend phantom renderer cpu_cores load
+  local api_app api_pkg boot_app styling_app x11_pkg
 
   android_ver="$(tnx_detect_android_version)"
   android_sdk="$(tnx_detect_android_sdk)"
@@ -51,6 +52,12 @@ tnx_cmd_info() {
   renderer="$(tnx_detect_renderer)"
   graphics_state="$(tnx_detect_graphics_state "$vulkan_state" "$renderer")"
 
+  tnx_detect_termux_api_app_installed && api_app=installed || api_app="not installed"
+  tnx_has_cmd termux-camera-photo && api_pkg=installed || api_pkg="not installed"
+  tnx_detect_termux_boot_app_installed && boot_app=installed || boot_app="not installed"
+  tnx_detect_termux_styling_app_installed && styling_app=installed || styling_app="not installed"
+  tnx_has_cmd termux-x11 && x11_pkg=installed || x11_pkg="not installed"
+
   # JSON output
   if [ "${TERNUX_JSON:-0}" = "1" ]; then
     tnx_json_object "info" "ok" \
@@ -71,7 +78,12 @@ tnx_cmd_info() {
       "graphics_state" "$graphics_state" \
       "backend" "$backend" \
       "renderer" "${renderer:-unknown}" \
-      "phantom_process_killer" "$phantom"
+      "phantom_process_killer" "$phantom" \
+      "termux_api_app" "$api_app" \
+      "termux_api_package" "$api_pkg" \
+      "termux_boot_app" "$boot_app" \
+      "termux_styling_app" "$styling_app" \
+      "termux_x11_package" "$x11_pkg"
     return 0
   fi
 
@@ -94,5 +106,11 @@ tnx_cmd_info() {
   tnx_print_field 'Backend:' "$backend"
   tnx_print_field 'Renderer:' "${renderer:-unknown}"
   tnx_print_field 'Phantom process killer:' "$phantom"
+  printf "  ${TNX_CC}Companions${TNX_C0}\n"
+  tnx_print_field 'Termux:API app:' "$api_app"
+  tnx_print_field 'Termux:API package:' "$api_pkg"
+  tnx_print_field 'Termux:Boot app:' "$boot_app"
+  tnx_print_field 'Termux:Styling app:' "$styling_app"
+  tnx_print_field 'Termux:X11 package:' "$x11_pkg"
   echo ""
 }

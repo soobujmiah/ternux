@@ -59,6 +59,46 @@ tnx_detect_termux_version() {
 }
 
 # ---------------------------------------------------------------------------
+# Generic Android companion-app detection, shared by every Termux:*
+# companion check (API, Boot, Styling, ...) instead of each one
+# reimplementing its own binder-call fallback chain.
+#
+# Android's `cmd package path`/`pm path` binder calls can be slow under
+# load and their exact output format has drifted across Android
+# versions, so this tries both commands' "path" subcommand first (most
+# specific), then falls back to each command's broader "list packages"
+# subcommand (more tolerant of path-output format changes) before
+# concluding the companion app truly isn't installed. 5s, not 3s: a busy
+# package-manager service on some devices was seen to exceed 3s.
+# ---------------------------------------------------------------------------
+tnx_detect_android_app_installed() {
+  local package_id="$1" android_cmd pm_cmd app_path
+  android_cmd="$(command -v cmd 2>/dev/null || true)"
+  pm_cmd="$(command -v pm 2>/dev/null || true)"
+  tnx_has_cmd timeout || return 1
+
+  if [ -n "$android_cmd" ]; then
+    app_path="$(timeout 5 "$android_cmd" package path "$package_id" 2>/dev/null || true)"
+    [[ "$app_path" == package:* ]] && return 0
+  fi
+  if [ -n "$pm_cmd" ]; then
+    app_path="$(timeout 5 "$pm_cmd" path "$package_id" 2>/dev/null || true)"
+    [[ "$app_path" == package:* ]] && return 0
+  fi
+  if [ -n "$android_cmd" ] && timeout 5 "$android_cmd" package list packages "$package_id" 2>/dev/null | grep -qxF "package:$package_id"; then
+    return 0
+  fi
+  if [ -n "$pm_cmd" ] && timeout 5 "$pm_cmd" list packages "$package_id" 2>/dev/null | grep -qxF "package:$package_id"; then
+    return 0
+  fi
+  return 1
+}
+
+tnx_detect_termux_api_app_installed() { tnx_detect_android_app_installed com.termux.api; }
+tnx_detect_termux_boot_app_installed() { tnx_detect_android_app_installed com.termux.boot; }
+tnx_detect_termux_styling_app_installed() { tnx_detect_android_app_installed com.termux.styling; }
+
+# ---------------------------------------------------------------------------
 # GPU Detection
 # ---------------------------------------------------------------------------
 tnx_detect_gpu() {

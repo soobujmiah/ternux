@@ -69,7 +69,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.backup.recover]="Recover an interrupted configuration restore journal."
   [manager.backup.restore]="Restore a previously inspected backup using its exact manifest digest."
   [manager.boot.disable]="Disable optional Termux:Boot autostart for the manager service."
-  [manager.boot.enable]="Enable optional Termux:Boot autostart for the manager service."
+  [manager.boot.enable]="Enable optional Termux:Boot autostart for the manager service and, if already installed, cronie's crond."
   [manager.boot.status]="Read optional Termux:Boot autostart state for the manager service."
   [manager.capabilities]="List registered manager operations and declared execution safety features."
   [manager.cron]="Read-only cron daemon and Ternux-owned job registry diagnostic."
@@ -1035,6 +1035,18 @@ export HOME="/data/data/com.termux/files/home"
 export PATH="$PREFIX/bin:$PATH"
 log_dir="$PREFIX/tmp/ternux"
 mkdir -p "$log_dir" 2>/dev/null
+# Also start cronie's crond if it is already installed (SCHED-001): any
+# scheduled job enabled through `tx manager cron`/`schedule enable` only
+# fires after a reboot if crond itself is running again, and Termux:Boot
+# does not restart it on its own. This never installs cronie -- only
+# starts the daemon when it is already present, matching
+# SCHEDULER-DESIGN.md's "installation and daemon start are explicit
+# operations" for a fresh install, while a user who already explicitly
+# installed cronie and enabled a job clearly expects it to survive a
+# reboot. A safe no-op if cronie was never installed.
+if command -v crond >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1; then
+  crond >/dev/null 2>&1
+fi
 [ -x "$PREFIX/bin/ternux" ] || exit 0
 exec "$PREFIX/bin/ternux" manager start >>"$log_dir/managerd-boot.log" 2>&1
 TNXMANAGERBOOT

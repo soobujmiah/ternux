@@ -333,7 +333,12 @@ tx manager backup recover
 নকশার সাথে মিল রেখে এটিও ঐচ্ছিকই থাকে। `tx manager boot enable` একটি স্ক্রিপ্ট
 `~/.termux/boot/`-এ লেখে, যা ডিভাইস রিবুটের পর `tx manager start` চালায় —
 এর জন্য পৃথক `Termux:Boot` অ্যাপ প্রয়োজন; `tx manager boot disable` সেটি
-মুছে দেয়; `tx manager boot status` এটি চালু আছে কিনা জানায়।
+মুছে দেয়; `tx manager boot status` এটি চালু আছে কিনা জানায়। ঐ স্ক্রিপ্ট
+`cronie`-র `crond`-ও রিবুটের পর চালু করে দেয় যদি সেটি আগে থেকে ইনস্টল করা
+থাকে, `manager` `service` চালু হওয়ার আগেই -- ফলে `cron enable`/`schedule
+enable` (`SCHED-001`) দিয়ে চালু করা কোনো `job` রিবুটের পরও চলতে থাকে। এটি
+কখনো `cronie` ইনস্টল করে না; যে ডিভাইসে এটি ইনস্টল করা নেই, সেখানে কিছু
+বদলায় না।
 
 ```bash
 tx manager start [--json]
@@ -786,8 +791,14 @@ ternux gpu update --json
 দিতে পারেনি। কোনো ডেস্কটপ প্রদর্শন চালু না থাকলে গ্রাফিক্স অবস্থা
 `DISPLAY_STOPPED` দেখায়। অ্যান্ড্রয়েডের কোনো সংস্করণে সেটিংস-এ টার্মাক্সের
 প্রবেশাধিকার না থাকলে ফ্যান্টম প্রসেস সেটিং চালু বা বন্ধ অনুমান না করে পড়া
-যাচ্ছে না বলে দেখায়। ডেস্কটপের চলতি অবস্থা দেখতে `tx status [DISTRO]`, আর
-হোস্টের প্রস্তুতি দেখতে `tx doctor --quick` চালান।
+যাচ্ছে না বলে দেখায়। একটি `Companions` অংশ দেখায় `Termux:API`, `Termux:Boot`
+ও `Termux:Styling` `companion app` ইনস্টল করা আছে কি না (`cmd`/`pm package
+path` দিয়ে যাচাই করা, ঠিক যেভাবে `tx cam`/`tx mic` করে), সাথে `termux-api`
+`package` (`termux-camera-photo`/`termux-microphone-record` `CLI` `tool`
+গুলো) ও `termux-x11` `package` ইনস্টল আছে কি না -- কোনো `app` ইনস্টল থাকার
+মানে এই না যে তার সাথে মেলানো `Termux` `package`-ও ইনস্টল আছে। ডেস্কটপের
+চলতি অবস্থা দেখতে `tx status [DISTRO]`, আর হোস্টের প্রস্তুতি দেখতে
+`tx doctor --quick` চালান।
 
 জিপিইউ শনাক্ত করতে অ্যান্ড্রয়েডের গ্রাফিক্স বৈশিষ্ট্য ও কার্নেল ইন্টারফেস দেখা
 হয়। কেজিএসএল-সহ অ্যাড্রেনো হলে কেবল সমর্থিত গেস্ট বিন্যাসে জিঙ্ক/টার্নিপ পথ

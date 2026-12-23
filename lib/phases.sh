@@ -1577,35 +1577,7 @@ _tnx_configure_pulse_bridge() {
   return 0
 }
 
-tnx_termux_api_app_installed() {
-  local android_cmd pm_cmd app_path
-  android_cmd="$(command -v cmd 2>/dev/null || true)"
-  pm_cmd="$(command -v pm 2>/dev/null || true)"
-  tnx_has_cmd timeout || return 1
-
-  # Android's `cmd package path`/`pm path` binder calls can be slow under
-  # load and their exact output format has drifted across Android
-  # versions, so this tries both commands' "path" subcommand first (most
-  # specific), then falls back to each command's broader "list packages"
-  # subcommand (more tolerant of path-output format changes) before
-  # concluding the companion app truly isn't installed. 5s, not 3s: a busy
-  # package-manager service on some devices was seen to exceed 3s.
-  if [ -n "$android_cmd" ]; then
-    app_path="$(timeout 5 "$android_cmd" package path com.termux.api 2>/dev/null || true)"
-    [[ "$app_path" == package:* ]] && return 0
-  fi
-  if [ -n "$pm_cmd" ]; then
-    app_path="$(timeout 5 "$pm_cmd" path com.termux.api 2>/dev/null || true)"
-    [[ "$app_path" == package:* ]] && return 0
-  fi
-  if [ -n "$android_cmd" ] && timeout 5 "$android_cmd" package list packages com.termux.api 2>/dev/null | grep -q '^package:com\.termux\.api$'; then
-    return 0
-  fi
-  if [ -n "$pm_cmd" ] && timeout 5 "$pm_cmd" list packages com.termux.api 2>/dev/null | grep -q '^package:com\.termux\.api$'; then
-    return 0
-  fi
-  return 1
-}
+tnx_termux_api_app_installed() { tnx_detect_android_app_installed com.termux.api; }
 
 tnx_request_microphone_permission() {
   local recorder="termux-microphone-record"

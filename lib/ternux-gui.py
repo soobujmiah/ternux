@@ -559,6 +559,258 @@ class DiagnosticsSection(Gtk.Box):
 INSTALL_DISTROS = ["debian", "ubuntu", "kali", "alpine"]
 
 
+class NewScheduleDialog(Gtk.Dialog):
+    """New scheduled job dialog for ScheduleSection's "New job..." button,
+    wrapping manager.schedule.create (SCHED-001 second slice). The
+    operation dropdown only offers the same allowlisted operation IDs
+    lib/manager/cron.sh's TNX_SCHEDULE_ALLOWED_OPERATIONS enforces
+    server-side -- this dialog cannot submit anything that allowlist
+    would reject anyway, it just avoids a round-trip rejection for the
+    common case. This is a fast, synchronous CLI call (unlike guest
+    install), so there is no job-status polling: success closes the
+    dialog immediately, failure keeps it open with an error.
+    """
+
+    OPERATIONS = ["manager.backup.create"]
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(title="New scheduled job", transient_for=window, modal=True)
+        self.window = window
+        self.set_default_size(340, 0)
+
+        box = self.get_content_area()
+        box.set_spacing(6)
+        box.set_border_width(12)
+
+        box.pack_start(Gtk.Label(label="Job ID (lowercase letters, digits, hyphens):", xalign=0), False, False, 0)
+        self.id_entry = Gtk.Entry()
+        self.id_entry.set_placeholder_text("e.g. weekly-report")
+        box.pack_start(self.id_entry, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="Name:", xalign=0), False, False, 0)
+        self.name_entry = Gtk.Entry()
+        box.pack_start(self.name_entry, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="Operation:", xalign=0), False, False, 0)
+        self.operation_combo = Gtk.ComboBoxText()
+        for operation_id in self.OPERATIONS:
+            self.operation_combo.append(operation_id, operation_id)
+        self.operation_combo.set_active(0)
+        box.pack_start(self.operation_combo, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="Schedule (five-field cron expression):", xalign=0), False, False, 0)
+        self.schedule_entry = Gtk.Entry()
+        self.schedule_entry.set_text("0 3 * * *")
+        box.pack_start(self.schedule_entry, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="Timezone (blank = device's current zone):", xalign=0), False, False, 0)
+        self.timezone_entry = Gtk.Entry()
+        box.pack_start(self.timezone_entry, False, False, 0)
+
+        self.enabled_check = Gtk.CheckButton(label="Enable immediately")
+        box.pack_start(self.enabled_check, False, False, 0)
+
+        self.status_label = Gtk.Label(label="", xalign=0)
+        self.status_label.set_line_wrap(True)
+        box.pack_start(self.status_label, False, False, 0)
+
+        self.cancel_button = self.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        self.create_button = self.add_button("Create", Gtk.ResponseType.OK)
+        self.create_button.get_style_context().add_class("suggested-action")
+        self.connect("response", self._on_response)
+        self.show_all()
+
+    def run_and_destroy(self):
+        self.run()
+        self.destroy()
+
+    def _fields(self):
+        return (
+            self.id_entry, self.name_entry, self.operation_combo,
+            self.schedule_entry, self.timezone_entry, self.enabled_check,
+            self.cancel_button, self.create_button,
+        )
+
+    def _on_response(self, _dialog, response):
+        if response != Gtk.ResponseType.OK:
+            return
+        job_id = self.id_entry.get_text().strip()
+        name = self.name_entry.get_text().strip()
+        operation_id = self.operation_combo.get_active_id()
+        schedule = self.schedule_entry.get_text().strip()
+        timezone = self.timezone_entry.get_text().strip()
+        if not job_id or not name or not schedule or not operation_id:
+            self.status_label.set_text("Job ID, name, and schedule are required.")
+            return
+        for field in self._fields():
+            field.set_sensitive(False)
+        self.create_button.set_label("Creating…")
+
+        def worker():
+            args = [
+                "manager", "schedule", "create",
+                "--id", job_id, "--name", name,
+                "--operation", operation_id, "--schedule", schedule,
+            ]
+            if timezone:
+                args += ["--timezone", timezone]
+            if self.enabled_check.get_active():
+                args.append("--enabled")
+            ok = run_cli_action(*args, timeout=15)
+            GLib.idle_add(self._on_done, ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_done(self, ok: bool):
+        if ok:
+            self.destroy()
+            return False
+        self.status_label.set_text("Could not create the job; check `tx manager schedule create` for details.")
+        self.create_button.set_label("Create")
+        for field in self._fields():
+            field.set_sensitive(True)
+        return False
+
+
+class ScheduleRow(Gtk.Box):
+    def __init__(self, window: "ManagerWindow", section: "ScheduleSection", job: dict):
+        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.window = window
+        self.section = section
+        self.job_id = job.get("id", "")
+        enabled = bool(job.get("enabled"))
+
+        label = Gtk.Label(
+            label=(
+                f"{job.get('name', self.job_id)} — {job.get('schedule', '')} "
+                f"({job.get('timezone', '')}) · {'enabled' if enabled else 'disabled'}"
+            ),
+            xalign=0,
+        )
+        label.set_line_wrap(True)
+        self.pack_start(label, True, True, 0)
+
+        self.toggle_button = Gtk.Button(label="Disable" if enabled else "Enable")
+        self.toggle_button.connect("clicked", self._on_toggle)
+        self.pack_start(self.toggle_button, False, False, 0)
+
+        self.remove_button = Gtk.Button(label="Remove")
+        self.remove_button.connect("clicked", self._on_remove)
+        self.pack_start(self.remove_button, False, False, 0)
+
+        capabilities = window.capabilities
+        self.toggle_button.set_sensitive(operation_allowed(
+            capabilities, "manager.schedule.disable" if enabled else "manager.schedule.enable"
+        ))
+        self.remove_button.set_sensitive(operation_allowed(capabilities, "manager.schedule.remove"))
+
+    def _busy(self):
+        self.toggle_button.set_sensitive(False)
+        self.remove_button.set_sensitive(False)
+
+    def _on_toggle(self, _button):
+        verb = "disable" if self.toggle_button.get_label() == "Disable" else "enable"
+        self._busy()
+
+        def worker():
+            run_cli_action("manager", "schedule", verb, "--id", self.job_id, timeout=15)
+            GLib.idle_add(self.section.refresh)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_remove(self, _button):
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"Remove scheduled job '{self.job_id}'?",
+        )
+        dialog.format_secondary_text(
+            "This deletes the crontab trigger (if enabled) and the job's record. This cannot be undone."
+        )
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        remove_button = dialog.add_button("Remove", Gtk.ResponseType.OK)
+        remove_button.get_style_context().add_class("destructive-action")
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK:
+            return
+        self._busy()
+
+        def worker():
+            run_cli_action("manager", "schedule", "remove", "--id", self.job_id, timeout=15)
+            GLib.idle_add(self.section.refresh)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+
+class ScheduleSection(Gtk.Box):
+    """Native GTK panel for the general multi-job scheduler (SCHED-001
+    second slice). Lists every job `manager.schedule.list` reports --
+    whether created here or through the legacy `cron enable --job
+    backup-create` path -- with per-job enable/disable/remove and a "New
+    job..." dialog wrapping manager.schedule.create. Mirrors SSHSection's
+    CLI-wrapping pattern: this panel never parses cron syntax or writes
+    crontab itself, it only calls the same typed CLI operations `tx
+    manager schedule` already validates and executes.
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.get_style_context().add_class("gui-section")
+
+        header_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header = Gtk.Label(label="Scheduled Jobs")
+        header.set_xalign(0)
+        header.get_style_context().add_class("section-title")
+        header_row.pack_start(header, True, True, 0)
+        self.new_button = Gtk.Button(label="New job…")
+        self.new_button.connect("clicked", self._on_new_clicked)
+        header_row.pack_start(self.new_button, False, False, 0)
+        self.pack_start(header_row, False, False, 0)
+
+        self.status_label = Gtk.Label(label="")
+        self.status_label.set_xalign(0)
+        self.status_label.set_line_wrap(True)
+        self.status_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.status_label, False, False, 0)
+
+        self.job_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.pack_start(self.job_list, False, False, 0)
+
+        self.refresh()
+
+    def _on_new_clicked(self, _button):
+        dialog = NewScheduleDialog(self.window)
+        dialog.run_and_destroy()
+        self.refresh()
+
+    def refresh(self):
+        try:
+            result = run_cli_json("manager", "schedule", "list")
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+            result = {}
+        jobs = result.get("jobs") if isinstance(result.get("jobs"), list) else None
+
+        for child in list(self.job_list.get_children()):
+            self.job_list.remove(child)
+        if jobs is None:
+            self.status_label.set_text("Scheduled-job status unavailable; check `tx manager schedule list`.")
+        elif not jobs:
+            self.status_label.set_text("No scheduled jobs.")
+        else:
+            self.status_label.set_text(f"{len(jobs)} scheduled job(s).")
+            for job in jobs:
+                self.job_list.pack_start(ScheduleRow(self.window, self, job), False, False, 0)
+        self.job_list.show_all()
+
+        capabilities = self.window.capabilities
+        self.new_button.set_sensitive(operation_allowed(capabilities, "manager.schedule.create"))
+        return False
+
+
 class InstallWizardDialog(Gtk.Dialog):
     """GUI-002 Phase D: the install wizard. Wraps manager.guest.install
     --background the same way GuestRow.on_uninstall_clicked wraps
@@ -711,6 +963,8 @@ class ManagerWindow(Gtk.Window):
         sections.pack_start(self.service_section, False, False, 0)
         self.ssh_section = SSHSection(self)
         sections.pack_start(self.ssh_section, False, False, 0)
+        self.schedule_section = ScheduleSection(self)
+        sections.pack_start(self.schedule_section, False, False, 0)
         sections.pack_start(BackendSection(self), False, False, 0)
         self.diagnostics_section = DiagnosticsSection(self)
         sections.pack_start(self.diagnostics_section, False, False, 0)
@@ -766,6 +1020,7 @@ class ManagerWindow(Gtk.Window):
         self.install_button.set_sensitive(operation_allowed(self.capabilities, "manager.guest.install"))
         self.service_section.refresh()
         self.ssh_section.refresh()
+        self.schedule_section.refresh()
         self.diagnostics_section.refresh()
         try:
             status = run_cli_json("manager", "status")
