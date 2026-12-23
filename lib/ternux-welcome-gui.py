@@ -3,15 +3,14 @@
 
 The native GTK Welcome Center (not a browser tab) is the first-run
 experience; lib/ternux-welcome.sh only falls back to the website or a
-text dialog if this script itself cannot start. Colors follow whichever
-of Ternux's Green/Crimson themes is active, read live from xfconf, so
-this never looks out of place next to the rest of the desktop — the
-hex values below must stay in sync with tools/ternux_palette.py (the
+text dialog if this script itself cannot start. Colors follow Ternux's
+Green theme, read live from xfconf, so this never looks out of place
+next to the rest of the desktop — the hex values below must stay in
+sync with tools/ternux_palette.py (the
 same values GTK CSS/xfwm4/terminalrc in the parent repo are generated
 from); tests/focused.sh checks both files' PALETTES dicts match.
 """
 import os
-import subprocess
 from pathlib import Path
 import gi
 
@@ -27,22 +26,11 @@ PALETTES = {
         bg="#101816", surface="#17221e", fg="#e4f3eb", muted="#a4b8ad",
         accent="#39e68c", accent_dark="#08784c", border="#34483e",
     ),
-    "crimson": dict(
-        bg="#190f12", surface="#241419", fg="#f7e8eb", muted="#bfa0a6",
-        accent="#e2425c", accent_dark="#c23350", border="#4a2a30",
-    ),
 }
 
 
 def active_colorway():
-    try:
-        name = subprocess.run(
-            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
-            capture_output=True, text=True, timeout=3,
-        ).stdout.strip().lower()
-    except (OSError, subprocess.SubprocessError):
-        name = ""
-    return "crimson" if name == "crimson" else "green"
+    return "green"
 
 
 def add_section(box, title, text):
@@ -130,7 +118,7 @@ def main():
 
     add_section(content, "PROJECT & DEVELOPER", "Maintained by Sobuj Miah\nsoobujmiah.github.io/ternux\ngithub.com/soobujmiah/ternux")
     add_section(content, "QUICK USAGE", "Apps: Applications menu · Xfce Terminal\nCommands: ternux info / status / doctor\nBangla Avro: Ctrl+Space switches language.")
-    add_section(content, "LOOK & FEEL", "Wallpapers: ternux wallpaper list / set <id>\nThemes: ternux theme list / set Green / set Crimson")
+    add_section(content, "LOOK & FEEL", "Wallpapers: ternux wallpaper list / set <id>\nTheme: ternux theme list / set Green")
     add_section(content, "GPU BENCHMARK", "Termux host: ternux benchmark\nKeep the desktop open while it runs. Scores are measurements, not guarantees.")
     add_section(content, "MORE", "Full guide: ternux guides (also run inside Debian)\nFirefox is included; return to Termux with Android Back or the session switcher.")
 

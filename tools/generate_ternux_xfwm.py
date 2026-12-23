@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Generate original, touch-friendly Ternux Xfwm frame assets.
 
-Parametrized by theme name + palette so the same generator produces
-every Ternux xfwm4 theme (Green, Crimson, ...) from one source of
-truth instead of hand-editing duplicated per-theme copies. The
-close-button "danger red" stays fixed across themes (standard
-destructive-action convention) rather than following the accent
-color, even when the accent itself is reddish (Crimson).
+Parametrized by theme name + palette so the generator produces every
+Ternux xfwm4 theme (currently just Green) from one source of truth
+instead of hand-editing a duplicated copy. The close-button "danger
+red" stays fixed (standard destructive-action convention) rather than
+following the accent color.
 """
 import sys
 from pathlib import Path
@@ -28,16 +27,10 @@ _XFWM_DERIVED = {
         inactive_fill=(27, 42, 35, 210),
         active_fill=(35, 60, 47, 250),
     ),
-    "Crimson": dict(
-        accent_prelight_fg=(40, 10, 16, 255),
-        accent_prelight_outline=(247, 160, 175, 255),
-        inactive_fill=(42, 24, 28, 210),
-        active_fill=(58, 33, 39, 250),
-    ),
 }
 
 THEMES = {}
-for _name, _key in (("Green", "green"), ("Crimson", "crimson")):
+for _name, _key in (("Green", "green"),):
     _p = PALETTES[_key]
     THEMES[_name] = dict(
         active=hex_to_rgba(_p["surface"]),

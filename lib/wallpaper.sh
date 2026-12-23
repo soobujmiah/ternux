@@ -68,10 +68,7 @@ _tnx_wallpaper_active_theme() {
 }
 
 _tnx_wallpaper_colorway_for_theme() {
-  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
-    crimson) printf 'crimson\n' ;;
-    *)       printf 'green\n' ;;
-  esac
+  printf 'green\n'
 }
 
 _tnx_wallpaper_list() {

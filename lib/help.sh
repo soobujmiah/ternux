@@ -60,7 +60,7 @@ tnx_help() {
   tnx_help_tree_row backend '[show|set|detect|update]'
   tnx_help_tree_row gpu '[show|update]'
   tnx_help_tree_row wallpaper '[list|current|set NAME|refresh] [DISTRO]'
-  tnx_help_tree_row theme '[show|list|set Green|Crimson] [DISTRO]'
+  tnx_help_tree_row theme '[show|list|set Green] [DISTRO]'
   tnx_print_two_col mic 'Request Android microphone permission'
   tnx_print_two_col cam 'Request Android camera permission'
   tnx_print_two_col update '[run|check]'
@@ -373,7 +373,7 @@ Usage: tx theme <subcommand> [DISTRO]
 Subcommands:
   show [DISTRO]            Show the active theme
   list [DISTRO]            List available themes, marking the active one
-  set <Green|Crimson> [DISTRO]  Switch themes live and follow the active wallpaper's colorway
+  set <Green> [DISTRO]  Switch themes live and follow the active wallpaper's colorway
 
 System theme and window decorations switch live. Already-open GTK apps
 keep their previous accent styling until reopened (a GTK limitation,

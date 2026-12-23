@@ -1,5 +1,5 @@
 # =============================================================================
-#  ternux — Theme switching (Green / Crimson)
+#  ternux — Theme switching (Green)
 #
 #  Live-switches the installed system theme (xsettings ThemeName, xfwm4
 #  decorations), refreshes the per-user GTK managed override with the
@@ -33,7 +33,7 @@
 # shellcheck source=lib/wallpaper.sh
 . "$(dirname "${BASH_SOURCE[0]}")/wallpaper.sh"
 
-TNX_THEMES="Green Crimson"
+TNX_THEMES="Green"
 
 # ---------------------------------------------------------------------------
 # tnx_cmd_theme
@@ -46,15 +46,14 @@ tnx_cmd_theme() {
     list|--list) _tnx_theme_list "${1:-}" ;;
     set|--set)   _tnx_theme_set "${1:-}" "${2:-}" ;;
     --help|-h)   tnx_help_theme ;;
-    *) tnx_fail "Usage: ternux theme [show|list|set <Green|Crimson>] [DISTRO]"; return 1 ;;
+    *) tnx_fail "Usage: ternux theme [show|list|set <Green>] [DISTRO]"; return 1 ;;
   esac
 }
 
 _tnx_theme_canonical() {
   case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
-    green)   printf 'Green\n' ;;
-    crimson) printf 'Crimson\n' ;;
-    *)       return 1 ;;
+    green) printf 'Green\n' ;;
+    *)     return 1 ;;
   esac
 }
 
@@ -115,7 +114,7 @@ _tnx_theme_show() {
 
 _tnx_theme_set() {
   local requested="$1" distro
-  [ -n "$requested" ] || { tnx_fail "Usage: ternux theme set <Green|Crimson> [DISTRO]"; return 1; }
+  [ -n "$requested" ] || { tnx_fail "Usage: ternux theme set <Green> [DISTRO]"; return 1; }
   local name; name="$(_tnx_theme_canonical "$requested")" || {
     tnx_fail "Unknown theme '$requested'. Valid: $TNX_THEMES"
     return 1
