@@ -115,6 +115,7 @@ tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx manager guest install NAME [--idempotency-key KEY] [--background]
 tx manager job status JOB_ID [--json]
 ```
 
@@ -248,9 +249,27 @@ status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়�
 `prompt` যা `--yes` এড়িয়ে যায় তা নয়। এটি `--background` সমর্থন করে না:
 `install`-এর বিপরীতে, আগে থেকে থামানো একটি `container` সরানো একটিমাত্র
 সীমাবদ্ধ কল, কয়েক-মিনিট-ব্যাপী কাজ নয় যার জন্য `poll` করার মতো স্থায়ী `job`
-দরকার। পূর্ণ গেস্ট `install` `wizard` (`distro/profile/workload` নির্বাচন,
-আর এমন কয়েক-মিনিট-ব্যাপী কাজের জন্য প্রকৃতপক্ষে যে `async` `job` নকশা
-দরকার) আলাদা, বড়, এখনও-শুরু-না-হওয়া কাজ হিসেবেই থেকে যায়।
+দরকার।
+
+`tx manager guest install NAME [--idempotency-key KEY] [--background]`
+(`GUI-002` `Phase D`-র `install wizard`) হলো `tx install --distro NAME
+--resume --yes`-র টাইপড রূপ। `start`/`stop`/`restart`/`uninstall`-এর বিপরীতে,
+এর কোনো `PLAN_ID` লাগে না — `guest`-টি তো এখনো তৈরিই হয়নি, তাই আগের কোনো
+অবস্থা `stale` হওয়ার প্রশ্নই নেই। `--resume` সবসময় পাঠানো হয়, তাই পুনরায়
+চেষ্টা করা বা `--background`-এ `relaunch` হওয়া কল একটি আংশিক-সম্পন্ন আগের
+চেষ্টার বিরুদ্ধে নিরাপদ থাকে — `guest`-`lifecycle` `operation`-গুলোর জন্য
+`--background` যে একই নিরাপত্তা-গুণের উপর নির্ভর করে। `Install` কয়েক-মিনিট-ব্যাপী
+ও `network`-নির্ভর বলে, `native` `GTK` `Manager`-এর `install wizard dialog` সবসময়
+`--background` ব্যবহার করে এবং অগ্রগতির জন্য `tx manager job status JOB_ID`
+`poll` করে — `tnx_install`-এর নিজস্ব, আগে থেকেই `resume`-সক্ষম `phase loop` চলার
+সাথে সাথে প্রতিটি `real install phase` (`preflight`, `packages`, `debian`, ...
+`verify`) রিপোর্ট হয়, একটিমাত্র `flat "installing"` অবস্থা নয়। এই `slice`-এ
+`install`-এর জন্য `job`-ভিত্তিক `cancellation` সমর্থিত নয় (`Control Center`-এর
+`browser-only guest start/stop/restart cancellation`-এর বিপরীতে) — ভবিষ্যতের
+কোনো `slice` একইভাবে তা যোগ করতে পারে। `GTK wizard`-এ `distro/profile/workload`
+`picker` বর্তমানে ৪টি `maintained profile`-এ (`Debian`, `Ubuntu`, `Kali`, `Alpine`)
+নির্দিষ্ট; `CLI installer`-এর নিজস্ব `interactive checklist`-এর মতো একটি
+পূর্ণাঙ্গ `picker` আলাদা, বড় কাজ হিসেবেই থেকে যায়।
 
 `tx manager job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` এবং `phase`) তার `ID`

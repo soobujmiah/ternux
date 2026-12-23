@@ -551,6 +551,114 @@ class DiagnosticsSection(Gtk.Box):
         self.run_button.set_sensitive(operation_allowed(self.window.capabilities, "manager.doctor"))
 
 
+# The 4 maintained desktop profiles (docs/project/IMPLEMENTATION-STATUS.md);
+# other named recipes and generic OCI images stay CLI-only for now (`tx
+# distro search`/`image-install`), matching this wizard's deliberately
+# narrow v1 scope -- a full profile/workload picker is a separate,
+# larger piece of work, not this slice's job.
+INSTALL_DISTROS = ["debian", "ubuntu", "kali", "alpine"]
+
+
+class InstallWizardDialog(Gtk.Dialog):
+    """GUI-002 Phase D: the install wizard. Wraps manager.guest.install
+    --background the same way GuestRow.on_uninstall_clicked wraps
+    manager.guest.uninstall -- this dialog's own Install button is the
+    real confirmation gate, matching that operation's model. Unlike
+    uninstall, install is multi-minute and network-dependent, so it
+    always runs through --background and polls manager.job.status for
+    progress instead of blocking synchronously.
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(title="Install a guest", transient_for=window, modal=True)
+        self.window = window
+        self.job_id: str | None = None
+        self._poll_source: int | None = None
+        self.set_default_size(320, 0)
+
+        box = self.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+
+        box.pack_start(Gtk.Label(label="Choose a distro to install:", xalign=0), False, False, 0)
+        self.distro_combo = Gtk.ComboBoxText()
+        for name in INSTALL_DISTROS:
+            self.distro_combo.append(name, name.capitalize())
+        self.distro_combo.set_active(0)
+        box.pack_start(self.distro_combo, False, False, 0)
+
+        self.status_label = Gtk.Label(label="", xalign=0)
+        self.status_label.set_line_wrap(True)
+        box.pack_start(self.status_label, False, False, 0)
+
+        self.cancel_button = self.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        self.install_button = self.add_button("Install", Gtk.ResponseType.OK)
+        self.install_button.get_style_context().add_class("suggested-action")
+        self.connect("response", self._on_response)
+        self.show_all()
+
+    def run_and_destroy(self):
+        self.run()
+        if self._poll_source is not None:
+            GLib.source_remove(self._poll_source)
+        self.destroy()
+
+    def _on_response(self, _dialog, response):
+        if response != Gtk.ResponseType.OK or self.job_id is not None:
+            return
+        distro = self.distro_combo.get_active_id()
+        if not distro:
+            return
+        self.distro_combo.set_sensitive(False)
+        self.cancel_button.set_sensitive(False)
+        self.install_button.set_sensitive(False)
+        self.install_button.set_label("Starting…")
+        self.status_label.set_text(f"Starting {distro} install…")
+
+        def worker():
+            try:
+                result = run_cli_json(
+                    "manager", "guest", "install", distro,
+                    "--idempotency-key", uuid.uuid4().hex, "--background", timeout=15,
+                )
+                job_id = result.get("job_id") if result.get("status") == "accepted" else None
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                job_id = None
+            GLib.idle_add(self._on_started, job_id)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_started(self, job_id: str | None):
+        if job_id is None:
+            self.status_label.set_text("Could not start the install; check `tx manager guest install` for details.")
+            self.cancel_button.set_sensitive(True)
+            self.cancel_button.set_label("Close")
+            return False
+        self.job_id = job_id
+        self.status_label.set_text(f"Install job {job_id[:8]}… queued.")
+        self._poll_source = GLib.timeout_add_seconds(2, self._poll)
+        return False
+
+    def _poll(self):
+        try:
+            result = run_cli_json("manager", "job", "status", self.job_id, timeout=10)
+            job = result.get("job") if result.get("found") else None
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+            job = None
+        if job is None:
+            self.status_label.set_text(f"Install job {self.job_id[:8]}… status unavailable; check `tx manager job status {self.job_id}`.")
+            return True
+        state, phase = job.get("state"), job.get("phase", "")
+        self.status_label.set_text(f"Install job {self.job_id[:8]}…: {state} ({phase})")
+        if state in ("SUCCEEDED", "FAILED", "CANCELLED"):
+            self._poll_source = None
+            self.cancel_button.set_sensitive(True)
+            self.cancel_button.set_label("Close")
+            self.window.refresh()
+            return False
+        return True
+
+
 class ManagerWindow(Gtk.Window):
     def __init__(self):
         super().__init__(title="Ternux Manager")
@@ -577,12 +685,17 @@ class ManagerWindow(Gtk.Window):
         header.pack_start(refresh, False, False, 0)
         outer.pack_start(header, False, False, 0)
 
+        summary_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        summary_row.set_margin_start(12)
+        summary_row.set_margin_top(8)
         self.summary_label = Gtk.Label(label="")
         self.summary_label.set_xalign(0)
         self.summary_label.get_style_context().add_class("body-copy")
-        self.summary_label.set_margin_start(12)
-        self.summary_label.set_margin_top(8)
-        outer.pack_start(self.summary_label, False, False, 0)
+        summary_row.pack_start(self.summary_label, True, True, 0)
+        self.install_button = Gtk.Button(label="Install guest…")
+        self.install_button.connect("clicked", self.on_install_clicked)
+        summary_row.pack_start(self.install_button, False, False, 0)
+        outer.pack_start(summary_row, False, False, 0)
 
         self.guest_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.guest_list.set_margin_start(12)
@@ -650,6 +763,7 @@ class ManagerWindow(Gtk.Window):
 
     def refresh(self):
         self.capabilities = fetch_capabilities()
+        self.install_button.set_sensitive(operation_allowed(self.capabilities, "manager.guest.install"))
         self.service_section.refresh()
         self.ssh_section.refresh()
         self.diagnostics_section.refresh()
@@ -690,6 +804,9 @@ class ManagerWindow(Gtk.Window):
             self.status_label.set_text(f"Could not {operation} {name}; check `tx manager guest {operation} {name}` for details.")
         self.refresh()
         return False
+
+    def on_install_clicked(self, _button):
+        InstallWizardDialog(self).run_and_destroy()
 
 
 def main():

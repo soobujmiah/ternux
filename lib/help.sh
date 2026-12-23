@@ -128,6 +128,7 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager start | stop | restart
        tx manager boot enable | disable | status
        tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background]
+       tx manager guest install NAME [--idempotency-key KEY] [--background]
        tx manager job status JOB_ID
        tx manager schedule list
 
@@ -173,9 +174,13 @@ start after a device reboot; it never starts the daemon immediately.
 plan-bound guest-lifecycle operations (PLAN_ID comes from `tx manager guests
 --json`; a stale plan is refused). An optional `--idempotency-key KEY` makes a
 retried call safe to repeat without double-acting. `--background` (start/stop/
-restart only, not uninstall, since uninstall is a single bounded call) creates
+restart/install, not uninstall, since uninstall is a single bounded call) creates
 a durable job and returns immediately; poll it with `tx manager job status
-JOB_ID`. `tx manager schedule list` reports every enabled scheduled job (today
+JOB_ID`. `tx manager guest install NAME` installs a new Ternux-managed guest
+by distro name, equivalent to `tx install --distro NAME --resume --yes`; it
+takes no PLAN_ID (there is no prior guest state to go stale over) and is the
+typed, job-backed entrypoint multi-minute installs need `--background` for.
+`tx manager schedule list` reports every enabled scheduled job (today
 just the optional `backup-create` cron job, see `cron enable|disable` above).
 `tx manager doctor` runs the same diagnostic scan as `tx doctor`, reachable
 through the manager operation registry.

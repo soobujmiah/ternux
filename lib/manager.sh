@@ -38,6 +38,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.cron.enable]=tnx_manager_op_cron_enable
   [manager.displays]=tnx_manager_displays
   [manager.doctor]=tnx_manager_doctor
+  [manager.guest.install]=tnx_manager_op_guest_install
   [manager.guest.restart]=tnx_manager_op_guest_restart
   [manager.guest.start]=tnx_manager_op_guest_start
   [manager.guest.stop]=tnx_manager_op_guest_stop
@@ -71,6 +72,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.cron.enable]="Enable the specified Ternux-owned scheduled job."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.doctor]="Read-only full diagnostic scan (same checks as 'tx doctor'), categorized by system/host/guest/graphics/extensions."
+  [manager.guest.install]="Install a new Ternux-managed guest by distro name, resumable; identical to 'tx install --distro NAME --resume --yes'."
   [manager.guest.restart]="Restart a Ternux desktop guest by name; identical to the top-level 'ternux restart' command."
   [manager.guest.start]="Start an installed Ternux desktop guest by name; identical to the top-level 'ternux start' command."
   [manager.guest.stop]="Stop a running Ternux desktop guest by name; identical to the top-level 'ternux stop' command."
@@ -104,6 +106,7 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.cron.enable]="cli"
   [manager.displays]="cli,gtk,managerd,control_center_snapshot"
   [manager.doctor]="cli,gtk"
+  [manager.guest.install]="cli,gtk"
   [manager.guest.restart]="cli,gtk,control_center"
   [manager.guest.start]="cli,gtk,control_center"
   [manager.guest.stop]="cli,gtk,control_center"
@@ -130,6 +133,7 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.boot.enable]="mutating"
   [manager.cron.disable]="mutating"
   [manager.cron.enable]="mutating"
+  [manager.guest.install]="mutating"
   [manager.guest.restart]="mutating"
   [manager.guest.start]="mutating"
   [manager.guest.stop]="mutating"
@@ -147,6 +151,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.backup.restore]=1
   [manager.cron.disable]=1
   [manager.cron.enable]=1
+  [manager.guest.install]=1
   [manager.guest.restart]=2
   [manager.guest.start]=2
   [manager.guest.stop]=2
@@ -159,6 +164,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.backup.restore]="sha256-manifest"
   [manager.cron.disable]="cron-job"
   [manager.cron.enable]="cron-job"
+  [manager.guest.install]="guest-name"
   [manager.guest.restart]="guest-name-plan"
   [manager.guest.start]="guest-name-plan"
   [manager.guest.stop]="guest-name-plan"
@@ -217,6 +223,17 @@ tnx_manager_op_guest_stop() {
 # bypasses the CLI's own now-redundant interactive prompt underneath it.
 tnx_manager_op_guest_uninstall() {
   _tnx_manager_guest_idempotent_run manager.guest.uninstall "$1" "$2" tnx_cmd_distro uninstall "$1" --yes
+}
+# Unlike guest start/stop/restart/uninstall, install has no prior
+# running-state to go stale over (there's no guest yet), so it skips the
+# plan_id/PLAN_STALE contract entirely and uses the plain idempotency-key
+# primitive (same one manager.migrate.apply already uses) instead of
+# _tnx_manager_guest_idempotent_run. --resume is always passed so a
+# retried/background-relaunched call is safe against a partially
+# completed prior attempt -- the same safety property --background
+# already relies on for the guest-lifecycle operations.
+tnx_manager_op_guest_install() {
+  TNX_INSTALL_JOB_ID="$TNX_MANAGER_JOB_ID" _tnx_manager_idempotent_call manager.guest.install "$1" -- tnx_install --distro "$1" --resume --yes
 }
 tnx_manager_op_migrate_apply() { _tnx_manager_idempotent_call manager.migrate.apply "$1" -- tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
@@ -709,8 +726,8 @@ tnx_manager_dispatch() {
   done
   if [ -n "$TNX_MANAGER_JOB_ID" ]; then
     case "$operation" in
-      manager.guest.start|manager.guest.stop|manager.guest.restart) ;;
-      *) tnx_manager_error "INVALID_ARGUMENTS" "--job-id is only supported for manager.guest.start, manager.guest.stop, or manager.guest.restart."; return 2 ;;
+      manager.guest.start|manager.guest.stop|manager.guest.restart|manager.guest.install) ;;
+      *) tnx_manager_error "INVALID_ARGUMENTS" "--job-id is only supported for manager.guest.start, manager.guest.stop, manager.guest.restart, or manager.guest.install."; return 2 ;;
     esac
   fi
   [[ "$expected" =~ ^[0-9]+$ ]] || { tnx_manager_error "INVALID_OPERATION_SCHEMA" "Operation '$operation' has an invalid argument contract."; return 2; }
@@ -750,6 +767,11 @@ tnx_manager_dispatch() {
       manager.guest.start) _tnx_job_phase=starting ;;
       manager.guest.stop) _tnx_job_phase=stopping ;;
       manager.guest.restart) _tnx_job_phase=restarting ;;
+      # Install reports its own, more specific per-phase progress from
+      # inside tnx_install_single's loop (lib/phases.sh, via
+      # TNX_INSTALL_JOB_ID) while this call is in flight; "queued" here is
+      # only the placeholder phase until the first real one overwrites it.
+      manager.guest.install) _tnx_job_phase=queued ;;
     esac
     _tnx_manager_job_set_state "$TNX_MANAGER_JOB_ID" RUNNING "$_tnx_job_phase"
     "$handler" "$@"
@@ -1360,27 +1382,46 @@ tnx_cmd_manager() {
         _tnx_background=1
         set -- "${@:1:$#-1}"
       fi
-      { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart|uninstall)$ ]] || {
-        tnx_fail "Usage: tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx manager guests --json')"
-        return 2
-      }
+      if [ "${1:-}" = install ]; then
+        { [ "$#" -eq 2 ] || { [ "$#" -eq 4 ] && [ "$3" = "--idempotency-key" ]; }; } || {
+          tnx_fail "Usage: tx manager guest install NAME [--idempotency-key KEY] [--background]"
+          return 2
+        }
+      else
+        { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart|uninstall)$ ]] || {
+          tnx_fail "Usage: tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx manager guests --json')"
+          return 2
+        }
+      fi
       # --background creates a durable job polled via 'tx manager job
-      # status', reserved for start/stop/restart (tnx_manager_dispatch's own
-      # --job-id allowlist agrees); uninstall is a single bounded call, not
-      # multi-minute, so it only ever uses the plain idempotency-key path.
+      # status', reserved for start/stop/restart/install (tnx_manager_dispatch's
+      # own --job-id allowlist agrees); uninstall is a single bounded call,
+      # not multi-minute, so it only ever uses the plain idempotency-key path.
       if [ "$_tnx_background" -eq 1 ] && [ "$1" = uninstall ]; then
         tnx_fail "Usage: tx manager guest uninstall NAME PLAN_ID [--idempotency-key KEY] (no --background)"
         return 2
       fi
       if [ "$_tnx_background" -eq 1 ]; then
-        local _bg_verb="$1" _bg_name="$2" _bg_plan="$3" _bg_script="${_TNX_LIB_DIR}/control_center.py" _bg_create _bg_job
+        local _bg_verb="$1" _bg_name="$2" _bg_plan="" _bg_idem="" _bg_script="${_TNX_LIB_DIR}/control_center.py" _bg_create _bg_job
+        if [ "$_bg_verb" = install ]; then
+          [ "$#" -eq 4 ] && _bg_idem="$4"
+        else
+          _bg_plan="$3"
+          [ "$#" -eq 5 ] && _bg_idem="$5"
+        fi
         [ -f "$_bg_script" ] && command -v python3 >/dev/null 2>&1 || { tnx_fail "The durable job store needs Control Center's Python runtime."; return 69; }
         _bg_create="$(python3 "$_bg_script" job-create --kind "guest.$_bg_verb" --guest "$_bg_name")" || { tnx_fail "Could not create a durable job record."; return 1; }
         _bg_job="$(printf '%s' "$_bg_create" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' 2>/dev/null)"
         [ -n "$_bg_job" ] || { tnx_fail "Could not create a durable job record."; return 1; }
         mkdir -p "$TERNUX_LOG_DIR" 2>/dev/null || true
-        if [ "$#" -eq 5 ]; then
-          setsid env LD_LIBRARY_PATH= nohup "$0" manager guest "$_bg_verb" "$_bg_name" "$_bg_plan" --idempotency-key "$5" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
+        if [ "$_bg_verb" = install ]; then
+          if [ -n "$_bg_idem" ]; then
+            setsid env LD_LIBRARY_PATH= nohup "$0" manager guest install "$_bg_name" --idempotency-key "$_bg_idem" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
+          else
+            setsid env LD_LIBRARY_PATH= nohup "$0" manager guest install "$_bg_name" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
+          fi
+        elif [ -n "$_bg_idem" ]; then
+          setsid env LD_LIBRARY_PATH= nohup "$0" manager guest "$_bg_verb" "$_bg_name" "$_bg_plan" --idempotency-key "$_bg_idem" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
         else
           setsid env LD_LIBRARY_PATH= nohup "$0" manager guest "$_bg_verb" "$_bg_name" "$_bg_plan" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
         fi

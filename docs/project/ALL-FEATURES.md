@@ -61,8 +61,8 @@ are a separate, later initiative and do not block this release.
 ## Manager API / CLI
 | Feature | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (31 operations) | IMPLEMENTED | MANAGER-013 |
-| `tx -h`/`tx manager -h` help text completeness | IMPLEMENTED — all 31 registered operations documented, regression-guarded | HELP-001 |
+| Typed manager operation catalog (32 operations) | IMPLEMENTED | MANAGER-013 |
+| `tx -h`/`tx manager -h` help text completeness | IMPLEMENTED — all 32 registered operations documented, regression-guarded | HELP-001 |
 | MANAGER-013 unified API (CLI/browser/GTK) | IN_PROGRESS — only the Native Android adapter remains | MANAGER-013 |
 | MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
 
@@ -73,7 +73,7 @@ are a separate, later initiative and do not block this release.
 | Diagnostics | IMPLEMENTED | GUI-002 |
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend controls | IMPLEMENTED | GUI-002 |
-| Guest install wizard | PLANNED | GUI-002 |
+| Guest install wizard | IMPLEMENTED (v1: 4 maintained profiles, no workload picker yet) | GUI-002 |
 | SSH management panel | IMPLEMENTED | GUI-004 |
 | `tx gui` works on a default fresh install | IMPLEMENTED — offers an on-the-spot dependency install instead of only failing | GUI-003 |
 

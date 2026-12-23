@@ -112,6 +112,7 @@ tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx manager guest install NAME [--idempotency-key KEY] [--background]
 tx manager job status JOB_ID [--json]
 ```
 
@@ -240,10 +241,27 @@ confirmation dialog, or the caller's own judgment on the CLI — is what
 makes this safe to automate, not the now-redundant interactive prompt
 `--yes` bypasses underneath it. It does not support `--background`: unlike
 install, removing an already-stopped container is a single bounded call,
-not a multi-minute operation that needs a durable job to poll. The full
-guest **install** wizard (distro/profile/workload selection, and the async
-job design a multi-minute operation like that actually needs) remains
-separate, larger, not-yet-started work.
+not a multi-minute operation that needs a durable job to poll.
+
+`tx manager guest install NAME [--idempotency-key KEY] [--background]`
+(GUI-002 Phase D's install wizard) is the typed form of `tx install
+--distro NAME --resume --yes`. Unlike start/stop/restart/uninstall, it
+takes no `PLAN_ID`: there is no prior guest state to go stale over, since
+the guest doesn't exist yet. `--resume` is always passed, so a retried or
+`--background`-relaunched call is safe against a partially completed
+earlier attempt — the same safety property `--background` already relies
+on for the guest-lifecycle operations. Because installing is multi-minute
+and network-dependent, the native GTK Manager's install wizard dialog
+always uses `--background` and polls `tx manager job status JOB_ID` for
+progress, reported per real install phase (`preflight`, `packages`,
+`debian`, ... `verify`) as `tnx_install`'s own existing, already-resumable
+phase loop runs — not a single flat "installing" state. Job-based
+cancellation is not supported for install in this slice (unlike Control
+Center's browser-only cancellation of guest start/stop/restart); a future
+slice can add it the same way. The distro/profile/workload picker is
+currently fixed to the 4 maintained profiles (Debian, Ubuntu, Kali,
+Alpine) in the GTK wizard; a fuller picker matching the CLI installer's
+own interactive checklist remains separate, larger work.
 
 `tx manager job status JOB_ID` reports the durable state
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` and phase) of a job

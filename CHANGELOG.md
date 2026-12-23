@@ -23,6 +23,7 @@ Notable changes to ternux. Dates are ISO 8601.
 - Add a GTK SSH management panel to the native Manager window (GUI-004): status (installed/running/port/enrolled-key count), Start/Stop, and a key-entry field to enroll a new public key — wrapping the existing `tx manager ssh`/`.enroll`/`.start`/`.stop` CLI operations, now also tagged for GTK.
 - Polish the native GTK Welcome Center (WELCOME-001): its subtitle now shows real live backend/renderer and installed-guest-count info instead of a hardcoded line, and section separators improve the visual layout.
 - Camera/mic permission UX polish (PERM-001): Ternux Camera's permission-error message now comes with a one-click "Retry after granting permission" button instead of only a static instruction; Ternux Sound Recorder's existing retry path (its main action button) is now called out explicitly in its own hint text.
+- Complete GUI-002 Phase D's remaining piece, the guest install wizard: a new typed `manager.guest.install` operation (no `plan_id`, since the guest doesn't exist yet) wraps `tx install --distro NAME --resume --yes`, threaded through the same durable-job machinery `--background` already uses for start/stop/restart, reporting each real install phase as `tnx_install`'s own resumable phase loop runs. The native GTK Manager gains an "Install guest…" button and wizard dialog (v1: the 4 maintained profiles, no workload picker yet).
 
 ## [3.5.0] — 2026-12-21
 
