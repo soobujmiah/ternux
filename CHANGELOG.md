@@ -12,6 +12,7 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- SECURITY-006: close two of the three reference-device evidence gaps named in `docs/project/KDF-MIGRATION-ADR.md` §7 -- a clean idle-baseline latency pass and a repeated-login stability pass (50/50 correct, 10/10 wrong-password rejections) through the real production `_tnx_argon2_hash`/`_tnx_argon2_verify` functions, plus a sustained higher-duty-cycle thermal check (717 runs/120s, +1.4°C, well under the throttle-warning threshold). An explicit memory-pressure run remains the one open evidence item.
 - Add a native GTK Scheduled Jobs panel (SCHED-001) to the Manager window: lists every job `manager.schedule.list` reports, a "New job…" dialog wrapping `manager.schedule.create`, and per-job enable/disable/remove (remove confirmed through a modal dialog) -- mirroring the existing SSH panel's CLI-wrapping pattern.
 - `tx manager boot enable`'s generated Termux:Boot script now also starts cronie's `crond` on reboot if it is already installed, before starting the manager service, so a scheduled job enabled through `cron enable`/`schedule enable` actually survives a reboot; it never installs cronie.
 - Generalize Termux:API's companion-app detection (`cmd`/`pm package path` with a `list packages` fallback) into a shared `tnx_detect_android_app_installed()` helper in `lib/detect.sh`, and add Termux:Boot and Termux:Styling companion-app detection on top of it. `tx info` gains a Companions section reporting all three apps plus the `termux-api` and `termux-x11` packages.

@@ -7,12 +7,14 @@ lang: "en"
 ## Startup-password KDF migration
 
 **Status: IMPLEMENTATION SHIPPED (PR #437, merged) — reference-device
-benchmark still partial; see §2 and §7.** Real `tx auth migrate`/`tx password
-startup` runs on a real device after #437 merged found two further bugs that
-made the shipped migration path fail end-to-end on every device (a quote-
-nesting bug truncating the guest readiness-verification script, and the
-`password` command never loading the library that defines the functions it
-calls); both are fixed in PR #472.
+benchmark now covers idle baseline, repeated-login stability, and sustained
+thermal duty cycle; one named gap (an explicit memory-pressure run distinct
+from incidental load) remains open; see §2 and §7.** Real `tx auth migrate`/
+`tx password startup` runs on a real device after #437 merged found two
+further bugs that made the shipped migration path fail end-to-end on every
+device (a quote-nesting bug truncating the guest readiness-verification
+script, and the `password` command never loading the library that defines
+the functions it calls); both are fixed in PR #472.
 **Requirement:** SECURITY-006, v3.1.0.
 
 ## 1. Current state
@@ -79,10 +81,16 @@ thermal behavior, and repeated-login stability. Do not silently lower
 parameters on slow devices; any parameter change requires a versioned policy
 and new evidence.
 
-**Partial reference-device evidence (informal, not a full qualification
-pass).** Collected directly against the upstream `argon2` CLI with the exact
-parameters above (`-id -t 3 -m 15 -p 1 -l 32 -e -v 13`), 50 runs, on a Xiaomi
-25053RT47C (aarch64, Qualcomm SM8735, Adreno 825 GPU, 8 CPU cores):
+**Reference-device evidence, 2026-12-02 (incidental load) and 2026-12-23
+(idle baseline, repeated-login stability, sustained thermal). Still not a
+full qualification pass; see the remaining gap below.** All runs on the
+same Xiaomi 25053RT47C (aarch64, Qualcomm SM8735, Adreno 825 GPU, 8 CPU
+cores).
+
+2026-12-02, against the upstream `argon2` CLI directly with the exact
+parameters above (`-id -t 3 -m 15 -p 1 -l 32 -e -v 13`), 50 runs, under
+heavy session-induced background load (load average ~14–15, ~575–608 MB
+free, heavy swap):
 
 | Metric | Result |
 |---|---:|
@@ -92,26 +100,41 @@ parameters above (`-id -t 3 -m 15 -p 1 -l 32 -e -v 13`), 50 runs, on a Xiaomi
 | Peak RSS | ~36.3 MB |
 | Battery temperature (before → after) | 35.6°C → 35.6°C (no measurable change) |
 
-Caveats that keep this from counting as the full device-qualification pass
-required by §7:
+2026-12-23, three further passes closing the idle-baseline, repeated-login
+stability, and sustained-thermal gaps the first run left open:
 
-- The device was under heavy session-induced background load during this
-  run (load average ~14–15, ~575–608 MB free, heavy swap) — closer to an
-  incidental memory-pressure condition than a clean idle baseline. No
-  separate clean-idle run was captured, so idle-vs-pressure latency cannot
-  be compared.
-- Repeated-login stability (the same real record, verified many times across
-  separate process invocations rather than a benchmark loop) was not
-  separately exercised.
-- Thermal behavior was observed only over the 50-run window; a sustained
-  higher-duty-cycle thermal check (closer to `tx doctor`'s own thermal
-  sampling method) was not run.
+1. **Idle-baseline latency**, against the same `argon2` CLI invocation, 50
+   runs, with the device otherwise idle (~3.2–3.4 GB available, no swap
+   pressure, measurably lighter load than the 2026-12-02 run): median
+   108 ms, p95 129 ms, worst 138 ms. (Slightly higher than the incidental-load
+   run above — normal mobile SoC run-to-run scheduling/thermal-governor
+   variance, not a methodology artifact; confirmed by re-running a handful of
+   invocations with the measuring shell's own `LD_PRELOAD` cleared, which
+   changed nothing.)
+2. **Repeated-login stability**, through the real production
+   `_tnx_argon2_hash`/`_tnx_argon2_verify` functions in `lib/auth.sh` (not
+   the raw CLI) against one fixed real v2 record, in a tight loop rather than
+   separate manual invocations: 50/50 correct-password verifications
+   succeeded; a further 10/10 wrong-password attempts against the same
+   record were correctly rejected. Median latency through this real
+   verify path (base64 decode, regex validation, constant-time compare,
+   plus the KDF itself) was 147 ms, p95 162 ms, worst 166 ms.
+3. **Sustained higher-duty-cycle thermal check**, matching `tx doctor`'s own
+   battery-thermal-zone sampling method (`lib/doctor.sh`): 717 consecutive
+   `argon2` invocations back-to-back over 120 seconds. Battery temperature
+   rose from 34.2°C to 35.6°C (+1.4°C) and stayed well under
+   `lib/doctor.sh`'s own 43°C throttle-warning threshold throughout.
 
-Median latency around 90 ms is well within an interactive login gate even
-under load, and peak memory is small relative to typical device RAM, so
-nothing here indicates the initial parameters need to change. The gap is in
-evidence completeness (idle baseline, explicit memory-pressure run,
-repeated-login stability), not in a known performance problem.
+**Remaining gap:** an explicit, deliberately-induced memory-pressure run
+distinct from the 2026-12-02 run's incidental background load has still not
+been captured — doing so safely needs deliberately consuming RAM on a real,
+in-daily-use device, which was not done without the owner's explicit
+go-ahead. This is the one evidence item in §7 not yet closed.
+
+Median latency in the 90–150 ms range across every pass so far is well
+within an interactive login gate regardless of load, and peak memory
+(~36 MB) is small relative to typical device RAM, so nothing in any of this
+evidence indicates the initial parameters need to change.
 
 ## 3. Record format
 
@@ -226,11 +249,12 @@ The implementation, migration handoff, and automated test suite have
 shipped (PR #437, with the two real-device dispatch/quote-nesting bugs found
 afterward fixed in PR #472 — see §1). The package matrix is covered by the
 runtime/packaging table in §5. SECURITY-006 is not yet fully device-qualified
-for release gate purposes: the reference-device benchmark in §2 is partial
-(no clean-idle baseline, no explicit memory-pressure run distinct from
-incidental load, no separate repeated-login stability pass). Do not close
-SECURITY-006 as fully qualified until that evidence gap is closed; do not
-silently lower the §2 parameters based on the partial evidence above. The
+for release gate purposes: the reference-device benchmark in §2 closed the
+clean-idle-baseline and repeated-login-stability gaps on 2026-12-23 (plus a
+sustained-thermal pass beyond what was originally asked), but still lacks
+an explicit memory-pressure run distinct from incidental load. Do not close
+SECURITY-006 as fully qualified until that remaining gap is closed; do not
+silently lower the §2 parameters based on the evidence collected so far. The
 SHA-256 legacy verifier must remain readable for upgrade; do not remove it
 before the v3.1.0 migration window and rollback path are proven.
 
