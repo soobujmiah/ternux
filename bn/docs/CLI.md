@@ -103,6 +103,7 @@ tx manager doctor [--json]
 tx manager backup [--json]
 tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx manager backup remove BACKUP_ID
 tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
@@ -155,7 +156,9 @@ sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — 
 করা গেস্টের `distros/NAME/profile` যদি লেখা হতো এবং সেই গেস্ট বন্ধ না
 থাকে, তাহলে সম্পূর্ণ `restore` প্রত্যাখ্যান করা হয় (অথবা গেস্টটি আর
 ইনস্টল না থাকলে, সেই একটি আইটেম এড়িয়ে যাওয়া হয়, মুছে ফেলা গেস্ট আবার না
-বানিয়ে)।
+বানিয়ে)। `tx manager backup remove BACKUP_ID` একটি ব্যাকআপ `archive` তার
+সঠিক `ID` দিয়ে (`tx manager backup --json`-এর `backups[].id`, `manifest
+hash` না) স্থায়ীভাবে মুছে দেয়; এটি অন্য কোনো ব্যাকআপ কখনো স্পর্শ করে না।
 
 `tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড। খালি ফর্মটি
 একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর `OpenSSH` ইনস্টল ও চলমান আছে
@@ -305,6 +308,7 @@ status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়�
 tx manager backup [--json]
 tx manager backup create [--json]
 tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx manager backup remove BACKUP_ID
 tx manager backup recover
 ```
 

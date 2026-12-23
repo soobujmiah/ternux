@@ -257,3 +257,32 @@ tnx_manager_backup_restore() {
     [ -z "$skipped" ] || tnx_info "Skipped (guest no longer installed): $skipped"
   fi
 }
+
+# ---------------------------------------------------------------------------
+# manager.backup remove (mutation). Permanently deletes one backup archive
+# by its exact ID (the directory name under config-backups/, the same
+# identifier `tx manager backup --json`'s `backups[].id` reports -- this is
+# NOT the manifest hash `restore --apply` takes). Does not touch any other
+# backup or any guest's live configuration; it only ever removes the one
+# named archive directory, under the same flock discipline `backup create`
+# already uses so a concurrent create/restore can't race it.
+# ---------------------------------------------------------------------------
+tnx_manager_backup_remove() {
+  local id="$1" backup_root="$TERNUX_STATE_DIR/config-backups" target lock_fd
+  [[ "$id" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]] || {
+    tnx_fail "Usage: tx manager backup remove BACKUP_ID (an id from 'tx manager backup --json')"
+    return 2
+  }
+  [ ! -L "$backup_root" ] && [ -d "$backup_root" ] || {
+    tnx_fail "Unsafe or missing backup directory; inspect $backup_root."
+    return 1
+  }
+  target="$backup_root/$id"
+  [ ! -L "$target" ] && [ -d "$target" ] || { tnx_fail "No such backup: '$id'."; return 1; }
+  exec {lock_fd}<"$TERNUX_STATE_DIR" || return 1
+  flock -xn "$lock_fd" || { exec {lock_fd}>&-; tnx_fail "Another manager operation is in progress; retry after it finishes."; return 1; }
+  rm -rf -- "$target" || { exec {lock_fd}>&-; tnx_fail "Could not remove backup '$id'."; return 1; }
+  exec {lock_fd}>&-
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.backup.remove" "ok" "backup_id" "$id"
+  else tnx_ok "Removed backup '$id'."; fi
+}

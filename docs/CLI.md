@@ -100,6 +100,7 @@ tx manager doctor [--json]
 tx manager backup [--json]
 tx manager backup create
 tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx manager backup remove BACKUP_ID
 tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
@@ -151,7 +152,10 @@ is refused); every file about to be overwritten is journaled first so a
 failure partway can roll back; and restore refuses entirely if any
 installed guest whose `distros/NAME/profile` it would overwrite isn't
 stopped (or no longer installed, in which case that one item is skipped
-rather than recreating a removed guest).
+rather than recreating a removed guest). `tx manager backup remove
+BACKUP_ID` permanently deletes one backup archive by its exact ID (the
+`backups[].id` from `tx manager backup --json`, not the manifest hash);
+it never touches any other backup.
 
 `tx manager ssh` is ternux's first SSH-related command. The bare form is a
 read-only diagnostic: it reports whether Termux's OpenSSH is installed and
@@ -297,6 +301,7 @@ shown by the backup list:
 tx manager backup [--json]
 tx manager backup create [--json]
 tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx manager backup remove BACKUP_ID
 tx manager backup recover
 ```
 

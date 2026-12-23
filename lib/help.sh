@@ -120,6 +120,7 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager backup create
        tx manager backup recover
        tx manager backup restore --apply sha256:MANIFEST_HASH
+       tx manager backup remove BACKUP_ID
        tx manager ssh enroll --key "ssh-ed25519 PUBLIC_KEY [comment]"
        tx manager ssh start | stop
        tx manager cron enable|disable --job backup-create
@@ -156,7 +157,9 @@ before a managed guest starts.
 
 `backup` inventories allowlisted Ternux configuration only; `create` saves a
 new archive; `restore --apply` requires the exact manifest hash from the current
-backup listing and refuses to rewrite a running guest profile. `ssh` is
+backup listing and refuses to rewrite a running guest profile; `remove`
+permanently deletes one backup archive by its exact ID (from the current
+backup listing, not the manifest hash). `ssh` is
 loopback-only when started by Ternux; `enroll` accepts a public key, never a
 private key. `cron` supports only the fixed `backup-create` job, not arbitrary
 commands. These operations are opt-in; none starts automatically.

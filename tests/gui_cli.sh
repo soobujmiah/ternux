@@ -99,6 +99,68 @@ grep -q 'operation_allowed(capabilities, "manager.schedule.remove")' "$ROOT/lib/
 grep -q "Remove scheduled job" "$ROOT/lib/ternux-gui.py" ||
   fail "ScheduleRow's remove action must confirm through a modal dialog before removing a job" ""
 
+grep -q "class BackupSection" "$ROOT/lib/ternux-gui.py" ||
+  fail "lib/ternux-gui.py is missing a BackupSection panel" ""
+grep -q "class BackupRow" "$ROOT/lib/ternux-gui.py" ||
+  fail "lib/ternux-gui.py is missing a BackupRow" ""
+grep -q 'operation_allowed(capabilities, "manager.backup.create")' "$ROOT/lib/ternux-gui.py" ||
+  fail "BackupSection does not gate its create-backup button on manager.backup.create's capability entry" ""
+grep -q 'operation_allowed(capabilities, "manager.backup.recover")' "$ROOT/lib/ternux-gui.py" ||
+  fail "BackupSection does not gate its recover button on manager.backup.recover's capability entry" ""
+grep -q 'operation_allowed(window.capabilities, "manager.backup.restore")' "$ROOT/lib/ternux-gui.py" ||
+  fail "BackupRow does not gate its restore button on manager.backup.restore's capability entry" ""
+grep -q "Restore backup" "$ROOT/lib/ternux-gui.py" ||
+  fail "BackupRow's restore action must confirm through a modal dialog before restoring" ""
+grep -q 'operation_allowed(window.capabilities, "manager.backup.remove")' "$ROOT/lib/ternux-gui.py" ||
+  fail "BackupRow does not gate its remove button on manager.backup.remove's capability entry" ""
+grep -q "Permanently delete backup" "$ROOT/lib/ternux-gui.py" ||
+  fail "BackupRow's remove action must confirm through a modal dialog before deleting" ""
+
+# Every periodic section refresh must fetch CLI data off the GTK main
+# thread (threading.Thread + GLib.idle_add), not block it synchronously --
+# a real responsiveness regression found on the reference device once
+# enough sections accumulated blocking run_cli_json calls in one
+# 5-second periodic_refresh tick. Each refresh() that calls a CLI helper
+# must hand off to a worker() thread.
+python3 - "$ROOT/lib/ternux-gui.py" <<'PY'
+import ast
+import sys
+
+tree = ast.parse(open(sys.argv[1]).read())
+errors = []
+
+
+def calls_cli_helper(node):
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id in (
+            "run_cli_json", "fetch_capabilities",
+        ):
+            return True
+    return False
+
+
+def spawns_worker_thread(node):
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute) and sub.func.attr == "Thread":
+            return True
+    return False
+
+
+for class_node in ast.walk(tree):
+    if not isinstance(class_node, ast.ClassDef):
+        continue
+    for item in class_node.body:
+        if isinstance(item, ast.FunctionDef) and item.name == "refresh":
+            if calls_cli_helper(item) and not spawns_worker_thread(item):
+                errors.append(f"{class_node.name}.refresh() calls a CLI helper directly without a worker thread")
+
+if errors:
+    for error in errors:
+        print(f"FAIL: {error}")
+    sys.exit(1)
+PY
+[ $? -eq 0 ] || fail "a section's refresh() blocks the GTK main thread with a direct CLI call instead of a worker thread" ""
+
 # `tx gui stop` with nothing tracked must report cleanly, not error.
 out="$(_TNX_LIB_DIR="$ROOT/lib" tnx_cmd_gui stop 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||
