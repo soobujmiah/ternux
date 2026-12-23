@@ -171,8 +171,13 @@ class Recorder(Gtk.Window):
             except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
                 detail = getattr(exc, "stderr", "") or str(exc)
                 # Preserve any bytes captured before an API/start failure for recovery.
+                # PERM-001: unlike the camera app, this app's own "Start
+                # recording" button is already a one-click retry -- no
+                # separate button is needed, just a hint that says so
+                # explicitly instead of leaving it implicit.
                 hint = (" Check that the Termux:API app is installed from the same source as Termux "
-                        "and has Microphone permission. Without the companion, desktop apps can still "
+                        "and has Microphone permission; grant it in Android Settings if needed, then "
+                        "press Start recording again. Without the companion, desktop apps can still "
                         "use the live Ternux_Microphone input; Android asks Termux for permission on first capture.")
                 GLib.idle_add(self.recording_failed, f"Could not start recording: {detail[:200]}{hint}")
         threading.Thread(target=work, daemon=True).start()

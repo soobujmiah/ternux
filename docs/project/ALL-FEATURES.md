@@ -43,7 +43,7 @@ are a separate, later initiative and do not block this release.
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner decision) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — 5 new Green-only concepts (replaced the 30-wallpaper, 15×2 colorway gallery) | WALLPAPER-002 |
 | Native GTK Welcome Center | IMPLEMENTED — live backend/renderer/guest-count info, improved layout | WELCOME-001 |
-| Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX polish open | PERM-001 |
+| Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX polished | PERM-001 |
 
 ## Graphics
 | Feature | Status | Tracker ID |
@@ -102,7 +102,7 @@ are a separate, later initiative and do not block this release.
 |---|---|---|
 | Termux:API camera/mic/wake-lock/storage | IMPLEMENTED | — |
 | Install-time mic/camera permission request | IMPLEMENTED | PERM-001 |
-| Runtime permission re-prompt from GTK apps on failure | IN_PROGRESS — polish to a one-click retry | PERM-001 |
+| Runtime permission re-prompt from GTK apps on failure | IMPLEMENTED — one-click retry in the camera app; recorder's existing retry (its main action button) now documented in its own hint text | PERM-001 |
 
 ## Security
 | Feature | Status | Tracker ID |

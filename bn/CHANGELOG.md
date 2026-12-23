@@ -22,6 +22,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 - Default fresh install-এ `tx gui` fail করার সমস্যা ঠিক করা হলো (GUI-003): এখন শুধু `pkg install` hint দেখিয়ে exit করার বদলে একটা confirm (default yes) দিয়ে missing native-GUI dependency সাথে সাথে install করার option দেয়। Base install phase ঐচ্ছিক-ই থাকে, তাই যারা কখনো `tx gui` চালায় না তাদের install size অপরিবর্তিত থাকে।
 - Native Manager window-এ একটি GTK SSH management panel যোগ হলো (GUI-004): status (installed/running/port/enrolled-key count), Start/Stop, এবং নতুন public key enroll করার জন্য একটা entry field — বিদ্যমান `tx manager ssh`/`.enroll`/`.start`/`.stop` CLI operation-ই wrap করে, যেগুলো এখন GTK-এর জন্যও tagged।
 - Native GTK Welcome Center পরিমার্জন করা হলো (WELCOME-001): এর subtitle এখন hardcoded line-এর বদলে real live backend/renderer ও installed-guest-count তথ্য দেখায়, এবং section separator visual layout আরও পরিষ্কার করে।
+- Camera/mic permission UX পরিমার্জন (PERM-001): Ternux Camera-র permission-error message-এর সাথে এখন শুধু static instruction-এর বদলে একটা one-click "Retry after granting permission" button আসে; Ternux Sound Recorder-এর বিদ্যমান retry path (main action button) এখন নিজের hint text-এ explicit ভাবে বলা আছে।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 

@@ -19,6 +19,7 @@ FLASHLIGHT = "/usr/local/bin/ternux-flashlight"
 FLASHLIGHT_STATE = Path.home() / ".cache" / "ternux" / "flashlight.json"
 TERMUX_HOME = Path("/data/data/com.termux/files/home")
 API_CAPTURE_DIR = TERMUX_HOME / ".cache" / "ternux-camera"
+PERMISSION_HINT_MARKER = "Open Android Settings"
 
 def termux_api_environment():
     """Run Android-side Termux:API binaries without the guest's ELF preload."""
@@ -114,6 +115,19 @@ class TernuxCamera(Gtk.Window):
         self.status.set_line_wrap(True)
         root.pack_start(self.status, False, False, 0)
 
+        # PERM-001: Android won't show its own permission dialog from this
+        # headless Termux:API call regardless of what the user does here, so
+        # this button doesn't request anything new -- it just re-runs the
+        # same probe load_cameras() already does, for the common case where
+        # the user granted the permission in Android Settings (as the
+        # message above asks) and just needs a one-click way back in,
+        # instead of only a static "go check Settings" message.
+        self.retry_button = Gtk.Button(label="Retry after granting permission")
+        self.retry_button.connect("clicked", lambda *_: self.load_cameras())
+        self.retry_button.set_no_show_all(True)
+        self.retry_button.hide()
+        root.pack_start(self.retry_button, False, False, 0)
+
         self.capture = Gtk.Button(label="Take photo")
         self.capture.get_style_context().add_class("suggested-action")
         self.capture.get_style_context().add_class("ternux-primary")
@@ -143,7 +157,14 @@ class TernuxCamera(Gtk.Window):
         self.capture.set_sensitive(not busy)
         self.refresh.set_sensitive(not busy)
         if message:
-            self.status.set_text(message)
+            self.set_status(message)
+
+    def set_status(self, text):
+        """Central status-message sink: shows the one-click retry button
+        whenever the message is the permission-settings hint, hides it
+        otherwise."""
+        self.status.set_text(text)
+        self.retry_button.set_visible(PERMISSION_HINT_MARKER in (text or ""))
 
     @staticmethod
     def flashlight_state_is_on():
@@ -199,7 +220,7 @@ class TernuxCamera(Gtk.Window):
             button.set_active(False)
             button.set_label("Flashlight off")
             button.handler_unblock(self.flashlight_handler)
-            self.status.set_text(error)
+            self.set_status(error)
         else:
             self.torch_on = requested
             button.set_label("Flashlight on" if requested else "Flashlight off")
@@ -258,9 +279,9 @@ class TernuxCamera(Gtk.Window):
             # selector available for devices whose IDs differ.
             back = next((cid for cid, label in cameras if "Back" in label), cameras[0][0])
             self.camera.set_active_id(back)
-            self.status.set_text(f"{len(cameras)} Android camera(s) ready. Back camera selected; captures save inside Debian.")
+            self.set_status(f"{len(cameras)} Android camera(s) ready. Back camera selected; captures save inside Debian.")
         else:
-            self.status.set_text(error or "No camera found.")
+            self.set_status(error or "No camera found.")
         self.set_busy(False)
         return GLib.SOURCE_REMOVE
 
@@ -278,7 +299,7 @@ class TernuxCamera(Gtk.Window):
     def take_photo(self, *_):
         cid = self.camera.get_active_id()
         if not cid:
-            self.status.set_text("Select a camera first, then use Refresh if needed.")
+            self.set_status("Select a camera first, then use Refresh if needed.")
             return
         self.set_busy(True, f"Capturing with camera ID {cid}… Android may ask for camera permission.")
 
@@ -370,27 +391,27 @@ class TernuxCamera(Gtk.Window):
             self.preview.set_from_pixbuf(pixbuf)
             self.preview_hint.set_text(target.name)
             note = f"\n{photo_note}" if photo_note else ""
-            self.status.set_text(f"Photo saved: {target}\nFind it in Home → Pictures → Ternux.{note}")
+            self.set_status(f"Photo saved: {target}\nFind it in Home → Pictures → Ternux.{note}")
         except GLib.Error as exc:
-            self.status.set_text(f"Photo saved at {target}, but preview failed: {exc.message}")
+            self.set_status(f"Photo saved at {target}, but preview failed: {exc.message}")
         self.set_busy(False)
         return GLib.SOURCE_REMOVE
 
     def capture_failed(self, message):
-        self.status.set_text(message)
+        self.set_status(message)
         self.set_busy(False)
         return GLib.SOURCE_REMOVE
 
     def open_last_photo(self, *_):
         if not self.last_photo or not self.last_photo.is_file():
-            self.status.set_text("Capture a photo first; the saved file will appear here.")
+            self.set_status("Capture a photo first; the saved file will appear here.")
             return
         try:
             subprocess.Popen(["ristretto", str(self.last_photo)],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
         except OSError as exc:
-            self.status.set_text(f"Could not open the photo viewer: {exc}")
+            self.set_status(f"Could not open the photo viewer: {exc}")
 
     def open_save_folder(self, *_):
         try:
@@ -398,7 +419,7 @@ class TernuxCamera(Gtk.Window):
             folder.mkdir(parents=True, exist_ok=True)
             Gio.AppInfo.launch_default_for_uri(folder.as_uri(), None)
         except (OSError, GLib.Error) as exc:
-            self.status.set_text(f"Could not open {OUTPUT_DIR}: {exc}")
+            self.set_status(f"Could not open {OUTPUT_DIR}: {exc}")
 
 
 if __name__ == "__main__":
