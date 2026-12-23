@@ -116,6 +116,51 @@ grep -q 'operation_allowed(window.capabilities, "manager.backup.remove")' "$ROOT
 grep -q "Permanently delete backup" "$ROOT/lib/ternux-gui.py" ||
   fail "BackupRow's remove action must confirm through a modal dialog before deleting" ""
 
+# GtkDialog's own C struct exposes a read-only `window` field (its parent
+# GtkWindow), so `self.window = ...` inside a Gtk.Dialog subclass raises
+# RuntimeError: field is not writable. PyGObject prints that from inside a
+# signal handler and then carries on, so the Install guest / New job
+# buttons silently did nothing with no error anywhere -- a real bug found
+# on the reference device. Gtk.Box-based sections are unaffected.
+python3 - "$ROOT/lib/ternux-gui.py" <<'PY'
+import ast
+import sys
+
+tree = ast.parse(open(sys.argv[1]).read())
+errors = []
+
+for class_node in ast.walk(tree):
+    if not isinstance(class_node, ast.ClassDef):
+        continue
+    bases = {
+        f"{base.value.id}.{base.attr}"
+        for base in class_node.bases
+        if isinstance(base, ast.Attribute) and isinstance(base.value, ast.Name)
+    }
+    if "Gtk.Dialog" not in bases:
+        continue
+    for node in ast.walk(class_node):
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if (
+                isinstance(target, ast.Attribute)
+                and target.attr == "window"
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "self"
+            ):
+                errors.append(
+                    f"{class_node.name} assigns self.window, which collides with "
+                    "GtkDialog's read-only `window` struct field"
+                )
+
+if errors:
+    for error in errors:
+        print(f"FAIL: {error}")
+    sys.exit(1)
+PY
+[ $? -eq 0 ] || fail "a Gtk.Dialog subclass assigns self.window, which raises RuntimeError at construction" ""
+
 # Every periodic section refresh must fetch CLI data off the GTK main
 # thread (threading.Thread + GLib.idle_add), not block it synchronously --
 # a real responsiveness regression found on the reference device once

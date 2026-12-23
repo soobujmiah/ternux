@@ -1345,7 +1345,13 @@ EOF
   fi
 
   tnx_info "Opening the Ternux Manager window..."
-  DISPLAY="$display" setsid nohup python3 "$script" >/dev/null 2>&1 &
+  # Keep the window's own stderr. Discarding it (the previous >/dev/null
+  # 2>&1) meant a Python exception raised inside a GTK signal handler --
+  # which PyGObject prints and then swallows, leaving the app running --
+  # produced no evidence anywhere, so a button whose handler raised simply
+  # looked dead with nothing to diagnose it by.
+  mkdir -p "$TERNUX_LOG_DIR" 2>/dev/null || true
+  DISPLAY="$display" setsid nohup python3 "$script" >>"$TERNUX_LOG_DIR/gui.log" 2>&1 &
   _tnx_native_track_pid "$!" "$gui_pid_file"
   tnx_ok "Ternux Manager is open on the native desktop ($display)."
 }

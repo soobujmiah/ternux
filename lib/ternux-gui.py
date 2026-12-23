@@ -596,7 +596,14 @@ class NewScheduleDialog(Gtk.Dialog):
 
     def __init__(self, window: "ManagerWindow"):
         super().__init__(title="New scheduled job", transient_for=window, modal=True)
-        self.window = window
+        # Not `self.window`: GtkDialog's C struct already has a `window`
+        # field (its parent GtkWindow), which PyGObject exposes read-only,
+        # so assigning it raises RuntimeError: field is not writable. The
+        # Gtk.Box-based sections are unaffected, which is why only the two
+        # Gtk.Dialog subclasses broke -- and because the exception was
+        # raised inside a GTK signal handler, PyGObject printed it and
+        # carried on, so the buttons simply looked dead.
+        self.manager = window
         self.set_default_size(340, 0)
 
         box = self.get_content_area()
@@ -1048,7 +1055,9 @@ class InstallWizardDialog(Gtk.Dialog):
 
     def __init__(self, window: "ManagerWindow"):
         super().__init__(title="Install a guest", transient_for=window, modal=True)
-        self.window = window
+        # See NewScheduleDialog: `self.window` collides with GtkDialog's
+        # own read-only `window` struct field.
+        self.manager = window
         self.job_id: str | None = None
         self._poll_source: int | None = None
         self.set_default_size(320, 0)
@@ -1131,7 +1140,7 @@ class InstallWizardDialog(Gtk.Dialog):
             self._poll_source = None
             self.cancel_button.set_sensitive(True)
             self.cancel_button.set_label("Close")
-            self.window.refresh()
+            self.manager.refresh()
             return False
         return True
 
