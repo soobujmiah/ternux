@@ -94,6 +94,7 @@ tx <command> [options] [subcommand]
 প্রমাণ করে না।
 
 ```bash
+tx tui
 tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
@@ -408,6 +409,27 @@ tx gui stop
 ট্র্যাক করা, ঠিক যেভাবে `tx manager ssh stop` করে, যাতে কখনো পুরনো বা
 পুনর্ব্যবহৃত কোনো `PID`-কে সিগন্যাল না পাঠায়। `tx stop native`ও ঠিক একই
 কাজ করে — নিচে `tx stop`-এ দেখুন।
+
+### `tx tui`
+
+টার্মিনালেই `Ternux Manager` খোলে। `tx gui` (নেটিভ `GTK` উইন্ডো) ও `tx web`
+(ব্রাউজার `Control Center`) যে একই `manager` ইন্টারফেস দেয়, এটি সেটিই -- তবে
+`curses` দিয়ে আঁকা, তাই এর কোনো `X11` ডিসপ্লে বা ব্রাউজার লাগে না এবং সাধারণ
+`SSH` সেশনেও চলে। এটি ইনস্টল করা গেস্ট, ঐচ্ছিক `manager` `service` ও তার
+`Termux:Boot` অটোস্টার্ট, `SSH`, কনফিগারেশন ব্যাকআপ, নির্ধারিত `job` এবং
+`diagnostics` পরিচালনা করে। প্রতিটি `action` ঠিক সেই `typed`
+`tx manager ...` অপারেশনই চালায় যা আপনি নিজে টাইপ করতে পারতেন, তাই টার্মিনাল
+`UI` কখনোই `CLI`-র চেয়ে বেশি কিছু করতে পারে না; `manager` এই `client`-কে
+যেসব অপারেশন দেয় না, সেগুলো লুকিয়ে না রেখে ম্লান করে দেখানো হয়। পাইথন ৩
+লাগে (`pkg install python`); `curses` তার সাথেই আসে।
+
+কী: উপর/নিচ বা `j`/`k` দিয়ে সরান, `enter` দিয়ে নির্বাচিত `action` চালান,
+`r` দিয়ে নির্বাচিত গেস্ট `restart`, `u` দিয়ে `uninstall` (আগে জিজ্ঞেস করে),
+`R` দিয়ে এখনই `refresh`, `q` দিয়ে বের হন।
+
+```bash
+tx tui
+```
 
 ### `tx web`
 
