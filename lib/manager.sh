@@ -25,11 +25,13 @@ declare -ag TNX_MANAGER_BACKUP_LINES=()
 
 declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
+  [manager.backend.show]=tnx_manager_op_backend_show
   [manager.backup]=tnx_manager_backup
   [manager.backup.create]=tnx_manager_op_backup_create
   [manager.backup.recover]=tnx_manager_op_backup_recover
   [manager.backup.remove]=tnx_manager_op_backup_remove
   [manager.backup.restore]=tnx_manager_op_backup_restore
+  [manager.benchmark]=tnx_manager_op_benchmark
   [manager.boot.disable]=tnx_manager_op_boot_disable
   [manager.boot.enable]=tnx_manager_op_boot_enable
   [manager.boot.status]=tnx_manager_op_boot_status
@@ -39,15 +41,19 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.cron.enable]=tnx_manager_op_cron_enable
   [manager.displays]=tnx_manager_displays
   [manager.doctor]=tnx_manager_doctor
+  [manager.gpu.show]=tnx_manager_op_gpu_show
   [manager.guest.install]=tnx_manager_op_guest_install
   [manager.guest.restart]=tnx_manager_op_guest_restart
   [manager.guest.start]=tnx_manager_op_guest_start
   [manager.guest.stop]=tnx_manager_op_guest_stop
   [manager.guest.uninstall]=tnx_manager_op_guest_uninstall
   [manager.guests]=tnx_manager_guests
+  [manager.info]=tnx_manager_op_info
   [manager.job.status]=tnx_manager_job_status
+  [manager.logs.list]=tnx_manager_op_logs_list
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
   [manager.migrate.recover]=tnx_manager_op_migrate_recover
+  [manager.profile.show]=tnx_manager_op_profile_show
   [manager.restart]=tnx_manager_op_restart
   [manager.schedule.create]=tnx_manager_op_schedule_create
   [manager.schedule.disable]=tnx_manager_op_schedule_disable
@@ -60,16 +66,21 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.ssh.start]=tnx_manager_op_ssh_start
   [manager.ssh.stop]=tnx_manager_op_ssh_stop
   [manager.start]=tnx_manager_op_start
+  [manager.state]=tnx_manager_op_state
   [manager.status]=tnx_manager_status
   [manager.stop]=tnx_manager_op_stop
+  [manager.theme.show]=tnx_manager_op_theme_show
+  [manager.wallpaper.list]=tnx_manager_op_wallpaper_list
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic; never invokes adb or changes server state."
+  [manager.backend.show]="Read the selected GPU backend, renderer and Vulkan state."
   [manager.backup]="Read-only inventory of allowlisted configuration state and existing backup archives."
   [manager.backup.create]="Create a configuration backup archive."
   [manager.backup.recover]="Recover an interrupted configuration restore journal."
   [manager.backup.remove]="Permanently delete one backup archive by its exact ID."
   [manager.backup.restore]="Restore a previously inspected backup using its exact manifest digest."
+  [manager.benchmark]="Read-only device benchmark summary (same as 'tx benchmark')."
   [manager.boot.disable]="Disable optional Termux:Boot autostart for the manager service."
   [manager.boot.enable]="Enable optional Termux:Boot autostart for the manager service and, if already installed, cronie's crond."
   [manager.boot.status]="Read optional Termux:Boot autostart state for the manager service."
@@ -79,15 +90,19 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.cron.enable]="Enable the specified Ternux-owned scheduled job."
   [manager.displays]="Read current and planned workspace display assignments."
   [manager.doctor]="Read-only full diagnostic scan (same checks as 'tx doctor'), categorized by system/host/guest/graphics/extensions."
+  [manager.gpu.show]="Read detected GPU and driver details."
   [manager.guest.install]="Install a new Ternux-managed guest by distro name, resumable; identical to 'tx install --distro NAME --resume --yes'."
   [manager.guest.restart]="Restart a Ternux desktop guest by name; identical to the top-level 'ternux restart' command."
   [manager.guest.start]="Start an installed Ternux desktop guest by name; identical to the top-level 'ternux start' command."
   [manager.guest.stop]="Stop a running Ternux desktop guest by name; identical to the top-level 'ternux stop' command."
   [manager.guest.uninstall]="Permanently remove an installed, Ternux-registered guest and its files; identical to 'tx distro uninstall NAME --yes'."
   [manager.guests]="List installed PRoot guests and their desktop profiles."
+  [manager.info]="Read-only device and software summary (same as 'tx info')."
   [manager.job.status]="Report the durable state of a job recorded by Control Center or another manager client."
+  [manager.logs.list]="List available Ternux log files."
   [manager.migrate.apply]="Apply an exact, current display migration plan."
   [manager.migrate.recover]="Recover interrupted display migration journals."
+  [manager.profile.show]="Read the saved device profile."
   [manager.restart]="Restart the supervised manager service."
   [manager.schedule.create]="Create a new named scheduled job referencing an allowlisted schedulable operation."
   [manager.schedule.disable]="Disable the specified scheduled job's crontab trigger, keeping its record."
@@ -100,16 +115,21 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.ssh.start]="Start the loopback-restricted SSH service."
   [manager.ssh.stop]="Stop the managed SSH service."
   [manager.start]="Start the optional manager service under its crash-restart supervisor."
+  [manager.state]="Read-only Ternux installation state summary (same as 'tx state')."
   [manager.status]="Read Native Termux manager and desktop status."
   [manager.stop]="Stop the supervised manager service."
+  [manager.theme.show]="Read the active desktop theme."
+  [manager.wallpaper.list]="List available Ternux wallpapers."
 )
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.adb]="cli"
+  [manager.backend.show]="cli,gtk,tui"
   [manager.backup]="cli,gtk,tui"
   [manager.backup.create]="cli,gtk,tui"
   [manager.backup.recover]="cli,gtk,tui"
   [manager.backup.remove]="cli,gtk,tui"
   [manager.backup.restore]="cli,gtk"
+  [manager.benchmark]="cli,gtk,tui"
   [manager.boot.disable]="cli,gtk,tui"
   [manager.boot.enable]="cli,gtk,tui"
   [manager.boot.status]="cli,gtk,tui"
@@ -119,15 +139,19 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.cron.enable]="cli"
   [manager.displays]="cli,gtk,managerd,control_center_snapshot,tui"
   [manager.doctor]="cli,gtk,tui"
+  [manager.gpu.show]="cli,gtk,tui"
   [manager.guest.install]="cli,gtk"
   [manager.guest.restart]="cli,gtk,control_center,tui"
   [manager.guest.start]="cli,gtk,control_center,tui"
   [manager.guest.stop]="cli,gtk,control_center,tui"
   [manager.guest.uninstall]="cli,gtk,tui"
   [manager.guests]="cli,managerd,control_center_snapshot,tui"
+  [manager.info]="cli,gtk,tui,control_center_snapshot"
   [manager.job.status]="cli"
+  [manager.logs.list]="cli,gtk,tui"
   [manager.migrate.apply]="cli"
   [manager.migrate.recover]="cli"
+  [manager.profile.show]="cli,gtk,tui"
   [manager.restart]="cli"
   [manager.schedule.create]="cli,gtk"
   [manager.schedule.disable]="cli,gtk,tui"
@@ -140,8 +164,11 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.ssh.start]="cli,gtk,tui"
   [manager.ssh.stop]="cli,gtk,tui"
   [manager.start]="cli,gtk,tui"
+  [manager.state]="cli,gtk,tui,control_center_snapshot"
   [manager.status]="cli,gtk,managerd,control_center_snapshot"
   [manager.stop]="cli,gtk,tui"
+  [manager.theme.show]="cli,gtk,tui"
+  [manager.wallpaper.list]="cli,gtk,tui"
 )
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.backup.create]="mutating"
@@ -220,6 +247,38 @@ tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
 tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
 tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
 tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
+
+# ---------------------------------------------------------------------------
+# Read-only inspection operations (GUI-005, first batch). These wrap CLI
+# commands that already existed but had no typed operation, so no non-CLI
+# client could reach them -- `tx info`, `tx state`, `tx backend show` and
+# friends were CLI-only by omission, not by design.
+#
+# Each handler delegates to the exact same tnx_cmd_* function `tx <command>`
+# runs, so there is one implementation and one JSON shape per command, not a
+# manager-specific fork of it. `tx manager ...` only sources lib/manager.sh
+# (bin/ternux maps the whole manager/web/gui/tui family to it), so each
+# handler loads its own library on demand rather than making every manager
+# invocation pay for every library up front.
+# ---------------------------------------------------------------------------
+_tnx_manager_need() {
+  local probe="$1" lib="$2"
+  declare -F "$probe" >/dev/null 2>&1 && return 0
+  local path="${_TNX_LIB_DIR:-$(dirname "${BASH_SOURCE[0]}")}/$lib.sh"
+  [ -f "$path" ] || { tnx_manager_error "OPERATION_UNAVAILABLE" "Ternux library '$lib' is missing."; return 69; }
+  # shellcheck disable=SC1090
+  . "$path" || { tnx_manager_error "OPERATION_UNAVAILABLE" "Could not load Ternux library '$lib'."; return 69; }
+}
+
+tnx_manager_op_info()           { _tnx_manager_need tnx_cmd_info info           && tnx_cmd_info; }
+tnx_manager_op_state()          { _tnx_manager_need tnx_cmd_state state         && tnx_cmd_state; }
+tnx_manager_op_benchmark()      { _tnx_manager_need tnx_cmd_benchmark benchmark && tnx_cmd_benchmark; }
+tnx_manager_op_backend_show()   { _tnx_manager_need tnx_cmd_backend backend     && tnx_cmd_backend show; }
+tnx_manager_op_gpu_show()       { _tnx_manager_need tnx_cmd_gpu backend         && tnx_cmd_gpu show; }
+tnx_manager_op_theme_show()     { _tnx_manager_need tnx_cmd_theme theme         && tnx_cmd_theme show; }
+tnx_manager_op_wallpaper_list() { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper list; }
+tnx_manager_op_profile_show()   { _tnx_manager_need tnx_cmd_profile profile     && tnx_cmd_profile show; }
+tnx_manager_op_logs_list()      { _tnx_manager_need tnx_cmd_logs logs           && tnx_cmd_logs list; }
 tnx_manager_op_schedule_create() { tnx_manager_schedule_create "$1" "$2" "$3" "$4" "$5" "$6"; }
 tnx_manager_op_schedule_disable() { tnx_manager_schedule_disable "$1"; }
 tnx_manager_op_schedule_enable() { tnx_manager_schedule_enable "$1"; }
@@ -1605,6 +1664,28 @@ tnx_cmd_manager() {
       ;;
     start|stop|restart|status|guests|displays|capabilities|adb|doctor)
       operation="manager.$action"
+      ;;
+    info|state|benchmark)
+      [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager $action"; return 2; }
+      operation="manager.$action"
+      ;;
+    backend|gpu|theme|wallpaper|profile|logs)
+      # Read-only views of commands that also have their own top-level
+      # spelling (`tx backend show` and `tx manager backend show` run the
+      # same function). Only the read verbs are registered so far; the
+      # mutating ones stay top-level-only until they are registered with
+      # their own argument contracts.
+      case "$action:${1:-}" in
+        backend:show|gpu:show|theme:show|wallpaper:list|profile:show|logs:list)
+          [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager $action $1"; return 2; }
+          operation="manager.$action.$1"
+          shift
+          ;;
+        *)
+          tnx_fail "Usage: tx manager backend show | gpu show | theme show | wallpaper list | profile show | logs list"
+          return 2
+          ;;
+      esac
       ;;
     *)
       tnx_fail "Unknown manager operation '$action'."

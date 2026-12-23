@@ -192,6 +192,9 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
        tx manager schedule enable|disable --id ID
        tx manager schedule remove --id ID
+       tx manager info | state | benchmark
+       tx manager backend show | gpu show | theme show
+       tx manager wallpaper list | profile show | logs list
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,
@@ -260,7 +263,13 @@ its record; `schedule remove` deletes both the crontab trigger and the
 record permanently. Every unrelated line already in your personal crontab
 is preserved byte-for-byte across all of these.
 `tx manager doctor` runs the same diagnostic scan as `tx doctor`, reachable
-through the manager operation registry.
+through the manager operation registry. `tx manager info|state|benchmark`
+and the read-only `backend show`, `gpu show`, `theme show`, `wallpaper
+list`, `profile show` and `logs list` views expose the same data their
+top-level commands print, so the GTK, terminal and browser clients can
+read it through one typed registry instead of each shelling out to a
+different command. They run the same functions `tx info`, `tx state` and
+friends do -- one implementation, one JSON shape.
 HELP
 }
 
