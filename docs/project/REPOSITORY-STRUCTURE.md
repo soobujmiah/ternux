@@ -47,7 +47,7 @@ under `bin/` and `lib/` actually interact at runtime.
 | Path | Contents |
 |---|---|
 | `docs/*.md` | User-facing published docs (installation, CLI reference, troubleshooting, architecture overview, release status). Bilingual; see [DOCUMENT-SCOPE.md](../DOCUMENT-SCOPE.md) for the English/Bengali mirror inventory. |
-| `docs/project/*.md` | Internal governance/engineering docs: this file, the requirements tracker, agent instructions, the master assignment, device verification log, known limitations. English-only by current convention; whether that's a deliberate policy or just an unaddressed gap is DOC-005, still open. |
+| `docs/project/*.md` | Internal governance/engineering docs: this file, the requirements tracker, agent instructions, the master assignment, device verification log, known limitations. English-only by owner decision (DOC-005); public user-facing docs are bilingual. |
 | `docs/audit/*.md` | Dated audit snapshots (file-review status, security/reliability audits, feature matrices, the ternuxx-consolidation sub-tree). Historical evidence — never silently rewritten to match current `main`; superseded by a *new dated* audit, not an edit. |
 | `docs/next/architecture/*.md` | **Forward-looking proposals only** — ADRs and a "Next Version" design tree. Explicitly not documentation of the actual shipped v3 architecture (that's what `DOC-006`, i.e. this document and its siblings, is for). |
 | `docs/release/*.md` | Historical release reports and reconciliation records, kept for provenance. |

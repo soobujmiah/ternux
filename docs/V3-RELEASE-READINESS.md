@@ -106,8 +106,8 @@ or device-qualified.
   `lifecycle: FAILED` on it. The `alpine` `FAILED` state noted earlier was
   specific to a different session's device state and is not reproducible
   here — nothing to clear on this host right now.
-- **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
-  remains `NOT_STARTED`/open per REQUIREMENTS-TRACKER.md. **DOC-006**
+- **DOC-005** (documentation language policy) is `COMPLETED`: engineering,
+  audit and project docs stay English-only, public docs are bilingual. **DOC-006**
   (current-state System/Component/Repo-Structure/Native-Android/CLI/
   Installer/Theme/Service-Architecture docs, a current Security Model, and
   a Risk Register) is now `COMPLETED` — written this session, owner-authorized
@@ -131,8 +131,8 @@ or device-qualified.
   `docs/TERMUX-APT.md`/`RELEASE-STATUS.md`) is the remaining work; the
   channel itself is not live yet — `pkg install ternux` still doesn't work.
   `IN_PROGRESS` in REQUIREMENTS-TRACKER.md.
-- **DOC-005** (owner bn-mirror scope decision for `docs/audit/`/`docs/project/`)
-  remains `NOT_STARTED`/open per REQUIREMENTS-TRACKER.md. **DOC-006**
+- **DOC-005** (documentation language policy) is `COMPLETED`: engineering,
+  audit and project docs stay English-only, public docs are bilingual. **DOC-006**
   (current-state System/Component/Repo-Structure/Native-Android/CLI/
   Installer/Theme/Service-Architecture docs, a current Security Model, and
   a Risk Register) is now `COMPLETED` — written this session, owner-authorized
@@ -158,6 +158,6 @@ upgrade test is not needed, and the APT channel will be republished (not yet
 live). What's left: real SSH login, real `cronie` execution, and a
 backup-restore cycle against a live multi-guest host (RISK-004's remaining
 physical-device exercise, which source-level review doesn't substitute
-for); DOC-005's bn-mirror policy decision; and actually executing the APT
+for); and actually executing the APT
 republication (RELEASE-001). None of this should be skipped or invented to
 declare stable faster.
