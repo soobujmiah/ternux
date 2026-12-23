@@ -315,6 +315,107 @@ class ManagerServiceSection(Gtk.Box):
         self.boot_button.set_sensitive(operation_allowed(capabilities, boot_operation))
 
 
+class SSHSection(Gtk.Box):
+    """Wraps `tx manager ssh`/`.enroll`/`.start`/`.stop` (GUI-004) --
+    loopback-only SSH, the same CLI operations `lib/manager/ssh.sh`
+    already exposes, modeled on ManagerServiceSection's pattern.
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.get_style_context().add_class("gui-section")
+
+        header = Gtk.Label(label="SSH")
+        header.set_xalign(0)
+        header.get_style_context().add_class("section-title")
+        self.pack_start(header, False, False, 0)
+
+        self.status_label = Gtk.Label(label="")
+        self.status_label.set_xalign(0)
+        self.status_label.set_line_wrap(True)
+        self.status_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.status_label, False, False, 0)
+
+        start_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.start_button = Gtk.Button(label="Start")
+        self.start_button.connect("clicked", lambda *_: self._run_lifecycle("start"))
+        start_row.pack_start(self.start_button, False, False, 0)
+        self.stop_button = Gtk.Button(label="Stop")
+        self.stop_button.connect("clicked", lambda *_: self._run_lifecycle("stop"))
+        start_row.pack_start(self.stop_button, False, False, 0)
+        self.pack_start(start_row, False, False, 0)
+
+        enroll_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.key_entry = Gtk.Entry()
+        self.key_entry.set_placeholder_text("ssh-ed25519 AAAA... [comment]")
+        self.key_entry.set_hexpand(True)
+        enroll_row.pack_start(self.key_entry, True, True, 0)
+        self.enroll_button = Gtk.Button(label="Enroll key")
+        self.enroll_button.connect("clicked", self._on_enroll_clicked)
+        enroll_row.pack_start(self.enroll_button, False, False, 0)
+        self.pack_start(enroll_row, False, False, 0)
+
+        self.refresh()
+
+    def _buttons(self):
+        return (self.start_button, self.stop_button, self.enroll_button)
+
+    def _run_lifecycle(self, verb: str):
+        for button in self._buttons():
+            button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action("manager", "ssh", verb, timeout=15)
+            GLib.idle_add(self._on_done, verb, ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_enroll_clicked(self, _button):
+        key = self.key_entry.get_text().strip()
+        if not key:
+            return
+        for button in self._buttons():
+            button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action("manager", "ssh", "enroll", "--key", key, timeout=15)
+            GLib.idle_add(self._on_done, "enroll", ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_done(self, label: str, ok: bool):
+        if ok and label == "enroll":
+            self.key_entry.set_text("")
+        if not ok:
+            self.window.status_label.set_text(f"SSH {label} failed; check `tx manager ssh {label}` for details.")
+        self.refresh()
+        return False
+
+    def refresh(self):
+        try:
+            status = run_cli_json("manager", "ssh")
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+            status = {}
+        installed = status.get("sshd_installed")
+        running = status.get("sshd_running")
+        port = status.get("port")
+        keys = status.get("authorized_keys_entry_count")
+        if installed is None:
+            self.status_label.set_text("SSH status unavailable; check `tx manager ssh`.")
+        else:
+            self.status_label.set_text(
+                f"sshd: {'installed' if installed else 'not installed'} · "
+                f"{'running' if running else 'stopped'}"
+                + (f" · port {port}" if running and port else "")
+                + (f" · {keys} enrolled key(s)" if keys is not None else "")
+            )
+        capabilities = self.window.capabilities
+        self.start_button.set_sensitive(operation_allowed(capabilities, "manager.ssh.start"))
+        self.stop_button.set_sensitive(operation_allowed(capabilities, "manager.ssh.stop"))
+        self.enroll_button.set_sensitive(operation_allowed(capabilities, "manager.ssh.enroll"))
+
+
 class BackendSection(Gtk.Box):
     """Wraps `tx backend show/set/update` -- the GPU route guests and the
     native :0 desktop (GUI-001) both read from the same stored state.
@@ -495,6 +596,8 @@ class ManagerWindow(Gtk.Window):
         sections.set_margin_end(12)
         self.service_section = ManagerServiceSection(self)
         sections.pack_start(self.service_section, False, False, 0)
+        self.ssh_section = SSHSection(self)
+        sections.pack_start(self.ssh_section, False, False, 0)
         sections.pack_start(BackendSection(self), False, False, 0)
         self.diagnostics_section = DiagnosticsSection(self)
         sections.pack_start(self.diagnostics_section, False, False, 0)
@@ -548,6 +651,7 @@ class ManagerWindow(Gtk.Window):
     def refresh(self):
         self.capabilities = fetch_capabilities()
         self.service_section.refresh()
+        self.ssh_section.refresh()
         self.diagnostics_section.refresh()
         try:
             status = run_cli_json("manager", "status")

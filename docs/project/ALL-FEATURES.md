@@ -74,7 +74,7 @@ are a separate, later initiative and do not block this release.
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend controls | IMPLEMENTED | GUI-002 |
 | Guest install wizard | PLANNED | GUI-002 |
-| SSH management panel | PLANNED | GUI-004 |
+| SSH management panel | IMPLEMENTED | GUI-004 |
 | `tx gui` works on a default fresh install | IMPLEMENTED — offers an on-the-spot dependency install instead of only failing | GUI-003 |
 
 ## Browser Control Center

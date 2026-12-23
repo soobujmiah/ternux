@@ -73,7 +73,7 @@ initiative — এই release-কে block করে না।
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend control | IMPLEMENTED | GUI-002 |
 | Guest install wizard | PLANNED | GUI-002 |
-| SSH management panel | PLANNED | GUI-004 |
+| SSH management panel | IMPLEMENTED | GUI-004 |
 | `tx gui` default fresh install-এ কাজ করা | IMPLEMENTED — fail করার বদলে এখন on-the-spot dependency install offer করে | GUI-003 |
 
 ## Browser Control Center

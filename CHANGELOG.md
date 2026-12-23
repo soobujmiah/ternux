@@ -20,6 +20,7 @@ Notable changes to ternux. Dates are ISO 8601.
 - Add a consistent keyboard-focus outline across all four Green theme CSS files and both native GTK apps' inline stylesheets (THEME-002 polish pass) — the one real, verifiable gap found in an otherwise already-thorough theme.
 - Document all 31 registered `tx manager` operations in `tx -h`/`tx manager -h` (HELP-001) — 13 were previously missing (`boot`, `doctor`, `guest start/stop/restart/uninstall`, `job status`, `schedule list`, the `start/stop/restart` daemon trio), despite all working. `tests/manager_help.sh` now regression-guards every operation registered in `lib/manager.sh` against the help text, so this can't silently drift again.
 - Fix `tx gui` failing by default on a fresh install (GUI-003): it now offers to install its missing native-GUI dependencies on the spot (one confirm, defaulting to yes) instead of only printing a `pkg install` hint and exiting. The base install phase stays opt-in, so install size is unaffected for everyone who never runs `tx gui`.
+- Add a GTK SSH management panel to the native Manager window (GUI-004): status (installed/running/port/enrolled-key count), Start/Stop, and a key-entry field to enroll a new public key — wrapping the existing `tx manager ssh`/`.enroll`/`.start`/`.stop` CLI operations, now also tagged for GTK.
 
 ## [3.5.0] — 2026-12-21
 
