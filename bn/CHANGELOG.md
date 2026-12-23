@@ -18,6 +18,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 - `tx info`-এর CPU core সংখ্যা ঠিক করা হলো — `nproc`/`/proc/cpuinfo`-এর online-only count-এর বদলে `/sys/devices/system/cpu/possible` (kernel-এর জানা প্রতিটি core) পড়া হয়, যা power-gated big.LITTLE cluster-যুক্ত ডিভাইসে কম সংখ্যা দেখাচ্ছিল।
 - ৩০টা wallpaper (১৫ concept × Green/Crimson) গ্যালারি বদলে ৫টা নতুন Green-only concept যোগ হলো (WALLPAPER-002): Infinite Computing, Cosmic Perspective, Digital Nature, Workstation in Your Pocket, Connected World।
 - Green theme-এর চারটা CSS file ও দুটো native GTK app-এর inline stylesheet-এ consistent keyboard-focus outline যোগ হলো (THEME-002 polish pass) — ইতিমধ্যে thorough theme-এ পাওয়া একমাত্র real gap।
+- `tx -h`/`tx manager -h`-এ ৩১টা registered `tx manager` operation-ই document করা হলো (HELP-001) — আগে ১৩টা missing ছিল (`boot`, `doctor`, `guest start/stop/restart/uninstall`, `job status`, `schedule list`, `start/stop/restart` daemon trio), যদিও সবগুলো কাজ করত। `tests/manager_help.sh` এখন `lib/manager.sh`-এ registered প্রতিটি operation help text-এর বিরুদ্ধে regression-guard করে।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 
