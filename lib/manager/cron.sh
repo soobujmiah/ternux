@@ -6,21 +6,11 @@
 # =============================================================================
 
 # ---------------------------------------------------------------------------
-# manager.cron (CONSOL-303, read-only first increment). Ternux ships no
-# scheduling/automation feature today -- same greenfield situation as
-# manager.ssh. Termux's cron daemon (the `cronie` package) is optional and,
-# on this device, not installed, mirroring how OpenSSH happened to already
-# be installed for manager.ssh but cron is not: both paths are exercised by
-# this project's real environment, not simulated. Reports whether cron is
-# installed/running and whether ternux has its own job registry (it doesn't
-# yet -- registry_job_count stays 0 against a directory that doesn't exist,
-# same honest-placeholder pattern as manager.backup's config-backups/).
-# Deliberately does not read any personal crontab's job content -- only
-# whether one exists -- for the same privacy reason manager.ssh never reads
-# authorized_keys content: a user's own unrelated cron jobs are not ternux's
-# to inventory. Scope informed by (not copied from) ternuxx's cron_daemon.py/
-# cron_registry.py, which the consolidation audit found keep "no boot
-# integration" at this layer by the same design logic.
+# manager.cron (CONSOL-303, read-only). Reports whether cronie is installed and
+# running and how many jobs Ternux itself has registered. Of a personal
+# crontab it says only whether one exists: a user's own unrelated cron jobs
+# are not Ternux's to inventory, for the same reason manager.ssh never reads
+# authorized_keys content.
 # ---------------------------------------------------------------------------
 tnx_manager_cron() {
   local cron_installed=false cron_running=false user_crontab_present=false
@@ -57,25 +47,15 @@ tnx_manager_cron() {
 }
 
 # ---------------------------------------------------------------------------
-# manager.cron enable/disable (CONSOL-303 mutation). Deliberately NOT a
-# generic "schedule any command" primitive -- that would be exactly the
-# unrestricted shell management surface the owner's own consolidation
-# directive warns against. Exactly one named, hardcoded job exists so far
-# (periodic `tx manager backup create`, the classic, zero-destructive-risk
-# cron use case already proven safe in MANAGER-009); the map below is where
-# a future job would be added, never a free-text schedule+command pair from
-# the caller. Enable/disable manage ternux's own crontab lines the same
-# append-safely/idempotent way manager.ssh enroll manages authorized_keys:
-# every ternux-owned line is paired with a preceding `# ternux:cron:JOB`
-# marker comment so it can be found and removed without touching any of
-# the user's own unrelated crontab entries, which are never read for
-# content, only checked for the marker's presence.
+# manager.cron enable/disable (CONSOL-303 mutation). The original single named
+# job, a daily `tx backup create`, kept as a shortcut. It is an
+# ordinary scheduled job record: enabling it creates the record with the
+# defaults below only when there is none, so a name or schedule changed with
+# `tx schedule update` survives.
 #
-# Enabling a job is useless if nothing will ever run it, and disabling must
-# never report success while the crontab write itself failed -- so enable
-# ensures the cronie daemon is actually running (starting it if installed
-# but idle, warning plainly if cronie isn't installed at all) and disable
-# only drops the registry marker after the crontab update is confirmed.
+# Every Ternux-owned crontab line is paired with a preceding
+# `# ternux:cron:JOB` marker comment, so it can be found and removed without
+# touching any of the user's own entries.
 # ---------------------------------------------------------------------------
 declare -Ag TNX_CRON_JOB_COMMAND=(
   [backup-create]="manager backup create"
@@ -88,14 +68,10 @@ declare -Ag TNX_CRON_JOB_NAME=(
 )
 
 # ---------------------------------------------------------------------------
-# SCHED-001 (first slice): a durable, schema-validated job record, replacing
-# the old empty-marker-file placeholder. This is the "Built-in Ternux
-# operations" provider family from docs/project/SCHEDULER-DESIGN.md -- an
-# explicit, separate allowlist of what's schedulable, deliberately not
-# derived from the general manager.capabilities catalog ("a command does not
-# become schedulable merely because a CLI command exists"). Multi-job
-# creation, timezone/DST tests, concurrency, cancellation, run history and
-# script-job providers remain open; see SCHED-001 in REQUIREMENTS-TRACKER.md.
+# SCHED-001: durable, schema-validated job records. What a job may run is an
+# explicit allowlist (docs/project/SCHEDULER-DESIGN.md section 2), deliberately
+# not derived from the manager.capabilities catalog: a command does not become
+# schedulable merely because it exists.
 # ---------------------------------------------------------------------------
 declare -Ag TNX_SCHEDULE_PROVIDER_OPERATION=(
   [backup-create]="manager.backup.create"
@@ -171,7 +147,7 @@ _tnx_schedule_job_ids() {
   [ ! -L "$dir" ] && [ -d "$dir" ] || { echo "Unsafe Ternux schedule job directory; inspect $dir." >&2; return 1; }
   while IFS= read -r entry; do
     id="$(basename -- "$entry")"
-    [ -f "$entry" ] && [ ! -L "$entry" ] && printf '%s\n' "$id"
+    [ -f "$entry" ] && [ ! -L "$entry" ] && _tnx_schedule_validate_id "$id" && printf '%s\n' "$id"
   done < <(find "$dir" -mindepth 1 -maxdepth 1 -type f 2>/dev/null)
 }
 
@@ -193,61 +169,48 @@ _tnx_manager_cron_ensure_daemon() {
 }
 
 tnx_manager_cron_enable() {
-  local job="$1" marker existing daemon_warning="" now created_at read_rc
-  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron enable --job backup-create (the only supported job)"; return 2; }
+  local job="$1" daemon_warning="" now created_at read_rc already=no name schedule timezone
+  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx cron enable --job backup-create (the only supported job)"; return 2; }
   tnx_has_cmd crontab || { tnx_fail "crontab is not installed. Install it with: pkg install cronie"; return 69; }
   _tnx_manager_cron_ensure_daemon || daemon_warning="$?"
-  marker="$(_tnx_manager_cron_marker "$job")"
-  existing="$(crontab -l 2>/dev/null)"
   now="$( __tnx_ts )"
+  name="${TNX_CRON_JOB_NAME[$job]}"; schedule="${TNX_CRON_JOB_SCHEDULE[$job]}"; timezone="$(tnx_detect_timezone)"; created_at="$now"
   _tnx_schedule_read_job "$job"; read_rc=$?
   case "$read_rc" in
-    0) created_at="${_TNX_SCHEDULE_JOB_FIELDS[7]}" ;;
-    2) created_at="$now" ;;
+    0) name="${_TNX_SCHEDULE_JOB_FIELDS[2]}"; schedule="${_TNX_SCHEDULE_JOB_FIELDS[4]}"; timezone="${_TNX_SCHEDULE_JOB_FIELDS[5]}"; created_at="${_TNX_SCHEDULE_JOB_FIELDS[7]}" ;;
+    2) ;;
     *) tnx_fail "Ternux's own schedule job record for '$job' is unsafe or malformed; inspect it before re-enabling."; return 1 ;;
   esac
-  _tnx_schedule_write_job "$job" "${TNX_CRON_JOB_NAME[$job]}" "${TNX_SCHEDULE_PROVIDER_OPERATION[$job]}" "${TNX_CRON_JOB_SCHEDULE[$job]}" "$(tnx_detect_timezone)" true "$created_at" "$now" ||
+  if crontab -l 2>/dev/null | grep -qxF "$(_tnx_manager_cron_marker "$job")"; then already=yes; fi
+  # A line written before run history existed calls the operation directly.
+  crontab -l 2>/dev/null | grep -qxF "$(_tnx_schedule_crontab_line "$job" "$schedule")" ||
+    _tnx_schedule_install_crontab_line "$job" "$schedule" ||
+    { tnx_fail "Could not update the crontab."; return 1; }
+  _tnx_schedule_write_job "$job" "$name" "${TNX_SCHEDULE_PROVIDER_OPERATION[$job]}" "$schedule" "$timezone" true "$created_at" "$now" ||
     { tnx_fail "Could not write Ternux's own schedule job record for '$job'."; return 1; }
-  if printf '%s\n' "$existing" | grep -qxF "$marker"; then
-    # A line written before run history existed calls the operation directly.
-    printf '%s\n' "$existing" | grep -qxF "$(_tnx_schedule_crontab_line "$job" "${TNX_CRON_JOB_SCHEDULE[$job]}")" ||
-      _tnx_schedule_install_crontab_line "$job" "${TNX_CRON_JOB_SCHEDULE[$job]}" ||
-      { tnx_fail "Could not update the crontab."; return 1; }
-    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "yes" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
-    else tnx_ok "Cron job '$job' is already enabled."; fi
-    return 0
-  fi
-  _tnx_schedule_install_crontab_line "$job" "${TNX_CRON_JOB_SCHEDULE[$job]}" || {
-    tnx_fail "Could not update the crontab."
-    return 1
-  }
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
-    tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "no" "schedule" "${TNX_CRON_JOB_SCHEDULE[$job]}" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+    tnx_json_object "manager.cron.enable" "ok" "job" "$job" "already_enabled" "$already" "schedule" "$schedule" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+  elif [ "$already" = yes ]; then tnx_ok "Cron job '$job' is already enabled ($schedule)."
   else
-    tnx_ok "Cron job '$job' enabled (${TNX_CRON_JOB_SCHEDULE[$job]})."
+    tnx_ok "Cron job '$job' enabled ($schedule)."
     [ -z "$daemon_warning" ] || tnx_info "cronie's crond is not running, so this job will not execute until it is."
   fi
 }
 
 tnx_manager_cron_disable() {
-  local job="$1" marker existing filtered now read_rc was_enabled=no
-  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
-  marker="$(_tnx_manager_cron_marker "$job")"
-  existing="$(crontab -l 2>/dev/null)"
+  local job="$1" now read_rc was_enabled=no
+  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx cron disable --job backup-create"; return 2; }
   now="$( __tnx_ts )"
   _tnx_schedule_read_job "$job"; read_rc=$?
   [ "$read_rc" -eq 0 ] || [ "$read_rc" -eq 2 ] || { tnx_fail "Ternux's own schedule job record for '$job' is unsafe or malformed; inspect it before disabling."; return 1; }
+  if crontab -l 2>/dev/null | grep -qxF "$(_tnx_manager_cron_marker "$job")"; then was_enabled=yes; fi
   # The crontab line goes first: if it cannot be removed, the record must keep
   # saying the job is enabled, because it is.
-  if printf '%s\n' "$existing" | grep -qxF "$marker"; then
-    was_enabled=yes
-    filtered="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
-    printf '%s\n' "$filtered" | crontab - || { tnx_fail "Could not update the crontab; the job remains enabled."; return 1; }
-  fi
-  # Only touch the record if one already exists; disabling a job that was
-  # never enabled must not conjure a fresh record out of nothing.
+  _tnx_schedule_remove_crontab_line "$job" || { tnx_fail "Could not update the crontab; the job remains enabled."; return 1; }
+  # Disabling a job that was never enabled must not conjure a fresh record out
+  # of nothing.
   if [ "$read_rc" -eq 0 ]; then
-    _tnx_schedule_write_job "$job" "${TNX_CRON_JOB_NAME[$job]}" "${TNX_SCHEDULE_PROVIDER_OPERATION[$job]}" "${TNX_CRON_JOB_SCHEDULE[$job]}" "$(tnx_detect_timezone)" false "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
+    _tnx_schedule_write_job "$job" "${_TNX_SCHEDULE_JOB_FIELDS[2]}" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "${_TNX_SCHEDULE_JOB_FIELDS[5]}" false "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
       { tnx_fail "Could not write Ternux's own schedule job record for '$job'."; return 1; }
   fi
   if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "$was_enabled"
@@ -256,18 +219,10 @@ tnx_manager_cron_disable() {
 }
 
 # ---------------------------------------------------------------------------
-# SCHED-001 (second slice): general multi-job create/update/enable/disable/
-# remove, built on the exact same durable record (_tnx_schedule_write_job/
-# _tnx_schedule_read_job) and crontab-marker convention the single hardcoded
-# backup-create job above already uses -- so a legacy job enabled through
-# `tx manager cron enable` and a job created through `tx manager schedule
-# create` are indistinguishable records, and either CLI surface can act on
-# either job. Still scoped to the "Built-in Ternux operations" provider
-# family from SCHEDULER-DESIGN.md section 2: a job may only reference an
-# operation_id from this explicit allowlist, never an arbitrary command.
-# Concurrency/missed-run policy, run-now/cancel, run history, script-job
-# providers and real cronie execution evidence remain open; see SCHED-001 in
-# REQUIREMENTS-TRACKER.md.
+# SCHED-001: general multi-job create/update/enable/disable/remove, on the same
+# records and crontab markers as the backup-create shortcut above. A job may
+# reference an operation from this allowlist or an approved script
+# (`script:NAME.sh`, see "Script jobs" below), never an arbitrary command.
 # ---------------------------------------------------------------------------
 declare -Ag TNX_SCHEDULE_ALLOWED_OPERATIONS=(
   [manager.backup.create]="manager backup create"
@@ -300,7 +255,7 @@ _tnx_schedule_validate_cron_field() {
     elif [[ "$range" =~ ^[0-9]+-[0-9]+$ ]]; then
       lo="${range%-*}"; hi="${range#*-}"
       [ "$lo" -ge "$min" ] && [ "$lo" -le "$max" ] && [ "$hi" -ge "$min" ] && [ "$hi" -le "$max" ] && [ "$lo" -le "$hi" ] || return 1
-    elif [[ "$range" =~ ^[0-9]+$ ]]; then
+    elif [[ "$range" =~ ^[0-9]+$ ]] && [ -z "$step" ]; then
       [ "$range" -ge "$min" ] && [ "$range" -le "$max" ] || return 1
     else
       return 1
@@ -355,7 +310,7 @@ _tnx_schedule_warn_timezone() {
 # cron starts the job through `schedule run`, never the operation itself, so
 # every trigger gets the same overlap lock and run history.
 _tnx_schedule_crontab_line() {
-  printf '%s %s/bin/ternux manager schedule run --id %s --scheduled >>%s/cron-%s.log 2>&1' \
+  printf '%s %s/bin/ternux schedule run --id %s --scheduled >>%s/cron-%s.log 2>&1' \
     "$2" "${PREFIX:-/data/data/com.termux/files/usr}" "$1" "$TERNUX_LOG_DIR" "$1"
 }
 
@@ -392,19 +347,19 @@ _tnx_schedule_remove_crontab_line() {
 # --enabled is given; an unenabled draft never reaches cron at all.
 tnx_manager_schedule_create() {
   local id="$1" name="$2" operation_id="$3" schedule="$4" timezone="${5:-}" enabled="${6:-false}"
-  local now read_rc command daemon_warning=""
+  local now read_rc daemon_warning=""
 
   _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
   [ -n "$name" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Job name is required."; return 2; }
-  command="${TNX_SCHEDULE_ALLOWED_OPERATIONS[$operation_id]:-}"
-  [ -n "$command" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown schedulable operation '$operation_id'."; return 2; }
+  _tnx_schedule_operation_known "$operation_id" || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown schedulable operation '$operation_id'."; return 2; }
+  _tnx_schedule_operation_ready "$operation_id" || return 1
   _tnx_schedule_validate_cron_expr "$schedule" || { tnx_manager_error "INVALID_ARGUMENTS" "Schedule must be a valid five-field cron expression."; return 2; }
   [ -n "$timezone" ] || timezone="$(tnx_detect_timezone)"
   _tnx_schedule_validate_timezone "$timezone" || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown IANA timezone '$timezone'."; return 2; }
   case "$enabled" in true|false) ;; *) tnx_manager_error "INVALID_ARGUMENTS" "enabled must be true or false."; return 2 ;; esac
 
   _tnx_schedule_read_job "$id"; read_rc=$?
-  [ "$read_rc" -eq 2 ] || { tnx_manager_error "ALREADY_EXISTS" "A scheduled job named '$id' already exists; use 'tx manager schedule update' instead."; return 1; }
+  [ "$read_rc" -eq 2 ] || { tnx_manager_error "ALREADY_EXISTS" "A scheduled job named '$id' already exists; use 'tx schedule update' instead."; return 1; }
 
   # Checked before anything is written: a record saying enabled=true for a job
   # that never reached cron would claim a backup runs when it does not.
@@ -480,11 +435,9 @@ tnx_manager_schedule_update() {
 
 # manager.schedule.enable / manager.schedule.disable (mutating). Generalize
 # tnx_manager_cron_enable/disable above to any existing job record instead
-# of only the hardcoded backup-create dict -- the command to install is
-# resolved from the job's own stored operation_id via
-# TNX_SCHEDULE_ALLOWED_OPERATIONS, not from caller input.
+# of only the hardcoded backup-create dict.
 tnx_manager_schedule_enable() {
-  local id="$1" read_rc command now daemon_warning=""
+  local id="$1" read_rc now daemon_warning=""
 
   _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
   _tnx_schedule_read_job "$id"; read_rc=$?
@@ -493,8 +446,8 @@ tnx_manager_schedule_enable() {
     2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists; create it first."; return 1 ;;
     *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before enabling."; return 1 ;;
   esac
-  command="${TNX_SCHEDULE_ALLOWED_OPERATIONS[${_TNX_SCHEDULE_JOB_FIELDS[3]}]:-}"
-  [ -n "$command" ] || { tnx_manager_error "INVALID_STATE" "Job '$id' references an operation that is no longer schedulable."; return 1; }
+  _tnx_schedule_operation_known "${_TNX_SCHEDULE_JOB_FIELDS[3]}" || { tnx_manager_error "INVALID_STATE" "Job '$id' references an operation that is no longer schedulable."; return 1; }
+  _tnx_schedule_operation_ready "${_TNX_SCHEDULE_JOB_FIELDS[3]}" || return 1
   tnx_has_cmd crontab || { tnx_manager_error "DEPENDENCY_MISSING" "crontab is not installed. Install it with: pkg install cronie" 69; return 69; }
   _tnx_manager_cron_ensure_daemon || daemon_warning=1
 
@@ -536,9 +489,8 @@ tnx_manager_schedule_disable() {
 }
 
 # manager.schedule.remove (mutating). Removes both the crontab line (if any)
-# and the durable record -- unlike disable, the job ceases to exist
-# afterward; a later create with the same id starts a fresh job, not a
-# revival of history this slice does not keep anyway.
+# and the durable record with its run history -- unlike disable, the job ceases
+# to exist afterward. Refused while the job is running.
 tnx_manager_schedule_remove() {
   local id="$1" read_rc dir file
 
@@ -550,6 +502,7 @@ tnx_manager_schedule_remove() {
     *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before removing."; return 1 ;;
   esac
 
+  ! _tnx_schedule_job_locked "$id" || { tnx_manager_error "ALREADY_RUNNING" "Job '$id' is running. Cancel it first: tx schedule cancel --id $id"; return 1; }
   _tnx_schedule_remove_crontab_line "$id" || { tnx_manager_error "INTERNAL" "Could not update the crontab while removing job '$id'."; return 1; }
   dir="$(_tnx_schedule_jobs_dir)"; file="$dir/$id"
   [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || { tnx_manager_error "INTERNAL" "Unsafe scheduled job record path for '$id'."; return 1; }
@@ -561,12 +514,249 @@ tnx_manager_schedule_remove() {
 }
 
 # ---------------------------------------------------------------------------
-# Run history (SCHED-001). One tab-separated file per run, kept apart from the
-# job record: schema_version run_id trigger state started_at finished_at
+# Script jobs (SCHED-001). A script is runnable only while its exact content is
+# approved: it must be a plain file, owned by this user, directly inside one
+# Ternux directory, and the approval stores its SHA-256. A run executes a
+# private copy whose digest was just compared, so editing the file during that
+# check changes nothing.
+# ---------------------------------------------------------------------------
+TNX_SCHEDULE_SCRIPT_BYTES=1048576
+TNX_SCHEDULE_SCRIPT_SECONDS=21600
+
+_tnx_schedule_scripts_dir() { printf '%s/.config/ternux/job-scripts' "$HOME"; }
+_tnx_schedule_approvals_dir() { printf '%s/schedule/scripts' "$TERNUX_STATE_DIR"; }
+_tnx_schedule_validate_script_name() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.sh$ ]]; }
+
+_tnx_schedule_operation_known() {
+  [ -n "${TNX_SCHEDULE_ALLOWED_OPERATIONS[$1]:-}" ] || { [[ "$1" == script:* ]] && _tnx_schedule_validate_script_name "${1#script:}"; }
+}
+
+# Reports why an operation cannot run right now; a built-in one always can.
+_tnx_schedule_operation_ready() {
+  local name="${1#script:}" state
+  [ "$name" != "$1" ] || return 0
+  state="$(_tnx_schedule_script_state "$name")"
+  [ "${state%% *}" != approved ] || return 0
+  tnx_manager_error "SCRIPT_NOT_APPROVED" "Script '$name' is ${state%% *}. Review it, then approve it with the digest from: tx schedule scripts" 1
+}
+
+# Copies one script to $2 and prints the digest of the copy. The script is
+# opened once; everything after that is about the copy.
+_tnx_schedule_copy_script() {
+  local dir file="" copy="$2" owner mode
+  dir="$(_tnx_schedule_scripts_dir)"; file="$dir/$1"
+  [ ! -L "$HOME/.config/ternux" ] && [ ! -L "$dir" ] && [ -f "$file" ] && [ ! -L "$file" ] || return 1
+  read -r owner mode < <(stat -c '%u %a' -- "$dir" 2>/dev/null) || return 1
+  [ "$owner" = "$(id -u)" ] && (( (8#$mode & 022) == 0 )) || return 1
+  read -r owner mode < <(stat -c '%u %a' -- "$file" 2>/dev/null) || return 1
+  [ "$owner" = "$(id -u)" ] && (( (8#$mode & 022) == 0 )) || return 1
+  head -c "$((TNX_SCHEDULE_SCRIPT_BYTES + 1))" < "$file" > "$copy" 2>/dev/null || return 1
+  [ -s "$copy" ] && [ "$(wc -c < "$copy")" -le "$TNX_SCHEDULE_SCRIPT_BYTES" ] || return 1
+  sha256sum < "$copy" | cut -d' ' -f1
+}
+
+_tnx_schedule_approved_digest() {
+  local dir version name digest rest
+  dir="$(_tnx_schedule_approvals_dir)"
+  [ ! -L "$dir" ] && [ -f "$dir/$1" ] && [ ! -L "$dir/$1" ] || return 1
+  IFS=$'\t' read -r version name digest rest < "$dir/$1" || return 1
+  [ "$version" = 1 ] && [ "$name" = "$1" ] && [[ "$digest" =~ ^[a-f0-9]{64}$ ]] && printf '%s' "$digest"
+}
+
+# "approved DIGEST", "changed DIGEST", "unapproved DIGEST" or "unusable".
+_tnx_schedule_script_state() {
+  local copy digest approved=""
+  copy="$(umask 077; mktemp "${TMPDIR:-/tmp}/ternux-script.XXXXXX")" || { echo unusable; return; }
+  digest="$(_tnx_schedule_copy_script "$1" "$copy")" || digest=""
+  rm -f -- "$copy"
+  [ -n "$digest" ] || { echo unusable; return; }
+  approved="$(_tnx_schedule_approved_digest "$1")" || approved=""
+  if [ -z "$approved" ]; then echo "unapproved $digest"
+  elif [ "$approved" = "$digest" ]; then echo "approved $digest"
+  else echo "changed $digest"; fi
+}
+
+tnx_manager_schedule_scripts() {
+  local dir file name state digest list="[" any=0
+  dir="$(_tnx_schedule_scripts_dir)"
+  [ "${TERNUX_JSON:-0}" = 1 ] || { tnx_header "Job Scripts"; printf '  %s\n' "$dir"; }
+  if [ -d "$dir" ] && [ ! -L "$dir" ]; then
+    for file in "$dir"/*.sh; do
+      name="${file##*/}"
+      { [ -e "$file" ] || [ -L "$file" ]; } && _tnx_schedule_validate_script_name "$name" || continue
+      read -r state digest < <(_tnx_schedule_script_state "$name")
+      if [ "${TERNUX_JSON:-0}" = 1 ]; then
+        [ "$any" -eq 0 ] || list+=","
+        list+="{\"name\":\"$name\",\"state\":\"$state\",\"digest\":$([ -n "$digest" ] && printf '"sha256:%s"' "$digest" || printf null)}"
+      else
+        # Unwrapped, so that the digest can be copied.
+        printf '  %s  %s\n' "$name" "$state"
+        [ -z "$digest" ] || printf '    sha256:%s\n' "$digest"
+      fi
+      any=1
+    done
+  fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "manager.schedule.scripts"
+    tnx_json_add "status" "ok"
+    tnx_json_add "timestamp" "$( __tnx_ts )"
+    tnx_json_add "directory" "$dir"
+    tnx_json_add_raw "scripts" "$list]"
+    tnx_json_end
+  elif [ "$any" -eq 0 ]; then echo "No scripts. Put a .sh file in that directory; only you may be able to write to it."
+  else echo "Read a script before you approve it: tx schedule scripts approve NAME sha256:DIGEST"; fi
+}
+
+tnx_manager_schedule_script_approve() {
+  local name="$1" expected="${2#sha256:}" state digest dir tmp
+  read -r state digest < <(_tnx_schedule_script_state "$name")
+  [ "$state" != unusable ] || { tnx_manager_error "NOT_FOUND" "No usable script '$name' in $(_tnx_schedule_scripts_dir). It must be your own plain file, up to 1 MiB, that nobody else can write to."; return 1; }
+  [ "$digest" = "$expected" ] || { tnx_manager_error "PLAN_STALE" "Script '$name' is not the version you reviewed. Read it again, then approve its current digest."; return 1; }
+  dir="$(_tnx_schedule_approvals_dir)"
+  [ ! -L "$TERNUX_STATE_DIR/schedule" ] && [ ! -L "$dir" ] && install -d -m 0700 -- "$TERNUX_STATE_DIR" "$TERNUX_STATE_DIR/schedule" "$dir" &&
+    tmp="$(umask 077; mktemp "$dir/.approval.XXXXXX")" || { tnx_manager_error "INTERNAL" "Could not store the approval."; return 1; }
+  { printf '1\t%s\t%s\t%s\n' "$name" "$digest" "$(__tnx_ts)" > "$tmp" && mv -fT -- "$tmp" "$dir/$name"; } || { rm -f -- "$tmp"; tnx_manager_error "INTERNAL" "Could not store the approval."; return 1; }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.scripts.approve" "ok" "name" "$name" "digest" "sha256:$digest" "operation" "script:$name"
+  else tnx_ok "Script '$name' approved. Schedule it with: tx schedule create --operation script:$name ..."; fi
+}
+
+tnx_manager_schedule_script_revoke() {
+  local name="$1" dir
+  dir="$(_tnx_schedule_approvals_dir)"
+  [ ! -L "$dir" ] && [ -f "$dir/$name" ] || { tnx_manager_error "NOT_FOUND" "Script '$name' is not approved."; return 1; }
+  rm -f -- "$dir/$name" || { tnx_manager_error "INTERNAL" "Could not withdraw the approval."; return 1; }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.scripts.revoke" "ok" "name" "$name"
+  else tnx_ok "Approval of '$name' withdrawn. A job that uses it is disabled at its next run."; fi
+}
+
+# ---------------------------------------------------------------------------
+# Preview (SCHED-001). Works out the next runs the way cronie does on this
+# device's clock. When the clock jumps forward, a job set for a skipped time
+# runs once right after the jump; when it goes back, a repeated time runs once.
+# Jobs whose minute or hour starts with "*" follow the clock instead: nothing
+# for the skipped hour, and both passes of the repeated one.
+# ---------------------------------------------------------------------------
+_tnx_schedule_field_values() {
+  local part range step lo hi value
+  local -a parts=()
+  IFS=, read -r -a parts <<< "$1"
+  for part in "${parts[@]}"; do
+    range="${part%/*}"; step=1
+    [[ "$part" != */* ]] || step="$((10#${part#*/}))"
+    case "$range" in
+      \*) lo="$2"; hi="$3" ;;
+      *-*) lo="$((10#${range%-*}))"; hi="$((10#${range#*-}))" ;;
+      *) lo="$((10#$range))"; hi="$lo" ;;
+    esac
+    for ((value=lo; value<=hi; value+=step)); do printf '%s\n' "$value"; done
+  done | sort -nu
+}
+
+# Minutes the current TZ is ahead of UTC at one epoch minute.
+_tnx_schedule_utc_offset() {
+  local zone
+  printf -v zone '%(%z)T' "$(($1 * 60))"
+  _TNX_OFFSET=$((10#${zone:1:2} * 60 + 10#${zone:3:2}))
+  [ "${zone:0:1}" != - ] || _TNX_OFFSET=$((-_TNX_OFFSET))
+}
+
+# Prints the epoch of the next COUNT runs after NOW. Uses the exported TZ.
+_tnx_schedule_next_runs() {
+  local expression="$1" count="$2" now=$(($3 / 60)) minute hour dom month dow wildcard=0 either=0
+  local day first era doe yoe doy mp d m before after wall e1 e2 lo hi mid h n found=0 entry
+  local -a minutes hours found_minutes; local -A doms=() months=() dows=()
+  read -r minute hour dom month dow <<< "$expression"
+  [[ "$minute" != \** && "$hour" != \** ]] || wildcard=1
+  [[ "$dom" == \** || "$dow" == \** ]] || either=1
+  mapfile -t minutes < <(_tnx_schedule_field_values "$minute" 0 59)
+  mapfile -t hours < <(_tnx_schedule_field_values "$hour" 0 23)
+  while read -r n; do doms[$n]=1; done < <(_tnx_schedule_field_values "$dom" 1 31)
+  while read -r n; do months[$n]=1; done < <(_tnx_schedule_field_values "$month" 1 12)
+  while read -r n; do dows[$((n % 7))]=1; done < <(_tnx_schedule_field_values "$dow" 0 7)
+  _tnx_schedule_utc_offset "$now"
+  first=$(((now + _TNX_OFFSET) / 1440))
+  # Eight years: long enough for 29 February across a skipped leap year.
+  for ((day=first; day<first+2923; day++)); do
+    # The civil date of a day number, without starting a process for each day.
+    era=$(((day + 719468) / 146097)); doe=$((day + 719468 - era * 146097))
+    yoe=$(((doe - doe / 1460 + doe / 36524 - doe / 146096) / 365))
+    doy=$((doe - (365 * yoe + yoe / 4 - yoe / 100))); mp=$(((5 * doy + 2) / 153))
+    d=$((doy - (153 * mp + 2) / 5 + 1)); m=$((mp < 10 ? mp + 3 : mp - 9)); n=$(((day + 4) % 7))
+    [ -n "${months[$m]:-}" ] || continue
+    if [ "$either" -eq 1 ]; then [ -n "${doms[$d]:-}${dows[$n]:-}" ] || continue
+    else [ -n "${doms[$d]:-}" ] && [ -n "${dows[$n]:-}" ] || continue; fi
+    _tnx_schedule_utc_offset "$(((day - 1) * 1440))"; before="$_TNX_OFFSET"
+    _tnx_schedule_utc_offset "$(((day + 2) * 1440))"; after="$_TNX_OFFSET"
+    found_minutes=()
+    for h in "${hours[@]}"; do for n in "${minutes[@]}"; do
+      wall=$((day * 1440 + h * 60 + n)); e1=$((wall - before)); e2=$((wall - after))
+      if [ "$before" -eq "$after" ]; then found_minutes+=("$e1"); continue; fi
+      _tnx_schedule_utc_offset "$e1"; lo=$((_TNX_OFFSET == before))
+      _tnx_schedule_utc_offset "$e2"; hi=$((_TNX_OFFSET == after))
+      if [ "$lo" -eq 1 ]; then
+        found_minutes+=("$e1")
+        [ "$hi" -eq 0 ] || [ "$wildcard" -eq 0 ] || found_minutes+=("$e2")
+      elif [ "$hi" -eq 1 ]; then found_minutes+=("$e2")
+      elif [ "$wildcard" -eq 0 ]; then
+        lo="$e2"; hi="$e1"
+        while [ $((hi - lo)) -gt 1 ]; do
+          mid=$(((lo + hi) / 2)); _tnx_schedule_utc_offset "$mid"
+          if [ "$_TNX_OFFSET" -eq "$after" ]; then hi="$mid"; else lo="$mid"; fi
+        done
+        found_minutes+=("$hi")
+      fi
+    done; done
+    while read -r entry; do
+      [ -n "$entry" ] && [ "$entry" -gt "$now" ] || continue
+      printf '%s\n' "$((entry * 60))"
+      found=$((found + 1))
+      [ "$found" -lt "$count" ] || return 0
+    done < <(printf '%s\n' "${found_minutes[@]}" | sort -nu)
+  done
+}
+
+tnx_manager_schedule_preview() {
+  local expression="$1" timezone epoch local_time utc_time runs="[" any=0
+  timezone="$(tnx_detect_timezone)"
+  [ "${TERNUX_JSON:-0}" = 1 ] || { tnx_header "Next runs of '$expression'"; tnx_print_field 'Timezone:' "$timezone (this device)"; }
+  while read -r epoch; do
+    local_time="$(TZ="$timezone" date -d "@$epoch" '+%Y-%m-%dT%H:%M:%S%:z')"
+    utc_time="$(date -u -d "@$epoch" '+%Y-%m-%dT%H:%M:%SZ')"
+    if [ "${TERNUX_JSON:-0}" = 1 ]; then
+      [ "$any" -eq 0 ] || runs+=","
+      runs+="{\"local\":\"$local_time\",\"utc\":\"$utc_time\"}"
+    else
+      printf '  %s\n' "$(TZ="$timezone" date -d "@$epoch" '+%a %Y-%m-%d %H:%M %Z')"
+    fi
+    any=1
+  done < <(export TZ="$timezone"; _tnx_schedule_next_runs "$expression" 5 "$(date +%s)")
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "schema_version" "1.0.0"
+    tnx_json_add "command" "manager.schedule.preview"
+    tnx_json_add "status" "ok"
+    tnx_json_add "timestamp" "$( __tnx_ts )"
+    tnx_json_add "schedule" "$expression"
+    tnx_json_add "timezone" "$timezone"
+    tnx_json_add_raw "runs" "$runs]"
+    tnx_json_end
+  elif [ "$any" -eq 0 ]; then echo "  This schedule never matches a date."; fi
+}
+
+# ---------------------------------------------------------------------------
+# Runs (SCHED-001). One tab-separated file per run, kept apart from the job
+# record: schema_version run_id trigger state started_at finished_at
 # exit_code. A per-job lock makes a second trigger a recorded SKIPPED run, and
-# a RUNNING record found while that lock is free belongs to a run that died.
+# an unfinished record found while that lock is free belongs to a run that
+# died. Two shared slots keep the phone from running every job at once; a run
+# waits for one as QUEUED. The work gets a process group of its own, recorded
+# in .active with its start time, which is the only thing a cancel ever ends.
 # ---------------------------------------------------------------------------
 TNX_SCHEDULE_RUN_LIMIT=50
+TNX_SCHEDULE_SLOTS=2
+TNX_SCHEDULE_QUEUE_SECONDS=1800
 
 _tnx_schedule_runs_dir() { printf '%s/schedule/runs/%s' "$TERNUX_STATE_DIR" "$1"; }
 
@@ -579,18 +769,60 @@ _tnx_schedule_write_run() {
 
 _tnx_schedule_run_ids() { find "$1" -mindepth 1 -maxdepth 1 -type f -name '[0-9]*' -printf '%f\n' 2>/dev/null | LC_ALL=C sort -r; }
 
-tnx_manager_schedule_run() {
-  local id="$1" trigger="$2" read_rc dir run started finished state=SUCCEEDED rc operation lock_fd old kept=0
+_tnx_schedule_job_locked() {
+  local dir
+  dir="$(_tnx_schedule_runs_dir "$1")"
+  tnx_has_cmd flock && [ ! -L "$dir" ] && [ -f "$dir/.lock" ] && [ ! -L "$dir/.lock" ] && ! flock -sn "$dir/.lock" true
+}
+
+# Records every unfinished run as ended in STATE. Only with the job lock held
+# or known to be free.
+_tnx_schedule_close_runs() {
+  local dir="$1" state="$2" old
   local -a fields=()
+  while IFS= read -r old; do
+    IFS=$'\t' read -r -a fields < "$dir/$old" || continue
+    case "${fields[3]:-}" in
+      RUNNING|QUEUED) _tnx_schedule_write_run "$dir" "$old" "${fields[2]}" "$state" "${fields[4]}" "$(__tnx_ts)" - || true ;;
+    esac
+  done < <(_tnx_schedule_run_ids "$dir")
+}
+
+# Leaves the descriptor of the taken slot in _TNX_SCHEDULE_SLOT_FD.
+_tnx_schedule_take_slot() {
+  local base="$TERNUX_STATE_DIR/schedule" number
+  for ((number=1; number<=TNX_SCHEDULE_SLOTS; number++)); do
+    [ ! -L "$base/.slot-$number" ] && exec {_TNX_SCHEDULE_SLOT_FD}>"$base/.slot-$number" || return 2
+    flock -xn "$_TNX_SCHEDULE_SLOT_FD" && return 0
+    exec {_TNX_SCHEDULE_SLOT_FD}>&-
+  done
+  return 1
+}
+
+# Replaces the current process, so the group leader the run recorded is the
+# time limit itself. The environment is this list and nothing else.
+_tnx_schedule_exec_script() {
+  local name
+  local -a environment=(HOME="$HOME" PATH="${PREFIX:+$PREFIX/bin:}/usr/bin:/bin" LANG=C.UTF-8 TERNUX_JOB_ID="$1")
+  for name in PREFIX TMPDIR LD_PRELOAD ANDROID_DATA ANDROID_ROOT; do [ -z "${!name:-}" ] || environment+=("$name=${!name}"); done
+  cd "$HOME" || exit 1
+  exec env -i "${environment[@]}" timeout --kill-after=10 "$TNX_SCHEDULE_SCRIPT_SECONDS" bash --noprofile --norc "$2"
+}
+
+tnx_manager_schedule_run() {
+  local id="$1" trigger="$2" read_rc dir run started finished state=SUCCEEDED rc=0 operation lock_fd="" old kept=0
+  local child="" stop=0 waited=0 script="" log="$TERNUX_LOG_DIR/cron-$1.log" slot_rc=0 _TNX_SCHEDULE_SLOT_FD=""
+  local -a job=()
   _tnx_schedule_read_job "$id"; read_rc=$?
   case "$read_rc" in
     0) ;;
     2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists."; return 1 ;;
     *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before running."; return 1 ;;
   esac
-  operation="${_TNX_SCHEDULE_JOB_FIELDS[3]}"
+  job=("${_TNX_SCHEDULE_JOB_FIELDS[@]}")
+  operation="${job[3]}"
   # The record is a file on disk: check the allowlist again at the moment of use.
-  [ -n "${TNX_SCHEDULE_ALLOWED_OPERATIONS[$operation]:-}" ] || { tnx_manager_error "INVALID_STATE" "Job '$id' names '$operation', which is not a schedulable operation."; return 1; }
+  _tnx_schedule_operation_known "$operation" || { tnx_manager_error "INVALID_STATE" "Job '$id' names '$operation', which is not a schedulable operation."; return 1; }
   dir="$(_tnx_schedule_runs_dir "$id")"
   [ ! -L "${dir%/*}" ] && [ ! -L "$dir" ] || { tnx_manager_error "INVALID_STATE" "Unsafe Ternux schedule run directory; inspect $dir."; return 1; }
   mkdir -p -m 0700 -- "${dir%/*}" "$dir" "$TERNUX_LOG_DIR" || { tnx_manager_error "INTERNAL" "Could not prepare the run history for '$id'."; return 1; }
@@ -598,39 +830,124 @@ tnx_manager_schedule_run() {
   run="$(date -u '+%Y%m%dT%H%M%SZ')-$$"
   if tnx_has_cmd flock; then
     exec {lock_fd}>"$dir/.lock" || { tnx_manager_error "INTERNAL" "Could not lock job '$id'."; return 1; }
-    if ! flock -xn "$lock_fd"; then
+    # `list` and `history` take this lock for an instant to see if it is free.
+    if ! flock -x -w 2 "$lock_fd"; then
       exec {lock_fd}>&-
       _tnx_schedule_write_run "$dir" "$run" "$trigger" SKIPPED "$started" "$started" 0 || true
       tnx_manager_error "ALREADY_RUNNING" "Job '$id' is still running; this run was skipped."
       return 1
     fi
-    while IFS= read -r old; do
-      IFS=$'\t' read -r -a fields < "$dir/$old" || continue
-      [ "${fields[3]:-}" != RUNNING ] || _tnx_schedule_write_run "$dir" "$old" "${fields[2]}" INTERRUPTED "${fields[4]}" "$started" 0 || true
-    done < <(_tnx_schedule_run_ids "$dir")
+    _tnx_schedule_close_runs "$dir" INTERRUPTED
   fi
-  _tnx_schedule_write_run "$dir" "$run" "$trigger" RUNNING "$started" - - || { tnx_manager_error "INTERNAL" "Could not record the run of '$id'."; return 1; }
-  # A subshell, so the operation's own JSON mode, idempotency key and lock files
-  # cannot leak into this one. Its output belongs in the job's log.
-  ( TERNUX_JSON=0; tnx_manager_dispatch "$operation" cli ) >>"$TERNUX_LOG_DIR/cron-$id.log" 2>&1 </dev/null
-  rc=$?
-  [ "$rc" -eq 0 ] || state=FAILED
+  rm -f -- "$dir/.cancel" "$dir/.active" "$dir"/.script.*
+  trap 'stop=1; [ -z "$child" ] || kill -TERM -- "-$child" 2>/dev/null' TERM INT HUP
+  if [ -n "$lock_fd" ]; then
+    while :; do
+      _tnx_schedule_take_slot && break
+      slot_rc=$?
+      [ "$slot_rc" -eq 1 ] || { state=FAILED; rc=1; break; }
+      [ "$waited" -gt 0 ] || _tnx_schedule_write_run "$dir" "$run" "$trigger" QUEUED "$started" - - || true
+      if [ "$stop" -eq 1 ] || [ -e "$dir/.cancel" ]; then state=CANCELLED; rc=130; break; fi
+      [ "$waited" -lt "$TNX_SCHEDULE_QUEUE_SECONDS" ] || { state=SKIPPED; rc=75; break; }
+      sleep 1; waited=$((waited + 1))
+    done
+  fi
+  if [ "$state" = SUCCEEDED ] && [[ "$operation" == script:* ]]; then
+    # One private copy: what is compared here is what runs.
+    if [ "$(id -u)" -eq 0 ]; then
+      echo "Script jobs do not run as root." >>"$log"; state=FAILED; rc=77
+    elif ! { script="$(umask 077; mktemp "$dir/.script.XXXXXX")" &&
+             old="$(_tnx_schedule_copy_script "${operation#script:}" "$script")" &&
+             [ "$old" = "$(_tnx_schedule_approved_digest "${operation#script:}")" ]; }; then
+      echo "Script '${operation#script:}' is missing or no longer the approved version; the job was disabled." >>"$log"; state=FAILED; rc=78
+      if [ "${job[6]}" = true ] && _tnx_schedule_remove_crontab_line "$id"; then
+        _tnx_schedule_write_job "$id" "${job[2]}" "$operation" "${job[4]}" "${job[5]}" false "${job[7]}" "$(__tnx_ts)" || true
+      fi
+    fi
+  fi
+  if [ "$state" = SUCCEEDED ]; then
+    _tnx_schedule_write_run "$dir" "$run" "$trigger" RUNNING "$started" - - || { trap - TERM INT HUP; tnx_manager_error "INTERNAL" "Could not record the run of '$id'."; return 1; }
+    # Job control gives the background subshell its own process group. Being a
+    # subshell, it also keeps the operation's JSON mode, idempotency key and
+    # lock files out of this one. Its output belongs in the job's log.
+    set -m
+    ( trap - TERM INT HUP; set +m
+      if [ -n "$script" ]; then _tnx_schedule_exec_script "$id" "$script"; fi
+      TERNUX_JSON=0; tnx_manager_dispatch "$operation" cli ) >>"$log" 2>&1 </dev/null &
+    child=$!
+    set +m
+    printf '%s %s %s\n' "$run" "$child" "$(tnx_process_start_identity "$child")" > "$dir/.active"
+    # A signal or request that came before .active existed.
+    if [ "$stop" -eq 1 ] || [ -e "$dir/.cancel" ]; then kill -TERM -- "-$child" 2>/dev/null; fi
+    while :; do wait "$child" 2>/dev/null; rc=$?; kill -0 "$child" 2>/dev/null || break; done
+    if [ "$rc" -ne 0 ]; then
+      state=FAILED
+      if [ "$stop" -eq 1 ] || [ -e "$dir/.cancel" ]; then state=CANCELLED; fi
+    fi
+  fi
   finished="$(__tnx_ts)"
   _tnx_schedule_write_run "$dir" "$run" "$trigger" "$state" "$started" "$finished" "$rc" || true
-  [ -z "${lock_fd:-}" ] || exec {lock_fd}>&-
+  rm -f -- "$dir/.active" "$dir/.cancel" ${script:+"$script"}
+  trap - TERM INT HUP
+  [ -z "$_TNX_SCHEDULE_SLOT_FD" ] || exec {_TNX_SCHEDULE_SLOT_FD}>&- 2>/dev/null || true
+  [ -z "$lock_fd" ] || exec {lock_fd}>&-
   while IFS= read -r old; do
     kept=$((kept + 1))
     [ "$kept" -le "$TNX_SCHEDULE_RUN_LIMIT" ] || rm -f -- "$dir/$old"
   done < <(_tnx_schedule_run_ids "$dir")
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
-    tnx_json_object "manager.schedule.run" "$([ "$rc" -eq 0 ] && echo ok || echo error)" "id" "$id" "run_id" "$run" "state" "$state" "exit_code" "$rc" "log_file" "$TERNUX_LOG_DIR/cron-$id.log"
-  elif [ "$rc" -eq 0 ]; then tnx_ok "Job '$id' finished."
-  else tnx_fail "Job '$id' failed (code $rc); see $TERNUX_LOG_DIR/cron-$id.log."; fi
+    tnx_json_object "manager.schedule.run" "$([ "$rc" -eq 0 ] && echo ok || echo error)" "id" "$id" "run_id" "$run" "state" "$state" "exit_code" "$rc" "log_file" "$log"
+  else
+    case "$state" in
+      SUCCEEDED) tnx_ok "Job '$id' finished." ;;
+      CANCELLED) tnx_warn "Job '$id' was cancelled." ;;
+      SKIPPED) tnx_warn "Job '$id' was skipped: other jobs kept both slots busy." ;;
+      *) tnx_fail "Job '$id' failed (code $rc); see $log." ;;
+    esac
+  fi
   return "$rc"
 }
 
+# manager.schedule.cancel. Ends the process group the run recorded, after
+# checking that it still is that process, and waits for the run to be over.
+tnx_manager_schedule_cancel() {
+  local id="$1" read_rc dir run="" pid="" start="" waited=0 leader
+  _tnx_schedule_read_job "$id"; read_rc=$?
+  case "$read_rc" in
+    0) ;;
+    2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists."; return 1 ;;
+    *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it."; return 1 ;;
+  esac
+  tnx_has_cmd flock || { tnx_manager_error "DEPENDENCY_MISSING" "Cancelling a job needs flock; install util-linux." 69; return 69; }
+  dir="$(_tnx_schedule_runs_dir "$id")"
+  _tnx_schedule_job_locked "$id" || { tnx_manager_error "NOT_RUNNING" "Job '$id' is not running."; return 1; }
+  : > "$dir/.cancel" || { tnx_manager_error "INTERNAL" "Could not request the cancellation of '$id'."; return 1; }
+  while _tnx_schedule_job_locked "$id"; do
+    # Read each time: a queued run gets its process only now, if at all.
+    run=""; [ ! -f "$dir/.active" ] || read -r run pid start < "$dir/.active" || true
+    if [ -n "$run" ] && [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" -gt 1 ]; then
+      leader="$(tnx_process_start_identity "$pid" 2>/dev/null || true)"
+      # The leader may be gone while processes it started are not; a process
+      # group ID cannot be reused as long as the group has members.
+      if [ -z "$leader" ] || [ "$leader" = "$start" ]; then
+        case "$waited" in
+          0) kill -TERM -- "-$pid" 2>/dev/null ;;
+          100) kill -KILL -- "-$pid" 2>/dev/null ;;
+        esac
+      fi
+    fi
+    [ "$waited" -lt 150 ] || { tnx_manager_error "INTERNAL" "Job '$id' did not stop."; return 1; }
+    sleep 0.1; waited=$((waited + 1))
+  done
+  # The program that supervised the run may have been killed before it.
+  _tnx_schedule_close_runs "$dir" CANCELLED
+  rm -f -- "$dir/.cancel" "$dir/.active"
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.cancel" "ok" "id" "$id"
+  else tnx_ok "The run of '$id' was cancelled."; fi
+}
+
 tnx_manager_schedule_history() {
-  local id="$1" read_rc dir run code runs="[" any=0
+  local id="$1" read_rc dir run code runs="[" any=0 locked=0
   local -a fields=()
   _tnx_schedule_read_job "$id"; read_rc=$?
   case "$read_rc" in
@@ -640,10 +957,12 @@ tnx_manager_schedule_history() {
   esac
   dir="$(_tnx_schedule_runs_dir "$id")"
   [ ! -L "$dir" ] || { tnx_manager_error "INVALID_STATE" "Unsafe Ternux schedule run directory; inspect $dir."; return 1; }
+  ! _tnx_schedule_job_locked "$id" || locked=1
   [ "${TERNUX_JSON:-0}" = 1 ] || tnx_header "Runs of $id"
   while IFS= read -r run; do
     IFS=$'\t' read -r -a fields < "$dir/$run" || continue
     [ "${#fields[@]}" -eq 7 ] && [ "${fields[1]}" = "$run" ] || continue
+    [ "$locked" -eq 1 ] || [[ ! "${fields[3]}" =~ ^(RUNNING|QUEUED)$ ]] || fields[3]=INTERRUPTED
     if [ "${TERNUX_JSON:-0}" = 1 ]; then
       [ "$any" -eq 0 ] || runs+=","
       code="${fields[6]}"; [[ "$code" =~ ^[0-9]+$ ]] || code=null
@@ -677,13 +996,19 @@ _tnx_schedule_jesc() {
   printf '%s' "$value"
 }
 
-# manager.schedule.list (read-only; SCHED-001 first slice). Visibility only
-# -- no plan/confirm/idempotency machinery, since nothing here mutates
-# anything; create/update/enable/disable/run-now/cancel for a general
-# multi-job model are later slices. Skips (does not crash the whole list
-# on) any single malformed record, consistent with _tnx_schedule_job_ids.
+# The next run of the enabled job in _TNX_SCHEDULE_JOB_FIELDS, or nothing.
+_tnx_schedule_next_run() {
+  local epoch
+  [ "${_TNX_SCHEDULE_JOB_FIELDS[6]}" = true ] && _tnx_schedule_validate_cron_expr "${_TNX_SCHEDULE_JOB_FIELDS[4]}" || return 0
+  export TZ; TZ="$(tnx_detect_timezone)"
+  epoch="$(_tnx_schedule_next_runs "${_TNX_SCHEDULE_JOB_FIELDS[4]}" 1 "$(date +%s)")"
+  [ -z "$epoch" ] || date -d "@$epoch" '+%Y-%m-%dT%H:%M:%S%:z'
+}
+
+# manager.schedule.list (read-only). Skips (does not crash the whole list on)
+# any single malformed record, consistent with _tnx_schedule_job_ids.
 tnx_manager_schedule_list() {
-  local id jobs="[" first=1 fields_rc ids_output ids_rc
+  local id jobs="[" first=1 fields_rc ids_output ids_rc next
   ids_output="$(_tnx_schedule_job_ids)"; ids_rc=$?
   if [ "$ids_rc" -ne 0 ]; then
     tnx_fail "Ternux's own schedule job registry is unsafe or malformed; inspect it before listing jobs."
@@ -701,7 +1026,9 @@ tnx_manager_schedule_list() {
       jobs+=",\"operation_id\":\"$(_tnx_schedule_jesc "${_TNX_SCHEDULE_JOB_FIELDS[3]}")\""
       jobs+=",\"schedule\":\"$(_tnx_schedule_jesc "${_TNX_SCHEDULE_JOB_FIELDS[4]}")\""
       jobs+=",\"timezone\":\"$(_tnx_schedule_jesc "${_TNX_SCHEDULE_JOB_FIELDS[5]}")\""
-      jobs+=",\"enabled\":${_TNX_SCHEDULE_JOB_FIELDS[6]}"
+      jobs+=",\"enabled\":${_TNX_SCHEDULE_JOB_FIELDS[6]},\"running\":$(_tnx_schedule_job_locked "$id" && echo true || echo false)"
+      next="$(_tnx_schedule_next_run)"
+      jobs+=",\"next_run_at\":$([ -n "$next" ] && printf '"%s"' "$next" || printf null)"
       jobs+=",\"created_at\":\"$(_tnx_schedule_jesc "${_TNX_SCHEDULE_JOB_FIELDS[7]}")\""
       jobs+=",\"updated_at\":\"$(_tnx_schedule_jesc "${_TNX_SCHEDULE_JOB_FIELDS[8]}")\"}"
     done <<< "$ids_output"
@@ -721,7 +1048,8 @@ tnx_manager_schedule_list() {
       _tnx_schedule_read_job "$id"; fields_rc=$?
       [ "$fields_rc" -eq 0 ] || continue
       any=1
-      tnx_print_field "${_TNX_SCHEDULE_JOB_FIELDS[2]}:" "${_TNX_SCHEDULE_JOB_FIELDS[4]} (${_TNX_SCHEDULE_JOB_FIELDS[5]}) -- enabled=${_TNX_SCHEDULE_JOB_FIELDS[6]}"
+      next="$(_tnx_schedule_next_run)"
+      tnx_print_field "${_TNX_SCHEDULE_JOB_FIELDS[2]} [$id]:" "${_TNX_SCHEDULE_JOB_FIELDS[4]} (${_TNX_SCHEDULE_JOB_FIELDS[5]}) -- enabled=${_TNX_SCHEDULE_JOB_FIELDS[6]}${next:+, next $next}"
     done <<< "$ids_output"
     [ "$any" -eq 1 ] || echo "No scheduled jobs."
   fi

@@ -252,7 +252,7 @@ _tnx_dr_host() {
   if storage_mode="$(_tnx_storage_policy_mode 2>/dev/null)"; then
     case "$storage_mode" in
       none) _tnx_dr_add ok host storage_exposure "Shared storage: deny-all (no Android storage mounts)" ;;
-      full) _tnx_dr_add warn host storage_exposure "Shared storage: allow-all (/sdcard fully exposed to managed guests)" "" "Review with: tx manager storage status" ;;
+      full) _tnx_dr_add warn host storage_exposure "Shared storage: allow-all (/sdcard fully exposed to managed guests)" "" "Review with: tx storage status" ;;
       scoped)
         storage_allowlist="$TERNUX_STATE_DIR/storage-allowlist"
         storage_count=0

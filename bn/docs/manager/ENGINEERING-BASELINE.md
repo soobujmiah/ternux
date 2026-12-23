@@ -18,7 +18,7 @@ Checkoutটি `b4f2fd0`-এ shallow; এর আগের স্থানীয�
 
 | সক্ষমতা | অবস্থান / বাস্তবায়ন | ব্যবহারকারী ইন্টারফেস | সোর্স অবস্থা | স্বয়ংক্রিয় প্রমাণ | ডিভাইস প্রমাণ | প্রধান ঘাটতি / পদক্ষেপ |
 |---|---|---|---|---|---|---|
-| Management operation | `lib/manager.sh`, `tx manager` কমান্ড; Shell-এ অনেক অপারেশন ও state | CLI; কিছু adapter CLI ব্যবহার করে | বিদ্যমান কমান্ড `IMPLEMENTED`; একীভূত core লক্ষ্য `EXPERIMENTAL` | `tests/manager_api.sh`, `manager_protocol.py`, `manager_service.py`, `manager_supervisor.py` আছে; এই সেশনে চালানো হয়নি | এখানে প্রতিষ্ঠিত নয় | typed contract ও এক registry; duplicate business logic এড়ানো |
+| Management operation | `lib/manager.sh`, সরাসরি `tx` কমান্ড; Shell-এ অনেক অপারেশন ও state | CLI; কিছু adapter CLI ব্যবহার করে | বিদ্যমান কমান্ড `IMPLEMENTED`; একীভূত core লক্ষ্য `EXPERIMENTAL` | `tests/manager_api.sh`, `manager_protocol.py`, `manager_service.py`, `manager_supervisor.py` আছে; এই সেশনে চালানো হয়নি | এখানে প্রতিষ্ঠিত নয় | typed contract ও এক registry; duplicate business logic এড়ানো |
 | Manager daemon/API | `lib/managerd.py`; সীমাবদ্ধ Unix socket JSON protocol, UUID, peer UID ও socket/lock সুরক্ষা; অল্প read-only operation-এ CLI চালায় এবং capability response-এ শুধু socket-এ dispatch করা যায় এমন operation দেখায় | Unix socket client | সীমিত transport `IMPLEMENTED`; পূর্ণ API `PLANNED` | protocol/service/supervisor পরীক্ষা আছে | প্রতিষ্ঠিত নয় | mutating operation, job model, পূর্ণ lifecycle ও contract অসম্পূর্ণ |
 | CLI | `bin/tx`, `bin/ternux`, `lib/manager.sh` | terminal/script | বিদ্যমান কমান্ড `IMPLEMENTED` | manager ও focused পরীক্ষা আছে; পুরো suite এই সেশনে চালানো হয়নি | প্রতিষ্ঠিত নয় | compatibility বজায় রেখে API client করা |
 | TUI | নিবেদিত Manager TUI এই checkout-এ শনাক্ত হয়নি | প্রযোজ্য নয় | unified client হিসেবে `NOT_STARTED` | শনাক্ত হয়নি | নেই | API contract-এর পর scope স্থির ও বাস্তবায়ন |
@@ -44,7 +44,7 @@ Checkoutটি `b4f2fd0`-এ shallow; এর আগের স্থানীয�
 ## স্থাপত্য পর্যবেক্ষণ
 
 1. বিদ্যমান command surface, সীমিত socket daemon, browser control center এবং GTK GUI আছে; চারটি client পূর্ণ shared API ব্যবহার করে—এমন প্রমাণ নেই।
-2. `managerd.py` নির্বাচিত `tx manager ... --json` subprocess চালায়। অতএব operation semantics Shell-এ থাকে, daemon transport ও allowlist দেয়। Compatibility বজায় রেখে এই boundary ধাপে ধাপে রূপান্তর করা উচিত।
+2. `managerd.py` নির্বাচিত `tx ... --json` subprocess চালায়। অতএব operation semantics Shell-এ থাকে, daemon transport ও allowlist দেয়। Compatibility বজায় রেখে এই boundary ধাপে ধাপে রূপান্তর করা উচিত।
 3. সর্বনিম্ন ঝুঁকির লক্ষ্য: versioned local Unix-socket API, typed request/response/error এবং capability discovery। CLI compatibility wrapper/fallback থাকবে; এক registry এবং executor অপারেশনের অর্থ নির্ধারণ করবে।
 4. Termux-এর per-app UID-তে Unix socket উপযোগী হতে পারে, যদি permission, peer identity, request bounds, lifecycle ও stale-socket recovery যাচাই হয়। এটি নিজে destructive operation অনুমোদনের যথেষ্ট ব্যবস্থা নয়।
 5. এই baseline কোনো stable release, destructive migration, branch integration বা TernuxX archive করেনি।

@@ -112,7 +112,7 @@ tnx_manager_ssh() {
 #
 # start/stop matter more: Termux's sshd defaults to listening on ALL
 # interfaces (verified on-device, see manager.ssh's own diagnostic), so
-# `tx manager ssh start` deliberately overrides that with
+# `tx ssh start` deliberately overrides that with
 # `-o ListenAddress=127.0.0.1` every time, unconditionally -- ternux never
 # widens this on its own. A user who wants LAN-reachable SSH can still run
 # sshd themselves outside ternux's management; this is the conservative
@@ -139,7 +139,7 @@ tnx_manager_ssh_running() {
 
 tnx_manager_ssh_enroll() {
   local key="$1" keys_dir="$HOME/.ssh" keys_file
-  [ -n "$key" ] || { tnx_fail 'Usage: tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
+  [ -n "$key" ] || { tnx_fail 'Usage: tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
   case "$key" in *$'\n'*) tnx_fail "Key must be a single line."; return 1 ;; esac
   [[ "$key" =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521)[[:space:]]+[A-Za-z0-9+/]+=*([[:space:]]+.*)?$ ]] || {
     tnx_fail "Not a recognized public key format (expected: TYPE BASE64KEY [comment])."
@@ -157,11 +157,11 @@ tnx_manager_ssh_enroll() {
   fi
   printf '%s\n' "$key" >> "$keys_file" || { tnx_fail "Could not append to $keys_file."; return 1; }
   if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.ssh.enroll" "ok" "already_present" "no"
-  else tnx_ok "Key enrolled. Loopback SSH access (after 'tx manager ssh start') will accept it."; fi
+  else tnx_ok "Key enrolled. Loopback SSH access (after 'tx ssh start') will accept it."; fi
 }
 
 tnx_cmd_manager_ssh_start() {
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager ssh start"; return 2; }
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx ssh start"; return 2; }
   tnx_has_cmd sshd || { tnx_fail "sshd is not installed. Install it with: pkg install openssh"; return 69; }
   local control_dir; control_dir="$(_tnx_manager_control_dir)"
   local pid_file; pid_file="$(_tnx_manager_ssh_pid_file)"
@@ -212,7 +212,7 @@ TNXSSHLAUNCH
 }
 
 tnx_cmd_manager_ssh_stop() {
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager ssh stop"; return 2; }
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx ssh stop"; return 2; }
   local pid_file; pid_file="$(_tnx_manager_ssh_pid_file)"
   local identity_file="$pid_file.identity"
   local pid identity_pid="" identity_start="" identity_pgid="" found=0 waited=0

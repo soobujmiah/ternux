@@ -10,7 +10,8 @@
 _ternux_completions() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
   local prev="${COMP_WORDS[COMP_CWORD-1]}"
-  local cmds="install distro manager mng manage control extension ext storage guides guide start stop restart status doctor repair verify benchmark profile backend gpu info state logs mic cam auth password update uninstall"
+  local cmds="install distro app workload extension storage auth password mic cam update uninstall start stop restart status guest guests displays migrate job tui gui web control info doctor repair verify benchmark state profile logs backend gpu wallpaper theme backup schedule cron ssh adb service boot capabilities guides manager"
+  local word=""
   local global_opts="--help -h --json --verbose --quiet --version -V"
 
   # Top-level: suggest commands and global options
@@ -23,6 +24,26 @@ _ternux_completions() {
 
   # Command-specific completions
   case "$cmd" in
+    guest) word="list install start stop restart uninstall" ;;
+    app|apps) word="list install remove" ;;
+    distro) word="list search find install uninstall remove image-install shell root exec" ;;
+    workload) word="list" ;;
+    job) word="status cancel" ;;
+    backup) word="list create restore recover remove" ;;
+    schedule) word="list preview create update enable disable run cancel history remove scripts" ;;
+    cron) word="status enable disable" ;;
+    ssh) word="status start stop enroll" ;;
+    service) word="status start stop restart serve" ;;
+    boot) word="status enable disable" ;;
+    migrate) word="--apply --recover" ;;
+    storage) word="status list grant revoke allow-all deny-all scoped-only policy" ;;
+    extension|ext) word="list install repair remove" ;;
+    theme) word="show list set" ;;
+    wallpaper) word="list current set refresh" ;;
+    gpu) word="show update" ;;
+    gui) word="stop" ;;
+    web|control) word="--no-open" ;;
+    guests|displays|capabilities|adb|benchmark) word="--json" ;;
     auth)
       if [ "$COMP_CWORD" -eq 2 ]; then
         COMPREPLY=($(compgen -W "startup migrate --json --help" -- "$cur"))
@@ -48,38 +69,44 @@ _ternux_completions() {
       ;;
     backend)
       if [ "$COMP_CWORD" -eq 2 ]; then
-        COMPREPLY=($(compgen -W "show set detect --json --help" -- "$cur"))
+        COMPREPLY=($(compgen -W "show set detect update --json --help" -- "$cur"))
       elif [ "$COMP_CWORD" -eq 3 ] && [ "${COMP_WORDS[2]}" = "set" ]; then
         COMPREPLY=($(compgen -W "auto zink virgl" -- "$cur"))
       fi
       ;;
     logs)
       if [ "$COMP_CWORD" -eq 2 ]; then
-        COMPREPLY=($(compgen -W "show tail clear list desktop --help" -- "$cur"))
+        COMPREPLY=($(compgen -W "show tail view clear list desktop session --help" -- "$cur"))
       elif [ "$COMP_CWORD" -eq 3 ] && [ "${COMP_WORDS[2]}" = "desktop" ]; then
         COMPREPLY=($(compgen -W "show tail" -- "$cur"))
       fi
       ;;
     update)
       if [ "$COMP_CWORD" -eq 2 ]; then
-        COMPREPLY=($(compgen -W "check --help" -- "$cur"))
+        COMPREPLY=($(compgen -W "run check --help" -- "$cur"))
       fi
       ;;
     install)
       if [ "$COMP_CWORD" -eq 2 ]; then
-        COMPREPLY=($(compgen -W "--yes --user --locale --backend --zsh --with-dev --with-llm --with-network --with-media --with-blender --all --resume --help" -- "$cur"))
+        COMPREPLY=($(compgen -W "--yes --user --locale --backend --zsh --with-dev --with-llm --with-network --with-media --with-blender --with-native-gui --native-apps --no-native-gui --all --resume --help" -- "$cur"))
       fi
       ;;
     start)
       COMPREPLY=($(compgen -W "debian db ubuntu ub kali alpine alp archlinux arch archx fedora fed opensuse suse void vsh artix art chimera chim deepin deep manjaro manj pardus par rockylinux rock adelie adel" -- "$cur"))
       ;;
-    doctor|verify|info|state)
+    info)
+      COMPREPLY=($(compgen -W "--refresh --json --help" -- "$cur"))
+      ;;
+    doctor|verify|state)
       COMPREPLY=($(compgen -W "--json --help" -- "$cur"))
       ;;
-    start|stop|restart|repair|uninstall)
+    stop|restart|repair|uninstall)
       COMPREPLY=($(compgen -W "--help" -- "$cur"))
       ;;
   esac
+  if [ -n "$word" ] && [ "$COMP_CWORD" -eq 2 ]; then
+    COMPREPLY=($(compgen -W "$word --help" -- "$cur"))
+  fi
 }
 
 complete -F _ternux_completions ternux tx

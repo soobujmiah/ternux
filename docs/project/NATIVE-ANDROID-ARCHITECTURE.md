@@ -21,7 +21,7 @@ how `:0` relates to the guest displays.
 | `tx control` browser Control Center | Served from the host Termux process; reachable from any browser, not display-bound | N/A |
 | GPU-accelerated rendering | Zink/Turnip → VirGL → llvmpipe fallback chain (see System Architecture) | Same fallback chain, per-guest Mesa |
 | Terminal app | `xterm`/`aterm` (Termux's own `xfce4-terminal` was found, on real-device testing, to exit without ever mapping a window under X11 on this display — not usable here) | Guest's own `xfce4-terminal` from its distro repos (works there) |
-| ADB/SSH/cron management | Native-only (`tx manager adb/ssh/cron`) — these manage the *host* Termux environment | N/A |
+| ADB/SSH/cron management | Native-only (`tx adb/ssh/cron`) — these manage the *host* Termux environment | N/A |
 | Camera/microphone capture | Native-only (`tx mic`/`tx cam`, Termux:API) | N/A |
 
 ## `tx gui`: the native GTK3 Manager
@@ -39,7 +39,7 @@ how `:0` relates to the guest displays.
   existing window instead of stacking a duplicate process.
 - Three sections beyond the guest list: per-guest **Restart** (`GuestRow`),
   **Manager service** controls (`ManagerServiceSection`: `tx manager
-  start`/`stop`, `tx manager boot enable`/`disable`/`status`), and
+  start`/`stop`, `tx boot enable`/`disable`/`status`), and
   **Backend** controls (`BackendSection`: `tx backend show`/`set`/`update`).
   Guest install/uninstall and a "Diagnostics" tab (`doctor`/`repair`/etc.)
   are explicitly not built — install's real flow (15-distro picker,

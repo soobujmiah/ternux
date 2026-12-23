@@ -25,8 +25,10 @@ The manager is one registry with several clients:
   SO_PEERCRED and does not serve the GUI or browser.
 
 What the target below still asks for: a plan and expiry for every mutation
-(today: guest lifecycle, migration and backup restore), durable cancellable jobs
-beyond guest operations, and the Native Android adapter.
+(today: guest lifecycle, migration, backup restore and script approval), durable
+jobs beyond guest operations, and the Native Android adapter. Running operations
+can be cancelled: background jobs and scheduled runs durably, others while the
+client that started them is open.
 The existing socket must not be widened or repurposed as the GUI transport
 without a separate reviewed decision.
 

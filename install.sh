@@ -23,7 +23,9 @@
 #    --distro NAME                   select one named guest profile
 #    --distros LIST                  comma-separated profiles for multiple guests
 #    --with-dev  --with-llm  --with-network  --with-media  --with-blender
-#    --with-native-gui               install host-side deps for `tx gui`
+#    --with-native-gui               native Termux desktop: `tx gui`, browser, Synaptic
+#    --native-apps LIST|none         the same with extra Termux programs (tx app list)
+#    --no-native-gui                 do not ask about the native Termux desktop
 #    --all                           all optional workloads
 #    --zsh                           use zsh instead of bash
 #    --resume                        continue an interrupted install
@@ -46,8 +48,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="890e740a35cb95700e1aba83eeae01c40464c5fc"
-_TNX_BOOTSTRAP_SHA256="bbf1be2f7495759ac96f6e87e0da5ec254da866a4372be06a65dc97c87be189e"
+_TNX_BOOTSTRAP_COMMIT="b17b38153c1c3bd43ad4be0d56795d5f4fe8451d"
+_TNX_BOOTSTRAP_SHA256="07e1b4afa3e0b31f558303d455c4344f159a4548f8985dfe290dac118ae30e0d"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -209,7 +211,9 @@ Options
   --distro NAME                   select one named guest profile
   --distros LIST                  comma-separated profiles for multiple guests
   --with-dev --with-llm --with-network --with-media --with-blender
-  --with-native-gui               install host-side deps for `tx gui`
+  --with-native-gui               native Termux desktop: `tx gui`, browser, Synaptic
+  --native-apps LIST|none         the same with extra Termux programs (tx app list)
+  --no-native-gui                 do not ask about the native Termux desktop
   --all                           all optional workloads
   --zsh                           use zsh instead of bash
   --resume                        continue an interrupted install
@@ -241,7 +245,7 @@ DISTRO_SET=0
 DISTROS_CHOICE=""
 DISTROS_SET=0
 USER_SET=0; LOCALE_SET=0; BACKEND_SET=0; SHELL_SET=0
-WITH_DEV=0; WITH_LLM=0; WITH_NETWORK=0; WITH_MEDIA=0; WITH_BLENDER=0; WITH_ALL=0; WITH_NATIVE_GUI=0
+WITH_DEV=0; WITH_LLM=0; WITH_NETWORK=0; WITH_MEDIA=0; WITH_BLENDER=0; WITH_ALL=0; WITH_NATIVE_GUI=""; NATIVE_APPS=""
 FIX="no"
 
 while [ $# -gt 0 ]; do
@@ -291,6 +295,13 @@ while [ $# -gt 0 ]; do
     --with-media) WITH_MEDIA=1 ;;
     --with-blender) WITH_BLENDER=1 ;;
     --with-native-gui) WITH_NATIVE_GUI=1 ;;
+    --no-native-gui) WITH_NATIVE_GUI=0 ;;
+    --native-apps)
+      if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+        echo "[FAIL]  --native-apps needs a comma-separated list or none" >&2
+        exit 2
+      fi
+      NATIVE_APPS="$2"; shift ;;
     --all) WITH_ALL=1; WITH_DEV=1; WITH_LLM=1; WITH_NETWORK=1; WITH_MEDIA=1; WITH_BLENDER=1 ;;
     --doctor) ACTION="doctor"; [ "${2:-}" = "--fix" ] && { FIX="yes"; shift; } ;;
     --fix) FIX="yes" ;;
@@ -417,6 +428,8 @@ case "${ACTION}" in
       [ "$WITH_BLENDER" = "1" ] && INSTALL_ARGS+=(--with-blender)
     fi
     [ "$WITH_NATIVE_GUI" = "1" ] && INSTALL_ARGS+=(--with-native-gui)
+    [ "$WITH_NATIVE_GUI" = "0" ] && INSTALL_ARGS+=(--no-native-gui)
+    [ -n "$NATIVE_APPS" ] && INSTALL_ARGS+=(--native-apps "$NATIVE_APPS")
     [ "$SHELL_CHOICE" = "zsh" ] && INSTALL_ARGS+=(--zsh)
     [ "$NO_THEME" = "1" ] && INSTALL_ARGS+=(--no-theme)
     if [ "$DISTRO_SET" = "1" ] && [ "$DISTROS_SET" = "1" ]; then

@@ -75,15 +75,26 @@ tx <command> [options] [subcommand]
 বিকল্প হিসেবে অ্যান্ড্রয়েড ক্যামেরা ব্যবহার করুন। টার্মাক্স এবং
 টার্মাক্স:এপিআই-এর অ্যান্ড্রয়েড অনুমতি আলাদা।
 
-### `tx manager`
+### সবকিছুর জন্য একটাই কমান্ড
 
-কোনো পরিষেবা বা গেস্ট চালু না করেই নেটিভ টার্মাক্স ব্যবস্থাপকের শুধু-পাঠ্য
-সারাংশ দেখুন। এই কমান্ডগুলো ইনস্টল করা প্রুট গেস্ট, পরিচিত ডেস্কটপ বিন্যাস এবং
+প্রতিটি অপারেশন হলো `tx COMMAND`; `ternux COMMAND` একই জিনিস। কমান্ড লাইন, `tx gui`,
+`tx tui` ও `tx web` সবাই এই কমান্ডগুলোই চালায়, তাই যেটিই ব্যবহার করুন, কাজ ও উত্তর
+একই। আগের সংস্করণে এগুলোর কিছু `tx manager COMMAND` হিসেবে লেখা হতো। পুরোনো
+স্ক্রিপ্ট, `crontab` ও `boot` ফাইলের জন্য সেটি এখনো চলে, তবে আর দরকার নেই।
+
+দুটি নাম জেনে রাখা ভালো। `tx start`, `tx stop`, `tx restart` ও `tx status` আপনার
+ডেস্কটপের জন্য; ঐচ্ছিক ব্যাকগ্রাউন্ড পরিষেবার আলাদা কমান্ড আছে, `tx service`। আর
+নিজে টাইপ করলে `tx guest start|stop|restart|uninstall NAME` মানে যথাক্রমে `tx start`,
+`tx stop`, `tx restart` ও `tx distro uninstall`। কোনো প্রোগ্রাম এর সঙ্গে গেস্টের
+`plan ID` যোগ করে, যা নিচে বলা আছে।
+
+`tx guests`, `tx displays`, `tx capabilities` ও `tx service status` কিছুই চালু করে না।
+এগুলো ইনস্টল করা প্রুট গেস্ট, পরিচিত ডেস্কটপ বিন্যাস এবং
 বর্তমান ও পরিকল্পিত প্রদর্শন নম্বর দেখায়। `displays` সকেট, লক ও সার্ভারের
 ব্যবহার জানায় এবং v2 প্রদর্শন স্থানান্তর দরকার কি না দেখায়; এটি কোনো নম্বর
 বদলায় না, চলমান সেশনও সরায় না। ছকগুলো
 `docs/next/architecture/schemas/manager-*.schema.json`-এ আছে। স্থানীয় ইউনিক্স-সকেট
-অ্যাপ্লিকেশন-সংযোগস্থল চালাতে `tx manager serve` দিন। এটি `Ctrl-C` না দেওয়া
+অ্যাপ্লিকেশন-সংযোগস্থল চালাতে `tx service serve` দিন। এটি `Ctrl-C` না দেওয়া
 পর্যন্ত সামনের কাজ হিসেবে চলে, ব্যক্তিগত সকেট ব্যবহার করে এবং টিসিপি সংযোগ
 খোলে না। এর জন্য পাইথন ৩ ঐচ্ছিক।
 
@@ -94,57 +105,72 @@ tx <command> [options] [subcommand]
 প্রমাণ করে না।
 
 ```bash
-tx tui
-tx manager status [--json]
-tx manager guests [--json]
-tx manager displays [--json]
-tx manager capabilities [--json]
-tx manager adb [--json]
-tx manager doctor [--json]
-tx manager backup [--json]
-tx manager backup create
-tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
-tx manager backup remove BACKUP_ID
-tx manager cron [--json]
-tx manager cron enable --job backup-create
-tx manager cron disable --job backup-create
-tx manager schedule list [--json]
-tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
-tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
-tx manager schedule enable --id ID
-tx manager schedule disable --id ID
-tx manager schedule remove --id ID
-tx manager schedule run --id ID [--idempotency-key KEY]
-tx manager schedule history --id ID [--json]
-tx manager info | state | benchmark | verify | update check [--json]
-tx manager repair | update run [--idempotency-key KEY] [--json]
-tx manager distro list | distro search TEXT [--json]
-tx manager distro image-install IMAGE [NAME] [--idempotency-key KEY]
-tx manager extension list [--json]
-tx manager extension install|repair|remove NAME [--idempotency-key KEY] [--json]
-tx manager backend show | backend detect | backend set NAME | gpu show [--json]
-tx manager backend update [--idempotency-key KEY] [--json]
-tx manager theme show | theme list | theme set NAME [--json]
-tx manager wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME [--json]
-tx manager profile show | profile list | profile load NAME | profile compare NAME [--json]
-tx manager profile save NAME [--idempotency-key KEY] [--json]
-tx manager logs list | logs show | logs clear [--idempotency-key KEY] [--json]
-tx manager storage status | storage list [--json]
-tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
-tx manager storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
-tx manager ssh [--json]
-tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
-tx manager ssh start
-tx manager ssh stop
-tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
-tx manager migrate --recover
-tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
-tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
-tx manager guest install NAME [--idempotency-key KEY] [--background]
-tx manager job status JOB_ID [--json]
+tx service [status | start | stop | restart | serve] [--json]
+tx guests [--json]
+tx displays [--json]
+tx capabilities [--json]
+tx adb [--json]
+tx doctor [--json]
+tx backup [--json]
+tx backup create
+tx backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx backup remove BACKUP_ID
+tx cron [--json]
+tx cron enable --job backup-create
+tx cron disable --job backup-create
+tx schedule list [--json]
+tx schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
+tx schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
+tx schedule enable --id ID
+tx schedule disable --id ID
+tx schedule remove --id ID
+tx schedule run --id ID [--idempotency-key KEY]
+tx schedule cancel --id ID
+tx schedule history --id ID [--json]
+tx schedule preview --schedule "CRON" [--json]
+tx schedule scripts [approve NAME sha256:DIGEST | revoke NAME]
+tx info | state | benchmark | verify | update check [--json]
+tx repair | update run [--idempotency-key KEY] [--json]
+tx distro list | distro search TEXT [--json]
+tx distro image-install IMAGE [NAME] [--idempotency-key KEY]
+tx extension list [--json]
+tx extension install|repair|remove NAME [--idempotency-key KEY] [--json]
+tx backend show | backend detect | backend set NAME | gpu show [--json]
+tx backend update [--idempotency-key KEY] [--json]
+tx theme show | theme list | theme set NAME [--json]
+tx wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME [--json]
+tx profile show | profile list | profile load NAME | profile compare NAME [--json]
+tx profile save NAME [--idempotency-key KEY] [--json]
+tx logs list | logs show | logs clear [--idempotency-key KEY] [--json]
+tx storage status | storage list [--json]
+tx storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
+tx storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
+tx ssh [--json]
+tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"
+tx ssh start
+tx ssh stop
+tx migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
+tx migrate --recover
+tx guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
+tx guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
+tx workload list [--json]
+tx job status JOB_ID [--json]
+tx job cancel JOB_ID
+tx app list [--json]
+tx app install NAME ... [--idempotency-key KEY]
+tx app remove NAME [--idempotency-key KEY]
 ```
 
-`tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
+**টার্মাক্স ডেস্কটপের প্রোগ্রাম।** `tx app list` ৪১টি প্রোগ্রাম দেখায়, যা টার্মাক্স নিজেই
+বানায়, `tx gui` দিয়ে খোলা নেটিভ ডেস্কটপের জন্য: ফায়ারফক্স ও ক্রোমিয়াম, সিন্যাপটিক
+প্যাকেজ ম্যানেজার, মেইল ও চ্যাট, অফিস, গ্রাফিক্স, মিডিয়া, সম্পাদক এবং কমান্ড-লাইনের টুল।
+`tx app install firefox gimp` নাম ধরে ইনস্টল করে; একটি না বসলেও বাকিগুলো বসে। এগুলো
+টার্মাক্সের `x11-packages` ও মূল ভান্ডার থেকে আসে, অন্য কোনো উৎস যোগ করা হয় না।
+ক্রোমিয়াম ও আরও কয়েকটি ৩২-বিট প্রসেসরের জন্য নেই। সরালে প্রোগ্রামের সেটিংস থেকে যায়।
+গেস্টের ভেতরের সফটওয়্যার আলাদা: সেই গেস্টের নিজের প্যাকেজ ম্যানেজার ব্যবহার করুন।
+
+`tx adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
 লুপব্যাক টিসিপি সংযোগ খুলে শুধু `ADB`-র `host:version` প্রোটোকল ফ্রেম পাঠায়,
 তারপর বন্ধ করে দেয়। এটি কখনো `adb` এক্সিকিউটেবল চালায় না (যা একটি সার্ভার
 নিজে থেকে চালু করতে পারে), কোনো ডিভাইসের তালিকা দেখায় না, এবং কোনো ডিভাইস
@@ -152,34 +178,30 @@ tx manager job status JOB_ID [--json]
 `protocol_error` (ওই পোর্টে কিছু শুনছে কিন্তু প্রত্যাশিত প্রোটোকলে কথা বলছে না),
 অথবা `not_observed` (ওখানে কিছু পাওয়া যায়নি)।
 
-`tx manager doctor`, `tx doctor`-এর ঠিক একই শুধু-পাঠ্য পরীক্ষাগুলো
-(`system`, `host`, `guest`, `graphics`, `extensions`) চালায়, একটি `typed
-operation` হিসেবে — যাতে `native GUI`-ও এটি চালাতে পারে (`GUI-002 Phase
-E`)। সরাসরি `tx doctor`-এর মতো এটি কোনো `category`, `guest` নাম,
-`--quick`, বা `--strict` নেয় না — সেগুলো শুধু `CLI`-এই থাকে; `tx manager
-doctor` সবসময় পূর্ণ, অ-ফিল্টার করা `scan`।
+`tx doctor` অন্য `client`-দের জন্য শুধু পূর্ণ রূপে আছে। শ্রেণি, গেস্টের নাম, `--quick` ও
+`--strict` কেবল টাইপ করা কমান্ডে চলে।
 
-`tx manager backup` হলো ternux এর নিজের ছোট, `allowlisted` কনফিগারেশন
+`tx backup` হলো ternux এর নিজের ছোট, `allowlisted` কনফিগারেশন
 ফাইলের শুধু-পাঠ্য তালিকা (`state`, `phases`, `storage-allowlist`,
 `storage-policy`, সংরক্ষিত
 ডিভাইস প্রোফাইল, এবং প্রতি ইনস্টল করা গেস্টের `distros/NAME/profile`) —
 কোনো গেস্টের আসল `PRoot` ফাইলসিস্টেম নয়। এটি প্রতিটি আইটেমের উপস্থিতি,
 আকার, এবং একটি `SHA-256` হ্যাশ দেখায়, সাথে কোনো ব্যাকআপ আগে থেকে আছে কি
-না। `tx manager backup create` প্রতিটি উপস্থিত `allowlisted` আইটেম একটি
+না। `tx backup create` প্রতিটি উপস্থিত `allowlisted` আইটেম একটি
 নতুন, সময়ছাপ-যুক্ত ব্যাকআপ ডিরেক্টরিতে কপি করে এবং নতুন ব্যাকআপের
-`manifest hash` দেখায়। `tx manager backup restore --apply
-sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — `hash`-টি `tx manager backup
+`manifest hash` দেখায়। `tx backup restore --apply
+sha256:MANIFEST_HASH` সেটি পুনরুদ্ধার করে — `hash`-টি `tx backup
 --json`-এর `backups` তালিকার কোনো একটির সাথে ঠিক মিলতে হবে (ভুল বা পুরনো
 `hash` প্রত্যাখ্যান করা হয়); যা কিছু লেখা হবে তার আগের সংস্করণ প্রথমে
 `journal` করা হয়, যাতে মাঝপথে ব্যর্থ হলে ফিরিয়ে নেওয়া যায়; এবং কোনো ইনস্টল
 করা গেস্টের `distros/NAME/profile` যদি লেখা হতো এবং সেই গেস্ট বন্ধ না
 থাকে, তাহলে সম্পূর্ণ `restore` প্রত্যাখ্যান করা হয় (অথবা গেস্টটি আর
 ইনস্টল না থাকলে, সেই একটি আইটেম এড়িয়ে যাওয়া হয়, মুছে ফেলা গেস্ট আবার না
-বানিয়ে)। `tx manager backup remove BACKUP_ID` একটি ব্যাকআপ `archive` তার
-সঠিক `ID` দিয়ে (`tx manager backup --json`-এর `backups[].id`, `manifest
+বানিয়ে)। `tx backup remove BACKUP_ID` একটি ব্যাকআপ `archive` তার
+সঠিক `ID` দিয়ে (`tx backup --json`-এর `backups[].id`, `manifest
 hash` না) স্থায়ীভাবে মুছে দেয়; এটি অন্য কোনো ব্যাকআপ কখনো স্পর্শ করে না।
 
-`tx manager ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড। খালি ফর্মটি
+`tx ssh` হলো ternux এর প্রথম `SSH`-সংক্রান্ত কমান্ড। খালি ফর্মটি
 একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর `OpenSSH` ইনস্টল ও চলমান আছে
 কি না, কার্যকর `port` ও `listen address` (`sshd -T` থেকে, যা সকেট না
 খুলেই সমাধানকৃত `configuration` যাচাই ও দেখায়), `type` অনুযায়ী `host-key`
@@ -188,13 +210,13 @@ hash` না) স্থায়ীভাবে মুছে দেয়; এ�
 `interface`-এ শোনে (`loopback-only` নয়)** — এই নির্ণয় `plain-text output`-এ
 এই বিষয়ে সতর্ক করে।
 
-`tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"` একটি
+`tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"` একটি
 `public key` `~/.ssh/authorized_keys`-এ যুক্ত করে (প্রয়োজনে `700`/`600`
 পারমিশনসহ তৈরি করে), এটি একক-লাইন ও পরিচিত `key format` কিনা যাচাই করার
 পর; একই `key` দুইবার `enroll` করলে একটি নতুন লাইন তৈরি হয় না। এটি কখনো
 কোনো `private key` পড়ে না বা ছোঁয় না।
 
-`tx manager ssh start` `Termux`-এর `sshd` আলাদা `process` হিসেবে চালু
+`tx ssh start` `Termux`-এর `sshd` আলাদা `process` হিসেবে চালু
 করে, ঐচ্ছিক `manager` `daemon`-এর মতোই `identity`-যাচাইকৃতভাবে ট্র্যাক
 করে — **কিন্তু খালি `sshd`-এর থেকে ভিন্ন, এটি সবসময় `listen address`
 `127.0.0.1` (`loopback-only`)-এ `override` করে, `sshd_config` যা-ই বলুক**
@@ -202,27 +224,26 @@ hash` না) স্থায়ীভাবে মুছে দেয়; এ�
 `port`-এ ডিভাইসের আসল `LAN` `address` `bind` করতে পেরেছিল, প্রমাণ করে যে
 `loopback` ছাড়া আর কিছু উন্মুক্ত হয়নি)। ternux এটা নিজে থেকে কখনো বিস্তৃত
 করে না; যে ব্যবহারকারী `LAN` থেকে পাওয়া-যায়-এমন `SSH` চান তারা `ternux`-এর
-ব্যবস্থাপনার বাইরে নিজে `sshd` চালাতে পারেন। `tx manager ssh stop` শুধু
+ব্যবস্থাপনার বাইরে নিজে `sshd` চালাতে পারেন। `tx ssh stop` শুধু
 ternux নিজে চালু
 করা `instance`-টি বন্ধ করে।
 
-`tx manager cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড। খালি
+`tx cron` হলো ternux এর প্রথম `scheduling`-সংক্রান্ত কমান্ড। খালি
 ফর্মটি একটি শুধু-পাঠ্য নির্ণয়: এটি দেখায় `Termux`-এর ঐচ্ছিক `cronie`
 প্যাকেজ ইনস্টল ও চলমান আছে কি না, ternux এর নিজস্ব `job registry`-তে
 কতগুলো `job` আছে, এবং ব্যবহারকারীর কোনো `personal crontab` আছে কি না —
 কিন্তু সেই `crontab` এর `job content` কখনো না পড়ে — ব্যবহারকারীর নিজের
 অসম্পর্কিত `automation` ternux এর তালিকাভুক্ত করার বিষয় নয়।
 
-`tx manager cron enable --job backup-create` / `disable --job
+`tx cron enable --job backup-create` / `disable --job
 backup-create` এখনো আগের একক-`job` এন্ট্রি পয়েন্ট হিসেবে থেকে গেছে —
-নিয়মিত `tx manager backup create`, যে একটি `cron` ব্যবহারের ক্ষেত্রে কোনো
-`destructive` ঝুঁকি নেই। `tx manager schedule create|update|enable|
+নিয়মিত `tx backup create`, যে একটি `cron` ব্যবহারের ক্ষেত্রে কোনো
+`destructive` ঝুঁকি নেই। `tx schedule create|update|enable|
 disable|remove` একই স্থায়ী রেকর্ড ও `crontab`-`marker` ধারাকে যেকোনো
 সংখ্যক নামের `job`-এর জন্য সাধারণীকৃত করে, তবু `schedulable` `operation`-এর
 একটি স্পষ্ট `allowlist`-এর মধ্যেই সীমাবদ্ধ (`manager.backup.create`,
-`manager.doctor` ও `manager.update.check`) — এটি কখনোই কোনো সাধারণ "যেকোনো কমান্ড `schedule`
-করা" ফিচার নয়, যা এই প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই
-ধরনের সীমাহীন `shell`-`management` `surface` হয়ে যেত। `create` নেয়
+`manager.doctor`, `manager.update.check`), সঙ্গে আপনার নিজের অনুমোদিত স্ক্রিপ্ট
+(`script:NAME.sh`, নিচে দেখুন) — অনুরোধ থেকে আসা কোনো কমান্ড লাইন কখনো চলে না। `create` নেয়
 `--id`, `--name`, `--operation`, `--schedule` (একটি পাঁচ-ফিল্ডের `cron`
 `expression`, প্রতিটি ফিল্ডের রেঞ্জ-যাচাই করা) এবং ঐচ্ছিক `--timezone`
 (একটি `IANA` `zone`, ডিফল্টে ডিভাইসের বর্তমান `zone`) ও `--enabled`
@@ -236,19 +257,39 @@ disable|remove` একই স্থায়ী রেকর্ড ও `crontab`
 ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না ছুঁয়ে এটি খুঁজে
 মুছে ফেলা যায়; `remove` `crontab` `trigger` ও স্থায়ী রেকর্ড দুটোই মুছে
 দেয়। এদের প্রতিটি একই স্থায়ী, `schema-validated` জব রেকর্ড ফরম্যাট লেখে।
-`tx manager schedule list [--json]` যেকোনো `CLI` পথে তৈরি হওয়া প্রতিটি
+`tx schedule list [--json]` যেকোনো `CLI` পথে তৈরি হওয়া প্রতিটি
 `job`-এর একটি শুধু-পাঠ্য দৃশ্য।
 
-`tx manager schedule run --id ID` কোনো `job` এখনই চালায়, সেটি চালু থাকুক বা না
-থাকুক। হাতে চালানো বা `cron` থেকে চলা প্রতিটি রান রেকর্ড হয়; `tx manager
+`tx schedule run --id ID` কোনো `job` এখনই চালায়, সেটি চালু থাকুক বা না
+থাকুক। হাতে চালানো বা `cron` থেকে চলা প্রতিটি রান রেকর্ড হয়; `tx
 schedule history --id ID` সর্বশেষ ৫০টি রান ও তাদের অবস্থা দেখায়: `RUNNING`,
 `SUCCEEDED`, `FAILED`, `SKIPPED` (আগের রান তখনো চলছিল, তাই এটি কিছু করেনি) অথবা
 `INTERRUPTED` (রানের মাঝে `Termux` বন্ধ হয়ে গেছে)। ডিভাইস বন্ধ থাকায় বাদ পড়া রান
-পরে আর চালানো হয় না। চলমান রান বাতিল করা এবং নিজের স্ক্রিপ্ট নির্ধারণ করা এখনো
-তৈরি হয়নি; `REQUIREMENTS-TRACKER.md`-এর `SCHED-001` দেখুন।
+পরে আর চালানো হয় না। একসাথে সর্বোচ্চ দুটি `job` চলে; তৃতীয়টি ৩০ মিনিট পর্যন্ত `QUEUED`
+থাকে, তারপর বাদ যায়। `tx schedule cancel --id ID` চলমান রান শেষ করে, অথবা
+অপেক্ষমাণটি ফিরিয়ে নেয়, এবং `CANCELLED` হিসেবে রেকর্ড করে। চলমান অবস্থায় কোনো `job`
+মুছে ফেলা যায় না।
+
+`tx schedule preview --schedule "CRON"` ডিভাইসের ঘড়ি অনুযায়ী পরের পাঁচটি সময়
+দেখায়, ঘড়ি বদলের সময়ও। এটি কিছু সংরক্ষণ করে না।
+
+**আপনার নিজের স্ক্রিপ্ট।** `~/.config/ternux/job-scripts/NAME.sh`-এ স্ক্রিপ্ট রাখুন। ফাইলটি
+আপনার নিজের হতে হবে এবং অন্য কেউ যেন তাতে লিখতে না পারে। তারপর ভেতরে ঠিক যা আছে তা
+অনুমোদন করুন:
+
+```bash
+tx schedule scripts                              # প্রতিটি স্ক্রিপ্ট ও তার ডাইজেস্ট দেখায়
+tx schedule scripts approve NAME.sh sha256:DIGEST
+tx schedule create --id nightly --name Nightly --operation script:NAME.sh --schedule "0 3 * * *" --enabled
+```
+
+অনুমোদন শুধু ওই লেখাটুকুর জন্যই: পরে কিছু বদলালে `job` চলতে অস্বীকার করে এবং আবার অনুমোদন
+না করা পর্যন্ত নিষ্ক্রিয় থাকে। স্ক্রিপ্ট আপনার `Termux` ব্যবহারকারীর সব ক্ষমতা পায়। এটি
+পরিষ্কার পরিবেশে, টার্মিনাল ছাড়া, সর্বোচ্চ ছয় ঘণ্টা চলে, এবং কখনো `root` হিসেবে চলে না।
+এর আউটপুট `job`-এর লগে থাকে। `schedule scripts revoke NAME.sh` অনুমোদন তুলে নেয়।
 
 **সব ক্লায়েন্টের জন্য একটিই অপারেশন তালিকা।** উপরের কমান্ডগুলোই `Management
-API`। `tx manager capabilities --json` প্রতিটি অপারেশনের `access` শ্রেণি,
+API`। `tx capabilities --json` প্রতিটি অপারেশনের `access` শ্রেণি,
 আর্গুমেন্টের ধরন এবং কোন কোন ক্লায়েন্ট তা চালাতে পারে দেখায়; `GTK` উইন্ডো,
 টার্মিনাল `UI` ও ব্রাউজার এই একই অপারেশনগুলো চালায়। ক্লায়েন্ট
 `TERNUX_MANAGER_CLIENT`-এ নিজের নাম জানায়, এবং তার জন্য তালিকায় নেই এমন অপারেশন
@@ -259,26 +300,26 @@ API`। `tx manager capabilities --json` প্রতিটি অপারে�
 ও `tx auth`, `tx mic` ও `tx cam`, `tx logs tail` ও `tx logs view`, এবং ইন্টারঅ্যাকটিভ
 `tx distro shell`, `root` ও `exec`।
 
-`tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
+`tx displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের
 দ্বন্দ্ব এবং ভুল নিবন্ধনের বাধা দেখা যায়। পরিকল্পনাটি বর্তমান অবস্থার সঙ্গে বাঁধা
 `plan_id`-সহ আসে। বর্তমান সারাংশে প্রস্তুত পরিকল্পনা দেখালেই
-`tx manager migrate --apply sha256:PLAN_ID` দিয়ে তা প্রয়োগ করা যায়। পুরোনো
+`tx migrate --apply sha256:PLAN_ID` দিয়ে তা প্রয়োগ করা যায়। পুরোনো
 পরিকল্পনা, সক্রিয় সেশন, দখল করা গন্তব্য, বিকৃত বা অমিল নিবন্ধন, কিংবা
 `STOPPED` নয় এমন অবস্থা থাকলে প্রয়োগ আটকে যায়। পরিবর্তনের আগে বিন্যাস ও
 নিবন্ধনের অনুলিপি লেনদেন-নথিতে রাখা হয়; লেখা ব্যর্থ হলে দুটোই আগের অবস্থায়
 ফেরানো হয়। মাঝপথে প্রক্রিয়া বন্ধ হলে গেস্ট চালুর আগে
-`tx manager migrate --recover` দিন। স্থানান্তর নিজে ডেস্কটপ বন্ধ বা আবার চালু
+`tx migrate --recover` দিন। স্থানান্তর নিজে ডেস্কটপ বন্ধ বা আবার চালু
 করে না। গেস্ট লাইফসাইকেল কমান্ডের জন্য নিচে বর্ণিত একই ঐচ্ছিক শেষের
 `--idempotency-key KEY`-ও প্রয়োগের সময় গ্রহণ করা যায়: সফলভাবে প্রয়োগের পর
 একই `KEY` ও `PLAN_ID` দিয়ে আবার চালালে তা নতুন `PLAN_STALE` ত্রুটির বদলে
 প্রথমবারের ফলাফল ফেরত দেয় — কারণ প্রয়োগ নিজেই সেই পরিকল্পনা বদলে দেয় যা
 পুনরায় যাচাই করার কথা ছিল।
 
-`tx manager guests --json`-এ প্রতি গেস্টের জন্য তার নাম ও চলমান অবস্থার সঙ্গে
-বাঁধা একটি `plan_id` থাকে। `tx manager guest start|stop|restart` কমান্ডের
+`tx guests --json`-এ প্রতি গেস্টের জন্য তার নাম ও চলমান অবস্থার সঙ্গে
+বাঁধা একটি `plan_id` থাকে। `tx guest start|stop|restart` কমান্ডের
 দ্বিতীয় যুক্তি হিসেবে এই `plan_id` আবশ্যক; এই যুক্তি পড়ার পর গেস্টের অবস্থা
-বদলে গেলে কমান্ডটি `PLAN_STALE` দিয়ে আটকে যায় — তখন আবার `tx manager guests
+বদলে গেলে কমান্ডটি `PLAN_STALE` দিয়ে আটকে যায় — তখন আবার `tx guests
 --json` চালিয়ে নতুন মান দিয়ে পুনরায় চেষ্টা করতে হবে। শেষে ঐচ্ছিক
 `--idempotency-key KEY` (১৬-১২৮ অক্ষরের ইংরেজি হরফ, সংখ্যা, `.`, `_`, `:` বা
 `-`) দিলে একই `KEY`, একই গেস্টের নাম ও একই `PLAN_ID` দিয়ে পুনরায় চালালে তা
@@ -287,16 +328,16 @@ API`। `tx manager capabilities --json` প্রতিটি অপারে�
 আটকে যায়। `KEY` না দিলে আগের মতোই কাজ করে — হাতে-চালানো ব্যবহারে এটি কখনো
 আবশ্যক নয়।
 
-`tx manager guest start|stop|restart` কমান্ডের শেষে `--background` দিলে
+`tx guest start|stop|restart` কমান্ডের শেষে `--background` দিলে
 কল-টি `non-blocking` হয়ে যায়: এটি `Control Center`-এর একই স্থায়ী
 জব-সংরক্ষণাগারে একটি জব তৈরি করে, সঙ্গে সঙ্গে সেই জবের `ID` দেখায়, আর আসল
 গেস্ট `action` একটি `detached` `process`-এ চালায় — কমান্ডটি গেস্ট `action`
-শেষ হওয়ার অপেক্ষা না করেই সঙ্গে সঙ্গে ফিরে আসে। ফলাফল জানতে `tx manager job
+শেষ হওয়ার অপেক্ষা না করেই সঙ্গে সঙ্গে ফিরে আসে। ফলাফল জানতে `tx job
 status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়া কমান্ডটি আগের মতোই
 `block` করে ও গেস্ট `action`-এর নিজস্ব ফলাফল ফেরত দেয়; `--background`
 সম্পূর্ণ `additive`।
 
-`tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]`
+`tx guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]`
 (`GUI-002` `Phase D`-র প্রথম `slice`) হলো `tx distro uninstall NAME --yes`-র
 টাইপড রূপ: এটি চলমান থাকলে গেস্টটি থামায়, তার `PRoot` `container` সরিয়ে
 দেয়, আর `Ternux`-এর নিজস্ব `state`-এ সেটিকে `uninstalled` চিহ্নিত করে। উপরের
@@ -309,46 +350,55 @@ status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়�
 সীমাবদ্ধ কল, কয়েক-মিনিট-ব্যাপী কাজ নয় যার জন্য `poll` করার মতো স্থায়ী `job`
 দরকার।
 
-`tx manager guest install NAME [--idempotency-key KEY] [--background]`
+`tx guest install NAME [--idempotency-key KEY] [--background]`
 (`GUI-002` `Phase D`-র `install wizard`) হলো `tx install --distro NAME
 --resume --yes`-র টাইপড রূপ। `start`/`stop`/`restart`/`uninstall`-এর বিপরীতে,
 এর কোনো `PLAN_ID` লাগে না — `guest`-টি তো এখনো তৈরিই হয়নি, তাই আগের কোনো
 অবস্থা `stale` হওয়ার প্রশ্নই নেই। `--resume` সবসময় পাঠানো হয়, তাই পুনরায়
 চেষ্টা করা বা `--background`-এ `relaunch` হওয়া কল একটি আংশিক-সম্পন্ন আগের
-চেষ্টার বিরুদ্ধে নিরাপদ থাকে — `guest`-`lifecycle` `operation`-গুলোর জন্য
-`--background` যে একই নিরাপত্তা-গুণের উপর নির্ভর করে। `Install` কয়েক-মিনিট-ব্যাপী
-ও `network`-নির্ভর বলে, `native` `GTK` `Manager`-এর `install wizard dialog` সবসময়
-`--background` ব্যবহার করে এবং অগ্রগতির জন্য `tx manager job status JOB_ID`
-`poll` করে — `tnx_install`-এর নিজস্ব, আগে থেকেই `resume`-সক্ষম `phase loop` চলার
-সাথে সাথে প্রতিটি `real install phase` (`preflight`, `packages`, `debian`, ...
-`verify`) রিপোর্ট হয়, একটিমাত্র `flat "installing"` অবস্থা নয়। এই `slice`-এ
-`install`-এর জন্য `job`-ভিত্তিক `cancellation` সমর্থিত নয় (`Control Center`-এর
-`browser-only guest start/stop/restart cancellation`-এর বিপরীতে) — ভবিষ্যতের
-কোনো `slice` একইভাবে তা যোগ করতে পারে। `GTK wizard`-এ `distro/profile/workload`
-`picker` বর্তমানে ৪টি `maintained profile`-এ (`Debian`, `Ubuntu`, `Kali`, `Alpine`)
-নির্দিষ্ট; `CLI installer`-এর নিজস্ব `interactive checklist`-এর মতো একটি
-পূর্ণাঙ্গ `picker` আলাদা, বড় কাজ হিসেবেই থেকে যায়।
+চেষ্টার বিরুদ্ধে নিরাপদ থাকে।
 
-`tx manager job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
+`--workloads` নেয় `tx workload list`-এ দেখানো নামগুলোর কমা দিয়ে আলাদা করা তালিকা,
+অথবা `none`; `Alpine`-এ এর কেবল কয়েকটি পাওয়া যায়। নতুন গেস্টের জন্য একটি `sudo` পাসওয়ার্ড
+লাগে। টার্মিনালে কমান্ডটি নিজেই তা জিজ্ঞেস করে। অন্য কোথাও থেকে `--passwords-stdin` দিয়ে
+`standard input`-এ দুটি লাইন পাঠান: প্রথমে শেলের স্টার্টআপ পাসওয়ার্ড (খালি লাইন দিলে
+ডিভাইসের আগেরটিই থাকে), তারপর গেস্টের `sudo` পাসওয়ার্ড। পাসওয়ার্ড কখনো আর্গুমেন্ট হিসেবে
+নেওয়া হয় না, কারণ সেখানে অন্য প্রসেস তা পড়তে পারত; পাসওয়ার্ড না থাকলে কিছু ইনস্টল হওয়ার
+আগেই কমান্ডটি `PASSWORD_REQUIRED` দিয়ে শেষ হয়।
+
+```bash
+printf '%s\n%s\n' "$startup" "$sudo" | tx guest install debian --workloads git,python --passwords-stdin --background
+```
+
+`--background` দিলে জব প্রতিটি ইনস্টল ধাপ জানায় (`preflight`, `packages`, `debian`, ...
+`verify`)। শুধু ঐচ্ছিক সফটওয়্যার ব্যর্থ হলে গেস্ট প্রস্তুত থাকে এবং জবটি একটি সতর্কবার্তাসহ
+সফল হয়। নেটিভ উইন্ডো, `tx tui` ও `tx web` এই একই কমান্ড ব্যবহার করে এবং একই বাছাই দেয়:
+ডিস্ট্রিবিউশন, সফটওয়্যার ও পাসওয়ার্ড।
+
+`tx job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` এবং `phase`) তার `ID`
 দিয়ে জানায় — `Control Center` ব্রাউজার ড্যাশবোর্ড থেকে শুরু হওয়া জব, অথবা
 `CLI` নিজেই `--background` দিয়ে তৈরি করা জব, দুটোই এর মধ্যে পড়ে, কারণ তিনটি
 `surface`-ই একই স্থায়ী জব-সংরক্ষণাগার পড়ে ও লেখে। অজানা বা মেয়াদ-উত্তীর্ণ
-জব `ID` ত্রুটি নয়, বরং "পাওয়া যায়নি" হিসেবে জানানো হয়। এই কমান্ড শুধু একটি জব
-পর্যবেক্ষণ করে; এটি কোনো জব বাতিল বা পুনরায় চালায় না।
+জব `ID` ত্রুটি নয়, বরং "পাওয়া যায়নি" হিসেবে জানানো হয়। যে জবের প্রসেস মেরে ফেলা
+হয়েছে তা `INTERRUPTED` হিসেবে দেখানো হয়।
 
-**কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
-তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx manager backup create` শুধু
+`tx job cancel JOB_ID` অপেক্ষমাণ বা চলমান জব এবং তার চালু করা সব প্রসেস শেষ করে।
+বাতিল করা ইনস্টল একই গেস্ট আবার ইনস্টল করলে আগের ধাপ থেকেই চলতে থাকে। আগেই শেষ হয়ে যাওয়া
+জব `JOB_NOT_CANCELABLE` দিয়ে প্রত্যাখ্যান করা হয়।
+
+**কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx backup --json` ব্যাকআপের
+তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx backup create` শুধু
 ব্যবস্থাপকের অনুমোদিত ছোট বিন্যাস-ফাইল সংরক্ষণ করে; অতিথির মূল ফাইল-ব্যবস্থা
 কপি করে না। ফেরানোর জন্য ব্যাকআপ তালিকায় দেখানো সঠিক `sha256:...`
 নির্দেশতালিকার পরিচয় স্পষ্টভাবে দিতে হয়:
 
 ```bash
-tx manager backup [--json]
-tx manager backup create [--json]
-tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
-tx manager backup remove BACKUP_ID
-tx manager backup recover
+tx backup [--json]
+tx backup create [--json]
+tx backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx backup remove BACKUP_ID
+tx backup recover
 ```
 
 অননুমোদিত নির্দেশতালিকার পথ, প্রতীকী লিংক, বিকৃত বা পরিবর্তিত নির্দেশতালিকা,
@@ -358,7 +408,7 @@ tx manager backup recover
 লক্ষ্যগুলোর তালিকা রাখা হয়; ফেরানো ব্যর্থ হলে প্রতিস্থাপিত ও নতুন তৈরি ফাইল
 আগের অবস্থায় ফেরানো হয়। এটিও ব্যর্থ হলে নথিটি রেখে কমান্ড অসম্পূর্ণ
 পুনরুদ্ধারের কথা জানায়—সফলতার দাবি করে না। পরবর্তী ফেরানোর চেষ্টা বা নতুন
-গেস্ট চালুর আগে মাঝপথে থেমে যাওয়া লেনদেন ফেরানো হয়। `tx manager backup recover`
+গেস্ট চালুর আগে মাঝপথে থেমে যাওয়া লেনদেন ফেরানো হয়। `tx backup recover`
 দিয়ে নিজে থেকেও এটি চালানো যায়। সংশ্লিষ্ট গেস্টের ব্যবস্থাপক-অবস্থা চালু থাকলে
 তার বিন্যাস-ফাইল ফেরানো হয় না। উপরে বর্ণিত গেস্ট লাইফসাইকেল কমান্ডের একই
 ঐচ্ছিক শেষের `--idempotency-key KEY`-ও ফেরানোর সময় গ্রহণ করা যায়: একই `KEY`
@@ -367,16 +417,16 @@ tx manager backup recover
 বা সর্বসাধারণের জন্য উন্মুক্ত সার্ভারে রাখা ব্যাকআপ নয়। দুর্যোগ-পুনরুদ্ধারের
 জন্য আলাদা করে কপি ও অখণ্ডতা যাচাই করুন।
 
-**ঐচ্ছিক সুপারভিশন ও `Termux:Boot` অটোস্টার্ট।** `tx manager start` সার্ভিসটি
+**ঐচ্ছিক সুপারভিশন ও `Termux:Boot` অটোস্টার্ট।** `tx service start` সার্ভিসটি
 একটি ছোট `bash` সুপারভাইজারের অধীনে পৃথকভাবে চালু করে, যা ক্র্যাশ হলে আবার
 চালু করে — প্রতি ৬০ সেকেন্ড ঘূর্ণায়মান সময়ে সর্বোচ্চ পাঁচবার পুনরায় চালুর
-সীমা রেখে, তারপর থেমে যায়; `tx manager stop` সুপারভাইজার ও সার্ভিস দুটোই
-পরিচ্ছন্নভাবে বন্ধ করে; `tx manager restart` হলো বন্ধ করে তারপর চালু করা।
+সীমা রেখে, তারপর থেমে যায়; `tx service stop` সুপারভাইজার ও সার্ভিস দুটোই
+পরিচ্ছন্নভাবে বন্ধ করে; `tx service restart` হলো বন্ধ করে তারপর চালু করা।
 এই স্তর সার্ভিসটিকে ডিফল্টরূপে চালু করে না — সার্ভিসের নিজস্ব সবসময়-ঐচ্ছিক
-নকশার সাথে মিল রেখে এটিও ঐচ্ছিকই থাকে। `tx manager boot enable` একটি স্ক্রিপ্ট
-`~/.termux/boot/`-এ লেখে, যা ডিভাইস রিবুটের পর `tx manager start` চালায় —
-এর জন্য পৃথক `Termux:Boot` অ্যাপ প্রয়োজন; `tx manager boot disable` সেটি
-মুছে দেয়; `tx manager boot status` এটি চালু আছে কিনা জানায়। ঐ স্ক্রিপ্ট
+নকশার সাথে মিল রেখে এটিও ঐচ্ছিকই থাকে। `tx boot enable` একটি স্ক্রিপ্ট
+`~/.termux/boot/`-এ লেখে, যা ডিভাইস রিবুটের পর `tx service start` চালায় —
+এর জন্য পৃথক `Termux:Boot` অ্যাপ প্রয়োজন; `tx boot disable` সেটি
+মুছে দেয়; `tx boot status` এটি চালু আছে কিনা জানায়। ঐ স্ক্রিপ্ট
 `cronie`-র `crond`-ও রিবুটের পর চালু করে দেয় যদি সেটি আগে থেকে ইনস্টল করা
 থাকে, `manager` `service` চালু হওয়ার আগেই -- ফলে `cron enable`/`schedule
 enable` (`SCHED-001`) দিয়ে চালু করা কোনো `job` রিবুটের পরও চলতে থাকে। এটি
@@ -384,24 +434,28 @@ enable` (`SCHED-001`) দিয়ে চালু করা কোনো `job` 
 বদলায় না।
 
 ```bash
-tx manager start [--json]
-tx manager stop [--json]
-tx manager restart [--json]
-tx manager boot enable|disable|status [--json]
+tx service start [--json]
+tx service stop [--json]
+tx service restart [--json]
+tx boot enable|disable|status [--json]
 ```
 
 ### `tx gui`
 
 সংরক্ষিত নেটিভ ডিসপ্লেতে (`:0`, দেখুন `ADR-0005`) নেটিভ `GTK3` `"Ternux Manager"`
-উইন্ডো খোলে — এটি একই `tx manager`/`tx start`/`tx stop` `CLI`-এর উপর একটি
+উইন্ডো খোলে — এটি একই `tx` কমান্ডগুলোর উপর একটি
 স্থানীয় ফ্রন্ট-এন্ড যা আপনি নিজেও টাইপ করতে পারতেন, কোনো নেটওয়ার্ক লিসেনার
 ছাড়া। `GUI` ব্যবহার সম্পূর্ণ ঐচ্ছিক: উপরের প্রতিটি ম্যানেজার ও গেস্ট অপারেশন
 শুধু `CLI` দিয়েই সম্পূর্ণ কাজ করে। `tx install` নেটিভ `GUI`-র প্যাকেজগুলো বসানোর
 প্রস্তাব দেয় (`--with-native-gui` দিলে জিজ্ঞেস না করেই বসায়); তখন বাদ দিলে `tx gui`
-প্রথমবার চালানোর সময় একই প্যাকেজগুলোর প্রস্তাব দেয়।
+প্রথমবার চালানোর সময় একই প্যাকেজগুলোর প্রস্তাব দেয়। দুটোই একটি ওয়েব ব্রাউজার
+(ফায়ারফক্স, বা আপনি বাছলে ক্রোমিয়াম) ও সিন্যাপটিক প্যাকেজ ম্যানেজারও বসায়, যদি আগে
+থেকে না থাকে। `tx install`-এর সময় এরপর আরও প্রোগ্রামের একটি তালিকা আসে, `tx app list`-এর
+মতোই; `--native-apps gimp,vlc-qt` দিয়ে আগেই উত্তর দেওয়া যায়। কোনো প্রোগ্রাম ইনস্টল না হলে
+শেষে তার নাম জানানো হয়, গেস্টের ইনস্টল থামে না।
 
 উইন্ডোতে তিনটি পাতা আছে: `Services`, `System` ও `Operations`। `Operations`-এ প্রতিটি
-`tx manager` অপারেশন দল অনুযায়ী সাজানো; এটি প্রতিটি মান জিজ্ঞেস করে, পরিবর্তনের আগে
+অপারেশন দল অনুযায়ী সাজানো; এটি প্রতিটি মান জিজ্ঞেস করে, পরিবর্তনের আগে
 সম্মতি নেয় এবং উত্তর দেখায়।
 
 ```bash
@@ -449,28 +503,46 @@ tx gui stop
 এটি পুরো নেটিভ ডেস্কটপ বন্ধ করে দেয়: `Manager` উইন্ডো, নেটিভ `XFCE` সেশন (`:0`),
 `VirGL` রেন্ডার সার্ভার (যদি সেই ব্যাকএন্ড ব্যবহৃত হয়ে থাকে), এবং `Termux:X11`
 ডিসপ্লে নিজেই — এই ক্রমে, প্রতিটি নিজস্ব `identity`-যাচাইকৃত `pidfile` দিয়ে
-ট্র্যাক করা, ঠিক যেভাবে `tx manager ssh stop` করে, যাতে কখনো পুরনো বা
+ট্র্যাক করা, ঠিক যেভাবে `tx ssh stop` করে, যাতে কখনো পুরনো বা
 পুনর্ব্যবহৃত কোনো `PID`-কে সিগন্যাল না পাঠায়। `tx stop native`ও ঠিক একই
 কাজ করে — নিচে `tx stop`-এ দেখুন।
 
 ### `tx tui`
 
-টার্মিনালেই `Ternux Manager` খোলে। `tx gui` (নেটিভ `GTK` উইন্ডো) ও `tx web`
-(ব্রাউজার `Control Center`) যে একই `manager` ইন্টারফেস দেয়, এটি সেটিই -- তবে
-`curses` দিয়ে আঁকা, তাই এর কোনো `X11` ডিসপ্লে বা ব্রাউজার লাগে না এবং সাধারণ
-`SSH` সেশনেও চলে। এটি ইনস্টল করা গেস্ট, ঐচ্ছিক `manager` `service` ও তার
-`Termux:Boot` অটোস্টার্ট, `SSH`, কনফিগারেশন ব্যাকআপ, নির্ধারিত `job` এবং
-`diagnostics` পরিচালনা করে। এর নিচের `ALL OPERATIONS`-এ বাকি সব অপারেশন দল
-অনুযায়ী থাকে: কোনো দলের উপর `enter` চাপলে তা খোলে। এটি প্রতিটি মান জিজ্ঞেস করে,
-পরিবর্তনের আগে ঠিক কোন কমান্ড চলবে তা দেখায় এবং উত্তর দেখায়। প্রতিটি `action` ঠিক সেই `typed`
-`tx manager ...` অপারেশনই চালায় যা আপনি নিজে টাইপ করতে পারতেন, তাই টার্মিনাল
-`UI` কখনোই `CLI`-র চেয়ে বেশি কিছু করতে পারে না; `manager` এই `client`-কে
-যেসব অপারেশন দেয় না, সেগুলো লুকিয়ে না রেখে ম্লান করে দেখানো হয়। পাইথন ৩
-লাগে (`pkg install python`); `curses` তার সাথেই আসে।
+টার্মিনালেই `Ternux Manager` খোলে। `tx gui` (নেটিভ `GTK` উইন্ডো) ও `tx web` (ব্রাউজার
+`Control Center`) যা দেয় এটিও তা-ই দেয়, `curses` দিয়ে আঁকা। তাই `X11` ডিসপ্লে বা
+ব্রাউজার লাগে না এবং সাধারণ `SSH` সেশনেও চলে। পাইথন ৩ লাগে (`pkg install python`);
+`curses` তার সঙ্গেই আসে।
 
-কী: উপর/নিচ বা `j`/`k` দিয়ে সরান, `PageUp`/`PageDown` দিয়ে দশ সারি করে, `enter` দিয়ে নির্বাচিত `action` চালান,
-`r` দিয়ে নির্বাচিত গেস্ট `restart`, `u` দিয়ে `uninstall` (আগে জিজ্ঞেস করে),
-`R` দিয়ে এখনই `refresh`, `q` দিয়ে বের হন।
+| ট্যাব | কী আছে |
+|---|---|
+| `1 Desktops` | ইনস্টল করা গেস্ট ও তাদের অবস্থা, গেস্ট ইনস্টল ও সরানো, প্রদর্শন |
+| `2 Apps` | টার্মাক্স ডেস্কটপের প্রোগ্রাম |
+| `3 Backups` | সংরক্ষিত ব্যাকআপ, নতুন তৈরি ও ফেরত আনা |
+| `4 Jobs` | নির্ধারিত কাজ, স্ক্রিপ্ট, দৈনিক ব্যাকআপ |
+| `5 Services` | `SSH`, ঐচ্ছিক স্থানীয় পরিষেবা, রিবুটের পর চালু হওয়া |
+| `6 Setup` | থিম, ওয়ালপেপার, গ্রাফিক্স, এক্সটেনশন, স্টোরেজ, যন্ত্রের প্রোফাইল |
+| `7 Health` | যন্ত্রের তথ্য, পরীক্ষা, মেরামত, লগ, আপডেট |
+| `8 All` | সব অপারেশন; `/` দিয়ে খুঁজুন |
+
+পর্দা সঙ্গে সঙ্গে খোলে এবং কোনো কমান্ডের জন্য অপেক্ষা করে না। শুধু খোলা ট্যাবের তথ্য
+পেছনে পড়া হয়, প্রতি দশ সেকেন্ডে ও পরিবর্তনের পর আবার; তিন মিনিট কোনো কী না চাপলে
+পড়া থেমে থাকে। চলমান অপারেশনের অগ্রগতি দেখা যায়। `q` দিলে সেটি চলতেই থাকে এবং উপরের
+সারি তার হিসাব রাখে, নিরাপদ হলে `c` সেটি থামায়, আর `o` শেষ উত্তরটি দেখায়।
+
+প্রতিটি সারি যে `tx` কমান্ডের জন্য, তা অবস্থা-সারির উপরে দেখা যায়। কিছু চালানোর আগে
+সারির তথ্য আবার যাচাই হয়, আর দরকারি পরিবর্তনে আগে সম্মতি চাওয়া হয়। কমান্ড লাইন যা
+পারে না, টার্মিনাল `UI`-ও তা পারে না।
+
+| কী | কাজ |
+|---|---|
+| বাম/ডান, `Tab`, `1` থেকে `8` | ট্যাব বদলানো |
+| উপর/নিচ, `j`/`k`, `PageUp`/`PageDown`, `g`/`G` | সরানো |
+| `enter` | সারির কাজগুলো খোলা, বা সরাসরি চালানো |
+| `space` | একাধিক বাছাই করা গেলে চিহ্ন দেওয়া |
+| `/`, `Escape` | সব অপারেশনে খোঁজা, খোঁজা মুছে ফেলা |
+| `s`, `r`, `u` | গেস্টের উপর: চালু বা বন্ধ, আবার চালু, সরানো |
+| `R`, `o`, `?`, `q` | আবার পড়া, শেষ উত্তর, সাহায্য, বের হওয়া |
 
 ```bash
 tx tui
@@ -483,9 +555,10 @@ tx tui
 এবং কপি করার হোস্ট কমান্ড দেখা যায়। ইনস্টল করা টার্নাক্স ডেস্কটপ গেস্টের জন্য
 অবস্থার সঙ্গে বাঁধা পরিকল্পনা ও ব্রাউজারে স্পষ্ট সম্মতি নিয়ে চালু, বন্ধ বা
 পুনরায় চালু করার অনুরোধ পাঠানো যায়; প্রতিটি অনুরোধের অগ্রগতি স্থানীয় কাজের নথিতে থাকে।
-`Operations` অংশে গেস্ট ইনস্টল থেকে নির্ধারিত `job` পর্যন্ত বাকি সব `tx manager`
+`Operations` অংশে গেস্ট ইনস্টল থেকে নির্ধারিত `job` পর্যন্ত বাকি সব
 অপারেশন দল অনুযায়ী থাকে, এবং যেকোনো পরিবর্তনের আগে সম্মতি চায়; শুধু ব্যবস্থাপক
-পরিষেবা চালু ও বন্ধ করা এখানে নেই। এই রানগুলোর হিসাব কেবল মেমরিতে থাকে, তাই সার্ভার
+পরিষেবা চালু ও বন্ধ করা এখানে নেই। চলমান রান থামানো যায়, তবে গেস্ট বা আপডেটের যে ধাপ
+মাঝপথে থামানো উচিত নয় তা ছাড়া; পাতা আবার লোড করলে রানটি আবার ধরা হয়। এই রানগুলোর হিসাব কেবল মেমরিতে থাকে, তাই সার্ভার
 বন্ধ হলে হিসাবও শেষ হয়। শুধু এই যন্ত্রে শোনা যায় এমন সার্ভারটি
 এক ঘণ্টার অস্থায়ী গোপন পরিচয়-টোকেন, একই উৎস যাচাই, সিএসআরএফ পরীক্ষা এবং
 নির্দিষ্ট কমান্ড-যুক্তি ব্যবহার করে। টার্মাক্সে `Ctrl-C` দিলে সার্ভার বন্ধ হয়;
@@ -498,10 +571,6 @@ tx web
 tx web --no-open
 tx control          # পুরোনো নাম, একই কমান্ড
 ```
-
-বর্তমান উৎসে আংশিক নিয়ন্ত্রণকেন্দ্র ও ব্যবস্থাপক কমান্ড আছে; এগুলো প্রকাশিত
-`v2.0.1`-এর উৎসে সীমিত সুবিধা, প্রত্যাহার করা `v2.0.0` প্যাকেজে নেই। এগুলোকে
-পূর্ণ তৃতীয়-সংস্করণের ব্যবস্থাপক বা নিয়ন্ত্রণকেন্দ্র হিসেবে ধরে নেবেন না।
 
 ### `tx guides`
 
@@ -554,7 +623,9 @@ tx install [options]
 | `--with-media` | ছবি ও শব্দের কাজের সরঞ্জাম যোগ করে |
 | `--with-blender` | `Blender`, `Xvfb` এবং `Python module for bundled asset add-ons` যোগ করে; `Alpine`-এ `xvfb-run`, `NumPy` ও `py3-requests` যোগ হয় |
 | `--with-adt-build-tools` | `APT` গেস্টে `Ternux ADT Android build tools` ইনস্টল করে |
-| `--with-native-gui` | নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
+| `--native-apps LIST` | `--with-native-gui`-এর মতোই, সঙ্গে `tx app list`-এর এই প্রোগ্রামগুলো, অথবা `none` |
+| `--no-native-gui` | নেটিভ টার্মাক্স ডেস্কটপ নিয়ে জিজ্ঞেস করবে না |
+| `--with-native-gui` | ওয়েব ব্রাউজার, সিন্যাপটিক এবং নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
 | `--all` | সব ঐচ্ছিক কাজের সরঞ্জাম যোগ করে |
 | `--resume` | শেষ হওয়া ধাপ বাদ দিয়ে থেমে যাওয়া ইনস্টল চালিয়ে যায় |
 
@@ -658,7 +729,7 @@ tx start ub db kali alp
 জন্য; ডেবিয়ান `:1`, উবুন্টু `:2`, কালি `:3`, অ্যালপাইন `:4` এবং পরের
 নামযুক্ত বিন্যাসগুলো `:5` থেকে প্রদর্শন পায়। আগে সংরক্ষিত v2 প্রদর্শন নম্বর
 স্পষ্ট স্থানান্তর না হওয়া পর্যন্ত বদলায় না। স্থানান্তরের আগে
-`tx manager displays` দিয়ে অবস্থা দেখুন। লক্ষ্য সকেট বা টার্মাক্স:এক্স১১
+`tx displays` দিয়ে অবস্থা দেখুন। লক্ষ্য সকেট বা টার্মাক্স:এক্স১১
 সার্ভার ব্যস্ত থাকলে ডেস্কটপ চালু হবে না। চালু সেশন আবার আনতে একই কমান্ড দিন।
 সমস্যা হলে `tx status` এবং `tx logs desktop show` চালান।
 
@@ -867,11 +938,18 @@ ternux gpu update --json
 `DISPLAY_STOPPED` দেখায়। অ্যান্ড্রয়েডের কোনো সংস্করণে সেটিংস-এ টার্মাক্সের
 প্রবেশাধিকার না থাকলে ফ্যান্টম প্রসেস সেটিং চালু বা বন্ধ অনুমান না করে পড়া
 যাচ্ছে না বলে দেখায়। একটি `Companions` অংশ দেখায় `Termux:API`, `Termux:Boot`
-ও `Termux:Styling` `companion app` ইনস্টল করা আছে কি না (`cmd`/`pm package
-path` দিয়ে যাচাই করা, ঠিক যেভাবে `tx cam`/`tx mic` করে), সাথে `termux-api`
+ও `Termux:Styling` `companion app` ইনস্টল করা আছে কি না, সাথে `termux-api`
 `package` (`termux-camera-photo`/`termux-microphone-record` `CLI` `tool`
 গুলো) ও `termux-x11` `package` ইনস্টল আছে কি না -- কোনো `app` ইনস্টল থাকার
-মানে এই না যে তার সাথে মেলানো `Termux` `package`-ও ইনস্টল আছে। ডেস্কটপের
+মানে এই না যে তার সাথে মেলানো `Termux` `package`-ও ইনস্টল আছে। অ্যাপগুলো প্রথমে
+তাদের ডেটা ডিরেক্টরি দেখে খোঁজা হয়, একই `user ID` বলে টার্মাক্স তা দেখতে পায়, তারপর
+অ্যান্ড্রয়েডের প্যাকেজ তালিকায়। অ্যান্ড্রয়েড কাজের কোনো উত্তর না দিলে অ্যাপটিকে নেই
+বলা হয় না, `could not be checked` (জেসনে `unknown`) দেখানো হয়।
+
+পরীক্ষাগুলো পাশাপাশি চলে। দুটি গ্রাফিক্স পরীক্ষা গেস্টের ভেতরে প্রোগ্রাম চালায় বলে সবচেয়ে
+বেশি সময় নেয়, তাই তাদের উত্তর এক দিন রাখা হয় এবং গেস্টের প্যাকেজ, জিপিইউ পথ,
+অ্যান্ড্রয়েডের সংস্করণ ও প্রদর্শন সার্ভার একই থাকলে আবার ব্যবহার হয়। `tx info --refresh`
+সেগুলো নতুন করে চালায়। ডেস্কটপের
 চলতি অবস্থা দেখতে `tx status [DISTRO]`, আর হোস্টের প্রস্তুতি দেখতে
 `tx doctor --quick` চালান।
 
@@ -884,7 +962,7 @@ path` দিয়ে যাচাই করা, ঠিক যেভাবে `t
 তার প্রমাণ নয়। চলতি রেন্ডারার ও গ্রাফিক্স অবস্থাও দেখুন।
 
 ```bash
-ternux info [--json]
+tx info [--refresh] [--json]
 ```
 
 ### `tx state`

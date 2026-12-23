@@ -11,6 +11,8 @@
 . "$(dirname "${BASH_SOURCE[0]}")/core.sh"
 # shellcheck source=lib/detect.sh
 . "$(dirname "${BASH_SOURCE[0]}")/detect.sh"
+# shellcheck source=lib/apps.sh
+. "$(dirname "${BASH_SOURCE[0]}")/apps.sh"
 
 # ---------------------------------------------------------------------------
 # UI fallback stubs (overridden by lib/ui.sh when available)
@@ -1142,6 +1144,10 @@ _tnx_startup_password_fits() {
 tnx_phase_startup_password() {
   local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest auth_dir
   export -n TERNUX_STARTUP_PASSWORD 2>/dev/null || true
+  if [ -z "$password" ] && tnx_startup_password_exists; then
+    tnx_ok "The existing shared startup password was kept."
+    return 0
+  fi
   [ -n "$password" ] || { tnx_fail "A startup password is required."; return 1; }
   _tnx_startup_password_fits "$password" || { tnx_fail "Startup password must be between 1 and 1024 bytes."; return 1; }
   command -v sha256sum >/dev/null 2>&1 || { tnx_fail "sha256sum is required to configure the startup password."; return 1; }
@@ -3502,7 +3508,7 @@ TX_WRAPPER
     fi
   done
   # Every Python client and the browser assets. `tx gui`, `tx tui`, `tx web`
-  # and `tx manager start` each run one of these from the installed module
+  # and `tx service start` each run one of these from the installed module
   # directory; naming them one by one is how a clean install came to ship
   # without any of the four.
   for local_lib in "$resource_root/"*.py; do
@@ -3650,19 +3656,43 @@ TX_WRAPPER
 tnx_phase_native_gui() {
   local selected="${1:-0}"
   [ "$selected" = 1 ] || { tnx_info "Native GUI not selected; skipping."; return 0; }
-  local -a missing=()
+  local -a missing=() apps=() todo=() failed=()
+  local app installed
   mapfile -t missing < <(tnx_native_gui_missing_packages)
   if [ "${#missing[@]}" -eq 0 ]; then
     tnx_ok "Native GUI host dependencies already installed."
-    return 0
+  else
+    tnx_spin_run "Install native GUI host dependencies" \
+      tnx_native_gui_install_packages "${missing[@]}" || {
+      tnx_fail "Could not install native GUI host dependencies."
+      return 1
+    }
+    tnx_ok "Native GUI host dependencies installed. Open it with: tx gui"
   fi
-  tnx_spin_run "Install native GUI host dependencies" \
-    tnx_native_gui_install_packages "${missing[@]}" || {
-    tnx_fail "Could not install native GUI host dependencies."
+
+  # The browser, the package manager and what the owner picked from the list.
+  # One at a time: a program that this device cannot get must not cost the
+  # others, nor the guest installed after this phase.
+  [ "${TERNUX_NATIVE_APPS:-none}" = none ] || IFS=, read -r -a apps <<< "$TERNUX_NATIVE_APPS"
+  while IFS= read -r app; do
+    [ "$app" = firefox ] && [[ " ${apps[*]} " == *" chromium "* ]] && continue
+    [[ " ${apps[*]} " == *" $app "* ]] || apps=("$app" "${apps[@]}")
+  done < <(tnx_app_base_missing)
+  installed=" $(tnx_app_installed "${apps[@]}" | tr '\n' ' ')"
+  for app in "${apps[@]}"; do [[ "$installed" == *" $app "* ]] || todo+=("$app"); done
+  [ "${#todo[@]}" -eq 0 ] || tnx_termux_pkg install -y x11-repo || true
+  for app in "${todo[@]}"; do
+    tnx_spin_run "Install $app" tnx_termux_pkg install -y "$app" || failed+=("$app")
+  done
+  if [ "${#failed[@]}" -gt 0 ]; then
+    tnx_fail "The Termux desktop is ready without: ${failed[*]}. Try again later with: tx app install ${failed[*]}"
     return 1
-  }
-  tnx_ok "Native GUI host dependencies installed. Open it with: tx gui"
-  return 0
+  fi
+  [ "${#apps[@]}" -eq 0 ] || tnx_ok "Programs for the Termux desktop installed. See the whole list with: tx app list"
+  # Settled: a later installation of another guest must not bring back a
+  # program that was removed in the meantime.
+  tnx_state_set "install_native_gui" 0
+  tnx_state_set "install_native_apps" none
 }
 
 # Run one phase through a single call site so its complete stdout/stderr stream
@@ -3955,7 +3985,7 @@ tnx_prompt_native_gui() {
     return 0
   fi
 
-  printf "${TNX_CC}?${TNX_C0} Install the native management GUI (tx gui)? [y/N] (${timeout}s): " >&2
+  printf "${TNX_CC}?${TNX_C0} Install the native Termux desktop (tx gui) with a web browser and the Synaptic package manager? [y/N] (${timeout}s): " >&2
   if ! IFS= read -r -t "$timeout" -u "$tty_fd" input; then
     printf "\n${TNX_CY}[INFO]${TNX_C0}  Native GUI prompt timed out; skipping.\n" >&2
     printf '0\n'
@@ -3967,6 +3997,23 @@ tnx_prompt_native_gui() {
     y|yes) printf '1\n' ;;
     *)     printf '0\n' ;;
   esac
+}
+
+# The same checklist as for guest software, filled with programs from Termux's
+# own repositories. Runs in the caller's $( ), so the borrowed lists are gone
+# afterwards. The browser and Synaptic come with the desktop and are not asked.
+tnx_prompt_native_apps() {
+  local index
+  # The checklist reads these; local, so the guest's own list stays as it is.
+  local -a TNX_OPTIONAL_ITEMS TNX_OPTIONAL_GROUPS TNX_OPTIONAL_LABELS
+  for index in "${!TNX_APP_ITEMS[@]}"; do
+    case "${TNX_APP_ITEMS[index]}" in firefox|synaptic) continue ;; esac
+    TNX_OPTIONAL_ITEMS+=("${TNX_APP_ITEMS[index]}")
+    TNX_OPTIONAL_GROUPS+=("${TNX_APP_GROUPS[index]}")
+    TNX_OPTIONAL_LABELS+=("${TNX_APP_LABELS[index]}")
+  done
+  local TNX_DP_FAMILY=termux _TNX_CHECKLIST_TITLE="TERMUX DESKTOP PROGRAMS"
+  tnx_prompt_workloads termux
 }
 
 # Prompt for a Debian username when none was explicitly supplied.
@@ -4184,7 +4231,7 @@ _tnx_optional_menu_draw() {
     used=$((used + heights[last])); last=$((last+1))
   done
   printf '%s+%s+%s\n' "$TNX_CM" "$(printf '%*s' "$((cols - 4))" '' | tr ' ' '=')" "$TNX_C0" >&2
-  printf '%sTERNUX OPTIONAL SOFTWARE%s\n' "$TNX_CG" "$TNX_C0" >&2
+  printf '%s%s%s\n' "$TNX_CG" "${_TNX_CHECKLIST_TITLE:-TERNUX OPTIONAL SOFTWARE}" "$TNX_C0" >&2
   printf '%s%d selected / %d available%s\n' "$TNX_CC" "${#_TNX_SELECTED_ITEMS[@]}" "${#TNX_OPTIONAL_ITEMS[@]}" "$TNX_C0" >&2
   printf '%s* selected; Enter reviews all%s\n\n' "$TNX_CD" "$TNX_C0" >&2
   for ((i=first; i<last; i++)); do
@@ -4262,7 +4309,7 @@ tnx_prompt_workloads() {
   fi
   if [ -n "$old_stty" ]; then
     tnx_detect_ram_gb >/dev/null 2>&1 || true
-    printf '%sDetected route:%s %s  |  %sRAM/storage suggestions are advisory only.%s\n' "$TNX_CC" "$TNX_C0" "$backend" "$TNX_CD" "$TNX_C0" >&2
+    [ "$backend" = termux ] || printf '%sDetected route:%s %s  |  %sRAM/storage suggestions are advisory only.%s\n' "$TNX_CC" "$TNX_C0" "$backend" "$TNX_CD" "$TNX_C0" >&2
     menu_size="$(stty size <&3 2>/dev/null || true)"
     _tnx_optional_menu_draw "$cursor" "$menu_size"
     trap 'stty "$old_stty" <&3 2>/dev/null || true; exit 130' INT
@@ -4322,7 +4369,7 @@ tnx_prompt_workloads() {
     trap - INT TERM
     printf '\033[?25h\033[H\033[2J' >&2
   else
-    printf '\n%sOptional software%s (choose numbers separated by spaces or commas)\n' "$TNX_CW" "$TNX_C0" >&2
+    printf '\n%s'"${_TNX_CHECKLIST_TITLE:-Optional software}"'%s (choose numbers separated by spaces or commas)\n' "$TNX_CW" "$TNX_C0" >&2
     for idx in "${!TNX_OPTIONAL_ITEMS[@]}"; do printf '  %2d) %s\n' "$((idx + 1))" "${TNX_OPTIONAL_LABELS[$idx]}" >&2; done
     while true; do
       printf 'Choose items [default: none]: ' >&2
@@ -4400,7 +4447,7 @@ tnx_install_single() {
   local extras=() yes=0 resume=0 full=0 profile="base"
   local user_explicit=0 locale_explicit=0 backend_explicit=0 shell_explicit=0
   local workloads_explicit=0 batch_confirmed=0 workload_csv=""
-  local native_gui_choice=0 native_gui_explicit=0
+  local native_gui_choice=0 native_gui_explicit=0 native_apps="" native_apps_explicit=0
 
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -4418,6 +4465,11 @@ tnx_install_single() {
       --zsh) shell_choice="zsh"; shell_explicit=1 ;;
       --shell) shell_choice="${2:-}"; shell_explicit=1; shift ;;
       --with-native-gui) native_gui_choice=1; native_gui_explicit=1 ;;
+      --no-native-gui) native_gui_choice=0; native_gui_explicit=1 ;;
+      --native-apps)
+        [ $# -ge 2 ] && [ -n "$2" ] || { tnx_fail "--native-apps needs a comma-separated list or 'none'. See: tx app list"; return 2; }
+        [ "$2" = none ] || tnx_app_check "$2" || return 2
+        native_apps="$2"; native_apps_explicit=1; native_gui_choice=1; native_gui_explicit=1; shift ;;
       --workloads)
         [ $# -ge 2 ] || { tnx_fail "--workloads needs a comma-separated list or 'none'."; return 2; }
         workload_csv="$2"; workloads_explicit=1; shift ;;
@@ -4486,7 +4538,7 @@ tnx_install_single() {
   # Every explicitly supplied option takes precedence over its saved value.
   if [ "$resume" -eq 1 ]; then
     local saved_user="" saved_locale="" saved_backend="" saved_shell="" saved_distro=""
-    local saved_extras="" saved_profile="" saved_native_gui=""
+    local saved_extras="" saved_profile="" saved_native_gui="" saved_native_apps=""
     saved_user="$(tnx_state_get user 2>/dev/null || true)"
     saved_locale="$(tnx_state_get locale 2>/dev/null || true)"
     saved_backend="$(tnx_state_get install_backend 2>/dev/null || true)"
@@ -4497,10 +4549,15 @@ tnx_install_single() {
     [ "$backend_explicit" -eq 1 ] || [ -z "$saved_backend" ] || backend="$saved_backend"
     [ "$shell_explicit" -eq 1 ] || [ -z "$saved_shell" ] || shell_choice="$saved_shell"
     [ "$native_gui_explicit" -eq 1 ] || [ -z "$saved_native_gui" ] || native_gui_choice="$saved_native_gui"
+    saved_native_apps="$(tnx_state_get install_native_apps 2>/dev/null || true)"
+    # Names in a state file of another version may not exist any more.
+    if [ "$native_apps_explicit" -eq 0 ] && [ -n "$saved_native_apps" ] && tnx_app_check "$saved_native_apps" >/dev/null 2>&1; then
+      native_apps="$saved_native_apps"
+    fi
     saved_distro="$(tnx_state_get distro 2>/dev/null || true)"
     [ "$distro_explicit" -eq 1 ] || [ -z "$saved_distro" ] || distro_choice="$saved_distro"
 
-    if [ ${#extras[@]} -eq 0 ]; then
+    if [ ${#extras[@]} -eq 0 ] && [ "$workloads_explicit" -eq 0 ]; then
       saved_extras="$(tnx_state_get install_extras 2>/dev/null || true)"
       saved_profile="$(tnx_state_get install_profile 2>/dev/null || true)"
       if [ -n "$saved_extras" ]; then
@@ -4520,13 +4577,14 @@ tnx_install_single() {
         distro_choice="$(tnx_prompt_distro "$distro_choice" 300)"
       fi
       if [ "$native_gui_explicit" -eq 0 ]; then
-        native_gui_choice="$(tnx_prompt_native_gui 20)"
+        native_gui_choice="$(tnx_prompt_native_gui 60)"
+        [ "$native_gui_choice" -eq 0 ] || native_apps="$(tnx_prompt_native_apps)"
       fi
     fi
   fi
 
   if ! tnx_install_phase_done startup_password "$distro_choice"; then
-    if [ -z "${TERNUX_STARTUP_PASSWORD:-}" ]; then
+    if [ -z "${TERNUX_STARTUP_PASSWORD:-}" ] && { [ "$yes" -eq 0 ] || ! tnx_startup_password_exists; }; then
       tnx_prompt_startup_password 300 || { tnx_fail "Interactive terminal required to set the shared startup password."; return 2; }
     fi
   fi
@@ -4637,6 +4695,10 @@ tnx_install_single() {
       plan_summary+=("Workload $workload_number" "$workload_label")
     done
   fi
+  if [ "$native_gui_choice" -eq 1 ]; then
+    plan_summary+=("Termux desktop" "tx gui, web browser, Synaptic")
+    [ "${native_apps:-none}" = none ] || plan_summary+=("Termux programs" "${native_apps//,/, }")
+  fi
   local storage_estimate
   storage_estimate="$(tnx_storage_estimate "${extras[@]}")"
   plan_summary+=("Storage estimate" "$storage_estimate")
@@ -4651,7 +4713,8 @@ tnx_install_single() {
   fi
 
   local phases="preflight packages cli native_gui debian root_password user_password startup_password gpu audio_fonts launcher aliases extras phantom verify"
-  local total=14 rc=0 current=0 phase_rc=0 required_failed=0 failed_phase="" failed_current=0 phase="" title=""
+  local -a phase_names=($phases)
+  local total=${#phase_names[@]} rc=0 current=0 phase_rc=0 required_failed=0 failed_phase="" failed_current=0 phase="" title=""
   local -a warning_phases=()
 
   local guest_label
@@ -4684,6 +4747,8 @@ tnx_install_single() {
   tnx_state_set "install_backend" "$backend"
   tnx_state_set "install_shell" "$shell_choice"
   tnx_state_set "install_native_gui" "$native_gui_choice"
+  tnx_state_set "install_native_apps" "${native_apps:-none}"
+  TERNUX_NATIVE_APPS="${native_apps:-none}"
   tnx_state_set "distro" "$distro_choice"
   tnx_distro_state_set "$distro_choice" status installing
   tnx_distro_state_set "$distro_choice" user "$user_name"
@@ -4703,16 +4768,17 @@ tnx_install_single() {
     # a durable job id through (TNX_INSTALL_JOB_ID, set by
     # tnx_manager_op_guest_install in lib/manager.sh), report each real
     # install phase name as it starts, giving a GTK/CLI --background caller
-    # genuine per-phase progress via 'tx manager job status' instead of a
-    # single flat RUNNING. Cancellation is not supported for install jobs
-    # in this slice -- a future slice can add it the same way Control
-    # Center's browser-only job cancellation already works for guest
-    # start/stop/restart.
+    # genuine per-phase progress via 'tx job status' instead of a
+    # single flat RUNNING. 'tx job cancel' ends this whole process
+    # group; the guest stays marked "installing", so the next install of it
+    # resumes at the interrupted phase.
     if [ -n "${TNX_INSTALL_JOB_ID:-}" ] && declare -F _tnx_manager_job_set_state >/dev/null 2>&1; then
       _tnx_manager_job_set_state "$TNX_INSTALL_JOB_ID" RUNNING "$phase"
     fi
 
-    if [ "$resume" -eq 1 ] && tnx_install_phase_done "$phase" "$distro_choice"; then
+    # Asking for the native GUI now counts, even if an earlier run skipped it.
+    if [ "$resume" -eq 1 ] && tnx_install_phase_done "$phase" "$distro_choice" &&
+       ! { [ "$phase" = native_gui ] && [ "$native_gui_explicit" -eq 1 ]; }; then
       if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
         printf '[SKIP]  %s already completed\n' "$title" | tnx_frame_stream
       else
@@ -4737,13 +4803,13 @@ tnx_install_single() {
 
     tnx_log_error "Installation phase '$phase' failed with status $phase_rc"
 
-    if [ "$phase" = "extras" ] || [ "$phase" = "phantom" ]; then
+    if [ "$phase" = "extras" ] || [ "$phase" = "phantom" ] || [ "$phase" = "native_gui" ]; then
       rc="$phase_rc"
       warning_phases+=("$phase")
       if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
-        printf '[WARN]  Optional/advisory phase %s had issues; continuing to verification.\n' "$phase" | tnx_frame_stream
+        printf '[WARN]  Optional/advisory phase %s had issues; continuing.\n' "$phase" | tnx_frame_stream
       else
-        tnx_warn "Optional/advisory phase '$phase' had issues; continuing to verification."
+        tnx_warn "Optional/advisory phase '$phase' had issues; continuing."
       fi
       continue
     fi
@@ -4765,6 +4831,8 @@ tnx_install_single() {
     local install_status="success" optional_summary=""
     local -a install_summary=("Version" "$TERNUX_VERSION" "Backend" "$backend" "User" "$user_name" "Profile" "$profile")
     if [ "${#warning_phases[@]}" -gt 0 ]; then
+      # For a caller that needs to tell this from a failed installation.
+      TNX_INSTALL_READY_WITHOUT="${warning_phases[*]}"
       install_status="warning"
       optional_summary="$(IFS=', '; printf '%s' "${warning_phases[*]}")"
       install_summary+=("Optional setup" "$optional_summary")
@@ -4819,6 +4887,7 @@ tnx_phase_title() {
     preflight)   echo "Preflight checks" ;;
     packages)    echo "Base packages (X11, PulseAudio, PRoot)" ;;
     cli)         echo "Ternux command line tools" ;;
+    native_gui)  echo "Native desktop window (tx gui)" ;;
     debian)
       case "${2:-$(tnx_distro)}" in
         debian) echo "Debian + Xfce" ;;
@@ -4884,7 +4953,7 @@ tnx_install() {
   local has_optional=0 forwarded_arg
   # --with-native-gui installs Termux host packages, not a guest workload, so
   # it must not trip the per-guest APT/Blender-only restriction below.
-  for forwarded_arg in "${forwarded[@]}"; do case "$forwarded_arg" in --with-native-gui) ;; --with-*|--all) has_optional=1 ;; esac; done
+  for forwarded_arg in "${forwarded[@]}"; do case "$forwarded_arg" in --with-native-gui|--native-apps) ;; --with-*|--all) has_optional=1 ;; esac; done
   if [ "$has_optional" -eq 1 ]; then
     for distro in "${normalized[@]}"; do
       tnx_distro_profile "$distro"
@@ -4903,7 +4972,7 @@ tnx_install() {
   # Collect the shared Termux shell and every guest username before the first
   # guest transaction. A selected incomplete profile keeps its saved account.
   local requested_user="" requested_shell="" requested_backend="auto" batch_shell="bash" saved_user="" status="" workload_csv=""
-  local forwarded_index=0 forwarded_arg="" workload_flags=0
+  local forwarded_index=0 forwarded_arg="" workload_flags=0 native_gui_asked=0 native_apps=""
   local -a batch_users=() batch_workloads=() batch_passwords=() batch_summary=() batch_args=()
   for ((forwarded_index=0; forwarded_index<${#forwarded[@]}; forwarded_index++)); do
     forwarded_arg="${forwarded[forwarded_index]}"
@@ -4912,6 +4981,7 @@ tnx_install() {
       --shell) (( forwarded_index + 1 < ${#forwarded[@]} )) && requested_shell="${forwarded[forwarded_index+1]}" ;;
       --backend) (( forwarded_index + 1 < ${#forwarded[@]} )) && requested_backend="${forwarded[forwarded_index+1]}" ;;
       --zsh) requested_shell=zsh ;;
+      --with-native-gui|--no-native-gui|--native-apps) native_gui_asked=1 ;;
       --with-*|--all) workload_flags=1 ;;
     esac
   done
@@ -4922,6 +4992,16 @@ tnx_install() {
   batch_shell="$requested_shell"
   if [ "$wants_yes" -eq 0 ] && ! printf '%s\n' "${forwarded[@]}" | grep -Eq -- '(^|[[:space:]])(--shell|--zsh)([[:space:]]|$)'; then
     batch_shell="$(tnx_prompt_shell "$requested_shell" 300)"
+  fi
+  # The Termux desktop belongs to the device, not to a guest: ask for it once,
+  # here with the other questions, and pass the answer on to each guest.
+  if [ "$wants_yes" -eq 0 ] && [ "$native_gui_asked" -eq 0 ]; then
+    if [ "$(tnx_prompt_native_gui 60)" = 1 ]; then
+      native_apps="$(tnx_prompt_native_apps)"
+      forwarded+=(--native-apps "${native_apps:-none}")
+    else
+      forwarded+=(--no-native-gui)
+    fi
   fi
 
   for distro in "${normalized[@]}"; do
@@ -4965,6 +5045,14 @@ tnx_install() {
       unset TERNUX_USER_PASSWORD
     done
     batch_summary=("Termux shell" "$batch_shell")
+    for ((forwarded_index=0; forwarded_index<${#forwarded[@]}; forwarded_index++)); do
+      case "${forwarded[forwarded_index]}" in
+        --with-native-gui) batch_summary+=("Termux desktop" "tx gui, web browser, Synaptic") ;;
+        --native-apps)
+          batch_summary+=("Termux desktop" "tx gui, web browser, Synaptic")
+          [ "${forwarded[forwarded_index+1]:-none}" = none ] || batch_summary+=("Termux programs" "${forwarded[forwarded_index+1]//,/, }") ;;
+      esac
+    done
     for forwarded_index in "${!normalized[@]}"; do
       if [ "${batch_workloads[forwarded_index]}" = none ]; then
         batch_summary+=("Guest $((forwarded_index + 1))" "${normalized[forwarded_index]} — user ${batch_users[forwarded_index]} — base desktop")

@@ -61,8 +61,8 @@ ls -l /dev/kgsl-3d0 2>&1              # ডেবিয়ান ও অ্য�
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -118,6 +118,18 @@ apt update && apt full-upgrade -y
 বিন্যাস বেছে নেয়; `--with-*` নির্দিষ্ট কাজ এবং `--all` সব কাজ বেছে নেয়।
 অ্যাড্রেনো/জিঙ্ক পথ শনাক্ত হলে ব্লেন্ডার পরামর্শ আসতে পারে—এটি উপযোগিতার
 পরামর্শ, সব যন্ত্রে জিপিইউ দিয়ে ছবি তৈরির নিশ্চয়তা নয়।
+
+### নেটিভ টার্মাক্স ডেস্কটপ
+
+ইনস্টলার নেটিভ টার্মাক্স ডেস্কটপও (`tx gui`) বসাবে কি না জিজ্ঞেস করে। এটি গেস্টের পাশে
+সরাসরি টার্মাক্সেই চলে, এবং সঙ্গে একটি ওয়েব ব্রাউজার ও সিন্যাপটিক প্যাকেজ ম্যানেজার
+আসে। হ্যাঁ বললে দ্বিতীয় একটি তালিকায় টার্মাক্সের নিজস্ব ভান্ডারের আরও প্রোগ্রাম দেখায়:
+অফিস, গ্রাফিক্স, মিডিয়া, মেইল, সম্পাদক ও কমান্ড-লাইনের টুল। সেখানে ক্রোমিয়াম বাছলে
+ফায়ারফক্সের বদলে সেটিই বসে। একাধিক গেস্টেও প্রশ্নটি একবারই আসে।
+
+গেস্টের ডেস্কটপের জন্য এর কিছুই লাগে না, আর কোনো প্রোগ্রাম ইনস্টল না হলে গেস্টের
+ইনস্টল থামে না। পরে যেকোনো সময় `tx app list`, `tx app install NAME` ও `tx app remove
+NAME` দিয়ে প্রোগ্রাম যোগ বা বাদ দিন।
 
 ### পদ্ধতি ২ — সব নির্বাহযোগ্য অংশ পড়ুন, তারপর চালান
 
@@ -382,6 +394,8 @@ bash install.sh --with-llm          # llama.cpp ও Vulkan (স্থানী�
 bash install.sh --with-network      # nmap, tmux (শুধু অনুমোদিত পরীক্ষা)
 bash install.sh --with-media        # ffmpeg, GIMP, Audacity, ImageMagick
 bash install.sh --with-blender      # পর্দাহীন EEVEE রেন্ডারে Blender ও Xvfb
+bash install.sh --with-native-gui   # টার্মাক্স ডেস্কটপ: tx gui, ব্রাউজার ও সিন্যাপটিক
+bash install.sh --native-apps gimp,vlc-qt  # সঙ্গে টার্মাক্সের আরও প্রোগ্রাম
 bash install.sh --all               # সব ঐচ্ছিক কাজ
 bash install.sh --resume            # বিঘ্নের পর আবার চালু
 bash install.sh --version
@@ -481,7 +495,7 @@ ternux update           # কমান্ড-ব্যবস্থা হাল�
  +----------------------------------------------------------+
  | Device    model - aarch64                                |
  | Graphics  GPU | auto | Vulkan state                      |
- |                        STEPS 9/14                        |
+ |                        STEPS 10/15                       |
  |###################################-----------------------|
  | Audio and locale - libc-bin 42%                          |
  +----------------------------------------------------------+

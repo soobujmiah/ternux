@@ -33,7 +33,7 @@ is a user-space environment, not a VM or security boundary.
 
 The CLI is the complete operational interface. A native GTK Manager (`tx gui`),
 a terminal UI (`tx tui`) and a loopback-only browser Control Center (`tx web`)
-run the same manager operations and ask before any change. **Debian, Ubuntu, Kali Linux and Alpine** are the four maintained
+run the same `tx` commands and ask before any change. **Debian, Ubuntu, Kali Linux and Alpine** are the four maintained
 desktop profiles; eleven additional recipes exist but aren't covered by the
 same evidence. See [implementation status](docs/project/IMPLEMENTATION-STATUS.md)
 for exact support boundaries and [all features](docs/project/ALL-FEATURES.md)
@@ -47,9 +47,10 @@ for the complete status index.
 | Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | 79 typed `tx manager` operations shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
+| Manager API/CLI | 89 operations, each a plain `tx COMMAND`, shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
 | Native GTK Manager | `tx gui`: guest lifecycle and install wizard, backups, schedules, SSH, backend, and every other manager operation |
 | Terminal UI | `tx tui`: the same operations without X11, also over SSH |
+| Termux desktop programs | `tx app`: a browser, Synaptic and 39 other programs from Termux's own repositories, also offered during installation |
 | Browser Control Center | `tx web`: loopback only; guest start/stop with cancellable jobs, plus the other manager operations |
 | Backup / SSH / Cron | Config backup/restore, loopback SSH, scheduled backup, health-check and update-check jobs with run history |
 | Android integration | Camera/mic capture via Termux:API, scoped shared-storage access |
@@ -74,8 +75,8 @@ list (implemented / in progress / planned / dropped).
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/687dd70d48cfe3f68295f21564dd87ecc5afd7c3/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

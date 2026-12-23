@@ -6,25 +6,29 @@ lang: "en"
 
 ## General-purpose scheduler design
 
-**Status: PARTLY IMPLEMENTED.** Named jobs, run-now, run history and the overlap
-lock work; section 1 lists what does not.
+**Status: IMPLEMENTED**, except another timezone than the device's; section 1
+has the details. The run path has no reference-device evidence yet.
 **Requirement:** SCHED-001, v3.1.0.
 
 ## 1. Current baseline
 
-lib/manager/cron.sh stores one JSON record per named job and writes one
+lib/manager/cron.sh stores one tab-separated record per named job and writes one
 Ternux-owned crontab marker for each enabled job, preserving unrelated lines.
 
 | Part of this design | State |
 |---|---|
 | Create, update, enable, disable, remove, list | Implemented |
-| Schedulable operations | `manager.backup.create`, `manager.doctor`, `manager.update.check` |
+| Schedulable operations | `manager.backup.create`, `manager.doctor`, `manager.update.check`, `script:NAME.sh` |
 | Run now and run history (newest 50 per job) | Implemented |
 | Skip a run while the previous one is going | Implemented, recorded as SKIPPED |
 | Interrupted-run reconciliation | Implemented, recorded as INTERRUPTED |
 | Missed runs | Skipped, as cron does |
 | Timezone other than the device's | Stored and reported as not applied |
-| Cancel, preview, global limit, script jobs | Not implemented |
+| Cancel a queued or running run | Implemented; ends only the process group the run created, recorded as CANCELLED |
+| Global limit | Implemented; two at a time, a third waits up to 30 minutes |
+| Preview of the next times | Implemented, following cronie's handling of clock changes |
+| Script jobs | Implemented; `~/.config/ternux/job-scripts`, approved by SHA-256 digest, never as root, clean environment, six hours |
+| CANCEL_REQUESTED as a stored state | Not used; the request is a marker beside the run and the run ends as CANCELLED |
 
 The real cronie enable/disable path was exercised on the reference device
 (see RISK-008). That evidence validates the existing single-job integration;
@@ -154,6 +158,7 @@ execution policy or filesystem mutation path.
   job and disable/removal; do not claim success from a PATH stub alone.
 - GUI/API/CLI contract parity and remote authorization negative tests.
 
-SCHED-001 remains IN_PROGRESS until the full multi-job lifecycle, security
-tests, real daemon exercise and documentation pass. The current
-backup-create job remains supported throughout migration.
+SCHED-001 remains IN_PROGRESS until the current run path (cancellation, the
+two-job limit and script jobs) has run under real cronie on the reference
+device. `tests/manager_jobs.sh` and `tests/manager_api.sh` cover it with a
+replaced crontab. The `backup-create` job stays supported.

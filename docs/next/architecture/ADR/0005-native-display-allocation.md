@@ -55,12 +55,12 @@ display, last lifecycle state, and update time. Socket paths, locks, server
 processes, and inferred owner class remain live observations; the registry does
 not claim OS-level socket ownership. Desktop startup
 checks for an occupied socket, X lock, or matching server process and refuses
-to reuse it. The read-only `tx manager displays` command reports current and
+to reuse it. The read-only `tx displays` command reports current and
 target assignments, occupied target paths, blockers, and a state-bound plan ID.
-Schema 1.3.0 exposes whether the explicit executor is ready. `tx manager migrate
+Schema 1.3.0 exposes whether the explicit executor is ready. `tx migrate
 --apply sha256:PLAN_ID` rechecks the exact snapshot while holding the migration
 lock; it never stops or restarts guests and refuses active sessions, occupied
 targets, invalid or mismatched registry data, and non-stopped lifecycle states.
 Profiles and the registry are backed up before writes. Failed writes restore both;
-interrupted writes block guest startup until `tx manager migrate --recover`
+interrupted writes block guest startup until `tx migrate --recover`
 restores the journal. The live mapping is not changed automatically.

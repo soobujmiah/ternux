@@ -20,13 +20,19 @@ inside a loaded module.
   `tnx_manager_dispatch`; the registered handler then delegates to the
   existing domain implementation. This preserves user-facing CLI spellings
   without keeping a second dispatch path for each mutation.
+- An operation is typed as `tx <command>`. `tnx_manager_command_line` turns
+  that into the operation; `tx manager <command>` is the older spelling of the
+  same call. Two words differ: the lifecycle of the optional service is `tx
+  service start`, because `tx start` starts a desktop, and `tx guest start NAME`
+  without a plan ID is a person's shortcut for `tx start NAME`, refused for a
+  client that names itself in `TERNUX_MANAGER_CLIENT`.
 - Internal helpers that aren't directly dispatchable are `tnx_<noun>_<verb>`
   (`tnx_manager_backup_create`) or, for module-private helpers never called
   from outside their file, `_tnx_<...>` (`_tnx_manager_control_dir`).
 - Every externally-dispatchable `manager.*` typed operation additionally
   gets a dotted name (`manager.backup`) distinct from its shell function
   name — the dotted name is the stable, user/schema-facing identifier (used
-  in `tx manager capabilities` output and `TNX_MANAGER_OPERATION_HANDLER`);
+  in `tx capabilities` output and `TNX_MANAGER_OPERATION_HANDLER`);
   the shell function name can be refactored freely as long as the registry
   entry still points at it.
 

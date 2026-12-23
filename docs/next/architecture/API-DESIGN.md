@@ -7,8 +7,8 @@ lang: "en"
 ## API design
 
 **Status: IMPLEMENTED (read-only CLI and explicit Unix-socket transport).**
-`tx manager status`, `tx manager guests`, `tx manager displays`, and
-`tx manager capabilities` expose versioned JSON snapshots. The display snapshot
+`tx service status`, `tx guests`, `tx displays`, and
+`tx capabilities` expose versioned JSON snapshots. The display snapshot
 distinguishes a guest's saved current display from its Next Version target, records live
 socket/lock/server occupancy, reports the uniquely matched active guest's
 saved display assignment where possible, and labels unresolved ownership
@@ -30,7 +30,7 @@ dispatcher are specified in [MANAGER-API-DESIGN.md](../../project/MANAGER-API-DE
 and are in progress: Draft PR #435 adds catalog-driven client-surface metadata and derives the Control Center snapshot and managerd read-only allowlist from it. The PR is not merged and does not complete the shared typed mutation dispatcher. The optional managerd transport remains narrow
 and read-only in the first slice.
 
-Run `tx manager serve` to start the optional foreground socket service. It
+Run `tx service serve` to start the optional foreground socket service. It
 accepts one newline-terminated JSON request per connection, enforces the v1
 request envelope, bounds requests and responses, checks Linux peer credentials,
 and delegates only the four existing read-only operations to the CLI core.
@@ -72,7 +72,7 @@ method. Unix socket parent directories are private to the Termux UID (mode
 `0700`) and the socket is mode `0600`; clients cannot nominate a socket path.
 Web mutations additionally require a short-lived session token, same-origin
 checks, and CSRF protection. The service remains stopped until the user
-explicitly runs `tx manager serve`.
+explicitly runs `tx service serve`.
 
 ## Current Control Center lifecycle routes
 

@@ -80,6 +80,10 @@
       "source": "bin/ternux-shell-shortcut",
       "perm": "755"
     },
+    "lib/ternux/apps.sh": {
+      "source": "lib/apps.sh",
+      "perm": "644"
+    },
     "lib/ternux/auth.sh": {
       "source": "lib/auth.sh",
       "perm": "644"

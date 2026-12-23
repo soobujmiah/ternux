@@ -35,8 +35,7 @@ def check(label, actual, expected):
 
 def main() -> int:
     operation_allowed = load_function("operation_allowed")
-    install_job = load_function("install_job")
-    if operation_allowed is None or install_job is None:
+    if operation_allowed is None:
         for error in errors:
             print(f"FAIL {error}")
         return 1
@@ -64,21 +63,12 @@ def main() -> int:
         True,
     )
 
-    # The reply `tx manager job status` really prints: the record is nested
-    # under `result`. Reading it at the top level left the wizard waiting forever.
-    record = {"state": "SUCCEEDED", "phase": "complete"}
-    if install_job({"command": "manager.job.status", "status": "ok", "result": {"found": True, "job": record}}) != record:
-        errors.append("install_job() does not find the job inside `result`")
-    for unknown in ({"result": {"found": False}}, {"found": True, "job": record}, {"result": None}, {}):
-        if install_job(unknown) is not None:
-            errors.append(f"install_job() invented a job from {unknown!r}")
-
     if errors:
         for error in errors:
             print(f"FAIL {error}")
         print(f"GTK capability gating: FAIL ({len(errors)} mismatches)")
         return 1
-    print("GTK capability gating: PASS — operation_allowed() fails open on fetch error and closed on an unlisted or disallowed operation; install_job() reads the nested job record")
+    print("GTK capability gating: PASS — operation_allowed() fails open on fetch error and closed on an unlisted or disallowed operation")
     return 0
 
 

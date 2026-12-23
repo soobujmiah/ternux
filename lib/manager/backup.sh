@@ -71,7 +71,7 @@ _tnx_manager_backup_list_json() {
     first=0
     TNX_MANAGER_BACKUP_LIST_JSON+="{\"id\":\"$id\",\"manifest_hash\":$hash}"
     TNX_MANAGER_BACKUP_LIST_COUNT=$((TNX_MANAGER_BACKUP_LIST_COUNT+1))
-  done < <(find "$backup_dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | LC_ALL=C sort)
+  done < <(find "$backup_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null | LC_ALL=C sort)
   TNX_MANAGER_BACKUP_LIST_JSON+="]"
 }
 
@@ -85,7 +85,7 @@ tnx_manager_backup() {
 
   _tnx_manager_backup_list_json
   if [ -d "$backup_dir" ]; then
-    latest_name="$(find "$backup_dir" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' 2>/dev/null | LC_ALL=C sort -rn | head -n1 | cut -d' ' -f2-)"
+    latest_name="$(find "$backup_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %f\n' 2>/dev/null | LC_ALL=C sort -rn | head -n1 | cut -d' ' -f2-)"
     [ -n "$latest_name" ] && latest="\"$latest_name\""
   fi
 
@@ -142,6 +142,9 @@ tnx_manager_backup_create() {
   mkdir -p "$backup_root" || { tnx_fail "Could not create $backup_root."; return 1; }
   exec {lock_fd}<"$TERNUX_STATE_DIR" || return 1
   flock -xn "$lock_fd" || { exec {lock_fd}>&-; tnx_fail "Another manager operation is in progress; retry after it finishes."; return 1; }
+  # A cancelled or killed run leaves its staging directory behind. This process
+  # holds the lock, so none of them is in use.
+  find "$backup_root" -mindepth 1 -maxdepth 1 -type d -name '.staging-*' -exec rm -rf -- {} + 2>/dev/null || true
   backup_id="$(date -u '+%Y%m%dT%H%M%SZ')-$$"
   staging="$backup_root/.staging-$backup_id"
   if [ -e "$staging" ] || [ -e "$backup_root/$backup_id" ]; then
@@ -177,14 +180,14 @@ tnx_manager_backup_create() {
     tnx_json_add "manifest_hash" "sha256:$manifest_hash"
     tnx_json_end
   else
-    tnx_ok "Created configuration backup '$backup_id' (manifest sha256:$manifest_hash). Restore with: tx manager backup restore --apply sha256:$manifest_hash"
+    tnx_ok "Created configuration backup '$backup_id' (manifest sha256:$manifest_hash). Restore with: tx backup restore --apply sha256:$manifest_hash"
   fi
 }
 
 # ---------------------------------------------------------------------------
 # manager.backup restore (CONSOL-302 mutation, part 2). Mirrors
 # tnx_manager_migration_apply's exact discipline: the caller must pass the
-# manifest hash shown by `tx manager backup --json` for the specific backup
+# manifest hash shown by `tx backup --json` for the specific backup
 # being restored (a stale or wrong hash is refused, same as a stale display
 # migration plan_id), every file about to be overwritten is journaled first
 # so a failure partway can roll back, and any guest whose distros/NAME/profile
@@ -244,7 +247,7 @@ tnx_manager_backup_recover_pending() {
 
 tnx_manager_backup_restore() {
   local expected="${1:-}" helper="$(dirname "${BASH_SOURCE[0]}")/backup_restore.py" result
-  [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
+  [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx backup restore --apply sha256:MANIFEST_HASH"; return 2; }
   tnx_has_cmd python3 || { tnx_fail "Python 3 is required for secure backup restore."; return 69; }
   [ -f "$helper" ] && [ ! -L "$helper" ] || { tnx_fail "Secure backup restore helper is unavailable."; return 69; }
   result="$(python3 "$helper" "$TERNUX_STATE_DIR" "$expected" 2>&1)" || { tnx_fail "$result"; return 1; }
@@ -261,7 +264,7 @@ tnx_manager_backup_restore() {
 # ---------------------------------------------------------------------------
 # manager.backup remove (mutation). Permanently deletes one backup archive
 # by its exact ID (the directory name under config-backups/, the same
-# identifier `tx manager backup --json`'s `backups[].id` reports -- this is
+# identifier `tx backup --json`'s `backups[].id` reports -- this is
 # NOT the manifest hash `restore --apply` takes). Does not touch any other
 # backup or any guest's live configuration; it only ever removes the one
 # named archive directory, under the same flock discipline `backup create`
@@ -270,7 +273,7 @@ tnx_manager_backup_restore() {
 tnx_manager_backup_remove() {
   local id="$1" backup_root="$TERNUX_STATE_DIR/config-backups" target lock_fd
   [[ "$id" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]] || {
-    tnx_fail "Usage: tx manager backup remove BACKUP_ID (an id from 'tx manager backup --json')"
+    tnx_fail "Usage: tx backup remove BACKUP_ID (an id from 'tx backup --json')"
     return 2
   }
   [ ! -L "$backup_root" ] && [ -d "$backup_root" ] || {

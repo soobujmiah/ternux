@@ -93,7 +93,9 @@ _TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-xfce" tnx_cmd_gui >/dev/null 2>&1
 unset -f tnx_termux_pkg
 . "$ROOT/lib/core.sh"
 [ "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)" = "install -y x11-repo
-install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm" ] ||
+install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm
+install -y firefox
+install -y synaptic" ] ||
   fail "tx gui does not install the packages it offers to install" "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)"
 
 # The script installer must leave every file under lib/ in place, or a client
@@ -121,8 +123,12 @@ grep -q "Gtk.MessageDialog(" "$ROOT/lib/ternux-gui.py" ||
 
 grep -q "class ScheduleSection" "$ROOT/lib/ternux-gui.py" ||
   fail "lib/ternux-gui.py is missing the SCHED-001 ScheduleSection panel" ""
-grep -q "class NewScheduleDialog" "$ROOT/lib/ternux-gui.py" ||
-  fail "lib/ternux-gui.py is missing the SCHED-001 NewScheduleDialog" ""
+# Install and New job open the shared form, not a second list of distributions
+# or operations that can fall behind the registry.
+for operation in manager.guest.install manager.schedule.create; do
+  grep -qF "manager_actions.BY_ID[\"$operation\"]).run_and_destroy()" "$ROOT/lib/ternux-gui.py" ||
+    fail "the GTK window does not open the shared form for $operation" ""
+done
 grep -q 'operation_allowed(capabilities, "manager.schedule.create")' "$ROOT/lib/ternux-gui.py" ||
   fail "ScheduleSection does not gate its new-job button on manager.schedule.create's capability entry" ""
 grep -q '"manager.schedule.disable" if enabled else "manager.schedule.enable"' "$ROOT/lib/ternux-gui.py" ||

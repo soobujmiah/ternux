@@ -126,12 +126,15 @@ if TERNUX_STARTUP_PASSWORD= tnx_install --distros debian,ubuntu --yes >/dev/null
 if tnx_install --distros debian,arch >/dev/null 2>&1; then exit 1; fi
 if tnx_install --distros debian,debian >/dev/null 2>&1; then exit 1; fi
 
+# The native Termux desktop belongs to the host, so it too is asked about once.
 # Interactive multi-guest identity choices are collected before any profile
 # installation, and the host shell is asked only once for the whole batch.
 : > "$TMP/precollect-order"
 tnx_prompt_shell() { printf 'shell:%s\n' "$1" >> "$TMP/precollect-order"; printf 'zsh\n'; }
 tnx_prompt_username() { printf 'user:%s\n' "$3" >> "$TMP/precollect-order"; printf 'user-%s\n' "$3"; }
 tnx_prompt_workloads() { printf 'workload:%s\n' "$1" >> "$TMP/precollect-order"; printf '\n'; }
+tnx_prompt_native_gui() { printf 'native\n' >> "$TMP/precollect-order"; printf '1\n'; }
+tnx_prompt_native_apps() { printf 'apps\n' >> "$TMP/precollect-order"; printf 'gimp,mousepad\n'; }
 tnx_prompt_user_password() { printf 'sudo:%s\n' "$2" >> "$TMP/precollect-order"; TERNUX_USER_PASSWORD="test-sudo-$2"; }
 tnx_prompt_startup_password() { TERNUX_STARTUP_PASSWORD=test-startup; }
 tnx_summary_box() { printf 'summary\n' >> "$TMP/precollect-order"; }
@@ -140,13 +143,15 @@ tnx_install_single() { printf 'install:%s:%s\n' "$TERNUX_USER_PASSWORD" "$*" >> 
 tnx_header() { :; }
 tnx_next_steps() { local step; for step in "$@"; do step="${step//$'\001'/}"; step="${step//$'\002'/}"; printf 'next:%s\n' "$step" >> "$TMP/precollect-order"; done; }
 tnx_install --distros debian,ubuntu,alpine >/dev/null
-expected_precollect=(shell:bash user:debian workload:auto user:ubuntu workload:auto user:alpine workload:auto sudo:debian sudo:ubuntu sudo:alpine summary confirm)
+expected_precollect=(shell:bash native apps user:debian workload:auto user:ubuntu workload:auto user:alpine workload:auto sudo:debian sudo:ubuntu sudo:alpine summary confirm)
 for i in "${!expected_precollect[@]}"; do
   [ "$(sed -n "$((i + 1))p" "$TMP/precollect-order")" = "${expected_precollect[i]}" ]
 done
-grep -q '^install:test-sudo-debian:--distro debian --user user-debian --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
-grep -q '^install:test-sudo-ubuntu:--distro ubuntu --user user-ubuntu --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
-grep -q '^install:test-sudo-alpine:--distro alpine --user user-alpine --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+grep -q '^install:test-sudo-debian:--native-apps gimp,mousepad --distro debian --user user-debian --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+grep -q '^install:test-sudo-ubuntu:--native-apps gimp,mousepad --distro ubuntu --user user-ubuntu --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+grep -q '^install:test-sudo-alpine:--native-apps gimp,mousepad --distro alpine --user user-alpine --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+[ "$(grep -c '^native$' "$TMP/precollect-order")" -eq 1 ]
+[ "$(grep -c '^apps$' "$TMP/precollect-order")" -eq 1 ]
 grep -q '^next:Start debian desktop: ternux start debian$' "$TMP/precollect-order"
 grep -q '^next:Open ubuntu shell: ternux distro shell ubuntu$' "$TMP/precollect-order"
 grep -q '^next:Open alpine shell: ternux distro shell alpine$' "$TMP/precollect-order"

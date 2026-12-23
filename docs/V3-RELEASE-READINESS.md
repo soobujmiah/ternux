@@ -50,7 +50,7 @@ or device-qualified.
   - `lib/manager.sh` is split into `lib/manager/{adb,backup,ssh,cron}.sh` per
     the same audit's recommendation, verified to change nothing behaviorally
     (diffed against the pre-split file) and rechecked end-to-end against this
-    device's real `tx manager {adb,backup,ssh,cron}` output, not only against
+    device's real `tx {adb,backup,ssh,cron}` output, not only against
     `tests/manager_api.sh`'s mocks.
   - The Manager GUI's hardcoded Green palette now reads the active
     Green/Crimson colorway, matching `lib/ternux-welcome-gui.py`'s existing
@@ -98,7 +98,7 @@ or device-qualified.
   defects; see [RISK-REGISTER.md](project/RISK-REGISTER.md)'s RISK-004 entry.
   Real key-auth SSH login, real `cronie` execution, and a real-device
   backup-restore cycle against a live multi-guest host still remain to be
-  exercised beyond read-only `tx manager ssh|cron|backup` spot checks and
+  exercised beyond read-only `tx ssh|cron|backup` spot checks and
   this source-level review (see device verification above) — that is
   physical-device exercise, not code review, and stays open.
 - **This device currently has only `debian` installed** (confirmed

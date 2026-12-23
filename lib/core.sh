@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="890e740a35cb95700e1aba83eeae01c40464c5fc"
-TERNUX_SOURCE_SHA256="bbf1be2f7495759ac96f6e87e0da5ec254da866a4372be06a65dc97c87be189e"
+TERNUX_SOURCE_COMMIT="b17b38153c1c3bd43ad4be0d56795d5f4fe8451d"
+TERNUX_SOURCE_SHA256="07e1b4afa3e0b31f558303d455c4344f159a4548f8985dfe290dac118ae30e0d"
 TERNUX_GUEST_CLI_SHA256="cd9f83e9ed08f920e698a7e69be3424c709cee8f9c420155d1b80137256d0286"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -1030,6 +1030,13 @@ tnx_distro_phase_mark() {
   tmp="$dir/.phases.tmp.$$"
   { [ ! -f "$file" ] || cat "$file"; printf 'phase_%s\n' "$phase"; } > "$tmp" || { rm -f "$tmp"; return 1; }
   chmod 0600 "$tmp" && mv -f "$tmp" "$file"
+}
+
+# The startup password is shared by Termux and every guest, so a later guest
+# does not need a new one.
+tnx_startup_password_exists() {
+  local file="$HOME/.config/ternux/startup-password"
+  [ -f "$file" ] && [ ! -L "$file" ] && [ ! -L "${file%/*}" ] && [ -s "$file" ]
 }
 
 tnx_install_phase_done() {
