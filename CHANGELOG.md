@@ -22,6 +22,7 @@ Notable changes to ternux. Dates are ISO 8601.
 - Fix `tx gui` failing by default on a fresh install (GUI-003): it now offers to install its missing native-GUI dependencies on the spot (one confirm, defaulting to yes) instead of only printing a `pkg install` hint and exiting. The base install phase stays opt-in, so install size is unaffected for everyone who never runs `tx gui`.
 - Add a GTK SSH management panel to the native Manager window (GUI-004): status (installed/running/port/enrolled-key count), Start/Stop, and a key-entry field to enroll a new public key — wrapping the existing `tx manager ssh`/`.enroll`/`.start`/`.stop` CLI operations, now also tagged for GTK.
 - Polish the native GTK Welcome Center (WELCOME-001): its subtitle now shows real live backend/renderer and installed-guest-count info instead of a hardcoded line, and section separators improve the visual layout.
+- Camera/mic permission UX polish (PERM-001): Ternux Camera's permission-error message now comes with a one-click "Retry after granting permission" button instead of only a static instruction; Ternux Sound Recorder's existing retry path (its main action button) is now called out explicitly in its own hint text.
 
 ## [3.5.0] — 2026-12-21
 

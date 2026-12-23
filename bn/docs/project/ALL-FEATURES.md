@@ -42,7 +42,7 @@ initiative — এই release-কে block করে না।
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — ৫টা নতুন Green-only concept (৩০টা wallpaper, ১৫ concept × 2 colorway গ্যালারি বদলে) | WALLPAPER-002 |
 | Native GTK Welcome Center | IMPLEMENTED — live backend/renderer/guest-count info, improved layout | WELCOME-001 |
-| Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX পরিমার্জন বাকি | PERM-001 |
+| Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX পরিমার্জিত | PERM-001 |
 
 ## Graphics
 | ফিচার | Status | Tracker ID |
@@ -101,7 +101,7 @@ initiative — এই release-কে block করে না।
 |---|---|---|
 | Termux:API camera/mic/wake-lock/storage | IMPLEMENTED | — |
 | Install-time mic/camera permission request | IMPLEMENTED | PERM-001 |
-| GTK app থেকে runtime permission re-prompt | IN_PROGRESS — one-click retry-তে পরিমার্জন | PERM-001 |
+| GTK app থেকে runtime permission re-prompt | IMPLEMENTED — camera app-এ one-click retry; recorder-এর নিজস্ব retry (main action button) এখন hint text-এ explicit | PERM-001 |
 
 ## Security
 | ফিচার | Status | Tracker ID |
