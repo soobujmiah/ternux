@@ -37,7 +37,7 @@ tnx_help() {
   tnx_print_centered '(use "tx COMMAND -h" for flags and details)' "$TNX_CD"
   tnx_help_tree_row install '[--distro NAME|--distros LIST|--resume|--yes|--all|--with-*]'
   tnx_help_tree_row distro '[list|search|find|install|uninstall|remove|image-install|shell|root|exec]'
-  tnx_help_tree_row manager '[status|guests|displays|capabilities|adb|backup [create|restore|recover]|ssh|cron|migrate|serve]'
+  tnx_help_tree_row manager '[status|guests|displays|capabilities|adb|backup [create|restore|recover]|ssh|cron|migrate|serve|boot|doctor|guest|job|schedule|start|stop|restart]'
   tnx_help_tree_row auth '[startup|migrate]'
   tnx_help_tree_row password '[startup|sudo]'
   tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
@@ -116,7 +116,7 @@ HELP
 
 tnx_help_manager() {
   cat <<'HELP'
-Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron [--json]
+Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor [--json]
        tx manager backup create
        tx manager backup recover
        tx manager backup restore --apply sha256:MANIFEST_HASH
@@ -125,6 +125,11 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron [--jso
        tx manager cron enable|disable --job backup-create
        tx manager migrate --apply sha256:PLAN_ID | --recover
        tx manager serve
+       tx manager start | stop | restart
+       tx manager boot enable | disable | status
+       tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background]
+       tx manager job status JOB_ID
+       tx manager schedule list
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,
@@ -157,6 +162,23 @@ built from the same operation registry used by dispatch.
 The service listens only on a private Termux Unix socket and exits on Ctrl-C.
 It needs the optional Termux Python package (`pkg install python`). It does not
 auto-start, expose a network port, or mutate guests.
+
+`tx manager start|stop|restart` supervises the optional managerd.py daemon
+itself (crash auto-respawn, bounded restarts) -- distinct from `serve`, which
+runs it once in the foreground. `tx manager boot enable|disable|status`
+manages the paired Termux:Boot autostart script, so the daemon can optionally
+start after a device reboot; it never starts the daemon immediately.
+
+`tx manager guest start|stop|restart|uninstall NAME PLAN_ID` are the typed,
+plan-bound guest-lifecycle operations (PLAN_ID comes from `tx manager guests
+--json`; a stale plan is refused). An optional `--idempotency-key KEY` makes a
+retried call safe to repeat without double-acting. `--background` (start/stop/
+restart only, not uninstall, since uninstall is a single bounded call) creates
+a durable job and returns immediately; poll it with `tx manager job status
+JOB_ID`. `tx manager schedule list` reports every enabled scheduled job (today
+just the optional `backup-create` cron job, see `cron enable|disable` above).
+`tx manager doctor` runs the same diagnostic scan as `tx doctor`, reachable
+through the manager operation registry.
 HELP
 }
 

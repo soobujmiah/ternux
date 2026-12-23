@@ -61,7 +61,7 @@ initiative — এই release-কে block করে না।
 | ফিচার | Status | Tracker ID |
 |---|---|---|
 | Typed manager operation catalog (৩১টা operation) | IMPLEMENTED | MANAGER-013 |
-| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IN_PROGRESS — ১৩টা registered operation undocumented | HELP-001 |
+| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IMPLEMENTED — ৩১টা registered operation-ই documented, regression-guarded | HELP-001 |
 | MANAGER-013 unified API (CLI/browser/GTK) | IN_PROGRESS — শুধু Native Android adapter বাকি | MANAGER-013 |
 | MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
 

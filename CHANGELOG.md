@@ -18,6 +18,7 @@ Notable changes to ternux. Dates are ISO 8601.
 - Fix `tx info`'s CPU core count to read `/sys/devices/system/cpu/possible` (every core the kernel knows about) instead of `nproc`/`/proc/cpuinfo`'s online-only count, which under-reports on devices with power-gated big.LITTLE clusters.
 - Replace the 30-wallpaper (15 concept × Green/Crimson) gallery with 5 new, Green-only concepts (WALLPAPER-002): Infinite Computing, Cosmic Perspective, Digital Nature, Workstation in Your Pocket, Connected World.
 - Add a consistent keyboard-focus outline across all four Green theme CSS files and both native GTK apps' inline stylesheets (THEME-002 polish pass) — the one real, verifiable gap found in an otherwise already-thorough theme.
+- Document all 31 registered `tx manager` operations in `tx -h`/`tx manager -h` (HELP-001) — 13 were previously missing (`boot`, `doctor`, `guest start/stop/restart/uninstall`, `job status`, `schedule list`, the `start/stop/restart` daemon trio), despite all working. `tests/manager_help.sh` now regression-guards every operation registered in `lib/manager.sh` against the help text, so this can't silently drift again.
 
 ## [3.5.0] — 2026-12-21
 
