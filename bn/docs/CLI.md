@@ -107,6 +107,11 @@ tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
 tx manager schedule list [--json]
+tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
+tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
+tx manager schedule enable --id ID
+tx manager schedule disable --id ID
+tx manager schedule remove --id ID
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -187,19 +192,30 @@ ternux নিজে চালু
 অসম্পর্কিত `automation` ternux এর তালিকাভুক্ত করার বিষয় নয়।
 
 `tx manager cron enable --job backup-create` / `disable --job
-backup-create` — এখন পর্যন্ত এটিই একমাত্র সমর্থিত `job`: নিয়মিত `tx
-manager backup create`, যে একটি `cron` ব্যবহারের ক্ষেত্রে কোনো `destructive`
-ঝুঁকি নেই — এটি কোনো সাধারণ "যেকোনো কমান্ড `schedule` করা" ফিচার নয়, যা এই
-প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই ধরনের সীমাহীন `shell`-
-`management` `surface` হয়ে যেত। `enable` করলে একটি `ternux`-মালিকানার
-`crontab` লাইন যুক্ত হয়, একটি `# ternux:cron:backup-create` `marker`
-`comment` সহ, যাতে ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না
-ছুঁয়ে এটি খুঁজে মুছে ফেলা যায়; দুইবার `enable` বা `disable` করলে তা কোনো
-ডুপ্লিকেট বা ত্রুটি তৈরি করে না। `enable`/`disable` একটি স্থায়ী,
-`schema-validated` জব রেকর্ড লেখে (`SCHED-001`-এর সাধারণ `scheduler`-এর
-প্রথম `slice`); `tx manager schedule list [--json]` তার একটি শুধু-পাঠ্য দৃশ্য —
-এখন পর্যন্ত শুধু একটি `backup-create` জবই থাকতে পারে, কারণ নতুন নামের জব
-তৈরি করা এখনও সমর্থিত নয়।
+backup-create` এখনো আগের একক-`job` এন্ট্রি পয়েন্ট হিসেবে থেকে গেছে —
+নিয়মিত `tx manager backup create`, যে একটি `cron` ব্যবহারের ক্ষেত্রে কোনো
+`destructive` ঝুঁকি নেই। `tx manager schedule create|update|enable|
+disable|remove` একই স্থায়ী রেকর্ড ও `crontab`-`marker` ধারাকে যেকোনো
+সংখ্যক নামের `job`-এর জন্য সাধারণীকৃত করে, তবু `schedulable` `operation`-এর
+একটি স্পষ্ট `allowlist`-এর মধ্যেই সীমাবদ্ধ (আজ কেবল
+`manager.backup.create`) — এটি কখনোই কোনো সাধারণ "যেকোনো কমান্ড `schedule`
+করা" ফিচার নয়, যা এই প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই
+ধরনের সীমাহীন `shell`-`management` `surface` হয়ে যেত। `create` নেয়
+`--id`, `--name`, `--operation`, `--schedule` (একটি পাঁচ-ফিল্ডের `cron`
+`expression`, প্রতিটি ফিল্ডের রেঞ্জ-যাচাই করা) এবং ঐচ্ছিক `--timezone`
+(একটি `IANA` `zone`, ডিফল্টে ডিভাইসের বর্তমান `zone`) ও `--enabled`
+(না দিলে `job` নিষ্ক্রিয় অবস্থায় তৈরি হয়); `update` কোনো বিদ্যমান
+`job`-এর নাম/`schedule`/`timezone` বদলায়, সেটি কোন `operation` চালায় তা
+স্পর্শ না করেই; `enable`/`disable` কোনো `job`-এর `crontab` `trigger`
+টগল করে, প্রতিটি একটি `# ternux:cron:<id>` `marker` `comment` সহ, যাতে
+ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না ছুঁয়ে এটি খুঁজে
+মুছে ফেলা যায়; `remove` `crontab` `trigger` ও স্থায়ী রেকর্ড দুটোই মুছে
+দেয়। এদের প্রতিটি একই স্থায়ী, `schema-validated` জব রেকর্ড ফরম্যাট লেখে
+(`SCHED-001`-এর সাধারণ `scheduler`-এর দ্বিতীয় `slice`; যা এখনও বাকি আছে —
+`concurrency`/`missed-run policy`, `run-now`/`cancel`, `run history` ও
+`script-job provider` — তার জন্য দেখুন `REQUIREMENTS-TRACKER.md`-এর
+`SCHED-001` `entry`)। `tx manager schedule list [--json]` যেকোনো `CLI`
+পথে তৈরি হওয়া প্রতিটি `job`-এর একটি শুধু-পাঠ্য দৃশ্য।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের

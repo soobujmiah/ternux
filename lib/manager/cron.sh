@@ -251,6 +251,276 @@ tnx_manager_cron_disable() {
   else tnx_ok "Cron job '$job' disabled."; fi
 }
 
+# ---------------------------------------------------------------------------
+# SCHED-001 (second slice): general multi-job create/update/enable/disable/
+# remove, built on the exact same durable record (_tnx_schedule_write_job/
+# _tnx_schedule_read_job) and crontab-marker convention the single hardcoded
+# backup-create job above already uses -- so a legacy job enabled through
+# `tx manager cron enable` and a job created through `tx manager schedule
+# create` are indistinguishable records, and either CLI surface can act on
+# either job. Still scoped to the "Built-in Ternux operations" provider
+# family from SCHEDULER-DESIGN.md section 2: a job may only reference an
+# operation_id from this explicit allowlist, never an arbitrary command.
+# Concurrency/missed-run policy, run-now/cancel, run history, script-job
+# providers and real cronie execution evidence remain open; see SCHED-001 in
+# REQUIREMENTS-TRACKER.md.
+# ---------------------------------------------------------------------------
+declare -Ag TNX_SCHEDULE_ALLOWED_OPERATIONS=(
+  [manager.backup.create]="manager backup create"
+)
+
+_tnx_schedule_validate_id() {
+  [[ "$1" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
+}
+
+# Validates one five-field cron position against its numeric range. Accepts
+# '*', a bare number, a 'lo-hi' range, a '/step' divisor on either form, and
+# comma-separated lists of the above -- the documented grammar from
+# SCHEDULER-DESIGN.md section 4, deliberately not the full vixie-cron
+# extension set (no names, no '@reboot', no six-field seconds).
+_tnx_schedule_validate_cron_field() {
+  local field="$1" min="$2" max="$3" part step range lo hi
+  local -a parts=()
+  IFS=',' read -r -a parts <<< "$field"
+  [ "${#parts[@]}" -ge 1 ] || return 1
+  for part in "${parts[@]}"; do
+    step=""; range="$part"
+    if [[ "$part" == */* ]]; then
+      range="${part%/*}"; step="${part#*/}"
+      [[ "$step" =~ ^[0-9]+$ ]] && [ "$step" -ge 1 ] || return 1
+    fi
+    if [ "$range" = "*" ]; then
+      continue
+    elif [[ "$range" =~ ^[0-9]+-[0-9]+$ ]]; then
+      lo="${range%-*}"; hi="${range#*-}"
+      [ "$lo" -ge "$min" ] && [ "$lo" -le "$max" ] && [ "$hi" -ge "$min" ] && [ "$hi" -le "$max" ] && [ "$lo" -le "$hi" ] || return 1
+    elif [[ "$range" =~ ^[0-9]+$ ]]; then
+      [ "$range" -ge "$min" ] && [ "$range" -le "$max" ] || return 1
+    else
+      return 1
+    fi
+  done
+  return 0
+}
+
+_tnx_schedule_validate_cron_expr() {
+  local expr="$1" minute hour dom month dow extra
+  read -r minute hour dom month dow extra <<< "$expr" || return 1
+  [ -n "${minute:-}" ] && [ -n "${hour:-}" ] && [ -n "${dom:-}" ] && [ -n "${month:-}" ] && [ -n "${dow:-}" ] && [ -z "${extra:-}" ] || return 1
+  _tnx_schedule_validate_cron_field "$minute" 0 59 || return 1
+  _tnx_schedule_validate_cron_field "$hour" 0 23 || return 1
+  _tnx_schedule_validate_cron_field "$dom" 1 31 || return 1
+  _tnx_schedule_validate_cron_field "$month" 1 12 || return 1
+  _tnx_schedule_validate_cron_field "$dow" 0 7 || return 1
+  return 0
+}
+
+# Shape-checks the timezone the same way _tnx_schedule_write_job already
+# does, then also checks it against a real zoneinfo database when one is
+# present on this system -- true validation where possible (every CI runner
+# and most real devices with tzdata installed), a tolerant shape-only check
+# when no zoneinfo database is available at all (a bare Termux install
+# without tzdata), never a hard failure for a zone this function simply
+# cannot look up.
+_tnx_schedule_validate_timezone() {
+  local tz="$1" db
+  [[ "$tz" =~ ^[A-Za-z_+-]+(/[A-Za-z_+-]+){0,2}$ ]] || return 1
+  [ "$tz" = UTC ] && return 0
+  for db in /usr/share/zoneinfo "${PREFIX:-}/usr/share/zoneinfo" "${PREFIX:-}/share/zoneinfo"; do
+    [ -n "$db" ] && [ -d "$db" ] || continue
+    [ -f "$db/$tz" ]
+    return $?
+  done
+  return 0
+}
+
+# Installs (or replaces) one job's managed crontab line, preserving every
+# unrelated line byte-for-byte -- mirrors tnx_manager_cron_enable's own
+# install step but keyed on any job id, not just backup-create, and replaces
+# an existing managed line in place instead of only ever appending, so
+# `schedule update`/re-enabling with a new schedule does not leave a stale
+# duplicate marker behind.
+_tnx_schedule_install_crontab_line() {
+  local id="$1" schedule="$2" command="$3" marker existing line
+  marker="$(_tnx_manager_cron_marker "$id")"
+  existing="$(crontab -l 2>/dev/null)"
+  if printf '%s\n' "$existing" | grep -qxF "$marker"; then
+    existing="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
+  fi
+  line="$schedule ${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux $command >>${TERNUX_LOG_DIR}/cron-${id}.log 2>&1"
+  { [ -n "$existing" ] && printf '%s\n' "$existing"; printf '%s\n%s\n' "$marker" "$line"; } | crontab -
+}
+
+_tnx_schedule_remove_crontab_line() {
+  local id="$1" marker existing filtered
+  marker="$(_tnx_manager_cron_marker "$id")"
+  existing="$(crontab -l 2>/dev/null)"
+  printf '%s\n' "$existing" | grep -qxF "$marker" || return 0
+  filtered="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
+  printf '%s\n' "$filtered" | crontab -
+}
+
+# manager.schedule.create (mutating). Creates a brand-new job record; fails
+# with ALREADY_EXISTS rather than silently overwriting one that already has
+# the same id -- `schedule update` is the explicit path for changing an
+# existing job. A freshly created job only touches the real crontab when
+# --enabled is given; an unenabled draft never reaches cron at all.
+tnx_manager_schedule_create() {
+  local id="$1" name="$2" operation_id="$3" schedule="$4" timezone="${5:-}" enabled="${6:-false}"
+  local now read_rc command daemon_warning=""
+
+  _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
+  [ -n "$name" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Job name is required."; return 2; }
+  command="${TNX_SCHEDULE_ALLOWED_OPERATIONS[$operation_id]:-}"
+  [ -n "$command" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown schedulable operation '$operation_id'."; return 2; }
+  _tnx_schedule_validate_cron_expr "$schedule" || { tnx_manager_error "INVALID_ARGUMENTS" "Schedule must be a valid five-field cron expression."; return 2; }
+  [ -n "$timezone" ] || timezone="$(tnx_detect_timezone)"
+  _tnx_schedule_validate_timezone "$timezone" || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown IANA timezone '$timezone'."; return 2; }
+  case "$enabled" in true|false) ;; *) tnx_manager_error "INVALID_ARGUMENTS" "enabled must be true or false."; return 2 ;; esac
+
+  _tnx_schedule_read_job "$id"; read_rc=$?
+  [ "$read_rc" -eq 2 ] || { tnx_manager_error "ALREADY_EXISTS" "A scheduled job named '$id' already exists; use 'tx manager schedule update' instead."; return 1; }
+
+  now="$( __tnx_ts )"
+  _tnx_schedule_write_job "$id" "$name" "$operation_id" "$schedule" "$timezone" "$enabled" "$now" "$now" ||
+    { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
+
+  if [ "$enabled" = true ]; then
+    tnx_has_cmd crontab || { tnx_manager_error "DEPENDENCY_MISSING" "crontab is not installed. Install it with: pkg install cronie" 69; return 69; }
+    _tnx_manager_cron_ensure_daemon || daemon_warning=1
+    _tnx_schedule_install_crontab_line "$id" "$schedule" "$command" || {
+      tnx_manager_error "INTERNAL" "Could not update the crontab for job '$id'."
+      return 1
+    }
+  fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.schedule.create" "ok" "id" "$id" "enabled" "$enabled" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+  else
+    tnx_ok "Scheduled job '$id' created ($schedule, $timezone)."
+    [ "$enabled" != true ] || [ -z "$daemon_warning" ] || tnx_info "cronie's crond is not running, so this job will not execute until it is."
+  fi
+}
+
+# manager.schedule.update (mutating). Changes name/schedule/timezone on an
+# existing job; the operation_id and enabled state are deliberately
+# immutable here (per SCHEDULER-DESIGN.md's "immutable reviewed definition"
+# -- switching what a job runs is a new job, not an edit; flipping enabled
+# state is schedule enable/disable's job, not update's). If the job is
+# currently enabled, its crontab line is reinstalled with the new schedule
+# so an enabled job can never keep running on a schedule the record no
+# longer reflects.
+tnx_manager_schedule_update() {
+  local id="$1" name="$2" schedule="$3" timezone="${4:-}"
+  local now read_rc command
+
+  _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
+  [ -n "$name" ] || { tnx_manager_error "INVALID_ARGUMENTS" "Job name is required."; return 2; }
+  _tnx_schedule_validate_cron_expr "$schedule" || { tnx_manager_error "INVALID_ARGUMENTS" "Schedule must be a valid five-field cron expression."; return 2; }
+
+  _tnx_schedule_read_job "$id"; read_rc=$?
+  case "$read_rc" in
+    0) ;;
+    2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists; create it first."; return 1 ;;
+    *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before updating."; return 1 ;;
+  esac
+
+  [ -n "$timezone" ] || timezone="${_TNX_SCHEDULE_JOB_FIELDS[5]}"
+  _tnx_schedule_validate_timezone "$timezone" || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown IANA timezone '$timezone'."; return 2; }
+
+  now="$( __tnx_ts )"
+  _tnx_schedule_write_job "$id" "$name" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "$schedule" "$timezone" "${_TNX_SCHEDULE_JOB_FIELDS[6]}" "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
+    { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
+
+  if [ "${_TNX_SCHEDULE_JOB_FIELDS[6]}" = true ]; then
+    command="${TNX_SCHEDULE_ALLOWED_OPERATIONS[${_TNX_SCHEDULE_JOB_FIELDS[3]}]:-}"
+    if [ -n "$command" ]; then
+      _tnx_schedule_install_crontab_line "$id" "$schedule" "$command" || {
+        tnx_manager_error "INTERNAL" "Could not update the crontab for job '$id'."
+        return 1
+      }
+    fi
+  fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.update" "ok" "id" "$id" "schedule" "$schedule" "timezone" "$timezone"
+  else tnx_ok "Scheduled job '$id' updated ($schedule, $timezone)."; fi
+}
+
+# manager.schedule.enable / manager.schedule.disable (mutating). Generalize
+# tnx_manager_cron_enable/disable above to any existing job record instead
+# of only the hardcoded backup-create dict -- the command to install is
+# resolved from the job's own stored operation_id via
+# TNX_SCHEDULE_ALLOWED_OPERATIONS, not from caller input.
+tnx_manager_schedule_enable() {
+  local id="$1" read_rc command now daemon_warning=""
+
+  _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
+  _tnx_schedule_read_job "$id"; read_rc=$?
+  case "$read_rc" in
+    0) ;;
+    2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists; create it first."; return 1 ;;
+    *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before enabling."; return 1 ;;
+  esac
+  command="${TNX_SCHEDULE_ALLOWED_OPERATIONS[${_TNX_SCHEDULE_JOB_FIELDS[3]}]:-}"
+  [ -n "$command" ] || { tnx_manager_error "INVALID_STATE" "Job '$id' references an operation that is no longer schedulable."; return 1; }
+  tnx_has_cmd crontab || { tnx_manager_error "DEPENDENCY_MISSING" "crontab is not installed. Install it with: pkg install cronie" 69; return 69; }
+  _tnx_manager_cron_ensure_daemon || daemon_warning=1
+
+  now="$( __tnx_ts )"
+  _tnx_schedule_write_job "$id" "${_TNX_SCHEDULE_JOB_FIELDS[2]}" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "${_TNX_SCHEDULE_JOB_FIELDS[5]}" true "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
+    { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
+  _tnx_schedule_install_crontab_line "$id" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "$command" || {
+    tnx_manager_error "INTERNAL" "Could not update the crontab for job '$id'."
+    return 1
+  }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then
+    tnx_json_object "manager.schedule.enable" "ok" "id" "$id" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+  else
+    tnx_ok "Scheduled job '$id' enabled."
+    [ -z "$daemon_warning" ] || tnx_info "cronie's crond is not running, so this job will not execute until it is."
+  fi
+}
+
+tnx_manager_schedule_disable() {
+  local id="$1" read_rc now
+
+  _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
+  _tnx_schedule_read_job "$id"; read_rc=$?
+  case "$read_rc" in
+    0) ;;
+    2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists." ; return 1 ;;
+    *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before disabling."; return 1 ;;
+  esac
+
+  now="$( __tnx_ts )"
+  _tnx_schedule_write_job "$id" "${_TNX_SCHEDULE_JOB_FIELDS[2]}" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "${_TNX_SCHEDULE_JOB_FIELDS[5]}" false "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
+    { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
+  _tnx_schedule_remove_crontab_line "$id" || { tnx_manager_error "INTERNAL" "Could not update the crontab; job '$id' remains enabled."; return 1; }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.disable" "ok" "id" "$id"
+  else tnx_ok "Scheduled job '$id' disabled."; fi
+}
+
+# manager.schedule.remove (mutating). Removes both the crontab line (if any)
+# and the durable record -- unlike disable, the job ceases to exist
+# afterward; a later create with the same id starts a fresh job, not a
+# revival of history this slice does not keep anyway.
+tnx_manager_schedule_remove() {
+  local id="$1" read_rc dir file
+
+  _tnx_schedule_validate_id "$id" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
+  _tnx_schedule_read_job "$id"; read_rc=$?
+  case "$read_rc" in
+    0) ;;
+    2) tnx_manager_error "NOT_FOUND" "No scheduled job named '$id' exists."; return 1 ;;
+    *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before removing."; return 1 ;;
+  esac
+
+  _tnx_schedule_remove_crontab_line "$id" || { tnx_manager_error "INTERNAL" "Could not update the crontab while removing job '$id'."; return 1; }
+  dir="$(_tnx_schedule_jobs_dir)"; file="$dir/$id"
+  [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || { tnx_manager_error "INTERNAL" "Unsafe scheduled job record path for '$id'."; return 1; }
+  rm -f -- "$file" || { tnx_manager_error "INTERNAL" "Could not remove the scheduled job record for '$id'."; return 1; }
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.remove" "ok" "id" "$id"
+  else tnx_ok "Scheduled job '$id' removed."; fi
+}
+
 _tnx_schedule_jesc() {
   local value="$1"
   value="${value//\\/\\\\}"

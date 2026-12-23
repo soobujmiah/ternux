@@ -131,6 +131,10 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager guest install NAME [--idempotency-key KEY] [--background]
        tx manager job status JOB_ID
        tx manager schedule list
+       tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
+       tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
+       tx manager schedule enable|disable --id ID
+       tx manager schedule remove --id ID
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,
@@ -180,8 +184,18 @@ JOB_ID`. `tx manager guest install NAME` installs a new Ternux-managed guest
 by distro name, equivalent to `tx install --distro NAME --resume --yes`; it
 takes no PLAN_ID (there is no prior guest state to go stale over) and is the
 typed, job-backed entrypoint multi-minute installs need `--background` for.
-`tx manager schedule list` reports every enabled scheduled job (today
-just the optional `backup-create` cron job, see `cron enable|disable` above).
+`tx manager schedule list` reports every scheduled job, created either
+through the legacy `cron enable|disable` path or the general `schedule`
+commands below. `schedule create` defines a new named job against an
+explicit allowlisted operation (today only `manager.backup.create`); the
+schedule is a five-field cron expression and the timezone defaults to the
+device's current zone. A job created without `--enabled` is a disabled
+draft until explicitly enabled. `schedule update` changes name, schedule or
+timezone on an existing job; it never changes which operation a job runs.
+`schedule enable|disable` toggles a job's crontab trigger without deleting
+its record; `schedule remove` deletes both the crontab trigger and the
+record permanently. Every unrelated line already in your personal crontab
+is preserved byte-for-byte across all of these.
 `tx manager doctor` runs the same diagnostic scan as `tx doctor`, reachable
 through the manager operation registry.
 HELP
