@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 from ternux_palette import PALETTES  # noqa: E402
 
-THEME_DIRS = {"green": "Green", "crimson": "Crimson"}
+THEME_DIRS = {"green": "Green"}
 errors = []
 
 
@@ -115,7 +115,7 @@ def check_inline_palettes(relative_path):
     if assign is None:
         errors.append(f"{relative_path}: no PALETTES dict found")
         return
-    # Written as {"green": dict(bg=..., ...), "crimson": dict(...)} — each
+    # Written as {"green": dict(bg=..., ...)} — each
     # value is a dict(**kwargs) call, not a literal, so literal_eval can't
     # parse it directly; pull the keyword values out by hand instead.
     guest_palettes = {

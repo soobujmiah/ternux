@@ -13,6 +13,9 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 ## অপ্রকাশিত
 
 - নতুন টাইপড, mutating `manager.guest.uninstall` অপারেশন যোগ করা হলো (start/stop/restart-এর মতোই guest-name-plan/idempotency-key/`PLAN_STALE` চুক্তি মেনে), যা `tx distro uninstall NAME --yes` wrap করে; `lib/ternux-gui.py`-র নেটিভ Manager উইন্ডোতে প্রতিটি গেস্টের জন্য uninstall বোতাম যোগ হলো, রান হওয়ার আগে একটি ডায়ালগে নিশ্চিত করতে হয় (GUI-002 Phase D স্লাইস ১)।
+- Crimson theme সম্পূর্ণভাবে সরানো হলো; এখন থেকে Green-ই একমাত্র theme (THEME-002, Crimson-removal অংশ)।
+- Termux:API companion-app শনাক্তকরণ শক্তিশালী করা হলো — `pm`/`cmd list packages` fallback ও দীর্ঘ timeout যোগ হলো, যেসব ডিভাইসে `path` subcommand-এর binder call fail/timeout হচ্ছিল তাদের জন্য।
+- `tx info`-এর CPU core সংখ্যা ঠিক করা হলো — `nproc`/`/proc/cpuinfo`-এর online-only count-এর বদলে `/sys/devices/system/cpu/possible` (kernel-এর জানা প্রতিটি core) পড়া হয়, যা power-gated big.LITTLE cluster-যুক্ত ডিভাইসে কম সংখ্যা দেখাচ্ছিল।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 

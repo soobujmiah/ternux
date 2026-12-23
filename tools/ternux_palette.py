@@ -1,4 +1,4 @@
-"""Single source of truth for Ternux's Green/Crimson brand color tokens.
+"""Single source of truth for Ternux's Green brand color tokens.
 
 Before this module existed, the same semantic colors (background, surface,
 accent, muted text, border...) were hand-copied into three independent
@@ -20,18 +20,6 @@ PALETTES = {
         accent="#39e68c",
         accent_dark="#08784c",
         border="#34483e",
-        selected_fg="#ffffff",
-    ),
-    "crimson": dict(
-        bg="#190f12",
-        base="#140c0e",
-        surface="#241419",
-        surface2="#2d1a1f",
-        fg="#f7e8eb",
-        muted="#bfa0a6",
-        accent="#e2425c",
-        accent_dark="#c23350",
-        border="#4a2a30",
         selected_fg="#ffffff",
     ),
 }

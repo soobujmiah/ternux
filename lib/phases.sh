@@ -492,7 +492,7 @@ tnx_phase_debian() {
       return 1
     fi
   done
-  if [ ! -d "$resource_dir/ternux-assets/icons/Ternux" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers-v3" ] || [ ! -d "$resource_dir/ternux-assets/themes/Green" ] || [ ! -d "$resource_dir/ternux-assets/themes/Crimson" ] || [ ! -d "$resource_dir/ternux-assets/input-methods" ] || [ ! -x "$resource_dir/ternux-assets/bin/ternux-install-avro-m17n" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat-arm64.so" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat.c" ]; then
+  if [ ! -d "$resource_dir/ternux-assets/icons/Ternux" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers" ] || [ ! -d "$resource_dir/ternux-assets/wallpapers-v3" ] || [ ! -d "$resource_dir/ternux-assets/themes/Green" ] || [ ! -d "$resource_dir/ternux-assets/input-methods" ] || [ ! -x "$resource_dir/ternux-assets/bin/ternux-install-avro-m17n" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat-arm64.so" ] || [ ! -s "$resource_dir/ternux-assets/bin/ternux-proot-faccessat.c" ]; then
     tnx_fail "Required Ternux desktop branding assets are missing under $resource_dir/ternux-assets"
     return 1
   fi
@@ -644,7 +644,7 @@ tnx_phase_debian() {
     printf '%s' '$ternux_assets_b64' | base64 -d | tar -xz -C "\$asset_stage"
     find "\$asset_stage" -type d -exec chmod 0755 {} +
     find "\$asset_stage" -type f -exec chmod 0644 {} +
-    install -d -m 0755 /usr/share/icons /usr/share/themes/Green /usr/share/themes/Crimson /usr/share/backgrounds/ternux /usr/share/backgrounds/ternux-v3
+    install -d -m 0755 /usr/share/icons /usr/share/themes/Green /usr/share/backgrounds/ternux /usr/share/backgrounds/ternux-v3
     # Replace the managed theme as one staged tree. Overlay copies leave old
     # icon aliases behind when an asset moves between contexts or is retired.
     icon_stage=\$(mktemp -d /usr/share/icons/.Ternux-stage.XXXXXX)
@@ -669,7 +669,6 @@ tnx_phase_debian() {
       exit 1
     fi
     cp -a "\$asset_stage/themes/Green/." /usr/share/themes/Green/
-    cp -a "\$asset_stage/themes/Crimson/." /usr/share/themes/Crimson/
     install -m 0755 "\$asset_stage/bin/ternux-open-url" /usr/local/bin/ternux-open-url
     install -m 0755 "\$asset_stage/bin/ternux-package-manager" /usr/local/bin/ternux-package-manager
     rm -f /usr/local/bin/ternux-app-center
@@ -1584,16 +1583,26 @@ tnx_termux_api_app_installed() {
   pm_cmd="$(command -v pm 2>/dev/null || true)"
   tnx_has_cmd timeout || return 1
 
-  # Android's `cmd package path` may be unavailable or fail transiently while
-  # package services are busy. Termux also provides `pm path`; try it before
-  # concluding that the companion app cannot be detected.
+  # Android's `cmd package path`/`pm path` binder calls can be slow under
+  # load and their exact output format has drifted across Android
+  # versions, so this tries both commands' "path" subcommand first (most
+  # specific), then falls back to each command's broader "list packages"
+  # subcommand (more tolerant of path-output format changes) before
+  # concluding the companion app truly isn't installed. 5s, not 3s: a busy
+  # package-manager service on some devices was seen to exceed 3s.
   if [ -n "$android_cmd" ]; then
-    app_path="$(timeout 3 "$android_cmd" package path com.termux.api 2>/dev/null || true)"
+    app_path="$(timeout 5 "$android_cmd" package path com.termux.api 2>/dev/null || true)"
     [[ "$app_path" == package:* ]] && return 0
   fi
   if [ -n "$pm_cmd" ]; then
-    app_path="$(timeout 3 "$pm_cmd" path com.termux.api 2>/dev/null || true)"
+    app_path="$(timeout 5 "$pm_cmd" path com.termux.api 2>/dev/null || true)"
     [[ "$app_path" == package:* ]] && return 0
+  fi
+  if [ -n "$android_cmd" ] && timeout 5 "$android_cmd" package list packages com.termux.api 2>/dev/null | grep -q '^package:com\.termux\.api$'; then
+    return 0
+  fi
+  if [ -n "$pm_cmd" ] && timeout 5 "$pm_cmd" list packages com.termux.api 2>/dev/null | grep -q '^package:com\.termux\.api$'; then
+    return 0
   fi
   return 1
 }

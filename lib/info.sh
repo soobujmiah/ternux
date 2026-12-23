@@ -29,7 +29,15 @@ tnx_cmd_info() {
   ram="$(tnx_detect_ram_gb)"
   ram_available="$(awk '/MemAvailable/{printf "%.1f", $2/1048576}' /proc/meminfo 2>/dev/null)"
   [ -n "$ram_available" ] || ram_available="unknown"
-  cpu_cores="$(nproc 2>/dev/null || awk '/^processor[[:space:]]*:/ { n++ } END { if (n) print n }' /proc/cpuinfo 2>/dev/null)"
+  # `nproc`/counting /proc/cpuinfo entries only reflects currently-online
+  # cores; Android's power management routinely idles whole big.LITTLE
+  # clusters, so either method can under-report a device's real core
+  # count. /sys/devices/system/cpu/possible lists every core the kernel
+  # knows about regardless of online state (e.g. "0-7" for 8 cores), so it
+  # is tried first; nproc/cpuinfo remain the fallback when that file isn't
+  # readable.
+  cpu_cores="$(awk -F- '{n=0; split($0,parts,","); for (i in parts) {split(parts[i],r,"-"); n += (r[2]?r[2]:r[1]) - r[1] + 1}; print n}' /sys/devices/system/cpu/possible 2>/dev/null)"
+  [[ "$cpu_cores" =~ ^[0-9]+$ ]] && [ "$cpu_cores" -gt 0 ] || cpu_cores="$(nproc 2>/dev/null || awk '/^processor[[:space:]]*:/ { n++ } END { if (n) print n }' /proc/cpuinfo 2>/dev/null)"
   [ -n "$cpu_cores" ] || cpu_cores="unavailable"
   load="$(awk '{print $1", "$2", "$3}' /proc/loadavg 2>/dev/null || true)"
   [ -n "$load" ] || load="unavailable (Android restricts /proc/loadavg)"

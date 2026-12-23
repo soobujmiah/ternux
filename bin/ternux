@@ -214,7 +214,7 @@ _tnx_dispatch() {
       tnx_print_two_col '5.' 'Open a guest: tx distro shell debian; user/root shortcuts: db/dbr/dbroot, ub/ubr/ubroot, kali/kalir/kaliroot, alp/alpr/alproot.' "$TNX_CC"
       tnx_print_two_col '6.' 'Android permissions: tx mic or tx cam; Termux:API is optional.' "$TNX_CC"
       tnx_print_two_col '7.' 'List guest profiles: tx distro list · Read system details: tx info.' "$TNX_CC"
-      tnx_print_two_col '8.' 'Customize the look: tx wallpaper list/set <id> · tx theme list/set Green|Crimson.' "$TNX_CC"
+      tnx_print_two_col '8.' 'Customize the look: tx wallpaper list/set <id> · tx theme list/set Green.' "$TNX_CC"
       printf '\n%sHOST SHELL SHORTCUTS%s\n' "$TNX_CW" "$TNX_C0"
       tnx_print_two_col 'Debian' 'db = user shell; dbroot (or dbr) = root shell.' "$TNX_CC"
       tnx_print_two_col 'Ubuntu' 'ub = user shell; ubroot (or ubr) = root shell.' "$TNX_CC"

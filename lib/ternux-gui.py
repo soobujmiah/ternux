@@ -9,7 +9,7 @@ listener and so no CSRF/bearer-token concern the way the
 loopback browser Control Center has; the trust boundary is just "whoever
 can run commands in this Termux session," same as any other desktop app.
 
-Colors follow the active Green/Crimson colorway (ADR theme setting). This can't import
+Colors follow the Green colorway (ADR theme setting). This can't import
 tools/ternux_palette.py: the installed layout is flat
 ($PREFIX/lib/ternux/*.py, no tools/ sibling), same constraint as
 lib/ternux-welcome-gui.py, so the small PALETTES subset below is kept
@@ -33,22 +33,11 @@ PALETTES = {
         bg="#101816", surface="#17221e", fg="#e4f3eb", muted="#a4b8ad",
         accent="#39e68c", accent_dark="#08784c", border="#34483e",
     ),
-    "crimson": dict(
-        bg="#190f12", surface="#241419", fg="#f7e8eb", muted="#bfa0a6",
-        accent="#e2425c", accent_dark="#c23350", border="#4a2a30",
-    ),
 }
 
 
 def active_colorway():
-    try:
-        name = subprocess.run(
-            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
-            capture_output=True, text=True, timeout=3,
-        ).stdout.strip().lower()
-    except (OSError, subprocess.SubprocessError):
-        name = ""
-    return "crimson" if name == "crimson" else "green"
+    return "green"
 
 
 def cli_path() -> Path:
