@@ -40,7 +40,7 @@ initiative — এই release-কে block করে না।
 | Window-fit service (phone-size work area) | IN_PROGRESS — real-device resize/rotate পরিমার্জন | WINDOWFIT-001 |
 | Theme: Green (একমাত্র theme) | IN_PROGRESS — professional পরিমার্জন | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
-| Wallpaper gallery | IN_PROGRESS — ৩০টা wallpaper (১৫ concept × 2 colorway) বদলে ৫টা নতুন Green-only concept | WALLPAPER-002 |
+| Wallpaper gallery | IMPLEMENTED — ৫টা নতুন Green-only concept (৩০টা wallpaper, ১৫ concept × 2 colorway গ্যালারি বদলে) | WALLPAPER-002 |
 | Native GTK Welcome Center | IN_PROGRESS — content/presentation পরিমার্জন | WELCOME-001 |
 | Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX পরিমার্জন বাকি | PERM-001 |
 

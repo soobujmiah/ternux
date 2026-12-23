@@ -16,6 +16,7 @@ Notable changes to ternux. Dates are ISO 8601.
 - Remove the Crimson theme entirely; Green is now the only theme (THEME-002, Crimson-removal half). Update `docs/project/THEME-ARCHITECTURE.md` and the public capabilities pages to match.
 - Harden Termux:API companion-app detection with a `pm`/`cmd list packages` fallback and a longer timeout, for devices where the `path` subcommand's binder call was failing or timing out.
 - Fix `tx info`'s CPU core count to read `/sys/devices/system/cpu/possible` (every core the kernel knows about) instead of `nproc`/`/proc/cpuinfo`'s online-only count, which under-reports on devices with power-gated big.LITTLE clusters.
+- Replace the 30-wallpaper (15 concept × Green/Crimson) gallery with 5 new, Green-only concepts (WALLPAPER-002): Infinite Computing, Cosmic Perspective, Digital Nature, Workstation in Your Pocket, Connected World.
 
 ## [3.5.0] — 2026-12-21
 
