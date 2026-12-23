@@ -25,6 +25,7 @@ declare -ag TNX_MANAGER_BACKUP_LINES=()
 
 declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
+  [manager.backend.set]=tnx_manager_op_backend_set
   [manager.backend.show]=tnx_manager_op_backend_show
   [manager.backup]=tnx_manager_backup
   [manager.backup.create]=tnx_manager_op_backup_create
@@ -71,11 +72,16 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.stop]=tnx_manager_op_stop
   [manager.storage.list]=tnx_manager_op_storage_list
   [manager.storage.status]=tnx_manager_op_storage_status
+  [manager.theme.list]=tnx_manager_op_theme_list
+  [manager.theme.set]=tnx_manager_op_theme_set
   [manager.theme.show]=tnx_manager_op_theme_show
+  [manager.verify]=tnx_manager_op_verify
   [manager.wallpaper.list]=tnx_manager_op_wallpaper_list
+  [manager.wallpaper.set]=tnx_manager_op_wallpaper_set
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic; never invokes adb or changes server state."
+  [manager.backend.set]="Select the GPU backend used by guest desktops."
   [manager.backend.show]="Read the selected GPU backend, renderer and Vulkan state."
   [manager.backup]="Read-only inventory of allowlisted configuration state and existing backup archives."
   [manager.backup.create]="Create a configuration backup archive."
@@ -122,11 +128,16 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.stop]="Stop the supervised manager service."
   [manager.storage.list]="List the Android storage directories granted to managed guests."
   [manager.storage.status]="Read the shared-storage policy and its granted directories."
+  [manager.theme.list]="List available Ternux desktop themes."
+  [manager.theme.set]="Set the Ternux desktop theme."
   [manager.theme.show]="Read the active desktop theme."
+  [manager.verify]="Read-only guest qualification check (same as 'tx verify')."
   [manager.wallpaper.list]="List available Ternux wallpapers."
+  [manager.wallpaper.set]="Set the Ternux desktop wallpaper."
 )
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.adb]="cli"
+  [manager.backend.set]="cli,gtk,tui"
   [manager.backend.show]="cli,gtk,tui"
   [manager.backup]="cli,gtk,tui"
   [manager.backup.create]="cli,gtk,tui"
@@ -173,10 +184,15 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.stop]="cli,gtk,tui"
   [manager.storage.list]="cli,gtk,tui"
   [manager.storage.status]="cli,gtk,tui"
+  [manager.theme.list]="cli,gtk,tui"
+  [manager.theme.set]="cli,gtk,tui"
   [manager.theme.show]="cli,gtk,tui"
+  [manager.verify]="cli,gtk,tui"
   [manager.wallpaper.list]="cli,gtk,tui"
+  [manager.wallpaper.set]="cli,gtk,tui"
 )
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
+  [manager.backend.set]="mutating"
   [manager.backup.create]="mutating"
   [manager.backup.recover]="mutating"
   [manager.backup.remove]="mutating"
@@ -203,8 +219,11 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.ssh.stop]="mutating"
   [manager.start]="mutating"
   [manager.stop]="mutating"
+  [manager.theme.set]="mutating"
+  [manager.wallpaper.set]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
+  [manager.backend.set]=1
   [manager.backup.remove]=1
   [manager.backup.restore]=1
   [manager.cron.disable]=1
@@ -222,8 +241,11 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.schedule.remove]=1
   [manager.schedule.update]=4
   [manager.ssh.enroll]=1
+  [manager.theme.set]=1
+  [manager.wallpaper.set]=1
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
+  [manager.backend.set]="backend-name"
   [manager.backup.restore]="sha256-manifest"
   [manager.cron.disable]="cron-job"
   [manager.cron.enable]="cron-job"
@@ -235,6 +257,8 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.job.status]="job-id"
   [manager.migrate.apply]="sha256-plan"
   [manager.ssh.enroll]="ssh-public-key"
+  [manager.theme.set]="theme-name"
+  [manager.wallpaper.set]="wallpaper-name"
 )
 . "$(dirname "${BASH_SOURCE[0]}")/manager/adb.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/manager/backup.sh"
@@ -287,6 +311,11 @@ tnx_manager_op_profile_show()   { _tnx_manager_need tnx_cmd_profile profile     
 tnx_manager_op_logs_list()      { _tnx_manager_need tnx_cmd_logs logs           && tnx_cmd_logs list; }
 tnx_manager_op_storage_status() { _tnx_manager_need tnx_cmd_storage storage     && tnx_cmd_storage status; }
 tnx_manager_op_storage_list()   { _tnx_manager_need tnx_cmd_storage storage     && tnx_cmd_storage list; }
+tnx_manager_op_verify()         { _tnx_manager_need tnx_cmd_verify doctor       && tnx_cmd_verify; }
+tnx_manager_op_theme_list()     { _tnx_manager_need tnx_cmd_theme theme         && tnx_cmd_theme list; }
+tnx_manager_op_theme_set()      { _tnx_manager_need tnx_cmd_theme theme         && tnx_cmd_theme set "$1"; }
+tnx_manager_op_backend_set()    { _tnx_manager_need tnx_cmd_backend backend     && tnx_cmd_backend set "$1"; }
+tnx_manager_op_wallpaper_set()  { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper set "$1"; }
 tnx_manager_op_schedule_create() { tnx_manager_schedule_create "$1" "$2" "$3" "$4" "$5" "$6"; }
 tnx_manager_op_schedule_disable() { tnx_manager_schedule_disable "$1"; }
 tnx_manager_op_schedule_enable() { tnx_manager_schedule_enable "$1"; }
@@ -842,6 +871,17 @@ tnx_manager_dispatch() {
       ;;
     sha256-plan)
       [[ "$1" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Migration plan identity must be a lowercase SHA-256 digest."; return 2; }
+      ;;
+    theme-name)
+      # Validated here as a shape check only; lib/theme.sh remains the
+      # authority on which theme names actually exist.
+      [[ "$1" =~ ^[A-Za-z][A-Za-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Theme name must be a short alphanumeric identifier."; return 2; }
+      ;;
+    backend-name)
+      [[ "$1" =~ ^(auto|zink|virgl|llvmpipe)$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Backend must be auto, zink, virgl or llvmpipe."; return 2; }
+      ;;
+    wallpaper-name)
+      [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Wallpaper name must be a short alphanumeric identifier."; return 2; }
       ;;
     cron-job)
       [ "$1" = backup-create ] || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown Ternux scheduled job."; return 2; }
@@ -1673,24 +1713,30 @@ tnx_cmd_manager() {
     start|stop|restart|status|guests|displays|capabilities|adb|doctor)
       operation="manager.$action"
       ;;
-    info|state|benchmark)
+    info|state|benchmark|verify)
       [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager $action"; return 2; }
       operation="manager.$action"
       ;;
     backend|gpu|theme|wallpaper|profile|logs|storage)
-      # Read-only views of commands that also have their own top-level
-      # spelling (`tx backend show` and `tx manager backend show` run the
-      # same function). Only the read verbs are registered so far; the
-      # mutating ones stay top-level-only until they are registered with
-      # their own argument contracts.
+      # Commands that also have their own top-level spelling -- `tx
+      # backend show` and `tx manager backend show` run the same
+      # function, so there is one implementation per command rather than
+      # a manager-specific fork. Verbs not listed here have no typed
+      # operation yet and stay top-level-only until they get one with a
+      # real argument contract.
       case "$action:${1:-}" in
-        backend:show|gpu:show|theme:show|wallpaper:list|profile:show|logs:list|storage:status|storage:list)
+        backend:show|gpu:show|theme:show|theme:list|wallpaper:list|profile:show|logs:list|storage:status|storage:list)
           [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager $action $1"; return 2; }
           operation="manager.$action.$1"
           shift
           ;;
+        backend:set|theme:set|wallpaper:set)
+          [ "$#" -eq 2 ] || { tnx_fail "Usage: tx manager $action set NAME"; return 2; }
+          operation="manager.$action.set"
+          shift
+          ;;
         *)
-          tnx_fail "Usage: tx manager backend show | gpu show | theme show | wallpaper list | profile show | logs list | storage status | storage list"
+          tnx_fail "Usage: tx manager backend show|set NAME | gpu show | theme show|list|set NAME | wallpaper list|set NAME | profile show | logs list | storage status|list"
           return 2
           ;;
       esac

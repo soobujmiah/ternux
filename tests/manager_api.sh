@@ -101,7 +101,7 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backend.show','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.status','manager.logs.list','manager.migrate.apply','manager.migrate.recover','manager.profile.show','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.list','manager.schedule.remove','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.list','manager.storage.status','manager.theme.show','manager.wallpaper.list']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backend.set','manager.backend.show','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.status','manager.logs.list','manager.migrate.apply','manager.migrate.recover','manager.profile.show','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.list','manager.schedule.remove','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.list','manager.storage.status','manager.theme.list','manager.theme.set','manager.theme.show','manager.verify','manager.wallpaper.list','manager.wallpaper.set']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
@@ -1376,6 +1376,21 @@ if env TERNUX_STATE_DIR="$TMP/state-backup-remove" HOME="$TMP/home-backup-remove
   printf "%s" "$list2" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"backup_count\"]==0"
   if tnx_cmd_manager backup remove "$bid" >/dev/null 2>&1; then exit 1; fi
 ' _ "$ROOT"; then ok 'manager.backup.remove deletes exactly the named backup, rejects malformed/path-traversal/nonexistent ids, and refuses a repeat removal'; else not_ok 'manager.backup.remove deletes exactly the named backup, rejects malformed/path-traversal/nonexistent ids, and refuses a repeat removal'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-readonly-ops" HOME="$TMP/home-readonly-ops" bash -c '
+  . "$1/lib/manager.sh"
+  # Argument-kind validation must reject bad input before any handler runs.
+  if tnx_cmd_manager backend set bogus-backend >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager theme set "bad name" >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager wallpaper set "../escape" >/dev/null 2>&1; then exit 1; fi
+  # Arity is enforced for both the zero-argument and one-argument forms.
+  if tnx_cmd_manager info extra >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager backend set >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager backend show extra >/dev/null 2>&1; then exit 1; fi
+  # An unregistered verb of a registered command family is still refused.
+  if tnx_cmd_manager logs clear >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager storage grant /sdcard/x >/dev/null 2>&1; then exit 1; fi
+' _ "$ROOT"; then ok 'read-only/mutating command operations enforce their argument kinds, arity, and reject unregistered verbs'; else not_ok 'read-only/mutating command operations enforce their argument kinds, arity, and reject unregistered verbs'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

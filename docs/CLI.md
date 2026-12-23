@@ -111,9 +111,11 @@ tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
 tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
-tx manager info | state | benchmark [--json]
-tx manager backend show | gpu show | theme show [--json]
-tx manager wallpaper list | profile show | logs list [--json]
+tx manager info | state | benchmark | verify [--json]
+tx manager backend show | backend set NAME | gpu show [--json]
+tx manager theme show | theme list | theme set NAME [--json]
+tx manager wallpaper list | wallpaper set NAME [--json]
+tx manager profile show | logs list [--json]
 tx manager storage status | storage list [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"

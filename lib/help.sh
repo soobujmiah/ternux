@@ -192,9 +192,11 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
        tx manager schedule enable|disable --id ID
        tx manager schedule remove --id ID
-       tx manager info | state | benchmark
-       tx manager backend show | gpu show | theme show
-       tx manager wallpaper list | profile show | logs list
+       tx manager info | state | benchmark | verify
+       tx manager backend show | backend set NAME | gpu show
+       tx manager theme show | theme list | theme set NAME
+       tx manager wallpaper list | wallpaper set NAME
+       tx manager profile show | logs list
        tx manager storage status | storage list
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
