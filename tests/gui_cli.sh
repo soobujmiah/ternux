@@ -232,5 +232,29 @@ tnx_cmd_gui_stop >/dev/null 2>&1
   fail "tx gui stop did not signal the tracked GUI process with TERM" "$(cat "$signal_calls" 2>/dev/null)"
 [ ! -e "$control_dir/gui.pid" ] || fail "tx gui stop left a stale pidfile behind" ""
 
+# `tx web` is the browser Control Center's primary name; `tx control` is the
+# older published spelling and must keep working, since it appears in
+# released documentation and in the pinned installer's own docs.
+. "$ROOT/lib/help.sh"
+declare -F tnx_cmd_web >/dev/null 2>&1 ||
+  fail "tnx_cmd_web is missing; tx web is the browser Control Center's primary command" ""
+declare -F tnx_cmd_control >/dev/null 2>&1 ||
+  fail "tnx_cmd_control is missing; the older tx control spelling must keep working" ""
+declare -F tnx_help_web >/dev/null 2>&1 ||
+  fail "tnx_help_web is missing; tx web -h must have help text" ""
+declare -F tnx_help_gui >/dev/null 2>&1 ||
+  fail "tnx_help_gui is missing; tx gui -h reported no help available" ""
+for alias_cmd in web control; do
+  out="$(_TNX_LIB_DIR="$ROOT/lib" "tnx_cmd_${alias_cmd}" bogus-argument 2>&1)"; rc=$?
+  [ "$rc" -eq 2 ] && printf '%s' "$out" | grep -q "Usage: tx web" ||
+    fail "tx $alias_cmd did not reject an unknown argument with the shared usage line" "$out"
+done
+tx_help_all="$(tnx_help 2>&1)"
+for listed in gui web control; do
+  printf '%s' "$tx_help_all" | grep -qE "^  ${listed} " ||
+    fail "tx -h's command tree does not list '$listed'" ""
+done
+
 echo "tx gui dependency checks (script, Python 3, GTK3 bindings, Termux:X11 client, native XFCE session, terminal app) and usage validation passed"
 echo "tx gui stop signals a tracked process and reports cleanly when nothing is running"
+echo "tx web / tx control alias, their shared help, and tx -h's gui/web/control tree rows are present"
