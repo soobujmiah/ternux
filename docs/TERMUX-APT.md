@@ -1,6 +1,6 @@
 ---
 title: "Ternux Termux APT channel status"
-description: "Current status of Ternux package distribution and the owner-gated v3.1.0 publication workflow."
+description: "Current status of Ternux package distribution and the owner-gated v3.6.0 publication workflow."
 lang: "en"
 alt_url: "/bn/docs/TERMUX-APT.html"
 ---
@@ -10,28 +10,28 @@ source tag remains for provenance. The public /apt bootstrap, key, index and
 package paths are not yet a working installation route; existing
 installations are unaffected.
 
-The owner decided on 2026-12-16 to republish the APT channel and reaffirmed
-that decision for Ternux v3.1.0. The release workflow has been updated to
-build and verify a v3.1.0 signed candidate and to support three manual modes:
+The owner decided on 2026-12-16 to republish the APT channel and later
+reaffirmed that decision. The release workflow builds and verifies a signed
+v3.6.0 candidate and supports three manual modes:
 
 - verify-signing: build and verify the signed candidate without deploying it.
 - publish-rc: publish the candidate under the isolated /apt-rc path while
   preserving any existing stable repository.
-- publish-stable: replace /apt with the signed v3.1.0 repository while
+- publish-stable: replace /apt with the signed v3.6.0 repository while
   preserving the RC channel. This mode is restricted to the repository owner,
   requires an explicit confirmation input, and passes through the protected
   apt-release and github-pages environments.
 
 This workflow change prepares the publication path; it does not publish
 anything. RC candidates can be published from main. Stable publication can
-only be triggered from the immutable v3.1.0 tag by the repository owner with
+only be triggered from the immutable v3.6.0 tag by the repository owner with
 explicit confirmation and protected environment approval. No stable
 publication has been triggered as part of this change.
 Rechecked on 2026-11-16, the stable APT bootstrap/key/index and the RC signed
 index return HTTP 404. The RC bootstrap and signing key return HTTP 200, but
 neither hosted repository can currently install `ternux` with `pkg install`.
-The owner decided on 2026-12-16 to republish the stable APT channel, and
-reaffirmed that decision for v3.1.0. This is an implementation decision, not
+The owner decided on 2026-12-16 to republish the stable APT channel.
+This is an implementation decision, not
 evidence that the repository is already live.
 Until the owner explicitly runs and approves the stable workflow and the
 published key, signed index, package metadata and URLs are verified, stable

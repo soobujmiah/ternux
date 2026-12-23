@@ -64,14 +64,15 @@ For example, Debian accepts `db` for a user shell and `dbr` or `dbroot` for a
 root shell; Ubuntu accepts `ub`/`ubr`/`ubroot`, Kali accepts
 `kali`/`kalir`/`kaliroot`, and Alpine accepts `alp`/`alpr`/`alproot`.
 
-`tx mic` checks Termux:API microphone access with a bounded temporary recording
-and removes the file. Without Termux:API it can briefly open the built-in
-OpenSL input if that source is active; captured audio is discarded. `tx cam`
-requests Termux:API camera access using one temporary rear-camera photo, then
-deletes it. These commands require the `termux-api` package and the companion
-Android app from Termux's same installation source. Without the companion,
-desktop mic remains available through Termux's OpenSL bridge and Android Camera
-is the camera fallback. Termux and Termux:API have separate Android permissions.
+`tx mic` and `tx cam` check whether Termux:API may use the microphone and the
+camera. When it may not, Android asks and the command waits for your answer.
+Nothing is recorded and no photo is taken. An installation asks for both once,
+before it starts. Without Termux:API, `tx mic` can briefly open the built-in
+OpenSL input if that source is active; captured audio is discarded. Both need
+the `termux-api` package and the companion Android app from Termux's same
+installation source. Without the companion, desktop mic remains available
+through Termux's OpenSL bridge and Android Camera is the camera fallback.
+Termux and Termux:API have separate Android permissions.
 
 ### One command for everything
 

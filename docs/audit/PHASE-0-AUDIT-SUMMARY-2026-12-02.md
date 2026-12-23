@@ -31,8 +31,8 @@ baseline.
 4. [CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md](CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md)
 5. [DOCS-GOVERNANCE-AUDIT-2026-12-02.md](DOCS-GOVERNANCE-AUDIT-2026-12-02.md)
 6. [TEST-EVIDENCE-MATRIX-2026-12-02.md](TEST-EVIDENCE-MATRIX-2026-12-02.md)
-7. [FILE-INVENTORY-2026-12-02.md](FILE-INVENTORY-2026-12-02.md)
-8. [FILE-REVIEW-STATUS-2026-12-02.md](FILE-REVIEW-STATUS-2026-12-02.md) —
+7. [FILE-INVENTORY-2026-12-02.md](https://github.com/soobujmiah/ternux/blob/658c8b4f77b4a67f2d2e2a99bb229e2b76999052/docs/audit/FILE-INVENTORY-2026-12-02.md)
+8. [FILE-REVIEW-STATUS-2026-12-02.md](https://github.com/soobujmiah/ternux/blob/658c8b4f77b4a67f2d2e2a99bb229e2b76999052/docs/audit/FILE-REVIEW-STATUS-2026-12-02.md) —
    added after a Codex review correctly caught that #7 alone was a
    sampling pass, not the explicit per-file status section 3.2 requires
 
@@ -117,7 +117,7 @@ status. Kept here unmodified as the original point-in-time record.
   the PR persisting this summary into the repo correctly caught that
   this sampling pass alone doesn't satisfy section 3.2's "every file
   needs an explicit review status" requirement. Closed separately via
-  [FILE-REVIEW-STATUS-2026-12-02.md](FILE-REVIEW-STATUS-2026-12-02.md):
+  [FILE-REVIEW-STATUS-2026-12-02.md](https://github.com/soobujmiah/ternux/blob/658c8b4f77b4a67f2d2e2a99bb229e2b76999052/docs/audit/FILE-REVIEW-STATUS-2026-12-02.md):
   every one of the 2,062 currently-tracked files now has an explicit
   status, built systematically by category/schema rather than
   individually read file-by-file — consistent with 3.2's own text

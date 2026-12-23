@@ -76,7 +76,7 @@ command -v proot-distro && command -v termux-x11 && command -v pulseaudio
 ---
 
 
-Ternux Camera and Ternux Sound Recorder are included in the Debian desktop. For Android front/rear photo capture, install the **Termux:API Android app from the same source as Termux** and allow its Camera permission when Android asks. Camera discovery can work before capture permission is granted; if capture reports a permission error, open Android Settings → Apps → Termux:API → Permissions → Camera and allow it, then retry. Ternux Camera stages a capture in Termux app-private storage, validates it, then saves it inside Debian at `/home/ternux/Pictures/Ternux` (or the selected guest user’s home). It does not add photos to Android Gallery. The Flashlight toggle in Ternux Camera and the Ternux Flashlight desktop shortcut use Termux:API torch support and work only on devices with an available camera flash. It is a continuous torch, not a photo-flash mode; Ternux turns it off before capture because Termux:API still-photo capture has no flash setting. The in-app photo preview follows EXIF orientation and uses compact capture controls. Termux:API currently provides camera information and still photos, not a continuous camera stream; the app therefore does not show a live feed before capture. Ternux Sound Recorder uses the same Termux:API bridge only after the user presses Start; Android microphone permission is requested during installation when Termux:API is available; otherwise Android prompts on first use. Choose AAC/M4A (default) or MP3 before recording. Stop and save writes the selected format into the Debian user’s `~/Music/Ternux` folder. MP3 is encoded locally with FFmpeg; Android microphone capture itself is AAC.
+Ternux Camera and Ternux Sound Recorder are included in the Debian desktop. For Android front/rear photo capture, install the **Termux:API Android app from the same source as Termux** and allow its Camera permission when Android asks. Camera discovery can work before capture permission is granted; if capture reports a permission error, open Android Settings → Apps → Termux:API → Permissions → Camera and allow it, then retry. Ternux Camera stages a capture in Termux app-private storage, validates it, then saves it inside Debian at `/home/ternux/Pictures/Ternux` (or the selected guest user’s home). It does not add photos to Android Gallery. The Flashlight toggle in Ternux Camera and the Ternux Flashlight desktop shortcut use Termux:API torch support and work only on devices with an available camera flash. It is a continuous torch, not a photo-flash mode; Ternux turns it off before capture because Termux:API still-photo capture has no flash setting. The in-app photo preview follows EXIF orientation and uses compact capture controls. Termux:API currently provides camera information and still photos, not a continuous camera stream; the app therefore does not show a live feed before capture. Ternux Sound Recorder uses the same Termux:API bridge only after the user presses Start; Android microphone permission is requested before the installation starts when Termux:API is available; otherwise Android prompts on first use. Choose AAC/M4A (default) or MP3 before recording. Stop and save writes the selected format into the Debian user’s `~/Music/Ternux` folder. MP3 is encoded locally with FFmpeg; Android microphone capture itself is AAC.
 
 Termux:API and Termux:Boot are optional; neither is required to install or start Ternux. Without the Termux:API app, setup skips its permission prompts. Desktop live microphone input still works through Termux's OpenSL ES bridge, with Termux permission requested on first capture. To use photos without the API companion, take them with Android Camera and browse to `/sdcard/DCIM/Camera` in Thunar. Because guest storage is denied by default, first run `ternux storage grant /sdcard/DCIM/Camera`; this requests Termux storage access when needed and grants only that folder. Install Termux:API from the same source as Termux only if you want the Ternux Camera, Sound Recorder, or other API-based utilities.
 
@@ -255,13 +255,12 @@ current Termux:API `termux-microphone-record` command records to a file; it does
 not provide the live PulseAudio source used by desktop apps, so Ternux does not
 claim to route live desktop capture through that API.
 
-During installation, Ternux makes one bounded, private one-second
-termux-microphone-record probe so Android can request the Termux:API app's
-microphone permission. The temporary file is removed after the probe. This
-permission belongs to Termux:API; it does not grant the separate Termux app
-permission used by the desktop's OpenSL ES source, and it does not create a
-live API-to-PulseAudio stream. Desktop microphone capture remains on-demand and
-uses the OpenSL ES source above.
+Before an installation starts, Ternux lets Android ask for the Termux:API app's
+microphone and camera permission. It only asks for a status, so nothing is
+recorded and no photo is taken. This permission belongs to Termux:API; it does
+not grant the separate Termux app permission used by the desktop's OpenSL ES
+source, and it does not create a live API-to-PulseAudio stream. Desktop
+microphone capture remains on-demand and uses the OpenSL ES source above.
 
 ### 7b — Locale and fonts (inside Debian)
 
@@ -437,7 +436,7 @@ The manual-only steps above do not install that CLI. To remove a manual setup,
 run the scoped uninstaller from Termux:
 
 ```bash
-s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
+s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/41504654873196578affd14277cb5b0c18767723/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/41504654873196578affd14277cb5b0c18767723/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
 ```
 
 It prompts for the cleanup targets. Review each target before confirming.

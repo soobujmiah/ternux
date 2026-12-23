@@ -77,13 +77,12 @@ Termux:API's `termux-microphone-record` records to a file and cannot act as a
 live PulseAudio input stream, so it is not the desktop's source. Android shows
 its microphone privacy indicator while capture is active. The default Ternux Sound Recorder app captures only after Start, saves AAC/M4A by default, and can export MP3 locally with FFmpeg; files are saved in `~/Music/Ternux`.
 
-Run `tx mic` to check/request Termux:API's separate microphone permission. It
-uses a bounded one-second probe, then stops and removes its private recording.
-If Termux:API is missing, the command briefly opens the built-in OpenSL input
-when the desktop audio source is available; audio is discarded, and Android may
-ask for Termux's microphone permission. Desktop use does not depend on the
-companion app. Run `tx cam` to request Termux:API camera permission with one
-temporary rear-camera photo, which is deleted after capture. Both commands need
+Run `tx mic` and `tx cam` to check whether Termux:API may use the microphone and
+the camera. When it may not, Android asks and the command waits for your answer;
+nothing is recorded and no photo is taken. If Termux:API is missing, `tx mic`
+briefly opens the built-in OpenSL input when the desktop audio source is
+available; audio is discarded, and Android may ask for Termux's microphone
+permission. Desktop use does not depend on the companion app. Both commands need
 the `termux-api` package; Android's Termux:API app must come from the same
 installation source as Termux. Without it, use Android Camera and open its
 saved photo from the guest file manager. Termux and Termux:API have separate

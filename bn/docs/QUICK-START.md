@@ -30,8 +30,8 @@ alt_url: "/docs/QUICK-START.html"
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/8792ee0045d2f63b91d6ffef8659193f41814a62/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/41504654873196578affd14277cb5b0c18767723/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/41504654873196578affd14277cb5b0c18767723/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -201,8 +201,8 @@ sysmon  যন্ত্রের সম্পদের সারাংশ   clea
 ছবি ডেবিয়ানের `~/Pictures/Ternux`-এ রাখা হয়। তোলার সময় ছবি টার্মাক্সের
 ব্যক্তিগত হোমে সাময়িকভাবে তৈরি হয়, পরে পিআররুটে কপি হয়; অ্যান্ড্রয়েডের
 ছবির গ্যালারি স্ক্যান করা হয় না। রিস্ট্রেটো দিয়ে ছবি খোলা যায়। টার্মাক্স:এপিআই
-শুধু স্থিরচিত্র তোলে, সরাসরি চলমান ভিডিও দেখায় না। শব্দ-রেকর্ডারে রেকর্ড
-চালু করলে মাইক্রোফোনের অনুমতি চাওয়া হয়; এপিআই না থাকলে প্রথম ব্যবহারে
+শুধু স্থিরচিত্র তোলে, সরাসরি চলমান ভিডিও দেখায় না। এপিআই থাকলে শব্দ-রেকর্ডারের
+মাইক্রোফোনের অনুমতি ইনস্টল শুরুর আগেই চাওয়া হয়; এপিআই না থাকলে প্রথম ব্যবহারে
 অনুমতি চাইবে। এএসি/এম৪এ (প্রাথমিক) অথবা এমপিথ্রি বেছে নিয়ে থামান ও
 সংরক্ষণ করুন; ফাইল ডেবিয়ানের `~/Music/Ternux`-এ থাকে। এমপিথ্রি রপ্তানিতে
 স্থানীয় এফএফএমপিইজি ব্যবহৃত হয়।

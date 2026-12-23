@@ -515,20 +515,20 @@ tnx_help_guides() {
 tnx_help_mic() { cat <<'HELP'
 Usage: tx mic
 
-Request Android microphone access through Termux:API. The permission check
-records for at most one second to a private temporary file, stops the recorder,
-and deletes that file. If Termux:API is not installed, it briefly opens the
+Check whether Termux:API may use the microphone, and let Android ask if it may
+not. Nothing is recorded. If Termux:API is not installed, it briefly opens the
 built-in OpenSL microphone path; audio is discarded and Android may ask for
 Termux's microphone permission. A missing companion does not block desktop use.
+An installation asks for this once, before it starts.
 Supports --json for a machine-readable result.
 HELP
 }
 tnx_help_cam() { cat <<'HELP'
 Usage: tx cam
 
-Request Android camera access through Termux:API by taking one temporary
-rear-camera photo in a private directory, then deleting it. Run from an
-interactive Termux session so you can answer Android's permission prompt.
+Check whether Termux:API may use the camera, and let Android ask if it may not.
+No photo is taken. Run it from an interactive Termux session so you can answer
+Android. An installation asks for this once, before it starts.
 Without the Termux:API app and package, use Android Camera and browse its saved
 photos from the guest file manager. The Ternux desktop remains usable.
 Supports --json for a machine-readable result.

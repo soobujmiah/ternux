@@ -98,6 +98,10 @@ explicit review status.
 
 ### 3.3 File inventory
 
+> Done on 2026-12-02. The resulting file lists went out of date with every
+> commit and were removed on 2026-12-23; `git ls-files` is the current list
+> and the Git history keeps the old ones.
+
 Reconcile `docs/audit/FILE-INVENTORY.md` with the current repository into a
 genuine review matrix (path, type, ownership, purpose, active/obsolete
 status, dependencies, related implementation/docs/tests, security

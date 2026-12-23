@@ -122,7 +122,7 @@ initiative — এই release-কে block করে না।
 |---|---|---|
 | Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
 | PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
-| KDF migration (Argon2id) | IN_PROGRESS — idle-baseline + repeated-login benchmark বাকি | SECURITY-006 |
+| KDF migration (Argon2id) | IN_PROGRESS — শুধু memory-pressure পরীক্ষা বাকি | SECURITY-006 |
 
 ## Distribution / release
 | ফিচার | Status | Tracker ID |

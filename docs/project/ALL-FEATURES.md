@@ -124,7 +124,7 @@ are a separate, later initiative and do not block this release.
 |---|---|---|
 | Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
 | PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
-| KDF migration (Argon2id) | IN_PROGRESS — idle-baseline + repeated-login benchmark open | SECURITY-006 |
+| KDF migration (Argon2id) | IN_PROGRESS — only the memory-pressure run is open | SECURITY-006 |
 
 ## Distribution / release
 | Feature | Status | Tracker ID |
