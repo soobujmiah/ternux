@@ -80,6 +80,7 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/WORKLOADS.md` | PUBLISHED_SOURCE | `docs/WORKLOADS.md` |
 | `bn/docs/index.md` | PUBLISHED_SOURCE | `docs/index.md` |
 | `bn/docs/project/IMPLEMENTATION-STATUS.md` | SHARED_REFERENCE | `docs/project/IMPLEMENTATION-STATUS.md` |
+| `bn/docs/project/ALL-FEATURES.md` | SHARED_REFERENCE | `docs/project/ALL-FEATURES.md` |
 | `docs/project/MANAGER-API-DESIGN.md` | SHARED_REFERENCE | English-only management API engineering design — no Bengali mirror by owner policy |
 | `docs/project/KDF-MIGRATION-ADR.md` | SHARED_REFERENCE | English-only security engineering ADR — no Bengali mirror by owner policy |
 | `bn/docs/project/NEXT-ACTIONS.md` | SHARED_REFERENCE | `docs/project/NEXT-ACTIONS.md` |
@@ -175,6 +176,7 @@ refresh it only through its supported synchronization workflow.
 | `docs/project/ARCHITECTURE-DECISIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/DEVICE-VERIFICATION.md` | HISTORICAL_RELEASE | Missing BN mirror |
 | `docs/project/IMPLEMENTATION-STATUS.md` | SHARED_REFERENCE | `bn/docs/project/IMPLEMENTATION-STATUS.md` |
+| `docs/project/ALL-FEATURES.md` | SHARED_REFERENCE | `bn/docs/project/ALL-FEATURES.md` |
 | `docs/project/KNOWN-LIMITATIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/NEXT-ACTIONS.md` | SHARED_REFERENCE | `bn/docs/project/NEXT-ACTIONS.md` |
 | `docs/project/PROJECT-ROADMAP.md` | SHARED_REFERENCE | `bn/docs/project/PROJECT-ROADMAP.md` |

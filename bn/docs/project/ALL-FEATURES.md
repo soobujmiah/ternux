@@ -1,0 +1,123 @@
+---
+title: "Ternux-এর সম্পূর্ণ ফিচার তালিকা"
+description: "Ternux-এর প্রতিটি ফিচার, status-সহ, requirements tracker-এর সাথে cross-linked।"
+lang: "bn"
+alt_url: "/docs/project/ALL-FEATURES.html"
+---
+
+## Ternux-এর সম্পূর্ণ ফিচার তালিকা
+
+এই পাতাটি প্রকল্পের প্রতিটি ফিচারের একক তালিকা, প্রতিটি একটি status-ট্যাগ-সহ।
+[REQUIREMENTS-TRACKER.md](https://github.com/soobujmiah/ternux/blob/main/docs/project/REQUIREMENTS-TRACKER.md) হলো *কেন* এবং *প্রমাণ*-এর
+authoritative রেকর্ড; এই পাতাটি *কী আছে আর কী নেই*-এর দ্রুত index। দুটো file-কে
+sync রাখতে হবে — tracker-এর কোনো ID-র status বদলালে, একই commit-এ এই পাতার
+মিলযুক্ত row-ও বদলাতে হবে।
+
+Status লেবেল: `IMPLEMENTED` (বাস্তব, কাজ-করা কোড, কিছু qualification gap খোলা
+থাকতে পারে — সঠিক প্রমাণের জন্য tracker ID দেখুন), `IN_PROGRESS`, `PLANNED`
+(শুরু হয়নি, এখনো scope-এ আছে), `DROPPED` (owner-এর explicit সিদ্ধান্তে scope
+থেকে সরানো হয়েছে, শুধু deferred না), `DEFERRED_POST_RELEASE` (scope-এ আছে,
+কিন্তু বর্তমান Termux-only release-এর পরে, এই release-কে block করছে না)।
+
+**এই release-এর scope (owner সিদ্ধান্ত, 2026-12-23): শুধু Termux-এর জন্য** —
+CLI, native GTK Manager, loopback browser Control Center, ও manager daemon।
+Native Android Workstation app ও তার Management-API adapter আলাদা, পরবর্তী
+initiative — এই release-কে block করে না।
+
+## মূল host ও runtime
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Native ARM64 Termux host, root/bootloader-unlock/VM লাগে না | IMPLEMENTED | — |
+| Managed PRoot guest: Debian, Ubuntu, Kali, Alpine (৪টা maintained) | IMPLEMENTED | — |
+| Pinned, SHA-256-verified source installer, resume সহ | IMPLEMENTED | — |
+| Mirror auto-selection (Termux + Debian archive, failover-সহ) | IMPLEMENTED | — |
+
+## Desktop
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
+| বাংলা input (Avro phonetic, IBus) | IMPLEMENTED | — |
+| Window-fit service (phone-size work area) | IN_PROGRESS — real-device resize/rotate পরিমার্জন | WINDOWFIT-001 |
+| Theme: Green (একমাত্র theme) | IN_PROGRESS — professional পরিমার্জন | THEME-002 |
+| ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
+| Wallpaper gallery | IN_PROGRESS — ৩০টা wallpaper (১৫ concept × 2 colorway) বদলে ৫টা নতুন Green-only concept | WALLPAPER-002 |
+| Native GTK Welcome Center | IN_PROGRESS — content/presentation পরিমার্জন | WELCOME-001 |
+| Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX পরিমার্জন বাকি | PERM-001 |
+
+## Graphics
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Zink/Freedreno, Turnip, VirGL, llvmpipe fallback chain | IMPLEMENTED (device-dependent) | — |
+
+## Development / ঐচ্ছিক workload
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Dev toolchain, Android SDK/NDK, Blender, local LLM (CPU+Vulkan) | IMPLEMENTED | — |
+| Stable Diffusion preview | IMPLEMENTED (preview-ই শুধু) | — |
+| Stable Diffusion পূর্ণ hardware-acceleration qualification | PLANNED | ACCEL-SD-001 |
+| Hexagon HTP/QNN production readiness | PLANNED | ACCEL-HTP-001 |
+
+## Manager API / CLI
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Typed manager operation catalog (৩১টা operation) | IMPLEMENTED | MANAGER-013 |
+| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IN_PROGRESS — ১৩টা registered operation undocumented | HELP-001 |
+| MANAGER-013 unified API (CLI/browser/GTK) | IN_PROGRESS — শুধু Native Android adapter বাকি | MANAGER-013 |
+| MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
+
+## Native GTK Manager (GUI-002)
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Guest start/stop/restart/uninstall | IMPLEMENTED | GUI-002 |
+| Diagnostics | IMPLEMENTED | GUI-002 |
+| Boot autostart toggle | IMPLEMENTED | GUI-002 |
+| GPU backend control | IMPLEMENTED | GUI-002 |
+| Guest install wizard | PLANNED | GUI-002 |
+| SSH management panel | PLANNED | GUI-004 |
+| `tx gui` default fresh install-এ কাজ করা | IN_PROGRESS — `--with-native-gui` ছাড়া এখন fail করে | GUI-003 |
+
+## Browser Control Center
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Loopback-only guest start/stop, plan+confirmation+durable job+cancellation | IMPLEMENTED | — |
+| LAN / remote administration | DROPPED (2026-12-23 owner সিদ্ধান্ত) | REMOTE-001 |
+
+## Manager socket
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Optional read-only Unix socket (status/guests/displays/capabilities) | IMPLEMENTED | — |
+| Termux:Boot autostart integration | IMPLEMENTED | MANAGER-004 |
+
+## Backup / SSH / Cron
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Config backup/restore (allowlisted, guest rootfs বাদ) | IMPLEMENTED, এখন আর কাজ পরিকল্পনা নেই | MANAGER-006, MANAGER-009 |
+| SSH diagnostics/enroll/start/stop (CLI, loopback-only) | IMPLEMENTED | MANAGER-007, MANAGER-010 |
+| Cron: একটা `backup-create` job | IMPLEMENTED (single-job-ই শুধু) | MANAGER-008, MANAGER-011 |
+| Cron: multi-job scheduler | IN_PROGRESS | SCHED-001 |
+
+## Android integration
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Termux:API camera/mic/wake-lock/storage | IMPLEMENTED | — |
+| Install-time mic/camera permission request | IMPLEMENTED | PERM-001 |
+| GTK app থেকে runtime permission re-prompt | IN_PROGRESS — one-click retry-তে পরিমার্জন | PERM-001 |
+
+## Security
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
+| PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
+| KDF migration (Argon2id) | IN_PROGRESS — idle-baseline + repeated-login benchmark বাকি | SECURITY-006 |
+
+## Distribution / release
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| GPL-3.0-or-later licensing | IMPLEMENTED | — |
+| Device qualification (৪টা guest, real-device) | IMPLEMENTED | DEVICE-001, DEVICE-002 |
+| Stable Termux APT republication | DEFERRED_POST_RELEASE — এই release-এ দরকার নেই | RELEASE-001 |
+
+## Native Android Workstation (আলাদা, পরবর্তী initiative)
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Native Android Workstation app | DEFERRED_POST_RELEASE | NATIVE-001 |

@@ -9,7 +9,9 @@ alt_url: "/bn/docs/project/PROJECT-ROADMAP.html"
 
 Ternux is developed as a capability-led, rootless ARM64 Linux workstation for Android. The public product story should describe what users can do, what has been verified, and where the limits remain—not a numbered release or a promise about a future release.
 
-The maintained baseline remains Debian, Ubuntu, Kali Linux and Alpine. The source also contains additional distribution recipes, desktop integrations, optional developer and creative workloads, local compute extensions, and management surfaces. Availability and qualification are not interchangeable; the [implementation status](IMPLEMENTATION-STATUS.html) is the current summary.
+The maintained baseline remains Debian, Ubuntu, Kali Linux and Alpine. The source also contains additional distribution recipes, desktop integrations, optional developer and creative workloads, local compute extensions, and management surfaces. Availability and qualification are not interchangeable; the [implementation status](IMPLEMENTATION-STATUS.html) is the current summary. See [all features](ALL-FEATURES.html) for the complete status index and [REQUIREMENTS-TRACKER.md](REQUIREMENTS-TRACKER.md) for the record of decisions behind it.
+
+The next release is **Termux-only**: CLI, native GTK Manager, loopback browser Control Center and the manager daemon. The Native Android Workstation app is a separate initiative that follows this release, not part of it.
 
 ## Engineering priorities
 
@@ -20,6 +22,7 @@ The maintained baseline remains Debian, Ubuntu, Kali Linux and Alpine. The sourc
 5. **Keep management operations bounded.** The CLI is the primary operational interface. GTK Manager, browser Control Center and the read-only manager socket each keep their own narrow scope and trust boundary.
 6. **Keep optional workloads optional.** Large AI, media, graphics and development packages should not inflate the base desktop or silently access host resources.
 7. **Maintain bilingual documentation and automated checks.** English and Bengali routes should describe the same capabilities and limitations, with matching navigation and examples.
+8. **Polish the desktop experience before expanding it.** One theme (Green), a small set of meaningful wallpaper concepts, a window-fit service that holds up under real resize/rotate, and a Welcome Center that surfaces genuinely useful live state — all ahead of adding new surface area.
 
 ## Open qualification work
 
@@ -29,7 +32,7 @@ The maintained baseline remains Debian, Ubuntu, Kali Linux and Alpine. The sourc
 | Hexagon HTP / QNN | Experimental research only; managed HTP extension is disabled | The public extension package needs its broker/launcher; operator coverage, numerical correctness, safe lifecycle, thermal control, reproducible packaging and independent clean-device tests remain open. |
 | Stable Diffusion | Constrained CPU/Vulkan preview | Repeatable output validation across models, memory budgets, guest profiles and longer runs. |
 | ADT from Xfce | Shared Termux/PRoot build-to-device path is validated; Xfce-originated workflow is not formally qualified | Validate the same build, signing, deploy and device verification flow from inside the guest desktop. |
-| Native GTK Manager | Guest lifecycle, service/boot and graphics actions exist | Complete install/uninstall and diagnostics flows only if they can preserve the same CLI safety contracts. |
+| Native GTK Manager | Guest lifecycle (start/stop/restart/uninstall), service/boot, diagnostics and graphics actions exist; install wizard and SSH panel remain open | Complete the install wizard and SSH panel only if they preserve the same CLI safety contracts. |
 | Browser Control Center | Loopback-only guest start/stop with confirmation and durable cancellable jobs | Additional actions require separate threat modelling, explicit typed plans and independent tests; remote/LAN access is not a target. |
 | Termux package channel | Stable APT package channel unavailable | A future package route requires a reproducible build, signing, repository metadata, update/rollback tests and a separately verified publishing process. |
 
