@@ -206,9 +206,8 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
               নিজস্ব Mesa Zink/Freedreno পথকে প্রাধান্য দেয় — Debian Trixie-তে
               যাচাইকৃত Turnip পেলোড থাকে। বাকি সব জায়গায় VirGL হোস্টের মধ্য
               দিয়ে সামঞ্জস্যের পথ সরবরাহ করে। সক্রিয় রেন্ডারার সবসময় আপনার
-              ডিভাইস ও প্যাকেজ সেটের উপর নির্ভর করে, তাই{" "}
-              <code>glxinfo -B</code> দিয়ে যাচাই করা কাজের অংশ, পরে ভাবা বিষয়
-              নয়।
+              ডিভাইস ও প্যাকেজ সেটের উপর নির্ভর করে, তাই <code>glxinfo -B</code>{" "}
+              দিয়ে যাচাই করা কাজের অংশ, পরে ভাবা বিষয় নয়।
             </p>
           </div>
         </header>
@@ -266,10 +265,10 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
             <p>
               PRoot কনটেইনার সাধারণ ডিরেক্টরি-ট্রি হওয়ায় ব্যাকআপ মানে একটি
               আর্কাইভ অপারেশন, আনইনস্টল মানে ডিলিট। টার্মাক্সে অনুমতি থাকলেও
-              পরিচালিত গেস্টে অ্যান্ড্রয়েডের ভাগ করা সংরক্ষণস্থান পূর্বনির্ধারিতভাবে
-              যুক্ত হয় না। প্রয়োজনীয় ফোল্ডারের জন্য `ternux storage grant
-              /sdcard/DIRECTORY` ব্যবহার করুন; পুরো স্টোরেজ খুলতে স্পষ্টভাবে
-              `ternux storage allow-all` চালাতে হবে।
+              পরিচালিত গেস্টে অ্যান্ড্রয়েডের ভাগ করা সংরক্ষণস্থান
+              পূর্বনির্ধারিতভাবে যুক্ত হয় না। প্রয়োজনীয় ফোল্ডারের জন্য `ternux
+              storage grant /sdcard/DIRECTORY` ব্যবহার করুন; পুরো স্টোরেজ খুলতে
+              স্পষ্টভাবে `ternux storage allow-all` চালাতে হবে।
             </p>
           </div>
         </header>
@@ -316,8 +315,9 @@ const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "প্ল�
           <article class="info-card">
             <h3>দৈনন্দিন নিয়ন্ত্রণ</h3>
             <p>
-              <code>tx start</code>, <code>tx stop</code>,{" "}<code>tx status</code>
-              , <code>tx logs</code> — ওয়ার্কস্টেশনের স্থায়ী ইন্টারফেস।
+              <code>tx start</code>, <code>tx stop</code>,{" "}
+              <code>tx status</code>, <code>tx logs</code> — ওয়ার্কস্টেশনের
+              স্থায়ী ইন্টারফেস।
             </p>
             <a class="card-link" href={baseUrl("/bn/docs/USAGE.html")}>
               দৈনন্দিন ব্যবহার ↗

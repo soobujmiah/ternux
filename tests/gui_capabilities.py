@@ -7,26 +7,25 @@ constraint tests/gui_cli.sh and tests/palette_consistency.py already work
 around by parsing rather than importing).
 """
 import ast
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 errors = []
 
 
-def load_operation_allowed():
+def load_function(name):
     source = (REPO_ROOT / "lib/ternux-gui.py").read_text()
     tree = ast.parse(source)
     function = next(
-        (node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "operation_allowed"),
+        (node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name),
         None,
     )
     if function is None:
-        errors.append("lib/ternux-gui.py: no operation_allowed() function found")
+        errors.append(f"lib/ternux-gui.py: no {name}() function found")
         return None
     namespace: dict = {}
-    exec(compile(ast.Module(body=[function], type_ignores=[]), "<operation_allowed>", "exec"), namespace)
-    return namespace["operation_allowed"]
+    exec(compile(ast.Module(body=[function], type_ignores=[]), f"<{name}>", "exec"), namespace)
+    return namespace[name]
 
 
 def check(label, actual, expected):
@@ -35,8 +34,9 @@ def check(label, actual, expected):
 
 
 def main() -> int:
-    operation_allowed = load_operation_allowed()
-    if operation_allowed is None:
+    operation_allowed = load_function("operation_allowed")
+    install_job = load_function("install_job")
+    if operation_allowed is None or install_job is None:
         for error in errors:
             print(f"FAIL {error}")
         return 1
@@ -64,12 +64,21 @@ def main() -> int:
         True,
     )
 
+    # The reply `tx manager job status` really prints: the record is nested
+    # under `result`. Reading it at the top level left the wizard waiting forever.
+    record = {"state": "SUCCEEDED", "phase": "complete"}
+    if install_job({"command": "manager.job.status", "status": "ok", "result": {"found": True, "job": record}}) != record:
+        errors.append("install_job() does not find the job inside `result`")
+    for unknown in ({"result": {"found": False}}, {"found": True, "job": record}, {"result": None}, {}):
+        if install_job(unknown) is not None:
+            errors.append(f"install_job() invented a job from {unknown!r}")
+
     if errors:
         for error in errors:
             print(f"FAIL {error}")
         print(f"GTK capability gating: FAIL ({len(errors)} mismatches)")
         return 1
-    print("GTK capability gating: PASS — operation_allowed() fails open on fetch error and closed on an unlisted or disallowed operation")
+    print("GTK capability gating: PASS — operation_allowed() fails open on fetch error and closed on an unlisted or disallowed operation; install_job() reads the nested job record")
     return 0
 
 

@@ -114,12 +114,17 @@ tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
 tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
-tx manager info | state | benchmark | verify [--json]
+tx manager info | state | benchmark | verify | update check [--json]
+tx manager repair [--idempotency-key KEY] [--json]
+tx manager extension list [--json]
 tx manager backend show | backend set NAME | gpu show [--json]
 tx manager theme show | theme list | theme set NAME [--json]
 tx manager wallpaper list | wallpaper set NAME [--json]
-tx manager profile show | logs list [--json]
+tx manager profile show | profile list | profile load NAME [--json]
+tx manager profile save NAME [--idempotency-key KEY] [--json]
+tx manager logs list | logs clear [--idempotency-key KEY] [--json]
 tx manager storage status | storage list [--json]
+tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -214,7 +219,10 @@ disable|remove` একই স্থায়ী রেকর্ড ও `crontab`
 `--id`, `--name`, `--operation`, `--schedule` (একটি পাঁচ-ফিল্ডের `cron`
 `expression`, প্রতিটি ফিল্ডের রেঞ্জ-যাচাই করা) এবং ঐচ্ছিক `--timezone`
 (একটি `IANA` `zone`, ডিফল্টে ডিভাইসের বর্তমান `zone`) ও `--enabled`
-(না দিলে `job` নিষ্ক্রিয় অবস্থায় তৈরি হয়); `update` কোনো বিদ্যমান
+(না দিলে `job` নিষ্ক্রিয় অবস্থায় তৈরি হয়)। `cronie` প্রতিটি `job`
+ডিভাইসের নিজের ঘড়ি অনুযায়ী চালায়: অন্য কোনো `--timezone` দিলে তা রেকর্ডে
+থাকে কিন্তু **প্রয়োগ হয় না**, এবং কমান্ড তা জানিয়ে দেয় (`JSON`-এ
+`timezone_applied` হয় `false`); `update` কোনো বিদ্যমান
 `job`-এর নাম/`schedule`/`timezone` বদলায়, সেটি কোন `operation` চালায় তা
 স্পর্শ না করেই; `enable`/`disable` কোনো `job`-এর `crontab` `trigger`
 টগল করে, প্রতিটি একটি `# ternux:cron:<id>` `marker` `comment` সহ, যাতে

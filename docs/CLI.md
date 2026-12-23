@@ -111,12 +111,17 @@ tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
 tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
-tx manager info | state | benchmark | verify [--json]
+tx manager info | state | benchmark | verify | update check [--json]
+tx manager repair [--idempotency-key KEY] [--json]
+tx manager extension list [--json]
 tx manager backend show | backend set NAME | gpu show [--json]
 tx manager theme show | theme list | theme set NAME [--json]
 tx manager wallpaper list | wallpaper set NAME [--json]
-tx manager profile show | logs list [--json]
+tx manager profile show | profile list | profile load NAME [--json]
+tx manager profile save NAME [--idempotency-key KEY] [--json]
+tx manager logs list | logs clear [--idempotency-key KEY] [--json]
 tx manager storage status | storage list [--json]
+tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -209,7 +214,9 @@ shell-management surface this project avoids elsewhere. `create` takes
 `--id`, `--name`, `--operation`, `--schedule` (a five-field cron
 expression, range-validated per field) and optional `--timezone` (an IANA
 zone, defaulting to the device's current zone) and `--enabled` (a job is
-created disabled unless given); `update` changes name/schedule/timezone on
+created disabled unless given). `cronie` runs every job on the device's own
+clock: a different `--timezone` is recorded but **not** applied, and the
+command says so (`timezone_applied` is `false` in JSON); `update` changes name/schedule/timezone on
 an existing job without touching which operation it runs; `enable`/
 `disable` toggle a job's crontab trigger, each paired with a `# ternux:cron:
 <id>` marker comment so it can be found and removed without ever touching

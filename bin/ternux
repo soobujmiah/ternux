@@ -174,6 +174,7 @@ if [ -z "$_TNX_LIB_DIR" ]; then
   exit 1
 fi
 
+unset _TNX_JSON_GUARD_DIR
 . "$_TNX_LIB_DIR/core.sh"
 
 # --- Lazy-load a library module by name ------------------------------------
@@ -273,6 +274,9 @@ declare -a _TNX_ARGS=()
 _HELP_REQUESTED=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    # Everything after `--` belongs to the command being run (for example
+    # `tx distro exec debian -- node --version`), never to Ternux itself.
+    --)          _TNX_ARGS+=("$@"); break ;;
     --json)      TERNUX_JSON=1; shift ;;
     --verbose)   TERNUX_VERBOSE=1; shift ;;
     --quiet)     TERNUX_QUIET=1; shift ;;
@@ -314,5 +318,15 @@ if [ $# -eq 0 ]; then
   _tnx_use "help" && tnx_help ""; exit 0
 fi
 
+_tnx_emit_command_error() {
+  tnx_json_object "error" "error" "message" "$1" "requested_command" "$COMMAND"
+}
+
 COMMAND="$1"; shift
-_tnx_dispatch "$COMMAND" "$@"
+[ "${TERNUX_JSON:-0}" != 1 ] || trap _tnx_json_guard_cleanup EXIT
+case "$COMMAND" in
+  # The manager family reports its own typed errors, and some of its commands
+  # replace this process, so it is not wrapped here.
+  manager|control|web|gui|tui) _tnx_dispatch "$COMMAND" "$@" ;;
+  *) tnx_json_guard _tnx_emit_command_error _tnx_dispatch "$COMMAND" "$@" ;;
+esac

@@ -125,9 +125,8 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
             <h3>Install and switch</h3>
             <p>
               <code>tx distro install NAME</code> provisions a guest; several
-              profiles can be installed in one pass with{" "}
-              <code>--distros</code>. Each guest keeps its own display, state,
-              and workspace record.
+              profiles can be installed in one pass with <code>--distros</code>.
+              Each guest keeps its own display, state, and workspace record.
             </p>
             <a class="card-link" href={baseUrl("/distributions/")}>
               Compare the distributions ↗
@@ -243,8 +242,8 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="panel">
             <h3>VirGL (compatibility)</h3>
             <p>
-              A shared host VirGL renderer with guest <code>virpipe</code>{" "}
-              Mesa. It works across more devices but renders through an extra
+              A shared host VirGL renderer with guest <code>virpipe</code> Mesa.
+              It works across more devices but renders through an extra
               translation layer, and the software fallback path is not verified
               on every profile.
             </p>
@@ -271,8 +270,8 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
               archive operation and uninstall is a delete operation. Managed
               guests receive no Android shared-storage bind by default, even
               when Termux has permission. Grant only required subdirectories
-              with `ternux storage grant /sdcard/DIRECTORY`; use
-              `ternux storage allow-all` only for deliberate full-tree access.
+              with `ternux storage grant /sdcard/DIRECTORY`; use `ternux storage
+              allow-all` only for deliberate full-tree access.
             </p>
           </div>
         </header>
@@ -328,9 +327,9 @@ const breadcrumbs = [{ label: "Home", path: "/" }, { label: "Platform" }];
           <article class="info-card">
             <h3>Daily controls</h3>
             <p>
-              <code>tx start</code>, <code>tx stop</code>,{" "}<code>tx status</code>
-              , <code>tx logs</code> — the permanent interface to the
-              workstation.
+              <code>tx start</code>, <code>tx stop</code>,{" "}
+              <code>tx status</code>, <code>tx logs</code> — the permanent
+              interface to the workstation.
             </p>
             <a class="card-link" href={baseUrl("/docs/USAGE.html")}>
               Daily use guide ↗

@@ -116,7 +116,13 @@ _tnx_profile_load() {
   local name="${1:-default}" f
   _tnx_profile_path "$name" || return $?
   f="$_TNX_PROFILE_PATH"
-  [ ! -f "$f" ] && { tnx_fail "Profile not found: $name"; _tnx_profile_list; return 1; }
+  [ ! -f "$f" ] && {
+    tnx_fail "Profile not found: $name"
+    # The list is a hint for a person; in JSON mode it would replace the error
+    # with an unrelated "list" result.
+    [ "${TERNUX_JSON:-0}" = "1" ] || _tnx_profile_list
+    return 1
+  }
 
   [ "${TERNUX_JSON:-0}" = "1" ] && {
     local content

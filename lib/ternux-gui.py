@@ -91,12 +91,22 @@ def operation_allowed(capabilities: dict | None, operation_id: str) -> bool:
     return isinstance(clients, list) and "gtk" in clients
 
 
+def install_job(response: dict) -> dict | None:
+    """The job record inside a `manager.job.status` reply, or None when the
+    job is unknown. The record sits under the reply's `result` key."""
+    result = response.get("result")
+    if not isinstance(result, dict) or result.get("found") is not True:
+        return None
+    job = result.get("job")
+    return job if isinstance(job, dict) else None
+
+
 def current_guest_plan_id(name: str) -> str | None:
     """Fetches a guest's current manager.guest.* plan_id fresh (never
     cached), since the typed CLI operation rejects a stale one."""
     try:
         snapshot = run_cli_json("manager", "guests")
-    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
         return None
     for row in snapshot.get("guests") or []:
         if isinstance(row, dict) and row.get("name") == name:
@@ -470,7 +480,7 @@ class BackendSection(Gtk.Box):
 
     def _on_set_clicked(self, _button):
         choice = self.combo.get_active_text() or "auto"
-        self._run(["backend", "set", choice], "set", 60)
+        self._run(["manager", "backend", "set", choice], "set", 60)
 
     def _run(self, args: list, label: str, timeout: int):
         for button in (self.set_button, self.update_button):
@@ -493,7 +503,7 @@ class BackendSection(Gtk.Box):
     def refresh(self):
         def worker():
             try:
-                info = run_cli_json("backend")
+                info = run_cli_json("manager", "backend", "show")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 info = {}
             GLib.idle_add(self._apply_refresh, info)
@@ -503,6 +513,7 @@ class BackendSection(Gtk.Box):
     def _apply_refresh(self, info: dict):
         backend, gpu = info.get("backend", "?"), info.get("gpu", "?")
         self.info_label.set_text(f"Current: {backend} ({gpu})")
+        self.set_button.set_sensitive(operation_allowed(self.window.capabilities, "manager.backend.set"))
         return False
 
 
@@ -1060,6 +1071,8 @@ class InstallWizardDialog(Gtk.Dialog):
         self.manager = window
         self.job_id: str | None = None
         self._poll_source: int | None = None
+        # A worker may answer after the dialog is destroyed.
+        self._closed = False
         self.set_default_size(320, 0)
 
         box = self.get_content_area()
@@ -1084,7 +1097,11 @@ class InstallWizardDialog(Gtk.Dialog):
         self.show_all()
 
     def run_and_destroy(self):
-        self.run()
+        # Install answers with OK, which would end run() and destroy the
+        # progress view just as the job starts.
+        while self.run() == Gtk.ResponseType.OK:
+            pass
+        self._closed = True
         if self._poll_source is not None:
             GLib.source_remove(self._poll_source)
         self.destroy()
@@ -1121,28 +1138,43 @@ class InstallWizardDialog(Gtk.Dialog):
             self.cancel_button.set_label("Close")
             return False
         self.job_id = job_id
+        # The install runs as its own durable job, so closing this window
+        # never stops it; leaving Close disabled only trapped the user.
+        self.cancel_button.set_sensitive(True)
+        self.cancel_button.set_label("Close")
         self.status_label.set_text(f"Install job {job_id[:8]}… queued.")
         self._poll_source = GLib.timeout_add_seconds(2, self._poll)
         return False
 
     def _poll(self):
-        try:
-            result = run_cli_json("manager", "job", "status", self.job_id, timeout=10)
-            job = result.get("job") if result.get("found") else None
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-            job = None
+        """One-shot timer: reads the job off the GTK thread; _apply_poll
+        schedules the next read only once this one has answered."""
+        self._poll_source = None
+
+        def worker():
+            try:
+                job = install_job(run_cli_json("manager", "job", "status", self.job_id, timeout=10))
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                job = None
+            GLib.idle_add(self._apply_poll, job)
+
+        threading.Thread(target=worker, daemon=True).start()
+        return False
+
+    def _apply_poll(self, job: dict | None):
+        if self._closed:
+            return False
         if job is None:
             self.status_label.set_text(f"Install job {self.job_id[:8]}… status unavailable; check `tx manager job status {self.job_id}`.")
-            return True
+            self._poll_source = GLib.timeout_add_seconds(2, self._poll)
+            return False
         state, phase = job.get("state"), job.get("phase", "")
         self.status_label.set_text(f"Install job {self.job_id[:8]}…: {state} ({phase})")
-        if state in ("SUCCEEDED", "FAILED", "CANCELLED"):
-            self._poll_source = None
-            self.cancel_button.set_sensitive(True)
-            self.cancel_button.set_label("Close")
+        if state in ("SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED"):
             self.manager.refresh()
             return False
-        return True
+        self._poll_source = GLib.timeout_add_seconds(2, self._poll)
+        return False
 
 
 class ManagerWindow(Gtk.Window):

@@ -154,12 +154,13 @@ class TernuxTUI:
     def reload(self):
         self.capabilities = fetch_capabilities()
         rows: list[Row] = []
+        read_error = ""
 
         try:
             guests = run_cli_json("manager", "guests").get("guests", [])
             displays = run_cli_json("manager", "displays").get("guests", [])
         except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError) as exc:
-            self.status = f"Could not read manager state: {exc}"
+            read_error = f"Could not read manager state: {exc}"
             guests, displays = [], []
 
         display_by_name = {
@@ -262,8 +263,8 @@ class TernuxTUI:
         rows.append(Row("  Run diagnostics", "", self.run_doctor, "manager.doctor"))
 
         self.rows = rows
-        if not self.status.startswith("Could not read"):
-            self.status = "Ready.  [↑/↓ or j/k] move  [enter] act  [R] refresh  [q] quit"
+        # Decided from this read alone, so the error clears once a read works.
+        self.status = read_error or "Ready.  [↑/↓ or j/k] move  [enter] act  [R] refresh  [q] quit"
         self.clamp_cursor()
 
     def clamp_cursor(self):

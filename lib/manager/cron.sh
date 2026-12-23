@@ -227,28 +227,29 @@ tnx_manager_cron_enable() {
 }
 
 tnx_manager_cron_disable() {
-  local job="$1" marker existing filtered now read_rc
+  local job="$1" marker existing filtered now read_rc was_enabled=no
   [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
   marker="$(_tnx_manager_cron_marker "$job")"
   existing="$(crontab -l 2>/dev/null)"
   now="$( __tnx_ts )"
   _tnx_schedule_read_job "$job"; read_rc=$?
   [ "$read_rc" -eq 0 ] || [ "$read_rc" -eq 2 ] || { tnx_fail "Ternux's own schedule job record for '$job' is unsafe or malformed; inspect it before disabling."; return 1; }
+  # The crontab line goes first: if it cannot be removed, the record must keep
+  # saying the job is enabled, because it is.
+  if printf '%s\n' "$existing" | grep -qxF "$marker"; then
+    was_enabled=yes
+    filtered="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
+    printf '%s\n' "$filtered" | crontab - || { tnx_fail "Could not update the crontab; the job remains enabled."; return 1; }
+  fi
   # Only touch the record if one already exists; disabling a job that was
   # never enabled must not conjure a fresh record out of nothing.
   if [ "$read_rc" -eq 0 ]; then
     _tnx_schedule_write_job "$job" "${TNX_CRON_JOB_NAME[$job]}" "${TNX_SCHEDULE_PROVIDER_OPERATION[$job]}" "${TNX_CRON_JOB_SCHEDULE[$job]}" "$(tnx_detect_timezone)" false "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
       { tnx_fail "Could not write Ternux's own schedule job record for '$job'."; return 1; }
   fi
-  if ! printf '%s\n' "$existing" | grep -qxF "$marker"; then
-    if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "no"
-    else tnx_info "Cron job '$job' was not enabled."; fi
-    return 0
-  fi
-  filtered="$(printf '%s\n' "$existing" | awk -v m="$marker" '$0==m{skip=1;next} skip==1{skip=0;next} {print}')"
-  printf '%s\n' "$filtered" | crontab - || { tnx_fail "Could not update the crontab; the job remains enabled."; return 1; }
-  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "yes"
-  else tnx_ok "Cron job '$job' disabled."; fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.cron.disable" "ok" "job" "$job" "was_enabled" "$was_enabled"
+  elif [ "$was_enabled" = yes ]; then tnx_ok "Cron job '$job' disabled."
+  else tnx_info "Cron job '$job' was not enabled."; fi
 }
 
 # ---------------------------------------------------------------------------
@@ -334,6 +335,18 @@ _tnx_schedule_validate_timezone() {
   return 0
 }
 
+# cronie runs every managed line on the device clock. A per-job CRON_TZ line is
+# not written: cron applies it to every line that follows, so it would move the
+# user's own entries too. Until that is solved, say plainly when the stored
+# timezone is not the one cron will use.
+_tnx_schedule_timezone_applied() {
+  [ "$1" = "$(tnx_detect_timezone)" ] && echo true || echo false
+}
+_tnx_schedule_warn_timezone() {
+  [ "$(_tnx_schedule_timezone_applied "$1")" = true ] ||
+    tnx_warn "cron runs on this device's clock ($(tnx_detect_timezone)); '$1' is recorded but not applied to the schedule."
+}
+
 # Installs (or replaces) one job's managed crontab line, preserving every
 # unrelated line byte-for-byte -- mirrors tnx_manager_cron_enable's own
 # install step but keyed on any job id, not just backup-create, and replaces
@@ -381,22 +394,27 @@ tnx_manager_schedule_create() {
   _tnx_schedule_read_job "$id"; read_rc=$?
   [ "$read_rc" -eq 2 ] || { tnx_manager_error "ALREADY_EXISTS" "A scheduled job named '$id' already exists; use 'tx manager schedule update' instead."; return 1; }
 
+  # Checked before anything is written: a record saying enabled=true for a job
+  # that never reached cron would claim a backup runs when it does not.
+  [ "$enabled" != true ] || tnx_has_cmd crontab || { tnx_manager_error "DEPENDENCY_MISSING" "crontab is not installed. Install it with: pkg install cronie" 69; return 69; }
+
   now="$( __tnx_ts )"
   _tnx_schedule_write_job "$id" "$name" "$operation_id" "$schedule" "$timezone" "$enabled" "$now" "$now" ||
     { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
 
   if [ "$enabled" = true ]; then
-    tnx_has_cmd crontab || { tnx_manager_error "DEPENDENCY_MISSING" "crontab is not installed. Install it with: pkg install cronie" 69; return 69; }
     _tnx_manager_cron_ensure_daemon || daemon_warning=1
     _tnx_schedule_install_crontab_line "$id" "$schedule" "$command" || {
+      _tnx_schedule_write_job "$id" "$name" "$operation_id" "$schedule" "$timezone" false "$now" "$now" || true
       tnx_manager_error "INTERNAL" "Could not update the crontab for job '$id'."
       return 1
     }
   fi
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
-    tnx_json_object "manager.schedule.create" "ok" "id" "$id" "enabled" "$enabled" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+    tnx_json_object "manager.schedule.create" "ok" "id" "$id" "enabled" "$enabled" "timezone_applied" "$(_tnx_schedule_timezone_applied "$timezone")" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
   else
     tnx_ok "Scheduled job '$id' created ($schedule, $timezone)."
+    _tnx_schedule_warn_timezone "$timezone"
     [ "$enabled" != true ] || [ -z "$daemon_warning" ] || tnx_info "cronie's crond is not running, so this job will not execute until it is."
   fi
 }
@@ -440,8 +458,11 @@ tnx_manager_schedule_update() {
       }
     fi
   fi
-  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.update" "ok" "id" "$id" "schedule" "$schedule" "timezone" "$timezone"
-  else tnx_ok "Scheduled job '$id' updated ($schedule, $timezone)."; fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.update" "ok" "id" "$id" "schedule" "$schedule" "timezone" "$timezone" "timezone_applied" "$(_tnx_schedule_timezone_applied "$timezone")"
+  else
+    tnx_ok "Scheduled job '$id' updated ($schedule, $timezone)."
+    _tnx_schedule_warn_timezone "$timezone"
+  fi
 }
 
 # manager.schedule.enable / manager.schedule.disable (mutating). Generalize
@@ -464,17 +485,20 @@ tnx_manager_schedule_enable() {
   tnx_has_cmd crontab || { tnx_manager_error "DEPENDENCY_MISSING" "crontab is not installed. Install it with: pkg install cronie" 69; return 69; }
   _tnx_manager_cron_ensure_daemon || daemon_warning=1
 
-  now="$( __tnx_ts )"
-  _tnx_schedule_write_job "$id" "${_TNX_SCHEDULE_JOB_FIELDS[2]}" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "${_TNX_SCHEDULE_JOB_FIELDS[5]}" true "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
-    { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
+  # The crontab line goes in first, so a failure here leaves the record
+  # describing what is really installed.
   _tnx_schedule_install_crontab_line "$id" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "$command" || {
     tnx_manager_error "INTERNAL" "Could not update the crontab for job '$id'."
     return 1
   }
+  now="$( __tnx_ts )"
+  _tnx_schedule_write_job "$id" "${_TNX_SCHEDULE_JOB_FIELDS[2]}" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "${_TNX_SCHEDULE_JOB_FIELDS[5]}" true "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
+    { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
-    tnx_json_object "manager.schedule.enable" "ok" "id" "$id" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
+    tnx_json_object "manager.schedule.enable" "ok" "id" "$id" "timezone_applied" "$(_tnx_schedule_timezone_applied "${_TNX_SCHEDULE_JOB_FIELDS[5]}")" "daemon_running" "$([ -z "$daemon_warning" ] && echo true || echo false)"
   else
     tnx_ok "Scheduled job '$id' enabled."
+    _tnx_schedule_warn_timezone "${_TNX_SCHEDULE_JOB_FIELDS[5]}"
     [ -z "$daemon_warning" ] || tnx_info "cronie's crond is not running, so this job will not execute until it is."
   fi
 }
@@ -490,10 +514,10 @@ tnx_manager_schedule_disable() {
     *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before disabling."; return 1 ;;
   esac
 
+  _tnx_schedule_remove_crontab_line "$id" || { tnx_manager_error "INTERNAL" "Could not update the crontab; job '$id' remains enabled."; return 1; }
   now="$( __tnx_ts )"
   _tnx_schedule_write_job "$id" "${_TNX_SCHEDULE_JOB_FIELDS[2]}" "${_TNX_SCHEDULE_JOB_FIELDS[3]}" "${_TNX_SCHEDULE_JOB_FIELDS[4]}" "${_TNX_SCHEDULE_JOB_FIELDS[5]}" false "${_TNX_SCHEDULE_JOB_FIELDS[7]}" "$now" ||
     { tnx_manager_error "INTERNAL" "Could not write the scheduled job record for '$id'."; return 1; }
-  _tnx_schedule_remove_crontab_line "$id" || { tnx_manager_error "INTERNAL" "Could not update the crontab; job '$id' remains enabled."; return 1; }
   if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.disable" "ok" "id" "$id"
   else tnx_ok "Scheduled job '$id' disabled."; fi
 }

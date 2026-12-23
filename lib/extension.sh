@@ -37,6 +37,9 @@ tnx_cmd_extension() {
       esac
     fi
     {
+      # The guest does not inherit the host's flags; only `list` has a
+      # machine-readable form, so only it is asked for one.
+      case "$subcmd" in list|ls) [ "${TERNUX_JSON:-0}" != 1 ] || printf 'TERNUX_JSON=1\n' ;; *) printf 'TERNUX_JSON=0\n' ;; esac
       # The extension module is streamed to the guest as a standalone script,
       # so include the shared terminal formatter it uses for list output.
       cat "$module_dir/core.sh" || exit 1
@@ -73,8 +76,42 @@ _tnx_extension_guest_dispatch() {
   esac
 }
 
+# One entry per registered workload. `installed` is true only for a directory
+# whose manifest names the release this registry manages, the same ownership
+# test `repair` and `remove` use.
+_tnx_extension_list_json() {
+  local workload key items="[" count=0 dest installed
+  for workload in "${TNX_WORKLOAD_IDS[@]}"; do
+    [ "$count" -eq 0 ] || items+=","
+    count=$((count + 1))
+    items+="{"
+    for key in id display_name backends support_status availability availability_note release_tag; do
+      if [ "$key" = id ]; then _tnx_json_escape "$workload"
+      else _tnx_json_escape "$(tnx_workload_get "$workload" "$key" 2>/dev/null || true)"; fi
+      items+="\"$key\":\"$TNX_JSON_ESCAPED\","
+    done
+    dest="$HOME/.local/opt/ternux-extensions/$workload"
+    installed=false
+    if [ -d "$dest" ] && [ ! -L "$dest" ] &&
+       grep -Fq '"artifact": "'"$(tnx_workload_get "$workload" release_tag)"'"' "$dest/build-manifest.json" 2>/dev/null; then
+      installed=true
+    fi
+    items+="\"installed\":$installed}"
+  done
+  items+="]"
+  tnx_json_init
+  tnx_json_add "command" "extension"
+  tnx_json_add "status" "ok"
+  tnx_json_add "timestamp" "$(__tnx_ts)"
+  tnx_json_add "version" "$TERNUX_VERSION"
+  tnx_json_add_raw "count" "$count"
+  tnx_json_add_raw "extensions" "$items"
+  tnx_json_end
+}
+
 _tnx_extension_list() {
   local workload label backends status availability note
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then _tnx_extension_list_json; return $?; fi
   printf 'Ternux extensions:\n'
   for workload in "${TNX_WORKLOAD_IDS[@]}"; do
     label="$(tnx_workload_get "$workload" display_name)"
@@ -95,7 +132,7 @@ _tnx_extension_list() {
   tnx_print_two_col 'ADT' 'Releases are managed by ADT; see tx guides'
 }
 
-_tnx_extension_fail() { printf '%s[FAIL]%s  %s\n' "$TNX_CR" "$TNX_C0" "$*" >&2; }
+_tnx_extension_fail() { _tnx_json_guard_note "$*"; printf '%s[FAIL]%s  %s\n' "$TNX_CR" "$TNX_C0" "$*" >&2; }
 _tnx_extension_ok() { printf '%s[ OK ]%s  %s\n' "$TNX_CG" "$TNX_C0" "$*"; }
 
 _tnx_extension_archive_links_safe() {
@@ -165,6 +202,7 @@ _tnx_extension_install() {
   mapfile -t required_executables < <(tnx_workload_get "$name" required_executables)
   mapfile -t required_files < <(tnx_workload_get "$name" required_files)
   mapfile -t required_directories < <(tnx_workload_get "$name" required_directories)
+  mapfile -t post_install_notes < <(tnx_workload_get "$name" post_install_notes)
 
   if [ "$(uname -s 2>/dev/null)" != Linux ] || [ "$(uname -m 2>/dev/null)" != aarch64 ] ||
      ! getconf GNU_LIBC_VERSION >/dev/null 2>&1; then

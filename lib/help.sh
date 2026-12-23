@@ -192,12 +192,17 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
        tx manager schedule enable|disable --id ID
        tx manager schedule remove --id ID
-       tx manager info | state | benchmark | verify
+       tx manager info | state | benchmark | verify | update check
+       tx manager repair [--idempotency-key KEY]
+       tx manager extension list
        tx manager backend show | backend set NAME | gpu show
        tx manager theme show | theme list | theme set NAME
        tx manager wallpaper list | wallpaper set NAME
-       tx manager profile show | logs list
+       tx manager profile show | profile list | profile load NAME
+       tx manager profile save NAME [--idempotency-key KEY]
+       tx manager logs list | logs clear [--idempotency-key KEY]
        tx manager storage status | storage list
+       tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY]
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,
