@@ -42,6 +42,7 @@ tnx_help() {
   tnx_help_tree_row password '[startup|sudo]'
   tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
   tnx_help_tree_row gui '[stop] · native GTK Manager window on the Termux desktop'
+  tnx_help_tree_row tui '· terminal UI over the same manager API (works over SSH)'
   tnx_help_tree_row web '[--no-open] · browser Control Center (local web UI, 127.0.0.1 only)'
   tnx_help_tree_row control '[--no-open] · older name for `tx web`, still supported'
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
@@ -121,6 +122,34 @@ run yourself, so nothing here can do more than the CLI already allows.
 session it opened. If the native GUI dependencies are missing, `tx gui`
 offers to install them on the spot. Window output is logged to
 $PREFIX/tmp/ternux/gui.log.
+HELP
+}
+
+tnx_help_tui() {
+  cat <<'HELP'
+Usage: tx tui
+
+Open the Ternux Manager in the terminal. It is the same manager interface
+`tx gui` (native GTK window) and `tx web` (browser Control Center) provide,
+drawn with curses instead -- so it needs no X11 display and no browser, and
+works over a plain SSH session.
+
+Keys:
+  up/down, j/k   move between entries
+  enter          run the highlighted action
+  r              restart the highlighted guest
+  u              uninstall the highlighted guest (asks first)
+  R              refresh now
+  q              quit
+
+It manages installed guests, the optional manager service and its
+Termux:Boot autostart, SSH, configuration backups, scheduled jobs and
+diagnostics. Every action runs the same typed `tx manager ...` operation you
+could type yourself, so the terminal UI can never do more than the CLI
+already allows; entries the manager does not expose to this client are shown
+dimmed rather than hidden.
+
+Needs Python 3 (`pkg install python`); curses ships with it.
 HELP
 }
 

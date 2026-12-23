@@ -105,12 +105,12 @@ assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','mana
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
-assert by_id['manager.doctor']['access']=='read-only' and by_id['manager.doctor']['argument_count']==0 and by_id['manager.doctor']['clients']==['cli','gtk']
-assert by_id['manager.schedule.list']['access']=='read-only' and by_id['manager.schedule.list']['argument_count']==0 and by_id['manager.schedule.list']['clients']==['cli','gtk']
+assert by_id['manager.doctor']['access']=='read-only' and by_id['manager.doctor']['argument_count']==0 and by_id['manager.doctor']['clients']==['cli','gtk','tui']
+assert by_id['manager.schedule.list']['access']=='read-only' and by_id['manager.schedule.list']['argument_count']==0 and by_id['manager.schedule.list']['clients']==['cli','gtk','tui']
 assert by_id['manager.schedule.create']['access']=='mutating' and by_id['manager.schedule.create']['argument_count']==6 and by_id['manager.schedule.create']['clients']==['cli','gtk']
 assert by_id['manager.schedule.update']['access']=='mutating' and by_id['manager.schedule.update']['argument_count']==4 and by_id['manager.schedule.update']['clients']==['cli','gtk']
-assert by_id['manager.schedule.enable']['access']=='mutating' and by_id['manager.schedule.enable']['argument_count']==1 and by_id['manager.schedule.enable']['clients']==['cli','gtk']
-assert by_id['manager.schedule.disable']['access']=='mutating' and by_id['manager.schedule.disable']['argument_count']==1 and by_id['manager.schedule.disable']['clients']==['cli','gtk']
+assert by_id['manager.schedule.enable']['access']=='mutating' and by_id['manager.schedule.enable']['argument_count']==1 and by_id['manager.schedule.enable']['clients']==['cli','gtk','tui']
+assert by_id['manager.schedule.disable']['access']=='mutating' and by_id['manager.schedule.disable']['argument_count']==1 and by_id['manager.schedule.disable']['clients']==['cli','gtk','tui']
 assert by_id['manager.schedule.remove']['access']=='mutating' and by_id['manager.schedule.remove']['argument_count']==1 and by_id['manager.schedule.remove']['clients']==['cli','gtk']
 assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli']
 assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
@@ -126,24 +126,24 @@ assert by_id['manager.cron.disable']['access']=='mutating' and by_id['manager.cr
 assert by_id['manager.guest.restart']['access']=='mutating' and by_id['manager.guest.restart']['argument_count']==2
 assert by_id['manager.guest.start']['access']=='mutating' and by_id['manager.guest.start']['argument_count']==2
 assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.guest.stop']['argument_count']==2
-assert by_id['manager.guest.restart']['clients']==['cli','gtk','control_center']
-assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center']
-assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','gtk']
+assert by_id['manager.guest.restart']['clients']==['cli','gtk','control_center','tui']
+assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center','tui'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center','tui']
+assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','gtk','tui']
 assert by_id['manager.guest.install']['access']=='mutating' and by_id['manager.guest.install']['argument_count']==1 and by_id['manager.guest.install']['clients']==['cli','gtk']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
 assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
 assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
 assert by_id['manager.boot.status']['access']=='read-only'
 assert by_id['manager.status']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.backup']['clients']==['cli','gtk']
-assert by_id['manager.backup.create']['clients']==['cli','gtk']
-assert by_id['manager.backup.recover']['clients']==['cli','gtk']
-assert by_id['manager.backup.remove']['clients']==['cli','gtk']
+assert by_id['manager.backup']['clients']==['cli','gtk','tui']
+assert by_id['manager.backup.create']['clients']==['cli','gtk','tui']
+assert by_id['manager.backup.recover']['clients']==['cli','gtk','tui']
+assert by_id['manager.backup.remove']['clients']==['cli','gtk','tui']
 assert by_id['manager.backup.restore']['clients']==['cli','gtk']
 assert by_id['manager.backup.remove']['access']=='mutating' and by_id['manager.backup.remove']['argument_count']==1
-assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.boot.enable']['clients']==['cli','gtk'] and by_id['manager.boot.disable']['clients']==['cli','gtk'] and by_id['manager.boot.status']['clients']==['cli','gtk']
-assert by_id['manager.start']['clients']==['cli','gtk']
+assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot','tui']
+assert by_id['manager.boot.enable']['clients']==['cli','gtk','tui'] and by_id['manager.boot.disable']['clients']==['cli','gtk','tui'] and by_id['manager.boot.status']['clients']==['cli','gtk','tui']
+assert by_id['manager.start']['clients']==['cli','gtk','tui']
 assert by_id['manager.restart']['clients']==['cli']
 assert all(by_id[op]['access']=='mutating' and by_id[op]['argument_count']==0 for op in ('manager.start','manager.stop','manager.restart'))
 PY

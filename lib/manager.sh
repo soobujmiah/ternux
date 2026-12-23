@@ -105,43 +105,43 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
 )
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.adb]="cli"
-  [manager.backup]="cli,gtk"
-  [manager.backup.create]="cli,gtk"
-  [manager.backup.recover]="cli,gtk"
-  [manager.backup.remove]="cli,gtk"
+  [manager.backup]="cli,gtk,tui"
+  [manager.backup.create]="cli,gtk,tui"
+  [manager.backup.recover]="cli,gtk,tui"
+  [manager.backup.remove]="cli,gtk,tui"
   [manager.backup.restore]="cli,gtk"
-  [manager.boot.disable]="cli,gtk"
-  [manager.boot.enable]="cli,gtk"
-  [manager.boot.status]="cli,gtk"
-  [manager.capabilities]="cli,managerd,control_center_snapshot"
+  [manager.boot.disable]="cli,gtk,tui"
+  [manager.boot.enable]="cli,gtk,tui"
+  [manager.boot.status]="cli,gtk,tui"
+  [manager.capabilities]="cli,managerd,control_center_snapshot,tui"
   [manager.cron]="cli"
   [manager.cron.disable]="cli"
   [manager.cron.enable]="cli"
-  [manager.displays]="cli,gtk,managerd,control_center_snapshot"
-  [manager.doctor]="cli,gtk"
+  [manager.displays]="cli,gtk,managerd,control_center_snapshot,tui"
+  [manager.doctor]="cli,gtk,tui"
   [manager.guest.install]="cli,gtk"
-  [manager.guest.restart]="cli,gtk,control_center"
-  [manager.guest.start]="cli,gtk,control_center"
-  [manager.guest.stop]="cli,gtk,control_center"
-  [manager.guest.uninstall]="cli,gtk"
-  [manager.guests]="cli,managerd,control_center_snapshot"
+  [manager.guest.restart]="cli,gtk,control_center,tui"
+  [manager.guest.start]="cli,gtk,control_center,tui"
+  [manager.guest.stop]="cli,gtk,control_center,tui"
+  [manager.guest.uninstall]="cli,gtk,tui"
+  [manager.guests]="cli,managerd,control_center_snapshot,tui"
   [manager.job.status]="cli"
   [manager.migrate.apply]="cli"
   [manager.migrate.recover]="cli"
   [manager.restart]="cli"
   [manager.schedule.create]="cli,gtk"
-  [manager.schedule.disable]="cli,gtk"
-  [manager.schedule.enable]="cli,gtk"
-  [manager.schedule.list]="cli,gtk"
+  [manager.schedule.disable]="cli,gtk,tui"
+  [manager.schedule.enable]="cli,gtk,tui"
+  [manager.schedule.list]="cli,gtk,tui"
   [manager.schedule.remove]="cli,gtk"
   [manager.schedule.update]="cli,gtk"
-  [manager.ssh]="cli,gtk"
+  [manager.ssh]="cli,gtk,tui"
   [manager.ssh.enroll]="cli,gtk"
-  [manager.ssh.start]="cli,gtk"
-  [manager.ssh.stop]="cli,gtk"
-  [manager.start]="cli,gtk"
+  [manager.ssh.start]="cli,gtk,tui"
+  [manager.ssh.stop]="cli,gtk,tui"
+  [manager.start]="cli,gtk,tui"
   [manager.status]="cli,gtk,managerd,control_center_snapshot"
-  [manager.stop]="cli,gtk"
+  [manager.stop]="cli,gtk,tui"
 )
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.backup.create]="mutating"
@@ -1087,6 +1087,24 @@ TNXMANAGERBOOT
 # removed: it is already in released documentation and in the pinned
 # installer's own docs, so dropping it would break a published command for
 # no benefit.
+# `tx tui` -- the terminal client of the same Management API. Needs only
+# Python 3 (curses is stdlib), no X11 and no browser, so it is the one
+# full manager interface that works over a plain SSH session.
+tnx_cmd_tui() {
+  local script="${_TNX_LIB_DIR}/ternux-tui.py"
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx tui"; return 2; }
+  [ -f "$script" ] || { tnx_fail "Terminal UI is missing: $script"; return 69; }
+  if ! command -v python3 >/dev/null 2>&1; then
+    tnx_fail "The terminal UI needs Python 3. Install it with: pkg install python"
+    return 69
+  fi
+  if ! python3 -c 'import curses' >/dev/null 2>&1; then
+    tnx_fail "The terminal UI needs Python's curses module, which this Python build is missing."
+    return 69
+  fi
+  exec python3 "$script"
+}
+
 tnx_cmd_web() {
   local script="${_TNX_LIB_DIR}/control_center.py"
   [ "$#" -le 1 ] || { tnx_fail "Usage: tx web [--no-open]"; return 2; }

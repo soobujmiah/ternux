@@ -91,6 +91,7 @@ source; they are not in the withdrawn v2.0.0 APT package. JSON payloads use
 proof.
 
 ```bash
+tx tui
 tx manager status [--json]
 tx manager guests [--json]
 tx manager displays [--json]
@@ -401,6 +402,27 @@ identity-verified pidfile, the same discipline `tx manager ssh stop` uses, so
 it never signals a stale or reused PID. `tx stop`/`tx distro stop` only
 manage guest desktops (`:1`-`:4`); they do not touch the native `:0` session,
 so `tx gui stop` is the only way to close it from the CLI.
+
+### `tx tui`
+
+Open the Ternux Manager in the terminal. It is the same manager interface
+`tx gui` (native GTK window) and `tx web` (browser Control Center) provide,
+drawn with curses instead -- so it needs no X11 display and no browser, and
+works over a plain SSH session. It manages installed guests, the optional
+manager service and its Termux:Boot autostart, SSH, configuration backups,
+scheduled jobs and diagnostics. Every action runs the same typed
+`tx manager ...` operation you could type yourself, so the terminal UI can
+never do more than the CLI already allows; entries the manager does not
+expose to this client are shown dimmed rather than hidden. Needs Python 3
+(`pkg install python`); curses ships with it.
+
+Keys: up/down or `j`/`k` to move, `enter` to run the highlighted action,
+`r` to restart the highlighted guest, `u` to uninstall it (asks first),
+`R` to refresh now, `q` to quit.
+
+```bash
+tx tui
+```
 
 ### `tx web`
 
