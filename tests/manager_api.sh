@@ -101,7 +101,7 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.list','manager.schedule.remove','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.list','manager.schedule.remove','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
@@ -135,7 +135,12 @@ assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.s
 assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
 assert by_id['manager.boot.status']['access']=='read-only'
 assert by_id['manager.status']['clients']==['cli','gtk','managerd','control_center_snapshot']
-assert by_id['manager.backup']['clients']==['cli']
+assert by_id['manager.backup']['clients']==['cli','gtk']
+assert by_id['manager.backup.create']['clients']==['cli','gtk']
+assert by_id['manager.backup.recover']['clients']==['cli','gtk']
+assert by_id['manager.backup.remove']['clients']==['cli','gtk']
+assert by_id['manager.backup.restore']['clients']==['cli','gtk']
+assert by_id['manager.backup.remove']['access']=='mutating' and by_id['manager.backup.remove']['argument_count']==1
 assert by_id['manager.displays']['clients']==['cli','gtk','managerd','control_center_snapshot']
 assert by_id['manager.boot.enable']['clients']==['cli','gtk'] and by_id['manager.boot.disable']['clients']==['cli','gtk'] and by_id['manager.boot.status']['clients']==['cli','gtk']
 assert by_id['manager.start']['clients']==['cli','gtk']
@@ -1355,6 +1360,22 @@ if env TERNUX_STATE_DIR="$TMP/state-boot-crond" HOME="$TMP/home-boot-crond" bash
   grep -n "exec .*manager start" "$script" | cut -d: -f1 > "$2/exec-line"
   [ "$(cat "$2/crond-line")" -lt "$(cat "$2/exec-line")" ] || exit 1
 ' _ "$ROOT" "$TMP"; then ok 'tx manager boot enable also starts crond on reboot if cronie is already installed, before starting the manager service'; else not_ok 'tx manager boot enable also starts crond on reboot if cronie is already installed, before starting the manager service'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-backup-remove" HOME="$TMP/home-backup-remove" bash -c '
+  . "$1/lib/manager.sh"
+  if tnx_cmd_manager backup remove "not-a-valid-id" >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager backup remove "../../etc" >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager backup remove "20261223T000000Z-1" >/dev/null 2>&1; then exit 1; fi
+  create1="$(TERNUX_JSON=1 tnx_cmd_manager backup create)" || exit 1
+  bid="$(printf "%s" "$create1" | python3 -c "import json,sys; print(json.load(sys.stdin)[\"backup_id\"])")" || exit 1
+  list1="$(TERNUX_JSON=1 tnx_cmd_manager backup)" || exit 1
+  printf "%s" "$list1" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"backup_count\"]==1"
+  remove1="$(TERNUX_JSON=1 tnx_cmd_manager backup remove "$bid")" || exit 1
+  printf "%s" "$remove1" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"backup_id\"]==\"$bid\""
+  list2="$(TERNUX_JSON=1 tnx_cmd_manager backup)" || exit 1
+  printf "%s" "$list2" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"backup_count\"]==0"
+  if tnx_cmd_manager backup remove "$bid" >/dev/null 2>&1; then exit 1; fi
+' _ "$ROOT"; then ok 'manager.backup.remove deletes exactly the named backup, rejects malformed/path-traversal/nonexistent ids, and refuses a repeat removal'; else not_ok 'manager.backup.remove deletes exactly the named backup, rejects malformed/path-traversal/nonexistent ids, and refuses a repeat removal'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

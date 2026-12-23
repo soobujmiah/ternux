@@ -301,11 +301,17 @@ class ManagerServiceSection(Gtk.Box):
         return False
 
     def refresh(self):
-        try:
-            boot = run_cli_json("manager", "boot", "status")
-            self.boot_enabled = boot.get("enabled") == "yes"
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-            self.boot_enabled = False
+        def worker():
+            try:
+                boot = run_cli_json("manager", "boot", "status")
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                boot = None
+            GLib.idle_add(self._apply_refresh, boot)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_refresh(self, boot: dict | None):
+        self.boot_enabled = bool(boot) and boot.get("enabled") == "yes"
         self.boot_label.set_text(f"Boot autostart: {'enabled' if self.boot_enabled else 'disabled'}")
         self.boot_button.set_label("Disable boot" if self.boot_enabled else "Enable boot")
         capabilities = self.window.capabilities
@@ -313,6 +319,7 @@ class ManagerServiceSection(Gtk.Box):
         self.stop_button.set_sensitive(operation_allowed(capabilities, "manager.stop"))
         boot_operation = "manager.boot.disable" if self.boot_enabled else "manager.boot.enable"
         self.boot_button.set_sensitive(operation_allowed(capabilities, boot_operation))
+        return False
 
 
 class SSHSection(Gtk.Box):
@@ -393,10 +400,16 @@ class SSHSection(Gtk.Box):
         return False
 
     def refresh(self):
-        try:
-            status = run_cli_json("manager", "ssh")
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-            status = {}
+        def worker():
+            try:
+                status = run_cli_json("manager", "ssh")
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                status = {}
+            GLib.idle_add(self._apply_refresh, status)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_refresh(self, status: dict):
         installed = status.get("sshd_installed")
         running = status.get("sshd_running")
         port = status.get("port")
@@ -414,6 +427,7 @@ class SSHSection(Gtk.Box):
         self.start_button.set_sensitive(operation_allowed(capabilities, "manager.ssh.start"))
         self.stop_button.set_sensitive(operation_allowed(capabilities, "manager.ssh.stop"))
         self.enroll_button.set_sensitive(operation_allowed(capabilities, "manager.ssh.enroll"))
+        return False
 
 
 class BackendSection(Gtk.Box):
@@ -477,12 +491,19 @@ class BackendSection(Gtk.Box):
         return False
 
     def refresh(self):
-        try:
-            info = run_cli_json("backend")
-            backend, gpu = info.get("backend", "?"), info.get("gpu", "?")
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-            backend, gpu = "?", "?"
+        def worker():
+            try:
+                info = run_cli_json("backend")
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                info = {}
+            GLib.idle_add(self._apply_refresh, info)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_refresh(self, info: dict):
+        backend, gpu = info.get("backend", "?"), info.get("gpu", "?")
         self.info_label.set_text(f"Current: {backend} ({gpu})")
+        return False
 
 
 class DiagnosticsSection(Gtk.Box):
@@ -745,6 +766,204 @@ class ScheduleRow(Gtk.Box):
         threading.Thread(target=worker, daemon=True).start()
 
 
+class BackupRow(Gtk.Box):
+    def __init__(self, window: "ManagerWindow", section: "BackupSection", backup: dict):
+        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.window = window
+        self.section = section
+        self.backup_id = backup.get("id", "?")
+        self.manifest_hash = backup.get("manifest_hash")
+
+        label = Gtk.Label(label=self.backup_id, xalign=0)
+        label.set_line_wrap(True)
+        self.pack_start(label, True, True, 0)
+
+        self.restore_button = Gtk.Button(label="Restore")
+        self.restore_button.connect("clicked", self._on_restore)
+        self.pack_start(self.restore_button, False, False, 0)
+        if not self.manifest_hash:
+            self.restore_button.set_sensitive(False)
+        else:
+            self.restore_button.set_sensitive(
+                operation_allowed(window.capabilities, "manager.backup.restore")
+            )
+
+        self.remove_button = Gtk.Button(label="Remove")
+        self.remove_button.connect("clicked", self._on_remove)
+        self.pack_start(self.remove_button, False, False, 0)
+        self.remove_button.set_sensitive(operation_allowed(window.capabilities, "manager.backup.remove"))
+
+    def _on_remove(self, _button):
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"Permanently delete backup '{self.backup_id}'?",
+        )
+        dialog.format_secondary_text("This cannot be undone.")
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        remove_button = dialog.add_button("Delete", Gtk.ResponseType.OK)
+        remove_button.get_style_context().add_class("destructive-action")
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK:
+            return
+        self.restore_button.set_sensitive(False)
+        self.remove_button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action("manager", "backup", "remove", self.backup_id, timeout=15)
+            GLib.idle_add(self._on_remove_done, ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_remove_done(self, ok: bool):
+        if not ok:
+            self.window.status_label.set_text(
+                "Backup removal failed; check `tx manager backup remove` for details."
+            )
+        self.section.refresh()
+        return False
+
+    def _on_restore(self, _button):
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"Restore backup '{self.backup_id}'?",
+        )
+        dialog.format_secondary_text(
+            "This overwrites ternux's current configuration with this backup's contents. "
+            "It is refused if it would overwrite a running guest's profile."
+        )
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        restore_button = dialog.add_button("Restore", Gtk.ResponseType.OK)
+        restore_button.get_style_context().add_class("destructive-action")
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK:
+            return
+        self.restore_button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action("manager", "backup", "restore", "--apply", self.manifest_hash, timeout=30)
+            GLib.idle_add(self._on_done, ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_done(self, ok: bool):
+        if not ok:
+            self.window.status_label.set_text(
+                "Backup restore failed; check `tx manager backup restore` for details."
+            )
+        self.section.refresh()
+        return False
+
+
+class BackupSection(Gtk.Box):
+    """Native GTK panel wrapping `tx manager backup`'s read-only inventory,
+    `backup create`, `backup restore --apply`, and `backup recover`.
+    Mirrors ScheduleSection's list-of-rows pattern. Restore is confirmed
+    through a modal dialog since it overwrites ternux's own configuration
+    state (never a guest's actual PRoot rootfs, which stays out of scope --
+    see lib/manager/backup.sh's own allowlist).
+    """
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.get_style_context().add_class("gui-section")
+
+        header_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header = Gtk.Label(label="Backup")
+        header.set_xalign(0)
+        header.get_style_context().add_class("section-title")
+        header_row.pack_start(header, True, True, 0)
+        self.recover_button = Gtk.Button(label="Recover")
+        self.recover_button.connect("clicked", self._on_recover_clicked)
+        header_row.pack_start(self.recover_button, False, False, 0)
+        self.create_button = Gtk.Button(label="Create backup")
+        self.create_button.connect("clicked", self._on_create_clicked)
+        header_row.pack_start(self.create_button, False, False, 0)
+        self.pack_start(header_row, False, False, 0)
+
+        self.status_label = Gtk.Label(label="")
+        self.status_label.set_xalign(0)
+        self.status_label.set_line_wrap(True)
+        self.status_label.get_style_context().add_class("body-copy")
+        self.pack_start(self.status_label, False, False, 0)
+
+        self.backup_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.pack_start(self.backup_list, False, False, 0)
+
+        self.refresh()
+
+    def _buttons(self):
+        return (self.recover_button, self.create_button)
+
+    def _on_create_clicked(self, _button):
+        for button in self._buttons():
+            button.set_sensitive(False)
+        self.create_button.set_label("Creating…")
+
+        def worker():
+            ok = run_cli_action("manager", "backup", "create", timeout=30)
+            GLib.idle_add(self._on_action_done, "create", ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_recover_clicked(self, _button):
+        for button in self._buttons():
+            button.set_sensitive(False)
+
+        def worker():
+            ok = run_cli_action("manager", "backup", "recover", timeout=30)
+            GLib.idle_add(self._on_action_done, "recover", ok)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_action_done(self, label: str, ok: bool):
+        self.create_button.set_label("Create backup")
+        if not ok:
+            self.window.status_label.set_text(
+                f"Backup {label} failed; check `tx manager backup {label}` for details."
+            )
+        self.refresh()
+        return False
+
+    def refresh(self):
+        def worker():
+            try:
+                result = run_cli_json("manager", "backup")
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                result = {}
+            GLib.idle_add(self._apply_refresh, result)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_refresh(self, result: dict):
+        backups = result.get("backups") if isinstance(result.get("backups"), list) else None
+
+        for child in list(self.backup_list.get_children()):
+            self.backup_list.remove(child)
+        if backups is None:
+            self.status_label.set_text("Backup status unavailable; check `tx manager backup`.")
+        elif not backups:
+            self.status_label.set_text("No backups yet.")
+        else:
+            self.status_label.set_text(f"{len(backups)} backup(s); newest last.")
+            for backup in backups:
+                self.backup_list.pack_start(BackupRow(self.window, self, backup), False, False, 0)
+        self.backup_list.show_all()
+
+        capabilities = self.window.capabilities
+        self.create_button.set_sensitive(operation_allowed(capabilities, "manager.backup.create"))
+        self.recover_button.set_sensitive(operation_allowed(capabilities, "manager.backup.recover"))
+        return False
+
+
 class ScheduleSection(Gtk.Box):
     """Native GTK panel for the general multi-job scheduler (SCHED-001
     second slice). Lists every job `manager.schedule.list` reports --
@@ -788,10 +1007,16 @@ class ScheduleSection(Gtk.Box):
         self.refresh()
 
     def refresh(self):
-        try:
-            result = run_cli_json("manager", "schedule", "list")
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-            result = {}
+        def worker():
+            try:
+                result = run_cli_json("manager", "schedule", "list")
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
+                result = {}
+            GLib.idle_add(self._apply_refresh, result)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_refresh(self, result: dict):
         jobs = result.get("jobs") if isinstance(result.get("jobs"), list) else None
 
         for child in list(self.job_list.get_children()):
@@ -915,7 +1140,7 @@ class ManagerWindow(Gtk.Window):
     def __init__(self):
         super().__init__(title="Ternux Manager")
         self.get_style_context().add_class("ternux-manager")
-        self.set_default_size(360, 420)
+        self.set_default_size(460, 620)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.connect("destroy", lambda *_: Gtk.main_quit())
         self.capabilities: dict | None = None
@@ -953,22 +1178,53 @@ class ManagerWindow(Gtk.Window):
         self.guest_list.set_margin_start(12)
         self.guest_list.set_margin_end(12)
         self.guest_list.set_margin_top(8)
-        outer.pack_start(self.guest_list, True, True, 0)
+        outer.pack_start(self.guest_list, False, False, 0)
         self.rows: dict[str, GuestRow] = {}
 
-        sections = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        sections.set_margin_start(12)
-        sections.set_margin_end(12)
+        # Management sections are categorized behind a sidebar+stack instead
+        # of one long always-visible column -- with Backup and Schedule
+        # added alongside the original sections, stacking everything
+        # vertically made the window grow taller than many phone screens'
+        # work area, which also made dialogs opened from a section deep in
+        # that overflow (e.g. the schedule "New job..." dialog) hard to
+        # reach. Only one category's sections render at a time now, and the
+        # whole stack sits in a scrolled window as a safety net regardless.
+        stack = Gtk.Stack()
+        stack.set_transition_type(Gtk.StackTransitionType.SLIDE_UP_DOWN)
+        stack.set_transition_duration(120)
+
+        services_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        services_page.set_margin_start(12)
+        services_page.set_margin_end(12)
         self.service_section = ManagerServiceSection(self)
-        sections.pack_start(self.service_section, False, False, 0)
+        services_page.pack_start(self.service_section, False, False, 0)
         self.ssh_section = SSHSection(self)
-        sections.pack_start(self.ssh_section, False, False, 0)
+        services_page.pack_start(self.ssh_section, False, False, 0)
+        self.backup_section = BackupSection(self)
+        services_page.pack_start(self.backup_section, False, False, 0)
         self.schedule_section = ScheduleSection(self)
-        sections.pack_start(self.schedule_section, False, False, 0)
-        sections.pack_start(BackendSection(self), False, False, 0)
+        services_page.pack_start(self.schedule_section, False, False, 0)
+        stack.add_titled(services_page, "services", "Services")
+
+        system_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        system_page.set_margin_start(12)
+        system_page.set_margin_end(12)
+        system_page.pack_start(BackendSection(self), False, False, 0)
         self.diagnostics_section = DiagnosticsSection(self)
-        sections.pack_start(self.diagnostics_section, False, False, 0)
-        outer.pack_start(sections, False, False, 0)
+        system_page.pack_start(self.diagnostics_section, False, False, 0)
+        stack.add_titled(system_page, "system", "System")
+
+        sidebar = Gtk.StackSidebar()
+        sidebar.set_stack(stack)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.add(stack)
+
+        stack_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        stack_row.pack_start(sidebar, False, False, 0)
+        stack_row.pack_start(scroller, True, True, 0)
+        outer.pack_start(stack_row, True, True, 0)
 
         self.status_label = Gtk.Label(label="")
         self.status_label.set_xalign(0)
@@ -1006,6 +1262,9 @@ class ManagerWindow(Gtk.Window):
             .gui-section {{ border-top: 1px solid {border}; padding: 8px 0; }}
             .section-title {{ color: {fg}; font-size: 11px; font-weight: 700; }}
             button:focus {{ outline: 2px solid {accent}; outline-offset: 1px; }}
+            stacksidebar {{ background-color: {surface}; border-right: 1px solid {border}; }}
+            stacksidebar row {{ color: {muted}; padding: 8px 12px; }}
+            stacksidebar row:selected {{ background-color: {accent_dark}; color: {fg}; }}
         """.format(**palette)).encode("utf-8"))
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
@@ -1016,27 +1275,55 @@ class ManagerWindow(Gtk.Window):
         return True
 
     def refresh(self):
-        self.capabilities = fetch_capabilities()
-        self.install_button.set_sensitive(operation_allowed(self.capabilities, "manager.guest.install"))
+        def worker():
+            capabilities = fetch_capabilities()
+            try:
+                status = run_cli_json("manager", "status")
+                displays = run_cli_json("manager", "displays")
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError) as exc:
+                GLib.idle_add(self._apply_refresh_error, capabilities, str(exc))
+                return
+            GLib.idle_add(self._apply_refresh, capabilities, status, displays)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _refresh_sections(self):
         self.service_section.refresh()
         self.ssh_section.refresh()
+        self.backup_section.refresh()
         self.schedule_section.refresh()
         self.diagnostics_section.refresh()
-        try:
-            status = run_cli_json("manager", "status")
-            displays = run_cli_json("manager", "displays")
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError) as exc:
-            self.status_label.set_text(f"Could not read manager state: {exc}")
-            return
+
+    def _apply_refresh_error(self, capabilities: dict | None, message: str):
+        self.capabilities = capabilities
+        self.install_button.set_sensitive(operation_allowed(self.capabilities, "manager.guest.install"))
+        self._refresh_sections()
+        self.status_label.set_text(f"Could not read manager state: {message}")
+        return False
+
+    def _apply_refresh(self, capabilities: dict | None, status: dict, displays: dict):
+        self.capabilities = capabilities
+        self.install_button.set_sensitive(operation_allowed(self.capabilities, "manager.guest.install"))
+        self._refresh_sections()
         running = status.get("running_desktops", [])
         self.summary_label.set_text(
             f"{status.get('installed_guest_count', 0)} guest(s) installed · {len(running)} running"
         )
+        # Order rows by assigned display number, not by the CLI's own
+        # alphabetical guest ordering -- a list reading "alpine :4, debian
+        # :1, kali :3, ubuntu :2" looks mis-numbered to anyone scanning the
+        # display column. A guest with no assigned display sorts last.
+        entries = sorted(
+            (entry for entry in displays.get("guests", []) if entry.get("name")),
+            key=lambda entry: (
+                entry.get("target_display") is None,
+                entry.get("target_display") or 0,
+                entry.get("name"),
+            ),
+        )
         current_names = set()
-        for entry in displays.get("guests", []):
-            name = entry.get("name")
-            if not name:
-                continue
+        for position, entry in enumerate(entries):
+            name = entry["name"]
             current_names.add(name)
             row = self.rows.get(name)
             if row is None:
@@ -1044,6 +1331,7 @@ class ManagerWindow(Gtk.Window):
                 self.rows[name] = row
                 self.guest_list.pack_start(row, False, False, 0)
                 row.show_all()
+            self.guest_list.reorder_child(row, position)
             busy = row.action_button.get_label() in ("Starting…", "Stopping…", "Restarting…") or row.uninstall_button.get_label() == "…"
             if not busy:
                 row.update(bool(entry.get("running")), entry.get("current_display"))
@@ -1053,6 +1341,7 @@ class ManagerWindow(Gtk.Window):
         for stale_name in [name for name in self.rows if name not in current_names]:
             self.rows.pop(stale_name).destroy()
         self.status_label.set_text("")
+        return False
 
     def on_action_done(self, name: str, operation: str, ok: bool):
         if not ok:

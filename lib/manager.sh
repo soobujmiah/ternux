@@ -28,6 +28,7 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.backup]=tnx_manager_backup
   [manager.backup.create]=tnx_manager_op_backup_create
   [manager.backup.recover]=tnx_manager_op_backup_recover
+  [manager.backup.remove]=tnx_manager_op_backup_remove
   [manager.backup.restore]=tnx_manager_op_backup_restore
   [manager.boot.disable]=tnx_manager_op_boot_disable
   [manager.boot.enable]=tnx_manager_op_boot_enable
@@ -67,6 +68,7 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.backup]="Read-only inventory of allowlisted configuration state and existing backup archives."
   [manager.backup.create]="Create a configuration backup archive."
   [manager.backup.recover]="Recover an interrupted configuration restore journal."
+  [manager.backup.remove]="Permanently delete one backup archive by its exact ID."
   [manager.backup.restore]="Restore a previously inspected backup using its exact manifest digest."
   [manager.boot.disable]="Disable optional Termux:Boot autostart for the manager service."
   [manager.boot.enable]="Enable optional Termux:Boot autostart for the manager service and, if already installed, cronie's crond."
@@ -103,10 +105,11 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
 )
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.adb]="cli"
-  [manager.backup]="cli"
-  [manager.backup.create]="cli"
-  [manager.backup.recover]="cli"
-  [manager.backup.restore]="cli"
+  [manager.backup]="cli,gtk"
+  [manager.backup.create]="cli,gtk"
+  [manager.backup.recover]="cli,gtk"
+  [manager.backup.remove]="cli,gtk"
+  [manager.backup.restore]="cli,gtk"
   [manager.boot.disable]="cli,gtk"
   [manager.boot.enable]="cli,gtk"
   [manager.boot.status]="cli,gtk"
@@ -143,6 +146,7 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.backup.create]="mutating"
   [manager.backup.recover]="mutating"
+  [manager.backup.remove]="mutating"
   [manager.backup.restore]="mutating"
   [manager.boot.disable]="mutating"
   [manager.boot.enable]="mutating"
@@ -168,6 +172,7 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.stop]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
+  [manager.backup.remove]=1
   [manager.backup.restore]=1
   [manager.cron.disable]=1
   [manager.cron.enable]=1
@@ -208,6 +213,7 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
 # reaches its existing implementation through the same typed dispatcher.
 tnx_manager_op_backup_create() { tnx_manager_backup_create; }
 tnx_manager_op_backup_recover() { tnx_manager_backup_recover_pending; }
+tnx_manager_op_backup_remove() { tnx_manager_backup_remove "$1"; }
 tnx_manager_op_backup_restore() { _tnx_manager_idempotent_call manager.backup.restore "$1" -- tnx_manager_backup_restore "$1"; }
 tnx_manager_op_boot_disable() { tnx_cmd_manager_boot disable; }
 tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
@@ -1378,7 +1384,12 @@ tnx_cmd_manager() {
             operation=manager.backup.restore
             shift 2
             ;;
-          *) tnx_fail "Usage: tx manager backup [create|recover|restore --apply sha256:MANIFEST_HASH]"; return 2 ;;
+          remove)
+            [ "$#" -eq 2 ] || { tnx_fail "Usage: tx manager backup remove BACKUP_ID"; return 2; }
+            operation=manager.backup.remove
+            shift
+            ;;
+          *) tnx_fail "Usage: tx manager backup [create|recover|restore --apply sha256:MANIFEST_HASH|remove BACKUP_ID]"; return 2 ;;
         esac
       fi
       ;;
