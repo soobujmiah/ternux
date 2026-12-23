@@ -1,6 +1,6 @@
 ---
 title: "Startup-password KDF migration decision"
-description: "Design constraints and proposed Argon2id migration for Ternux v3.1.0."
+description: "Design, implementation and evidence of the Argon2id startup-password migration."
 lang: "en"
 ---
 
@@ -26,8 +26,8 @@ legacy verification, and replaced duplicated inline guest checks with one
 shared POSIX verifier helper. The host record remains selectively
 bind-mounted into managed guest sessions.
 
-This is a salted one-round digest, not a password KDF. It is not an OS
-security boundary and must not be described as one.
+The legacy record is a salted one-round digest, not a password KDF. Neither
+record makes the startup prompt an OS security boundary.
 
 ## 2. KDF selection
 

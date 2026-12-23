@@ -38,7 +38,7 @@ are a separate, later initiative and do not block this release.
 |---|---|---|
 | Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
 | Bangla input (Avro phonetic, IBus) | IMPLEMENTED | — |
-| Window-fit service (phone-sized work area) | IN_PROGRESS — code reviewed, no defect found; real-device dynamic-resize verified 2026-12-23 (xdotool-driven forced off-bounds move/resize, confirmed via daemon log and screenshots); physical rotation gesture itself not separately exercised | WINDOWFIT-001 |
+| Window-fit service (phone-sized work area) | IMPLEMENTED — code reviewed, no defect found; real-device dynamic-resize verified 2026-12-23 (xdotool-driven forced off-bounds move/resize, confirmed via daemon log and screenshots); physical rotation gesture itself not separately exercised | WINDOWFIT-001 |
 | Theme: Green (only theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator added) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner decision) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — 5 new Green-only concepts (replaced the 30-wallpaper, 15×2 colorway gallery) | WALLPAPER-002 |
@@ -124,7 +124,7 @@ are a separate, later initiative and do not block this release.
 |---|---|---|
 | Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
 | PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
-| KDF migration (Argon2id) | IN_PROGRESS — only the memory-pressure run is open | SECURITY-006 |
+| Startup password hashed with Argon2id, with migration of older records | IMPLEMENTED (one phone test, under memory pressure, not run yet) | SECURITY-006 |
 
 ## Distribution / release
 | Feature | Status | Tracker ID |
