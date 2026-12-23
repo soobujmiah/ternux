@@ -92,16 +92,6 @@ def operation_allowed(capabilities: dict | None, operation_id: str) -> bool:
     return isinstance(clients, list) and "gtk" in clients
 
 
-def install_job(response: dict) -> dict | None:
-    """The job record inside a `manager.job.status` reply, or None when the
-    job is unknown. The record sits under the reply's `result` key."""
-    result = response.get("result")
-    if not isinstance(result, dict) or result.get("found") is not True:
-        return None
-    job = result.get("job")
-    return job if isinstance(job, dict) else None
-
-
 def current_guest_plan_id(name: str) -> str | None:
     """Fetches a guest's current manager.guest.* plan_id fresh (never
     cached), since the typed CLI operation rejects a stale one."""
@@ -585,134 +575,6 @@ class DiagnosticsSection(Gtk.Box):
         self.run_button.set_sensitive(operation_allowed(self.window.capabilities, "manager.doctor"))
 
 
-# The 4 maintained desktop profiles (docs/project/IMPLEMENTATION-STATUS.md);
-# other named recipes and generic OCI images stay CLI-only for now (`tx
-# distro search`/`image-install`), matching this wizard's deliberately
-# narrow v1 scope -- a full profile/workload picker is a separate,
-# larger piece of work, not this slice's job.
-INSTALL_DISTROS = ["debian", "ubuntu", "kali", "alpine"]
-
-
-class NewScheduleDialog(Gtk.Dialog):
-    """New scheduled job dialog for ScheduleSection's "New job..." button,
-    wrapping manager.schedule.create (SCHED-001 second slice). The
-    operation dropdown only offers the same allowlisted operation IDs
-    lib/manager/cron.sh's TNX_SCHEDULE_ALLOWED_OPERATIONS enforces
-    server-side -- this dialog cannot submit anything that allowlist
-    would reject anyway, it just avoids a round-trip rejection for the
-    common case. This is a fast, synchronous CLI call (unlike guest
-    install), so there is no job-status polling: success closes the
-    dialog immediately, failure keeps it open with an error.
-    """
-
-    OPERATIONS = ["manager.backup.create"]
-
-    def __init__(self, window: "ManagerWindow"):
-        super().__init__(title="New scheduled job", transient_for=window, modal=True)
-        # Not `self.window`: GtkDialog's C struct already has a `window`
-        # field (its parent GtkWindow), which PyGObject exposes read-only,
-        # so assigning it raises RuntimeError: field is not writable. The
-        # Gtk.Box-based sections are unaffected, which is why only the two
-        # Gtk.Dialog subclasses broke -- and because the exception was
-        # raised inside a GTK signal handler, PyGObject printed it and
-        # carried on, so the buttons simply looked dead.
-        self.manager = window
-        self.set_default_size(340, 0)
-
-        box = self.get_content_area()
-        box.set_spacing(6)
-        box.set_border_width(12)
-
-        box.pack_start(Gtk.Label(label="Job ID (lowercase letters, digits, hyphens):", xalign=0), False, False, 0)
-        self.id_entry = Gtk.Entry()
-        self.id_entry.set_placeholder_text("e.g. weekly-report")
-        box.pack_start(self.id_entry, False, False, 0)
-
-        box.pack_start(Gtk.Label(label="Name:", xalign=0), False, False, 0)
-        self.name_entry = Gtk.Entry()
-        box.pack_start(self.name_entry, False, False, 0)
-
-        box.pack_start(Gtk.Label(label="Operation:", xalign=0), False, False, 0)
-        self.operation_combo = Gtk.ComboBoxText()
-        for operation_id in self.OPERATIONS:
-            self.operation_combo.append(operation_id, operation_id)
-        self.operation_combo.set_active(0)
-        box.pack_start(self.operation_combo, False, False, 0)
-
-        box.pack_start(Gtk.Label(label="Schedule (five-field cron expression):", xalign=0), False, False, 0)
-        self.schedule_entry = Gtk.Entry()
-        self.schedule_entry.set_text("0 3 * * *")
-        box.pack_start(self.schedule_entry, False, False, 0)
-
-        box.pack_start(Gtk.Label(label="Timezone (blank = device's current zone):", xalign=0), False, False, 0)
-        self.timezone_entry = Gtk.Entry()
-        box.pack_start(self.timezone_entry, False, False, 0)
-
-        self.enabled_check = Gtk.CheckButton(label="Enable immediately")
-        box.pack_start(self.enabled_check, False, False, 0)
-
-        self.status_label = Gtk.Label(label="", xalign=0)
-        self.status_label.set_line_wrap(True)
-        box.pack_start(self.status_label, False, False, 0)
-
-        self.cancel_button = self.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        self.create_button = self.add_button("Create", Gtk.ResponseType.OK)
-        self.create_button.get_style_context().add_class("suggested-action")
-        self.connect("response", self._on_response)
-        self.show_all()
-
-    def run_and_destroy(self):
-        self.run()
-        self.destroy()
-
-    def _fields(self):
-        return (
-            self.id_entry, self.name_entry, self.operation_combo,
-            self.schedule_entry, self.timezone_entry, self.enabled_check,
-            self.cancel_button, self.create_button,
-        )
-
-    def _on_response(self, _dialog, response):
-        if response != Gtk.ResponseType.OK:
-            return
-        job_id = self.id_entry.get_text().strip()
-        name = self.name_entry.get_text().strip()
-        operation_id = self.operation_combo.get_active_id()
-        schedule = self.schedule_entry.get_text().strip()
-        timezone = self.timezone_entry.get_text().strip()
-        if not job_id or not name or not schedule or not operation_id:
-            self.status_label.set_text("Job ID, name, and schedule are required.")
-            return
-        for field in self._fields():
-            field.set_sensitive(False)
-        self.create_button.set_label("Creating…")
-
-        def worker():
-            args = [
-                "manager", "schedule", "create",
-                "--id", job_id, "--name", name,
-                "--operation", operation_id, "--schedule", schedule,
-            ]
-            if timezone:
-                args += ["--timezone", timezone]
-            if self.enabled_check.get_active():
-                args.append("--enabled")
-            ok = run_cli_action(*args, timeout=15)
-            GLib.idle_add(self._on_done, ok)
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _on_done(self, ok: bool):
-        if ok:
-            self.destroy()
-            return False
-        self.status_label.set_text("Could not create the job; check `tx manager schedule create` for details.")
-        self.create_button.set_label("Create")
-        for field in self._fields():
-            field.set_sensitive(True)
-        return False
-
-
 class ScheduleRow(Gtk.Box):
     def __init__(self, window: "ManagerWindow", section: "ScheduleSection", job: dict):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -1022,8 +884,7 @@ class ScheduleSection(Gtk.Box):
         self.refresh()
 
     def _on_new_clicked(self, _button):
-        dialog = NewScheduleDialog(self.window)
-        dialog.run_and_destroy()
+        OperationDialog(self.window, manager_actions.BY_ID["manager.schedule.create"]).run_and_destroy()
         self.refresh()
 
     def refresh(self):
@@ -1056,129 +917,6 @@ class ScheduleSection(Gtk.Box):
         return False
 
 
-class InstallWizardDialog(Gtk.Dialog):
-    """GUI-002 Phase D: the install wizard. Wraps manager.guest.install
-    --background the same way GuestRow.on_uninstall_clicked wraps
-    manager.guest.uninstall -- this dialog's own Install button is the
-    real confirmation gate, matching that operation's model. Unlike
-    uninstall, install is multi-minute and network-dependent, so it
-    always runs through --background and polls manager.job.status for
-    progress instead of blocking synchronously.
-    """
-
-    def __init__(self, window: "ManagerWindow"):
-        super().__init__(title="Install a guest", transient_for=window, modal=True)
-        # See NewScheduleDialog: `self.window` collides with GtkDialog's
-        # own read-only `window` struct field.
-        self.manager = window
-        self.job_id: str | None = None
-        self._poll_source: int | None = None
-        # A worker may answer after the dialog is destroyed.
-        self._closed = False
-        self.set_default_size(320, 0)
-
-        box = self.get_content_area()
-        box.set_spacing(8)
-        box.set_border_width(12)
-
-        box.pack_start(Gtk.Label(label="Choose a distro to install:", xalign=0), False, False, 0)
-        self.distro_combo = Gtk.ComboBoxText()
-        for name in INSTALL_DISTROS:
-            self.distro_combo.append(name, name.capitalize())
-        self.distro_combo.set_active(0)
-        box.pack_start(self.distro_combo, False, False, 0)
-
-        self.status_label = Gtk.Label(label="", xalign=0)
-        self.status_label.set_line_wrap(True)
-        box.pack_start(self.status_label, False, False, 0)
-
-        self.cancel_button = self.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        self.install_button = self.add_button("Install", Gtk.ResponseType.OK)
-        self.install_button.get_style_context().add_class("suggested-action")
-        self.connect("response", self._on_response)
-        self.show_all()
-
-    def run_and_destroy(self):
-        # Install answers with OK, which would end run() and destroy the
-        # progress view just as the job starts.
-        while self.run() == Gtk.ResponseType.OK:
-            pass
-        self._closed = True
-        if self._poll_source is not None:
-            GLib.source_remove(self._poll_source)
-        self.destroy()
-
-    def _on_response(self, _dialog, response):
-        if response != Gtk.ResponseType.OK or self.job_id is not None:
-            return
-        distro = self.distro_combo.get_active_id()
-        if not distro:
-            return
-        self.distro_combo.set_sensitive(False)
-        self.cancel_button.set_sensitive(False)
-        self.install_button.set_sensitive(False)
-        self.install_button.set_label("Starting…")
-        self.status_label.set_text(f"Starting {distro} install…")
-
-        def worker():
-            try:
-                result = run_cli_json(
-                    "manager", "guest", "install", distro,
-                    "--idempotency-key", uuid.uuid4().hex, "--background", timeout=15,
-                )
-                job_id = result.get("job_id") if result.get("status") == "accepted" else None
-            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-                job_id = None
-            GLib.idle_add(self._on_started, job_id)
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _on_started(self, job_id: str | None):
-        if job_id is None:
-            self.status_label.set_text("Could not start the install; check `tx manager guest install` for details.")
-            self.cancel_button.set_sensitive(True)
-            self.cancel_button.set_label("Close")
-            return False
-        self.job_id = job_id
-        # The install runs as its own durable job, so closing this window
-        # never stops it; leaving Close disabled only trapped the user.
-        self.cancel_button.set_sensitive(True)
-        self.cancel_button.set_label("Close")
-        self.status_label.set_text(f"Install job {job_id[:8]}… queued.")
-        self._poll_source = GLib.timeout_add_seconds(2, self._poll)
-        return False
-
-    def _poll(self):
-        """One-shot timer: reads the job off the GTK thread; _apply_poll
-        schedules the next read only once this one has answered."""
-        self._poll_source = None
-
-        def worker():
-            try:
-                job = install_job(run_cli_json("manager", "job", "status", self.job_id, timeout=10))
-            except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
-                job = None
-            GLib.idle_add(self._apply_poll, job)
-
-        threading.Thread(target=worker, daemon=True).start()
-        return False
-
-    def _apply_poll(self, job: dict | None):
-        if self._closed:
-            return False
-        if job is None:
-            self.status_label.set_text(f"Install job {self.job_id[:8]}… status unavailable; check `tx manager job status {self.job_id}`.")
-            self._poll_source = GLib.timeout_add_seconds(2, self._poll)
-            return False
-        state, phase = job.get("state"), job.get("phase", "")
-        self.status_label.set_text(f"Install job {self.job_id[:8]}…: {state} ({phase})")
-        if state in ("SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED"):
-            self.manager.refresh()
-            return False
-        self._poll_source = GLib.timeout_add_seconds(2, self._poll)
-        return False
-
-
 class OperationDialog(Gtk.Dialog):
     """Form, confirmation and result for one row of the shared operation
     table. A change needs a press of its own button, whose label says so; a
@@ -1186,11 +924,14 @@ class OperationDialog(Gtk.Dialog):
 
     def __init__(self, window: "ManagerWindow", action: manager_actions.Action):
         super().__init__(title=action.label, transient_for=window, modal=True)
-        # See NewScheduleDialog for why this is not called `window`.
+        # Not `self.window`: GtkDialog's C struct already has a read-only
+        # field of that name.
         self.manager = window
         self.action = action
         self.inputs: dict = {}
         self.options: dict[str, list] = {}
+        self.repeats: dict = {}
+        self.control: manager_actions.Control | None = None
         self._closed = False
         self.set_default_size(420, 0)
 
@@ -1202,7 +943,13 @@ class OperationDialog(Gtk.Dialog):
         command.set_selectable(True)
         box.pack_start(command, False, False, 0)
         self.form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        box.pack_start(self.form, False, False, 0)
+        # The list of extra software is longer than a phone screen.
+        form_scroller = Gtk.ScrolledWindow()
+        form_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        form_scroller.set_propagate_natural_height(True)
+        form_scroller.set_max_content_height(320)
+        form_scroller.add(self.form)
+        box.pack_start(form_scroller, False, False, 0)
         if action.warning:
             warning = Gtk.Label(label=action.warning, xalign=0)
             warning.set_line_wrap(True)
@@ -1215,11 +962,12 @@ class OperationDialog(Gtk.Dialog):
         self.output.set_monospace(True)
         self.output.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
         scroller = Gtk.ScrolledWindow()
-        scroller.set_min_content_height(200)
+        scroller.set_min_content_height(160)
         scroller.add(self.output)
         box.pack_start(scroller, True, True, 0)
 
         self.add_button("Close", Gtk.ResponseType.CANCEL)
+        self.stop_button = self.add_button("Stop", Gtk.ResponseType.REJECT)
         self.run_button = self.add_button(
             {"read": "Run", "change": "Confirm", "danger": "Yes, do it"}[action.risk], Gtk.ResponseType.OK,
         )
@@ -1228,18 +976,20 @@ class OperationDialog(Gtk.Dialog):
         self.run_button.set_sensitive(False)
         self.connect("response", self._on_response)
         self.show_all()
+        self.stop_button.hide()
 
         self.params = [param for param in action.params if param.source != "plan"]
-        if any(param.source != "text" for param in self.params):
+        self.listed = [param for param in self.params if param.source not in ("text", "secret")]
+        if self.listed:
             self.status.set_text("Reading the current choices…")
             threading.Thread(target=self._load_choices, daemon=True).start()
         else:
             self._build_form({}, "")
 
     def run_and_destroy(self):
-        # Run answers with OK, which would otherwise end the dialog before
-        # its result arrives.
-        while self.run() == Gtk.ResponseType.OK:
+        # Run and Stop answer too, which would otherwise end the dialog
+        # before its result arrives.
+        while self.run() in (Gtk.ResponseType.OK, Gtk.ResponseType.REJECT):
             pass
         self._closed = True
         self.destroy()
@@ -1247,11 +997,10 @@ class OperationDialog(Gtk.Dialog):
     def _load_choices(self):
         options, error = {}, ""
         try:
-            for param in self.params:
-                if param.source != "text":
-                    options[param.name] = manager_actions.choices(param.source, CLIENT_ID)
-                    if not options[param.name]:
-                        error = f"Nothing to choose for “{param.label}” right now."
+            for param in self.listed:
+                options[param.name] = manager_actions.choices(param.source, CLIENT_ID)
+                if not options[param.name] and not param.optional:
+                    error = f"Nothing to choose for “{param.label}” right now."
         except (OSError, RuntimeError, ValueError) as exc:
             error = str(exc)
         GLib.idle_add(self._build_form, options, error)
@@ -1265,8 +1014,14 @@ class OperationDialog(Gtk.Dialog):
         self.options = options
         for param in self.params:
             label = f"{param.label} (optional)" if param.optional else param.label
-            self.form.pack_start(Gtk.Label(label=label, xalign=0), False, False, 0)
-            if param.name in options:
+            self.form.pack_start(self._text(label), False, False, 0)
+            if param.many:
+                widget = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                for item in options[param.name]:
+                    check = Gtk.CheckButton(label=item["label"])
+                    check.item = item
+                    widget.pack_start(check, False, False, 0)
+            elif param.name in options:
                 combo = Gtk.ComboBoxText()
                 for item in options[param.name]:
                     combo.append(item["value"], item["label"])
@@ -1276,21 +1031,46 @@ class OperationDialog(Gtk.Dialog):
                 widget = Gtk.Entry(placeholder_text=param.hint)
             self.inputs[param.name] = widget
             self.form.pack_start(widget, False, False, 0)
-        # Only now, so a choice can fill in the fields that follow it.
-        for name in options:
-            self.inputs[name].set_active(0)
+            if param.source == "secret":
+                # Typed twice: a mistake in the startup password would lock
+                # every shell.
+                again = Gtk.Entry()
+                self.repeats[param.name] = again
+                for entry in (widget, again):
+                    entry.set_visibility(False)
+                    entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+                self.form.pack_start(self._text(f"Repeat: {param.label}"), False, False, 0)
+                self.form.pack_start(again, False, False, 0)
         self.form.show_all()
+        # Only now, so a choice can change the fields that follow it.
+        for param in self.listed:
+            if not param.many:
+                self.inputs[param.name].set_active(0)
         self.run_button.set_sensitive(True)
         if self.action.risk == manager_actions.READ and not self.params:
             self._start()
         return False
+
+    @staticmethod
+    def _text(text: str) -> Gtk.Label:
+        label = Gtk.Label(label=text, xalign=0)
+        label.set_line_wrap(True)
+        return label
 
     def _chosen(self, name: str) -> dict:
         value = self.inputs[name].get_active_id()
         return next((item for item in self.options[name] if item["value"] == value), {})
 
     def _fill_from_choice(self, _combo):
-        for name in self.options:
+        single = [param.name for param in self.listed if not param.many]
+        for param in self.listed:
+            if param.many:
+                fitting = manager_actions.fitting(self.options[param.name], [self._chosen(name) for name in single])
+                for check in self.inputs[param.name].get_children():
+                    check.set_visible(check.item in fitting)
+                    if check.item not in fitting:
+                        check.set_active(False)
+        for name in single:
             for target, value in self._chosen(name).get("fill", {}).items():
                 if target in self.inputs:
                     self.inputs[target].set_text(value)
@@ -1298,11 +1078,21 @@ class OperationDialog(Gtk.Dialog):
     def _on_response(self, _dialog, response):
         if response == Gtk.ResponseType.OK:
             self._start()
+        elif response == Gtk.ResponseType.REJECT and self.control:
+            self.stop_button.set_sensitive(False)
+            self.status.set_text("Stopping…")
+            self.control.cancel()
 
     def _start(self):
         values = {}
+        for name, entry in self.repeats.items():
+            if entry.get_text() != self.inputs[name].get_text():
+                self.status.set_text("The two entries for the same password differ.")
+                return
         for name, widget in self.inputs.items():
-            if name in self.options:
+            if isinstance(widget, Gtk.Box):
+                values[name] = ",".join(check.item["value"] for check in widget.get_children() if check.get_active())
+            elif name in self.options:
                 values[name] = widget.get_active_id() or ""
                 plan = self._chosen(name).get("plan")
                 if plan:
@@ -1311,32 +1101,36 @@ class OperationDialog(Gtk.Dialog):
                 values[name] = widget.get_text()
         self.run_button.set_sensitive(False)
         self.status.set_text("Running…")
+        self.control = manager_actions.Control(CLIENT_ID)
+        self.stop_button.set_sensitive(True)
+        self.stop_button.set_visible(self.action.stoppable)
 
         def worker():
             try:
                 result = manager_actions.run(
                     self.action.id, values, CLIENT_ID,
-                    progress=lambda phase: GLib.idle_add(self._on_progress, phase),
+                    progress=lambda phase: GLib.idle_add(self._on_progress, phase), control=self.control,
                 )
             except (OSError, RuntimeError, ValueError) as exc:
-                result = {"ok": False, "lines": [str(exc)]}
+                result = {"ok": False, "cancelled": False, "lines": [str(exc)]}
             GLib.idle_add(self._on_result, result)
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_progress(self, phase: str):
         if not self._closed:
-            self.status.set_text(f"Running: {phase}…")
+            self.status.set_text(f"{'Stopping' if self.control.requested else 'Running'}: {phase}…")
         return False
 
     def _on_result(self, result: dict):
-        outcome = "Done." if result["ok"] else "Failed."
+        outcome = "Done." if result["ok"] else "Stopped." if result["cancelled"] else "Failed."
         if self.action.risk != manager_actions.READ:
             self.manager.refresh(f"{self.action.label}: {outcome}")
         if self._closed:
             return False
         self.status.set_text(outcome)
         self.output.get_buffer().set_text("\n".join(result["lines"]))
+        self.stop_button.hide()
         self.run_button.set_sensitive(True)
         return False
 
@@ -1595,7 +1389,7 @@ class ManagerWindow(Gtk.Window):
         return False
 
     def on_install_clicked(self, _button):
-        InstallWizardDialog(self).run_and_destroy()
+        OperationDialog(self, manager_actions.BY_ID["manager.guest.install"]).run_and_destroy()
 
 
 def main():

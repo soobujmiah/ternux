@@ -1142,6 +1142,10 @@ _tnx_startup_password_fits() {
 tnx_phase_startup_password() {
   local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest auth_dir
   export -n TERNUX_STARTUP_PASSWORD 2>/dev/null || true
+  if [ -z "$password" ] && tnx_startup_password_exists; then
+    tnx_ok "The existing shared startup password was kept."
+    return 0
+  fi
   [ -n "$password" ] || { tnx_fail "A startup password is required."; return 1; }
   _tnx_startup_password_fits "$password" || { tnx_fail "Startup password must be between 1 and 1024 bytes."; return 1; }
   command -v sha256sum >/dev/null 2>&1 || { tnx_fail "sha256sum is required to configure the startup password."; return 1; }
@@ -4500,7 +4504,7 @@ tnx_install_single() {
     saved_distro="$(tnx_state_get distro 2>/dev/null || true)"
     [ "$distro_explicit" -eq 1 ] || [ -z "$saved_distro" ] || distro_choice="$saved_distro"
 
-    if [ ${#extras[@]} -eq 0 ]; then
+    if [ ${#extras[@]} -eq 0 ] && [ "$workloads_explicit" -eq 0 ]; then
       saved_extras="$(tnx_state_get install_extras 2>/dev/null || true)"
       saved_profile="$(tnx_state_get install_profile 2>/dev/null || true)"
       if [ -n "$saved_extras" ]; then
@@ -4526,7 +4530,7 @@ tnx_install_single() {
   fi
 
   if ! tnx_install_phase_done startup_password "$distro_choice"; then
-    if [ -z "${TERNUX_STARTUP_PASSWORD:-}" ]; then
+    if [ -z "${TERNUX_STARTUP_PASSWORD:-}" ] && { [ "$yes" -eq 0 ] || ! tnx_startup_password_exists; }; then
       tnx_prompt_startup_password 300 || { tnx_fail "Interactive terminal required to set the shared startup password."; return 2; }
     fi
   fi
@@ -4651,7 +4655,8 @@ tnx_install_single() {
   fi
 
   local phases="preflight packages cli native_gui debian root_password user_password startup_password gpu audio_fonts launcher aliases extras phantom verify"
-  local total=14 rc=0 current=0 phase_rc=0 required_failed=0 failed_phase="" failed_current=0 phase="" title=""
+  local -a phase_names=($phases)
+  local total=${#phase_names[@]} rc=0 current=0 phase_rc=0 required_failed=0 failed_phase="" failed_current=0 phase="" title=""
   local -a warning_phases=()
 
   local guest_label
@@ -4704,15 +4709,16 @@ tnx_install_single() {
     # tnx_manager_op_guest_install in lib/manager.sh), report each real
     # install phase name as it starts, giving a GTK/CLI --background caller
     # genuine per-phase progress via 'tx manager job status' instead of a
-    # single flat RUNNING. Cancellation is not supported for install jobs
-    # in this slice -- a future slice can add it the same way Control
-    # Center's browser-only job cancellation already works for guest
-    # start/stop/restart.
+    # single flat RUNNING. 'tx manager job cancel' ends this whole process
+    # group; the guest stays marked "installing", so the next install of it
+    # resumes at the interrupted phase.
     if [ -n "${TNX_INSTALL_JOB_ID:-}" ] && declare -F _tnx_manager_job_set_state >/dev/null 2>&1; then
       _tnx_manager_job_set_state "$TNX_INSTALL_JOB_ID" RUNNING "$phase"
     fi
 
-    if [ "$resume" -eq 1 ] && tnx_install_phase_done "$phase" "$distro_choice"; then
+    # Asking for the native GUI now counts, even if an earlier run skipped it.
+    if [ "$resume" -eq 1 ] && tnx_install_phase_done "$phase" "$distro_choice" &&
+       ! { [ "$phase" = native_gui ] && [ "$native_gui_explicit" -eq 1 ]; }; then
       if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
         printf '[SKIP]  %s already completed\n' "$title" | tnx_frame_stream
       else
@@ -4765,6 +4771,8 @@ tnx_install_single() {
     local install_status="success" optional_summary=""
     local -a install_summary=("Version" "$TERNUX_VERSION" "Backend" "$backend" "User" "$user_name" "Profile" "$profile")
     if [ "${#warning_phases[@]}" -gt 0 ]; then
+      # For a caller that needs to tell this from a failed installation.
+      TNX_INSTALL_READY_WITHOUT="${warning_phases[*]}"
       install_status="warning"
       optional_summary="$(IFS=', '; printf '%s' "${warning_phases[*]}")"
       install_summary+=("Optional setup" "$optional_summary")
@@ -4819,6 +4827,7 @@ tnx_phase_title() {
     preflight)   echo "Preflight checks" ;;
     packages)    echo "Base packages (X11, PulseAudio, PRoot)" ;;
     cli)         echo "Ternux command line tools" ;;
+    native_gui)  echo "Native desktop window (tx gui)" ;;
     debian)
       case "${2:-$(tnx_distro)}" in
         debian) echo "Debian + Xfce" ;;

@@ -38,10 +38,10 @@ tnx_help() {
   tnx_help_tree_row install '[--distro NAME|--distros LIST|--resume|--yes|--all|--with-*]'
   tnx_help_tree_row distro '[list|search|find|install|uninstall|remove|image-install|shell|root|exec]'
   tnx_help_tree_row manager '[status|guests|displays|capabilities|info|state|doctor|verify|repair|benchmark|adb]'
-  tnx_help_tree_row '' 'guest [install|start|stop|restart|uninstall] · job status · distro [list|search|image-install] · migrate [apply|recover]'
+  tnx_help_tree_row '' 'guest [install|start|stop|restart|uninstall] · workload list · job [status|cancel] · distro [list|search|image-install] · migrate [apply|recover]'
   tnx_help_tree_row '' 'backend [show|set|detect|update] · gpu show · theme [show|list|set] · wallpaper [list|current|set|refresh]'
   tnx_help_tree_row '' 'extension [list|install|repair|remove] · storage [status|list|grant|revoke|policy] · profile [show|list|load|save|compare]'
-  tnx_help_tree_row '' 'backup [create|restore|recover|remove] · schedule [list|create|update|enable|disable|run|history|remove] · cron [enable|disable]'
+  tnx_help_tree_row '' 'backup [create|restore|recover|remove] · schedule [list|preview|create|update|enable|disable|run|cancel|history|remove|scripts [approve|revoke]] · cron [enable|disable]'
   tnx_help_tree_row '' 'ssh [start|stop|enroll] · logs [list|show|clear] · update [check|run] · boot [enable|disable|status] · start|stop|restart|serve'
   tnx_help_tree_row auth '[startup|migrate]'
   tnx_help_tree_row password '[startup|sudo]'
@@ -117,8 +117,8 @@ Open the native GTK Ternux Manager window on the Termux desktop (display :0).
 This is the desktop app, not a web page -- for the browser interface use
 `tx web` instead.
 
-It manages installed guests (start, stop, restart, uninstall, and an install
-wizard), the optional manager service and its Termux:Boot autostart, SSH,
+It manages installed guests (start, stop, restart, uninstall, and installing
+one with the software and passwords you choose), the optional manager service and its Termux:Boot autostart, SSH,
 configuration backups, scheduled jobs, the GPU backend, and diagnostics; the
 Operations page holds every other manager operation, by group. Every action
 goes through the same typed `tx manager ...` operations you can
@@ -141,10 +141,12 @@ drawn with curses instead -- so it needs no X11 display and no browser, and
 works over a plain SSH session.
 
 Keys:
-  up/down, j/k   move between entries
+  up/down, j/k   move between entries (PageUp/PageDown: ten at a time)
   enter          run the highlighted action
   r              restart the highlighted guest
   u              uninstall the highlighted guest (asks first)
+  space          mark an entry in a list that takes several
+  c              cancel the operation that is running
   R              refresh now
   q              quit
 
@@ -195,14 +197,17 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager start | stop | restart
        tx manager boot enable | disable | status
        tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background]
-       tx manager guest install NAME [--idempotency-key KEY] [--background]
-       tx manager job status JOB_ID
+       tx manager guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
+       tx manager workload list
+       tx manager job status|cancel JOB_ID
        tx manager schedule list
+       tx manager schedule preview --schedule "CRON"
        tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
        tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
        tx manager schedule enable|disable --id ID
        tx manager schedule run --id ID [--idempotency-key KEY]
-       tx manager schedule history|remove --id ID
+       tx manager schedule cancel|history|remove --id ID
+       tx manager schedule scripts [approve NAME sha256:DIGEST | revoke NAME]
        tx manager info | state | benchmark | verify | update check
        tx manager repair | update run [--idempotency-key KEY]
        tx manager distro list | distro search TEXT
@@ -270,15 +275,21 @@ plan-bound guest-lifecycle operations (PLAN_ID comes from `tx manager guests
 retried call safe to repeat without double-acting. `--background` (start/stop/
 restart/install, not uninstall, since uninstall is a single bounded call) creates
 a durable job and returns immediately; poll it with `tx manager job status
-JOB_ID`. `tx manager guest install NAME` installs a new Ternux-managed guest
+JOB_ID`, or end it with `tx manager job cancel JOB_ID`. A cancelled install
+goes on from the same step when you install that guest again. A job whose
+process was killed is reported as INTERRUPTED. `tx manager guest install NAME` installs a new Ternux-managed guest
 by distro name, equivalent to `tx install --distro NAME --resume --yes`; it
 takes no PLAN_ID (there is no prior guest state to go stale over) and is the
 typed, job-backed entrypoint multi-minute installs need `--background` for.
+`--workloads` takes the names from `tx manager workload list`. Without a
+terminal to ask in, a new guest needs `--passwords-stdin`: two lines on standard
+input, first the shell startup password (empty keeps the one you have), then
+the sudo password of the new guest. Passwords are never taken as arguments.
 `tx manager schedule list` reports every scheduled job, created either
 through the legacy `cron enable|disable` path or the general `schedule`
 commands below. `schedule create` defines a new named job against an
-explicit allowlisted operation (`manager.backup.create`, `manager.doctor`
-or `manager.update.check`); the schedule is a five-field cron expression and the timezone defaults to the
+explicit allowlisted operation (`manager.backup.create`, `manager.doctor`,
+`manager.update.check` or an approved script, `script:NAME.sh`); the schedule is a five-field cron expression and the timezone defaults to the
 device's current zone. A job created without `--enabled` is a disabled
 draft until explicitly enabled. `schedule update` changes name, schedule or
 timezone on an existing job; it never changes which operation a job runs.
@@ -287,7 +298,17 @@ its record; `schedule remove` deletes both the crontab trigger and the
 record permanently. Every unrelated line already in your personal crontab
 is preserved byte-for-byte across all of these.
 `schedule run` runs a job now and `schedule history` lists its last 50 runs;
-a run that finds the previous one still going is recorded as SKIPPED.
+a run that finds the previous one still going is recorded as SKIPPED. At most
+two jobs run at a time and a third waits up to 30 minutes. `schedule cancel`
+ends a job's current run. `schedule preview` shows the next five times an
+expression matches on this device, before you save it.
+
+Your own scripts can be scheduled too. Put NAME.sh in
+~/.config/ternux/job-scripts, list it with `schedule scripts`, read it, and
+approve the digest shown there. Only that exact content runs: after any edit
+the job is disabled until you approve the script again. A script runs with
+everything your Termux user may do, a clean environment, no terminal, a six
+hour limit, and never as root.
 
 Commands that also exist without `manager` (`tx info`, `tx storage`, `tx
 extension` and so on) run the same function here: one implementation, one

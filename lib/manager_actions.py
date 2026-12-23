@@ -14,6 +14,7 @@ import os
 import re
 import signal
 import subprocess
+import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -28,9 +29,10 @@ READ, CHANGE, DANGER = "read", "change", "danger"
 class Param:
     name: str
     label: str
-    source: str = "text"  # "text", or a key of choices()
+    source: str = "text"  # "text", "secret", "flag" or another key of choices()
     optional: bool = False
     hint: str = ""
+    many: bool = False    # several choices, joined with commas
 
 
 @dataclass(frozen=True)
@@ -39,13 +41,15 @@ class Action:
     group: str
     label: str
     # Command words after `manager`. "{x}" is a parameter; a nested tuple is
-    # dropped as a whole when its parameter was left empty.
+    # dropped as a whole when its parameter was left empty. A "secret" never
+    # becomes a word: each one is a line on the command's standard input.
     argv: tuple
     params: tuple = ()
     risk: str = READ
     timeout: int = QUICK
     keyed: bool = False       # the handler honours --idempotency-key
     background: bool = False  # returns a durable job to follow
+    stoppable: bool = True    # its process group is all there is to end
     warning: str = ""
 
 
@@ -60,7 +64,7 @@ JOB = Param("id", "Job", "jobs")
 
 def _guest(verb: str, label: str, param: Param, risk=CHANGE, warning="") -> Action:
     return Action(f"manager.guest.{verb}", "Guests", label, ("guest", verb, "{guest}", "{plan}"),
-                  (param, PLAN), risk, MEDIUM, True, False, warning)
+                  (param, PLAN), risk, MEDIUM, True, False, False, warning)
 
 
 ACTIONS: tuple[Action, ...] = (
@@ -81,11 +85,21 @@ ACTIONS: tuple[Action, ...] = (
     _guest("restart", "Restart a guest", RUNNING, warning="Open applications in the guest are closed."),
     _guest("uninstall", "Delete a guest", GUEST, DANGER,
            "The guest and every file inside it are deleted permanently."),
-    Action("manager.guest.install", "Guests", "Install a desktop guest", ("guest", "install", "{distro}"),
-           (Param("distro", "Distribution", "distros"),), CHANGE, LONG, True, True,
-           "Downloads several hundred megabytes and can take a long time."),
+    Action("manager.guest.install", "Guests", "Install a desktop guest",
+           ("guest", "install", "{distro}", ("--workloads", "{workloads}"), "--passwords-stdin"),
+           (Param("distro", "Distribution", "distros"),
+            Param("workloads", "Extra software", "workloads", optional=True, many=True),
+            Param("startup_password", "Shell startup password, for every shell on this device", "secret", optional=True,
+                  hint="empty keeps the current one"),
+            Param("sudo_password", "Sudo password for the new guest", "secret", optional=True,
+                  hint="needed for a new guest")), CHANGE, LONG, True, True,
+           warning="Downloads several hundred megabytes and can take a long time."),
+    Action("manager.workload.list", "Guests", "Extra software choices", ("workload", "list")),
     Action("manager.job.status", "Guests", "Look up a background job", ("job", "status", "{job}"),
            (Param("job", "Job ID", hint="00000000-0000-0000-0000-000000000000"),)),
+    Action("manager.job.cancel", "Guests", "Cancel a background job", ("job", "cancel", "{job}"),
+           (Param("job", "Job ID", hint="00000000-0000-0000-0000-000000000000"),), CHANGE,
+           warning="Ends the running step at once. A cancelled install continues from there when you install that guest again."),
     Action("manager.distro.list", "Guests", "Desktop profile catalog", ("distro", "list")),
     Action("manager.distro.search", "Guests", "Search guest images", ("distro", "search", "{query}"),
            (Param("query", "Search text", hint="alpine"),)),
@@ -149,11 +163,14 @@ ACTIONS: tuple[Action, ...] = (
     Action("manager.schedule.list", "Schedule", "Scheduled jobs", ("schedule", "list")),
     Action("manager.schedule.create", "Schedule", "Create a job",
            ("schedule", "create", "--id", "{id}", "--name", "{name}", "--operation", "{operation}",
-            "--schedule", "{schedule}", ("--timezone", "{timezone}")),
+            "--schedule", "{schedule}", ("--timezone", "{timezone}"), ("--enabled", "{enabled}")),
            (Param("id", "Job ID", hint="nightly-backup"), Param("name", "Name", hint="Nightly backup"),
             Param("operation", "Operation", "schedulable"), Param("schedule", "Cron schedule", hint="0 3 * * *"),
-            Param("timezone", "Timezone", optional=True, hint="this device")), CHANGE,
-           warning="The job is created disabled. Enable it to add it to cron."),
+            Param("timezone", "Timezone", optional=True, hint="this device"),
+            Param("enabled", "Enable it now", "flag", optional=True)), CHANGE),
+    Action("manager.schedule.preview", "Schedule", "When would a schedule run?",
+           ("schedule", "preview", "--schedule", "{schedule}"),
+           (Param("schedule", "Cron schedule", hint="0 3 * * *"),)),
     Action("manager.schedule.update", "Schedule", "Change a job",
            ("schedule", "update", "--id", "{id}", "--name", "{name}", "--schedule", "{schedule}",
             ("--timezone", "{timezone}")),
@@ -165,9 +182,17 @@ ACTIONS: tuple[Action, ...] = (
            (Param("id", "Job", "jobs:enabled"),), CHANGE),
     Action("manager.schedule.run", "Schedule", "Run a job now", ("schedule", "run", "--id", "{id}"),
            (JOB,), CHANGE, MEDIUM, True),
+    Action("manager.schedule.cancel", "Schedule", "Stop a running job", ("schedule", "cancel", "--id", "{id}"),
+           (Param("id", "Job", "jobs:running"),), CHANGE),
     Action("manager.schedule.history", "Schedule", "Run history", ("schedule", "history", "--id", "{id}"), (JOB,)),
     Action("manager.schedule.remove", "Schedule", "Remove a job", ("schedule", "remove", "--id", "{id}"),
            (JOB,), DANGER, warning="The job, its cron line and its run history are deleted."),
+    Action("manager.schedule.scripts", "Schedule", "Job scripts", ("schedule", "scripts")),
+    Action("manager.schedule.scripts.approve", "Schedule", "Approve a script",
+           ("schedule", "scripts", "approve", "{script}", "{plan}"), (Param("script", "Script", "scripts:new"), PLAN), DANGER,
+           warning="Read the script first. Once approved it can run on a schedule with everything your Termux user may do."),
+    Action("manager.schedule.scripts.revoke", "Schedule", "Withdraw a script's approval",
+           ("schedule", "scripts", "revoke", "{script}"), (Param("script", "Script", "scripts:approved"),), CHANGE),
     Action("manager.cron", "Schedule", "Cron diagnostic", ("cron",)),
     Action("manager.cron.enable", "Schedule", "Enable the daily backup", ("cron", "enable", "--job", "backup-create"),
            (), CHANGE),
@@ -196,7 +221,7 @@ ACTIONS: tuple[Action, ...] = (
     Action("manager.logs.clear", "Logs", "Empty the main log", ("logs", "clear"), (), DANGER, QUICK, True),
 
     Action("manager.update.check", "Updates", "Check for an update", ("update", "check")),
-    Action("manager.update.run", "Updates", "Install the update", ("update", "run"), (), CHANGE, LONG, True,
+    Action("manager.update.run", "Updates", "Install the update", ("update", "run"), (), CHANGE, LONG, True, stoppable=False,
            warning="Restart this manager afterwards to use the new version."),
 
     Action("manager.boot.status", "Manager service", "Start-at-boot state", ("boot", "status")),
@@ -208,11 +233,15 @@ ACTIONS: tuple[Action, ...] = (
 )
 BY_ID = {action.id: action for action in ACTIONS}
 
+# A stop must work while the thing it stops is still running, so a client that
+# allows one change at a time lets these two through.
+STOPS = {"manager.job.cancel", "manager.schedule.cancel"}
+
 FIXED = {
     "backends": ("auto", "zink", "virgl"),
     "storage_policies": ("deny-all", "scoped-only", "allow-all"),
-    "schedulable": ("manager.backup.create", "manager.doctor", "manager.update.check"),
 }
+SCHEDULABLE = ("manager.backup.create", "manager.doctor", "manager.update.check")
 
 
 class ActionError(ValueError):
@@ -227,18 +256,70 @@ def cli_path() -> Path:
     raise RuntimeError("ternux CLI not found")
 
 
-def call(client: str, args, timeout: int = QUICK, cli: Path | None = None) -> tuple[int, dict]:
+class Control:
+    """Lets another thread stop the operation that run() is working on."""
+
+    def __init__(self, client: str, cli: Path | None = None):
+        self.client, self.cli = client, cli
+        self.lock = threading.Lock()
+        self.requested = False
+        self.process: subprocess.Popen | None = None
+        self.job = ""
+
+    def attach(self, process=None, job=""):
+        with self.lock:
+            self.process, self.job = process, job or self.job
+            requested = self.requested
+        if requested:
+            self.cancel()
+
+    def cancel(self):
+        """Asks the operation to end and returns at once; run() returns when
+        it has. A background job is ended through the manager."""
+        with self.lock:
+            self.requested = True
+            process, job = self.process, self.job
+        if job:
+            threading.Thread(target=self._cancel_job, args=(job,), daemon=True).start()
+        elif process is not None:
+            _end(process, signal.SIGTERM)
+            timer = threading.Timer(15, _end, (process, signal.SIGKILL))
+            timer.daemon = True
+            timer.start()
+
+    def _cancel_job(self, job):
+        try:
+            call(self.client, ("job", "cancel", job), QUICK, self.cli)
+        except (OSError, RuntimeError):
+            pass
+
+
+def _end(process, number):
+    # Never signal a group whose leader was already collected: its number may
+    # belong to somebody else by now.
+    if process.poll() is None:
+        try:
+            os.killpg(process.pid, number)
+        except ProcessLookupError:
+            pass
+
+
+def call(client: str, args, timeout: int = QUICK, cli: Path | None = None, text: str = "",
+         control: Control | None = None) -> tuple[int, dict]:
     """Runs `tx manager ARGS --json` as CLIENT and returns (exit code, reply).
     Always a session of its own: without a controlling terminal no prompt
-    underneath can stop and wait for an answer nobody can give."""
+    underneath can stop and wait for an answer nobody can give. TEXT is its
+    standard input."""
     environment = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}
     environment.update(TERNUX_JSON="1", TERNUX_MANAGER_CLIENT=client)
     process = subprocess.Popen(
-        [str(cli or cli_path()), "manager", *args, "--json"], stdin=subprocess.DEVNULL,
+        [str(cli or cli_path()), "manager", *args, "--json"], stdin=subprocess.PIPE if text else subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=environment, start_new_session=True,
     )
+    if control:
+        control.attach(process)
     try:
-        raw, _ = process.communicate(timeout=timeout)
+        raw, _ = process.communicate(text.encode() or None, timeout=timeout)
     except subprocess.TimeoutExpired:
         try:
             os.killpg(process.pid, signal.SIGTERM)
@@ -247,6 +328,9 @@ def call(client: str, args, timeout: int = QUICK, cli: Path | None = None) -> tu
             process.kill()
             process.communicate()
         raise RuntimeError(f"No answer after {timeout} seconds; the operation was stopped.") from None
+    finally:
+        if control:
+            control.attach()
     if len(raw) > MAX_REPLY:
         raise RuntimeError("The manager reply exceeded its size limit.")
     try:
@@ -275,8 +359,9 @@ def describe(action: Action, capabilities=()) -> dict:
     text = next((item.get("description", "") for item in items if item.get("id") == action.id), "")
     return {
         "id": action.id, "group": action.group, "label": action.label, "risk": action.risk,
-        "description": text, "warning": action.warning, "command": command_text(action),
-        "params": [{"name": p.name, "label": p.label, "source": p.source, "optional": p.optional, "hint": p.hint}
+        "description": text, "warning": action.warning, "command": command_text(action), "stoppable": action.stoppable,
+        "params": [{"name": p.name, "label": p.label, "source": p.source, "optional": p.optional, "hint": p.hint,
+                    "many": p.many}
                    for p in action.params],
     }
 
@@ -298,6 +383,13 @@ def _choice(value, label, **extra):
     return {"value": str(value), "label": str(label), **extra}
 
 
+def fitting(options: list[dict], chosen) -> list[dict]:
+    """OPTIONS without those that do not fit an earlier choice (an item of
+    `chosen`): extra software depends on the distribution."""
+    families = {item.get("family") for item in chosen if item.get("family")}
+    return [item for item in options if not families or "families" not in item or families <= set(item["families"])]
+
+
 def choices(source: str, client: str, cli: Path | None = None) -> list[dict]:
     """What a parameter may be set to right now, read through the manager."""
     kind, _, state = source.partition(":")
@@ -309,8 +401,22 @@ def choices(source: str, client: str, cli: Path | None = None) -> list[dict]:
             rows = [row for row in rows if row.get("desktop_profile") and bool(row.get("running")) == (state == "running")]
         return [_choice(row["name"], f"{row['name']} ({'running' if row.get('running') else 'stopped'})",
                         plan=row["plan_id"]) for row in rows]
+    if kind == "flag":
+        return [_choice("", "no"), _choice("yes", "yes")]
+    if kind == "schedulable":
+        scripts = [row["name"] for row in _rows(client, ("schedule", "scripts"), "scripts", cli) if row.get("state") == "approved"]
+        return [_choice(value, value) for value in (*SCHEDULABLE, *(f"script:{name}" for name in scripts))]
+    if kind == "scripts":
+        wanted = ("approved", "changed") if state == "approved" else ("unapproved", "changed")
+        return [_choice(row["name"], f"{row['name']} ({row['state']})", plan=row["digest"])
+                for row in _rows(client, ("schedule", "scripts"), "scripts", cli) if row.get("state") in wanted]
+    if kind == "workloads":
+        # `families`: only for a distribution whose own `family` is one of them.
+        return [_choice(row["id"], f"{row['group']}: {row['label']}", families=row["families"])
+                for row in _rows(client, ("workload", "list"), "workloads", cli)]
     if kind == "distros":
-        return [_choice(row["name"], f"{row['name']}{' (device-tested)' if row.get('device_verified') else ''}")
+        return [_choice(row["name"], f"{row['name']}{' (device-tested)' if row.get('device_verified') else ''}",
+                        family=row.get("family", ""))
                 for row in _rows(client, ("distro", "list"), "profiles", cli) if not row.get("desktop_ready")]
     if kind == "migration":
         _, reply = call(client, ("displays",), cli=cli)
@@ -338,7 +444,8 @@ def choices(source: str, client: str, cli: Path | None = None) -> list[dict]:
         return [_choice(row["id"], f"{row.get('name', row['id'])} · {row.get('schedule', '')}",
                         fill={"name": row.get("name", ""), "schedule": row.get("schedule", "")})
                 for row in _rows(client, ("schedule", "list"), "jobs", cli)
-                if not state or bool(row.get("enabled")) == (state == "enabled")]
+                if not state or (bool(row.get("running")) if state == "running"
+                                 else bool(row.get("enabled")) == (state == "enabled"))]
     raise ActionError(f"Unknown choice list '{source}'.")
 
 
@@ -351,6 +458,10 @@ def build_argv(action: Action, values: dict) -> list[str]:
         value = values.get(param.name, "")
         if not isinstance(value, str):
             raise ActionError(f"{param.label} must be text.")
+        if param.source == "secret":
+            if len(value.encode()) > 1024 or any(ord(char) < 32 or ord(char) == 127 for char in value):
+                raise ActionError(f"{param.label} is not valid.")
+            continue
         value = value.strip()
         if not value and not param.optional:
             raise ActionError(f"{param.label} is required.")
@@ -359,6 +470,8 @@ def build_argv(action: Action, values: dict) -> list[str]:
         if len(value) > 4096 or value.startswith("-") or any(ord(char) < 32 or ord(char) == 127 for char in value):
             raise ActionError(f"{param.label} is not valid.")
         clean[param.name] = value
+
+    flags = {param.name for param in action.params if param.source == "flag"}
 
     def fill(word):
         return clean[word[1:-1]] if word.startswith("{") else word
@@ -370,14 +483,15 @@ def build_argv(action: Action, values: dict) -> list[str]:
         else:
             words = [fill(word) for word in item]
             if all(words):
-                argv.extend(words)
+                argv.extend(words[:1] if item[-1][1:-1] in flags else words)
     return argv
 
 
-def run(action_id: str, values: dict, client: str, key: str = "", progress=None, cli: Path | None = None) -> dict:
-    """Runs one operation to its end and returns {ok, reply, lines}. A
-    background operation is followed until its job finishes; `progress` is
-    called with each new phase."""
+def run(action_id: str, values: dict, client: str, key: str = "", progress=None, cli: Path | None = None,
+        control: Control | None = None) -> dict:
+    """Runs one operation to its end and returns {ok, cancelled, reply, lines}.
+    A background operation is followed until its job finishes; `progress` is
+    called with each new phase. `control` can end it early."""
     action = BY_ID.get(action_id)
     if action is None:
         raise ActionError("Unknown operation.")
@@ -386,13 +500,27 @@ def run(action_id: str, values: dict, client: str, key: str = "", progress=None,
         argv += ["--idempotency-key", key or uuid.uuid4().hex]
     if action.background:
         argv.append("--background")
-    code, reply = call(client, argv, QUICK if action.background else action.timeout, cli)
-    if action.background and code == 0 and reply.get("job_id"):
-        code, reply = _follow(client, reply["job_id"], action.timeout, progress, cli)
+    text = "".join(values.get(param.name, "") + "\n" for param in action.params if param.source == "secret")
+    try:
+        # Starting a background job takes a moment and must not be cut short:
+        # the job would go on without anybody knowing its ID.
+        code, reply = call(client, argv, QUICK if action.background else action.timeout, cli, text,
+                           None if action.background else control)
+        if action.background and code == 0 and reply.get("job_id"):
+            if control:
+                control.attach(job=reply["job_id"])
+            code, reply = _follow(client, reply["job_id"], action.timeout, progress, cli)
+    except RuntimeError:
+        if not (control and control.requested):
+            raise
+        code, reply = 1, {}
+    if code != 0 and (reply.get("state") == "CANCELLED" or control and control.requested):
+        return {"ok": False, "cancelled": True, "reply": reply,
+                "lines": ["Stopped. Check the current state before you try again.", *render(reply)]}
     # A diagnostic that found problems still did its work; only an error reply
     # means the read failed.
     ok = code == 0 or (action.risk == READ and not reply.get("code") and reply.get("status") != "error")
-    return {"ok": ok, "reply": reply, "lines": render(reply)}
+    return {"ok": ok, "cancelled": False, "reply": reply, "lines": render(reply)}
 
 
 def _follow(client, job_id, timeout, progress, cli):
@@ -411,7 +539,7 @@ def _follow(client, job_id, timeout, progress, cli):
             return (0 if job["state"] == "SUCCEEDED" else 1), {"command": "manager.job.status", **job}
         if time.monotonic() > deadline:
             return 1, {"status": "error", "message": f"Job {job_id} is still running; look it up later.", "id": job_id}
-        time.sleep(3)
+        time.sleep(2)
 
 
 HIDDEN = frozenset(("schema_version", "command", "timestamp", "safety"))

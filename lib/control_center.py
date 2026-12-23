@@ -34,6 +34,8 @@ JOB_RETENTION_SECONDS = 30 * 24 * 60 * 60
 SESSION_TTL_SECONDS = 3600
 PLAN_TTL_SECONDS = 120
 GUEST_NAME = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
+ACTIVE_STATES = frozenset(("QUEUED", "RUNNING"))
+CANCELLED_ERROR = {"code": "ACTION_CANCELLED", "message": "The action was cancelled. Check the current state before retrying."}
 IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]{16,128}$")
 REQUIRED_SNAPSHOT_COMMANDS = frozenset(("status", "guests", "displays", "capabilities"))
 SNAPSHOT_CLIENT_ID = "control_center_snapshot"
@@ -252,8 +254,67 @@ def _public_job(value: dict) -> dict:
     # Computed from current state rather than trusted from storage, so it
     # can never drift out of sync with a state transition that forgot to
     # update a stored flag.
-    public["cancelable"] = value.get("state") in {"QUEUED", "RUNNING"}
+    public["cancelable"] = value.get("state") in ACTIVE_STATES
     return public
+
+
+def _process_stat(pid: int) -> list[str] | None:
+    """The fields of /proc/PID/stat after the command name, or None once the
+    process is gone or only waiting to be reaped."""
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace").rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return None
+    return fields if len(fields) > 19 and fields[0] not in {"Z", "X"} else None
+
+
+def _runner(pid: int) -> dict | None:
+    # The start time tells this process from a later one with the same PID.
+    fields = _process_stat(pid)
+    return None if fields is None else {"pid": pid, "start": fields[19], "leader": fields[2] == str(pid)}
+
+
+def _runner_alive(value: dict) -> bool:
+    runner = value.get("runner")
+    if not isinstance(runner, dict) or not isinstance(runner.get("pid"), int) or runner["pid"] <= 1:
+        return False
+    current = _runner(runner["pid"])
+    return current is not None and current["start"] == runner.get("start")
+
+
+def _group_alive(pgid: int) -> bool:
+    for entry in os.scandir("/proc"):
+        if entry.name.isdigit():
+            fields = _process_stat(int(entry.name))
+            if fields is not None and fields[2] == str(pgid):
+                return True
+    return False
+
+
+def _signal_group(pgid: int, number: int) -> bool:
+    try:
+        os.killpg(pgid, number)
+        return True
+    except (ProcessLookupError, PermissionError):
+        return False
+
+
+def _terminate_group(pgid: int, grace: float = 10.0):
+    """Ends a process group this program did not start itself, so there is no
+    child to wait for."""
+    if not _signal_group(pgid, signal.SIGTERM):
+        return
+    deadline = time.monotonic() + grace
+    while _group_alive(pgid):
+        if time.monotonic() >= deadline:
+            _signal_group(pgid, signal.SIGKILL)
+            return
+        time.sleep(0.1)
+
+
+def _mark_interrupted(value: dict):
+    value.update(state="INTERRUPTED", phase="reconcile-required", updated_at=int(time.time()),
+                 error={"code": "SERVICE_INTERRUPTED", "message": "The process running this job ended before it recorded a result. Check the current state before retrying."})
 
 
 def _cli_job_status(job_id: str) -> dict:
@@ -267,7 +328,19 @@ def _cli_job_status(job_id: str) -> dict:
         return {"found": False}
     try:
         jobs = _control_jobs_dir()
-        value = _read_job(jobs / f"{job_id}.json")
+        path = jobs / f"{job_id}.json"
+        value = _read_job(path)
+        if value.get("state") == "RUNNING" and value.get("runner") and not _runner_alive(value):
+            # Android can kill the runner without a word. Read again under the
+            # lock: it may have recorded its result just before it exited.
+            fd = _job_lock(jobs)
+            try:
+                value = _read_job(path)
+                if value.get("state") == "RUNNING" and not _runner_alive(value):
+                    _mark_interrupted(value)
+                    _write_job(jobs, value)
+            finally:
+                os.close(fd)
     except (ValueError, OSError, RuntimeError):
         return {"found": False}
     return {"found": True, "job": _public_job(value)}
@@ -308,7 +381,7 @@ def _cli_job_create(kind: str, guest: str) -> dict:
         os.close(fd)
 
 
-def _cli_job_set_state(job_id: str, state: str, phase: str, error: dict | None = None) -> dict:
+def _cli_job_set_state(job_id: str, state: str, phase: str, error: dict | None = None, runner_pid: int | None = None) -> dict:
     if state not in {"QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED"}:
         raise ValueError("Unsupported job state.")
     try:
@@ -323,15 +396,100 @@ def _cli_job_set_state(job_id: str, state: str, phase: str, error: dict | None =
             value = _read_job(path)
         except (ValueError, OSError, RuntimeError):
             return {"found": False}
+        if value.get("state") == "CANCELLED":
+            return {"found": True, "cancelled": True}
+        if value.get("cancel_requested") and state == "FAILED":
+            state, phase, error = "CANCELLED", "cancelled", dict(CANCELLED_ERROR)
         value["state"] = state
         value["phase"] = phase
         value["updated_at"] = int(time.time())
+        if runner_pid is not None:
+            value["runner"] = _runner(runner_pid)
         if error is not None:
             value["error"] = error
         _write_job(jobs, value)
         return {"found": True}
     finally:
         os.close(fd)
+
+
+def _stop_started_guest(operation: str, guest: str):
+    """`tx start` (and the start half of `tx restart`) detaches its actual
+    desktop launcher with `setsid` (lib/desktop.sh), which moves it into a new
+    session outside the wrapper's process group, so signalling only the
+    wrapper leaves a launcher running to completion while the job is already
+    recorded as cancelled. `tx stop` already has the identity-verified logic to
+    find and stop that launcher; reuse it instead of deriving it here."""
+    if operation not in ("start", "restart"):
+        return
+    try:
+        cli = cli_path()
+        plan_id = _current_guest_cli_plan_id(cli, guest)
+        if plan_id is None:
+            return
+        env = os.environ.copy()
+        env.pop("LD_LIBRARY_PATH", None)
+        env["TERNUX_JSON"] = "1"
+        subprocess.run(
+            [str(cli), "manager", "guest", "stop", guest, plan_id], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+            timeout=30,
+        )
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        pass
+
+
+def _request_cancel(jobs: Path, job_id: str) -> tuple[bool, dict]:
+    """Records the request. Returns whether the job could still be cancelled
+    and its record; the caller ends the process of a RUNNING one."""
+    fd = _job_lock(jobs)
+    try:
+        job = _read_job(jobs / (job_id + ".json"))
+        if job.get("state") not in ACTIVE_STATES:
+            return False, job
+        now = int(time.time())
+        if job["state"] == "QUEUED":
+            # Nothing is running yet, and whoever runs it next has to claim
+            # the job under this same lock.
+            job.update(state="CANCELLED", phase="cancelled", updated_at=now, cancel_requested=True,
+                       error={"code": "ACTION_CANCELLED", "message": "The action was cancelled before it started."})
+        else:
+            job.update(cancel_requested=True, updated_at=now)
+        _write_job(jobs, job)
+        return True, job
+    finally:
+        os.close(fd)
+
+
+def _cancel_runner(jobs: Path, job: dict) -> dict:
+    """Ends a job whose process belongs to another program, such as a
+    `tx manager guest ... --background` run, and records the result."""
+    if _runner_alive(job) and job["runner"].get("leader"):
+        _terminate_group(job["runner"]["pid"])
+        _stop_started_guest(str(job.get("kind", "")).removeprefix("guest."), str(job.get("guest", "")))
+    fd = _job_lock(jobs)
+    try:
+        current = _read_job(jobs / (job["id"] + ".json"))
+        if current.get("state") in ACTIVE_STATES and not _runner_alive(current):
+            current.update(state="CANCELLED", phase="cancelled", updated_at=int(time.time()), error=dict(CANCELLED_ERROR))
+            _write_job(jobs, current)
+        return current
+    finally:
+        os.close(fd)
+
+
+def _cli_job_cancel(job_id: str) -> dict:
+    try:
+        job_id = str(uuid.UUID(job_id))
+        jobs = _control_jobs_dir()
+        accepted, job = _request_cancel(jobs, job_id) if jobs.is_dir() else (False, None)
+    except (ValueError, OSError, RuntimeError, AttributeError, TypeError):
+        return {"found": False}
+    if job is None:
+        return {"found": False}
+    if accepted and job["state"] == "RUNNING":
+        job = _cancel_runner(jobs, job)
+    return {"found": True, "cancelled": job.get("state") == "CANCELLED", "job": _public_job(job)}
 
 
 def _snapshot_guest(snapshot: dict, guest: str) -> tuple[dict, dict]:
@@ -449,11 +607,18 @@ def _recover_interrupted_jobs(jobs: Path):
     try:
         for path in records:
             value = _read_job(path)
-            if value.get("state") in {"QUEUED", "RUNNING"}:
-                now = int(time.time())
-                value.update(state="INTERRUPTED", phase="reconcile-required", updated_at=now,
-                             error={"code": "SERVICE_INTERRUPTED", "message": "The previous Control Center session ended before this job recorded completion."})
-                _write_job(jobs, value)
+            if value.get("state") not in ACTIVE_STATES:
+                continue
+            # A record with a request digest was run by a previous Control
+            # Center, which is gone: this one holds the server lock. Any other
+            # one belongs to a background command that may well still be
+            # working, or may not have claimed its new record yet.
+            if "request_digest" not in value and (
+                    _runner_alive(value) or
+                    (value["state"] == "QUEUED" and time.time() - value.get("created_at", 0) < 120)):
+                continue
+            _mark_interrupted(value)
+            _write_job(jobs, value)
     finally:
         os.close(fd)
 
@@ -509,33 +674,8 @@ def _current_guest_cli_plan_id(cli: Path, guest: str) -> str | None:
 
 
 def _terminate_guest_action(process, operation: str, guest: str):
-    """Stops the CLI wrapper's own process group, then -- for start or
-    restart only -- also runs a synchronous `ternux stop` for the guest.
-    `tx start` (and the start half of `tx restart`) detaches its actual
-    desktop launcher with `setsid` (lib/desktop.sh), which moves it into a
-    new session outside this wrapper's process group, so signalling only
-    the wrapper leaves a detached launcher running to completion while the
-    job is already recorded as CANCELLED/INTERRUPTED. `tx stop` already has
-    the identity-verified logic to find and stop that launcher; reuse it
-    instead of re-deriving process/session identity here."""
     _terminate_process_group(process)
-    if operation not in ("start", "restart"):
-        return
-    try:
-        cli = cli_path()
-        plan_id = _current_guest_cli_plan_id(cli, guest)
-        if plan_id is None:
-            return
-        env = os.environ.copy()
-        env.pop("LD_LIBRARY_PATH", None)
-        env["TERNUX_JSON"] = "1"
-        subprocess.run(
-            [str(cli), "manager", "guest", "stop", guest, plan_id], stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
-            timeout=30,
-        )
-    except (OSError, RuntimeError, subprocess.SubprocessError):
-        pass
+    _stop_started_guest(operation, guest)
 
 
 def _run_guest_action(server, job_id: str):
@@ -646,8 +786,9 @@ def _run_action(server, run: dict, values: dict, key: str):
             run["phase"] = phase
 
     try:
-        result = manager_actions.run(run["action"], values, ACTION_CLIENT_ID, key, progress, cli_path())
-        update = {"state": "SUCCEEDED" if result["ok"] else "FAILED", "lines": result["lines"]}
+        result = manager_actions.run(run["action"], values, ACTION_CLIENT_ID, key, progress, cli_path(), run["control"])
+        state = "CANCELLED" if result["cancelled"] else "SUCCEEDED" if result["ok"] else "FAILED"
+        update = {"state": state, "lines": result["lines"]}
     except (OSError, RuntimeError, ValueError) as exc:
         update = {"state": "FAILED", "lines": [str(exc)]}
     with server.state_lock:
@@ -912,7 +1053,10 @@ class Handler(BaseHTTPRequestHandler):
         rows = [manager_actions.describe(action, operations)
                 for action in manager_actions.available(operations, ACTION_CLIENT_ID)
                 if action.id not in GUEST_LIFECYCLE]
-        self._json(200, {"actions": rows})
+        with self.server.state_lock:
+            running = [{"id": run["id"], "action": run["action"]}
+                       for run in self.server.action_runs.values() if run["state"] == "RUNNING"]
+        self._json(200, {"actions": rows, "running": running})
 
     def _list_choices(self):
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -922,7 +1066,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             result = {param.name: manager_actions.choices(param.source, ACTION_CLIENT_ID, cli_path())
-                      for param in action.params if param.source not in {"text", "plan"}}
+                      for param in action.params if param.source not in {"text", "secret", "plan"}}
         except (OSError, RuntimeError, ValueError) as exc:
             self._json(503, {"error": "CHOICES_UNAVAILABLE", "message": str(exc)})
             return
@@ -931,7 +1075,7 @@ class Handler(BaseHTTPRequestHandler):
     def _show_run(self, run_id: str):
         with self.server.state_lock:
             run = self.server.action_runs.get(run_id)
-            public = None if run is None else {key: value for key, value in run.items() if key not in {"key", "digest"}}
+            public = None if run is None else {key: value for key, value in run.items() if key not in {"key", "digest", "control"}}
         if public is None:
             self._json(404, {"error": "RUN_NOT_FOUND"})
             return
@@ -958,7 +1102,9 @@ class Handler(BaseHTTPRequestHandler):
         if changes and request["confirm"] is not True:
             self._json(409, {"error": "CONFIRMATION_REQUIRED", "message": "This operation changes something and needs an explicit confirmation."})
             return
-        digest = hashlib.sha256(json.dumps([action.id, values], sort_keys=True).encode()).hexdigest()
+        # Keyed with the session token: the values can hold a password.
+        digest = hashlib.sha256(json.dumps([self.server.token, action.id, values], sort_keys=True).encode()).hexdigest()
+        exclusive = changes and action.id not in manager_actions.STOPS
         with self.server.state_lock:
             runs = self.server.action_runs
             for run in runs.values():
@@ -967,7 +1113,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200 if same else 409, {"run": {"id": run["id"]}} if same else {"error": "IDEMPOTENCY_CONFLICT"})
                     return
             active = [run for run in runs.values() if run["state"] == "RUNNING"]
-            if changes and (any(run["changes"] for run in active) or self.server.job_threads):
+            if exclusive and (any(run["exclusive"] for run in active) or self.server.job_threads):
                 self._json(409, {"error": "ACTION_IN_PROGRESS", "message": "Another change is still running. Wait for it to finish."})
                 return
             if len(active) >= MAX_ACTIVE_RUNS:
@@ -977,7 +1123,8 @@ class Handler(BaseHTTPRequestHandler):
             for run_id in finished[:max(0, len(runs) - MAX_ACTION_RUNS + 1)]:
                 del runs[run_id]
             run = {"id": str(uuid.uuid4()), "action": action.id, "label": action.label, "state": "RUNNING", "phase": "",
-                   "changes": changes, "lines": [], "key": key, "digest": digest}
+                   "exclusive": exclusive, "stoppable": action.stoppable, "cancel_requested": False,
+                   "control": manager_actions.Control(ACTION_CLIENT_ID, cli_path()), "lines": [], "key": key, "digest": digest}
             runs[run["id"]] = run
         threading.Thread(target=_run_action, args=(self.server, run, values, key), daemon=True).start()
         self._json(202, {"run": {"id": run["id"]}})
@@ -1020,6 +1167,9 @@ class Handler(BaseHTTPRequestHandler):
                 with self.server.state_lock:
                     if pending is None or pending["expires"] <= time.monotonic() or pending["used"] or not secrets.compare_digest(confirmation, pending["confirmation"]):
                         self._json(409, {"error": "CONFIRMATION_INVALID_OR_EXPIRED"})
+                        return
+                    if any(run["state"] == "RUNNING" and run["exclusive"] for run in self.server.action_runs.values()):
+                        self._json(409, {"error": "ACTION_IN_PROGRESS", "message": "Another change is still running. Wait for it to finish."})
                         return
                     plan = pending["plan"]
                     pending["used"] = True
@@ -1097,45 +1247,44 @@ class Handler(BaseHTTPRequestHandler):
             self._write(403, b"Forbidden\n", "text/plain; charset=utf-8")
             return
         path = urllib.parse.urlsplit(self.path).path
-        match = re.fullmatch(r"/api/v1/jobs/([0-9a-f-]{36})", path)
+        match = re.fullmatch(r"/api/v1/(jobs|action-runs)/([0-9a-f-]{36})", path)
         if not match:
             self._write(405 if path.startswith("/api/") else 404, b"Method not allowed\n", "text/plain; charset=utf-8")
             return
         if not self._mutation_authorized():
             self._json(403, {"error": "MUTATION_AUTH_REQUIRED"})
             return
-        self._cancel_job(match.group(1))
+        (self._cancel_job if match.group(1) == "jobs" else self._cancel_run)(match.group(2))
+
+    def _cancel_run(self, run_id: str):
+        with self.server.state_lock:
+            run = self.server.action_runs.get(run_id)
+            if run is None:
+                self._json(404, {"error": "RUN_NOT_FOUND"})
+                return
+            if run["state"] != "RUNNING" or not run["stoppable"]:
+                self._json(409, {"error": "RUN_NOT_CANCELABLE", "message": "This operation cannot be stopped any more."
+                                 if run["state"] != "RUNNING" else "Stopping this operation half-way is not safe. Wait for it to finish."})
+                return
+            run["cancel_requested"] = True
+        run["control"].cancel()
+        self._json(202, {"run": {"id": run_id}})
 
     def _cancel_job(self, raw_job_id: str):
         try:
             job_id = str(uuid.UUID(raw_job_id))
             jobs = _control_jobs_dir(create=False)
-            job_path = jobs / (job_id + ".json")
-            fd = _job_lock(jobs)
-            try:
-                job = _read_job(job_path)
-                if job.get("state") not in {"QUEUED", "RUNNING"}:
-                    self._json(409, {"error": "JOB_NOT_CANCELABLE", "job": _public_job(job)})
-                    return
-                now = int(time.time())
-                if job["state"] == "QUEUED":
-                    # Nothing is running yet -- this is a direct terminal
-                    # transition, serialized against _run_guest_action's own
-                    # QUEUED-check-and-claim by the same file lock.
-                    job.update(state="CANCELLED", phase="cancelled", updated_at=now, cancel_requested=True,
-                               error={"code": "ACTION_CANCELLED", "message": "The action was cancelled before it started."})
-                else:
-                    job.update(cancel_requested=True, updated_at=now)
-                _write_job(jobs, job)
-                state_after = job["state"]
-            finally:
-                os.close(fd)
-            if state_after == "RUNNING":
+            accepted, job = _request_cancel(jobs, job_id)
+            if not accepted:
+                self._json(409, {"error": "JOB_NOT_CANCELABLE", "job": _public_job(job)})
+                return
+            if job["state"] == "RUNNING":
                 with self.server.state_lock:
                     process = self.server.job_processes.get(job_id)
                 if process is not None:
-                    operation = job["kind"].removeprefix("guest.")
-                    _terminate_guest_action(process, operation, job["guest"])
+                    _terminate_guest_action(process, job["kind"].removeprefix("guest."), job["guest"])
+                else:
+                    job = _cancel_runner(jobs, job)
             self._json(202, {"status": "cancel-requested", "job": _public_job(job)})
         except FileNotFoundError:
             self._json(404, {"error": "JOB_NOT_FOUND"})
@@ -1202,8 +1351,12 @@ def main(argv=None) -> int:
     set_state_parser.add_argument("job_id")
     set_state_parser.add_argument("--state", required=True)
     set_state_parser.add_argument("--phase", required=True)
+    set_state_parser.add_argument("--runner-pid", type=int)
     set_state_parser.add_argument("--error-code")
     set_state_parser.add_argument("--error-message")
+
+    cancel_parser = sub.add_parser("job-cancel", help="cancel one queued or running job by ID")
+    cancel_parser.add_argument("job_id")
 
     args = parser.parse_args(argv)
     if args.command == "job-status":
@@ -1220,12 +1373,20 @@ def main(argv=None) -> int:
     if args.command == "job-set-state":
         error = {"code": args.error_code, "message": args.error_message} if args.error_code else None
         try:
-            result = _cli_job_set_state(args.job_id, args.state, args.phase, error)
+            result = _cli_job_set_state(args.job_id, args.state, args.phase, error, args.runner_pid)
         except (ValueError, OSError, RuntimeError) as exc:
             print(f"[control-center] {exc}", file=sys.stderr)
             return 1
         print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
-        return 0 if result.get("found") else 1
+        return 3 if result.get("cancelled") else 0 if result.get("found") else 1
+    if args.command == "job-cancel":
+        try:
+            result = _cli_job_cancel(args.job_id)
+        except (ValueError, OSError, RuntimeError) as exc:
+            print(f"[control-center] {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+        return 0
     try:
         return serve(open_browser=not args.no_open)
     except (OSError, RuntimeError) as exc:

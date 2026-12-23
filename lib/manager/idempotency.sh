@@ -29,7 +29,8 @@ _tnx_manager_idempotency_dir() {
 # older than 24h or beyond a 256-record cap (smaller than Control Center's
 # own 512-record/30-day job retention since this only ever covers three fast
 # guest-lifecycle operations, not a general job history). Caller must already
-# hold the store's exclusive lock.
+# hold the exclusive lock of this key. Its own lock file goes the same way a
+# day later, long after any caller that could still be waiting for it.
 _tnx_manager_idempotency_write_record_locked() {
   local dir="$1" record_file="$2" request_digest="$3" result="$4"
   local temp now cutoff path mtime
@@ -42,7 +43,7 @@ _tnx_manager_idempotency_write_record_locked() {
   while IFS= read -r -d '' path; do
     mtime="$(stat -c %Y "$path" 2>/dev/null || echo 0)"
     [ "$mtime" -lt "$cutoff" ] && rm -f "$path"
-  done < <(find "$dir" -maxdepth 1 -name '*.record' -print0 2>/dev/null)
+  done < <(find "$dir" -maxdepth 1 \( -name '*.record' -o -name '*.lock' \) -print0 2>/dev/null)
   mapfile -d '' -t records < <(find "$dir" -maxdepth 1 -name '*.record' -printf '%T@ %p\0' 2>/dev/null | sort -zn)
   while [ "${#records[@]}" -gt 256 ]; do
     path="${records[0]#* }"
@@ -59,7 +60,7 @@ _tnx_manager_idempotency_write_record_locked() {
 # side effect -- this primitive only manages the idempotency cache itself,
 # never an operation's own preconditions.
 #
-# When a key is supplied, the store's exclusive lock is held across the
+# When a key is supplied, that key's exclusive lock is held across the
 # *entire* lookup, "$@" execution and record sequence for a miss, not
 # released and reacquired between steps: a concurrent request sharing the
 # same key would otherwise be able to also observe a miss and run the real
@@ -85,7 +86,9 @@ _tnx_manager_idempotent_call() {
   [ ! -L "$dir" ] || return 1
   digest="$(printf '%s\n%s' "$operation" "$digest_seed" | sha256sum | awk '{print $1}')"
   record_file="$dir/$(printf '%s\0%s' "$operation" "$TNX_MANAGER_IDEMPOTENCY_KEY" | sha256sum | awk '{print $1}').record"
-  exec {lock_fd}<"$dir" || return 1
+  # One lock per key: an install can hold its own for an hour, and no other
+  # operation should have to wait for that.
+  [ ! -L "$record_file.lock" ] && exec {lock_fd}>"$record_file.lock" || return 1
   flock -x "$lock_fd" || { exec {lock_fd}>&-; return 1; }
   if [ -f "$record_file" ] && [ ! -L "$record_file" ]; then
     IFS= read -r stored_digest < "$record_file"

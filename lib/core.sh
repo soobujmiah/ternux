@@ -1032,6 +1032,13 @@ tnx_distro_phase_mark() {
   chmod 0600 "$tmp" && mv -f "$tmp" "$file"
 }
 
+# The startup password is shared by Termux and every guest, so a later guest
+# does not need a new one.
+tnx_startup_password_exists() {
+  local file="$HOME/.config/ternux/startup-password"
+  [ -f "$file" ] && [ ! -L "$file" ] && [ ! -L "${file%/*}" ] && [ -s "$file" ]
+}
+
 tnx_install_phase_done() {
   local phase="${1#phase_}" distro="${2:-$(tnx_distro)}"
   case "$phase" in

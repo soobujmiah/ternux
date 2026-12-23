@@ -487,7 +487,7 @@ current phase; the complete stream is always appended to the log file.
  +----------------------------------------------------------+
  | Device    model - aarch64                                |
  | Graphics  GPU | auto | Vulkan state                      |
- |                        STEPS 9/14                        |
+ |                        STEPS 10/15                       |
  |###################################-----------------------|
  | Audio and locale - libc-bin 42%                          |
  +----------------------------------------------------------+

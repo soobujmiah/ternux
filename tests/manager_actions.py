@@ -8,6 +8,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +23,7 @@ SAMPLE = {
     "extension": "llama-vulkan", "mode": "deny-all", "path": "/sdcard/Documents", "manifest": "sha256:" + "b" * 64,
     "backup": "20260101T000000Z-1", "id": "nightly", "operation": "manager.doctor", "schedule": "0 3 * * *",
     "timezone": "UTC", "profile": "sample", "key": "ssh-ed25519 AAAA x", "job": "00000000-0000-4000-8000-000000000000",
+    "workloads": "git,python", "startup_password": "", "sudo_password": "Secret-1", "enabled": "yes", "script": "job.sh",
 }
 # Only the dispatcher is replaced, so the real command parser runs.
 HARNESS = r'''
@@ -42,7 +45,7 @@ def main() -> int:
         environment = {**os.environ, "HOME": temp, "PREFIX": temp, "TMPDIR": temp, "TERNUX_STATE_DIR": temp + "/state"}
 
         def shell(*args, client="cli"):
-            return subprocess.run(["bash", "-c", HARNESS, "_", str(ROOT), *args], capture_output=True, text=True,
+            return subprocess.run(["bash", "-c", HARNESS, "_", str(ROOT), *args], input="\n\n", capture_output=True, text=True,
                                   env={**environment, "TERNUX_MANAGER_CLIENT": client}, check=False)
 
         catalog = json.loads(shell("catalog").stdout)["operations"]
@@ -76,7 +79,23 @@ def main() -> int:
         except actions.ActionError:
             pass
 
+    install = actions.BY_ID["manager.guest.install"]
+    argv = actions.build_argv(install, {"distro": "debian", "startup_password": "Secret-0", "sudo_password": "Secret-1"})
+    expect(argv == ["guest", "install", "debian", "--passwords-stdin"], f"a password reached the command line: {argv}")
+    try:
+        actions.build_argv(install, {"distro": "debian", "sudo_password": "one\ntwo"})
+        errors.append("build_argv accepted a password with a line break")
+    except actions.ActionError:
+        pass
+    create = {"id": "a", "name": "A", "operation": "manager.doctor", "schedule": "0 3 * * *"}
+    expect("--enabled" not in actions.build_argv(actions.BY_ID["manager.schedule.create"], {**create, "enabled": ""}),
+           "an unset flag was sent")
+    software = [{"value": "git", "families": ["apt"]}, {"value": "blender", "families": ["apt", "apk"]}]
+    for family, names in ((None, 2), ("apt", 2), ("apk", 1)):
+        expect(len(actions.fitting(software, [{"family": family}])) == names, f"software offered for {family}")
+
     check_run()
+    check_cancel()
     lines = actions.render({"schema_version": "1", "status": "ok", "on": True, "rows": [{"a": 1, "b": "x\ny"}], "none": []})
     expect(lines == ["status: ok", "on: yes", "rows:", "  - a: 1", "    b:", "      x", "      y", "none: none"], f"render: {lines}")
 
@@ -94,6 +113,7 @@ def check_run():
         cli.write_text(f'''#!/usr/bin/env python3
 import json, os, sys
 open({str(log)!r}, "a").write(os.environ["TERNUX_MANAGER_CLIENT"] + " " + " ".join(sys.argv[1:]) + "\\n")
+if "install" in sys.argv: open({str(log)!r} + ".in", "w").write(sys.stdin.read())
 if "install" in sys.argv: print(json.dumps({{"status": "accepted", "job_id": "j1"}}))
 elif "job" in sys.argv: print(json.dumps({{"result": {{"found": True, "job": {{"state": "FAILED", "phase": "install-failed"}}}}}}))
 elif "doctor" in sys.argv: print("noise"); print(json.dumps({{"status": "fail", "summary": {{}}}})); sys.exit(1)
@@ -101,13 +121,42 @@ else: print(json.dumps({{"status": "error", "code": "CLIENT_NOT_ALLOWED", "messa
 ''')
         cli.chmod(0o755)
         phases = []
-        job = actions.run("manager.guest.install", {"distro": "debian"}, "gtk", "k" * 20, phases.append, cli)
+        job = actions.run("manager.guest.install", {"distro": "debian", "sudo_password": " Secret 1 "}, "gtk", "k" * 20, phases.append, cli)
         expect(not job["ok"] and phases == ["install-failed"], f"a failed background job reported {job}")
         expect(actions.run("manager.doctor", {}, "tui", cli=cli)["ok"], "a diagnostic with findings was reported as a failed read")
         expect(not actions.run("manager.info", {}, "tui", cli=cli)["ok"], "a refused read was reported as done")
         calls = log.read_text().splitlines()
-        expect(calls[0] == f"gtk manager guest install debian --idempotency-key {'k' * 20} --background --json", f"install call: {calls[0]}")
+        expect(calls[0] == f"gtk manager guest install debian --passwords-stdin --idempotency-key {'k' * 20} --background --json", f"install call: {calls[0]}")
         expect(calls[1] == "gtk manager job status j1 --json", f"job call: {calls[1]}")
+        expect(Path(f"{log}.in").read_text() == "\n Secret 1 \n", "the two password lines were not sent as typed")
+
+
+def check_cancel():
+    """Control ends a running command, a background job through the manager,
+    and an operation that had not started yet."""
+    with tempfile.TemporaryDirectory(prefix="tx-actions-") as temp:
+        cli, mark = Path(temp, "ternux"), Path(temp, "mark")
+        cli.write_text(f'''#!/usr/bin/env python3
+import json, os, sys, time
+mark = {str(mark)!r}
+if "cancel" in sys.argv: open(mark, "w").close(); print(json.dumps({{"status": "ok"}}))
+elif "install" in sys.argv: print(json.dumps({{"status": "accepted", "job_id": "j1"}}))
+elif "job" in sys.argv: print(json.dumps({{"result": {{"job": {{"state": "CANCELLED" if os.path.exists(mark) else "RUNNING", "phase": "x"}}}}}}))
+else: time.sleep(60)
+''')
+        cli.chmod(0o755)
+        for action, values in (("manager.repair", {}), ("manager.guest.install", {"distro": "debian"})):
+            for delay in (0, 1):
+                mark.unlink(missing_ok=True)
+                control = actions.Control("tui", cli)
+                timer = threading.Timer(delay, control.cancel)
+                started = time.monotonic()
+                timer.start()
+                if not delay:
+                    timer.join()
+                result = actions.run(action, values, "tui", "k" * 20, None, cli, control)
+                expect(result["cancelled"] and not result["ok"] and time.monotonic() - started < 15,
+                       f"{action} cancelled after {delay}s reported {result}")
 
 
 if __name__ == "__main__":

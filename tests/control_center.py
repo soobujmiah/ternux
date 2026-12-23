@@ -48,12 +48,13 @@ class ControlCenterTest(unittest.TestCase):
         cli = bindir / "ternux"
         cli.write_text(
             "#!/usr/bin/env python3\n"
-            "import json, os, sys\n"
+            "import json, os, sys, time\n"
             f"log = {str(self.log)!r}\n"
             f"state = {str(self.prefix / 'guest-state')!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
             "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop','restart'}: open(state,'w',encoding='utf-8').write('start' if sys.argv[3] in ('start','restart') else 'stop'); print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
             "command = ' '.join(sys.argv[2:-1])\n"
+            "if command.startswith('storage grant /sdcard/Slow'): time.sleep(30)\n"
             "if command.startswith('storage grant'): print(json.dumps({'status':'ok','client':os.environ.get('TERNUX_MANAGER_CLIENT')})); sys.exit(0)\n"
             "if command == 'theme list': print(json.dumps({'status':'ok','themes':'Green'})); sys.exit(0)\n"
             "command = sys.argv[2]\n"
@@ -318,9 +319,28 @@ class ControlCenterTest(unittest.TestCase):
             self.assertEqual(self.post("/api/v1/actions", self.action(**change)).code, status, change)
         self.assertEqual(self.post("/api/v1/actions", {**body, "extra": 1}).code, 400)
         self.assertFalse(self.log.exists())
-        self.server.action_runs["x"] = {"id": "x", "state": "RUNNING", "changes": True, "key": "other", "digest": ""}
+        self.server.action_runs["x"] = {"id": "x", "action": "manager.repair", "state": "RUNNING", "exclusive": True, "stoppable": False, "key": "other", "digest": ""}
         busy = self.post("/api/v1/actions", body)
         self.assertEqual((busy.code, json.loads(busy.read())["error"]), (409, "ACTION_IN_PROGRESS"))
+        plan = self.make_plan("stop")
+        busy = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "guest-while-busy-0001"})
+        self.assertEqual((busy.code, json.loads(busy.read())["error"]), (409, "ACTION_IN_PROGRESS"))
+        # A page that was reloaded finds it again, but may not cut it in half.
+        self.assertEqual(json.loads(self.request("/api/v1/actions", token="test-session-key").read())["running"], [{"id": "x", "action": "manager.repair"}])
+
+    def test_running_operation_can_be_stopped(self):
+        slow = self.action(params={"path": "/sdcard/Slow"})
+        run_id = json.loads(self.post("/api/v1/actions", slow).read())["run"]["id"]
+        path = f"/api/v1/action-runs/{run_id}"
+        self.assertEqual(self.request(path, token="test-session-key", method="DELETE").code, 403)
+        stop = {"token": "test-session-key", "csrf": "test-session-key", "origin": self.origin, "method": "DELETE"}
+        self.server.action_runs[run_id]["stoppable"] = False
+        self.assertEqual(self.request(path, **stop).code, 409)
+        self.server.action_runs[run_id]["stoppable"] = True
+        self.assertEqual(self.request(path, **stop).status, 202)
+        self.assertEqual(self.finish_run(run_id)["state"], "CANCELLED")
+        self.assertEqual(self.request(path, **stop).code, 409)
+        self.assertEqual(self.request("/api/v1/action-runs/00000000-0000-4000-8000-000000000009", **stop).code, 404)
 
     def test_guest_lifecycle_requires_loopback_bearer_origin_and_csrf(self):
         payload = {"operation": "stop", "guest": "debian"}

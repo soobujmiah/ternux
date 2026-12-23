@@ -357,6 +357,7 @@ class TernuxTUI:
         shows its reply."""
         values: dict[str, str] = {}
         prefill: dict[str, str] = {}
+        chosen: list[dict] = []
         for param in action.params:
             if param.source == "plan":
                 continue
@@ -367,15 +368,34 @@ class TernuxTUI:
                     return True, "cancelled"
                 values[param.name] = value
                 continue
+            if param.source == "secret":
+                value = self.prompt(param.label, param.hint, secret=True)
+                # Twice: a mistake in the startup password would lock every shell.
+                again = value and self.prompt(f"Repeat: {param.label}", "", secret=True)
+                if value is None or again is None:
+                    return True, "cancelled"
+                if value != again:
+                    return False, "the two entries are not the same"
+                values[param.name] = value
+                continue
             try:
-                options = manager_actions.choices(param.source, CLIENT_ID)
+                options = manager_actions.fitting(manager_actions.choices(param.source, CLIENT_ID), chosen)
             except (OSError, RuntimeError, ValueError) as exc:
                 return False, str(exc)
             if not options:
+                if param.optional:
+                    continue
                 return False, f"nothing to choose for {param.label.lower()} right now"
+            if param.many:
+                items = self.pick_many(f"{action.label}: {param.label.lower()}", options)
+                if items is None:
+                    return True, "cancelled"
+                values[param.name] = ",".join(item["value"] for item in items)
+                continue
             item = self.pick(f"{action.label}: {param.label.lower()}", options)
             if item is None:
                 return True, "cancelled"
+            chosen.append(item)
             values[param.name] = item["value"]
             prefill.update(item.get("fill", {}))
             if item.get("plan"):
@@ -391,31 +411,39 @@ class TernuxTUI:
         result = self.wait_for(action, values)
         if result is None:
             return True, f"{action.label} is still running and will finish on its own"
+        if result["cancelled"]:
+            self.pager(f"{action.label}: stopped", result["lines"])
+            return True, f"{action.label}: stopped"
         self.pager(f"{action.label}: {'done' if result['ok'] else 'FAILED'}", result["lines"])
         return result["ok"], f"{action.label}: {'done' if result['ok'] else 'see the reply above'}"
 
     def wait_for(self, action, values: dict) -> dict | None:
         """Runs the operation beside the screen. q stops waiting, not the
-        operation: it runs in a session of its own."""
+        operation: it runs in a session of its own. c ends the operation."""
         state: dict = {"phase": ""}
+        control = manager_actions.Control(CLIENT_ID)
 
         def worker():
             try:
                 state["result"] = manager_actions.run(
-                    action.id, values, CLIENT_ID, progress=lambda phase: state.update(phase=phase))
+                    action.id, values, CLIENT_ID, progress=lambda phase: state.update(phase=phase), control=control)
             except (OSError, RuntimeError, ValueError) as exc:
-                state["result"] = {"ok": False, "lines": [str(exc)]}
+                state["result"] = {"ok": False, "cancelled": False, "lines": [str(exc)]}
 
         thread = threading.Thread(target=worker, daemon=True)
         started = time.monotonic()
         thread.start()
         while thread.is_alive():
             seconds = int(time.monotonic() - started)
-            self.status = f"{action.label}… {state['phase']} {seconds}s   [q] stop waiting"
+            keys = "stopping" if control.requested else "[c] cancel it  [q] stop waiting" if action.stoppable else "[q] stop waiting"
+            self.status = f"{action.label}… {state['phase']} {seconds}s   {keys}"
             self.draw()
             thread.join(0.2)
-            if self.screen.getch() in (ord("q"), ord("Q")):
+            key = self.screen.getch()
+            if key in (ord("q"), ord("Q")):
                 return None
+            if key in (ord("c"), ord("C")) and action.stoppable and not control.requested:
+                control.cancel()
         return state["result"]
 
     # -- input / drawing --------------------------------------------------
@@ -472,6 +500,24 @@ class TernuxTUI:
             step = {"j": 1, curses.KEY_DOWN: 1, "k": -1, curses.KEY_UP: -1}.get(key, 0)
             index = max(0, min(len(options) - 1, index + step))
 
+    def pick_many(self, title: str, options: list[dict]) -> list[dict] | None:
+        index, marked = 0, set()
+        while True:
+            labels = [f"  [{'x' if place in marked else ' '}] {item['label']}" for place, item in enumerate(options)]
+            visible = max(1, self.screen.getmaxyx()[0] - 3)
+            first = max(0, min(index - visible // 2, len(labels) - visible))
+            self.screen_lines(title, labels, first, "[space] mark  [enter] continue, with none marked too  [q] cancel", index)
+            key = self.wait_key()
+            if key in ("q", "Q", "\x1b"):
+                return None
+            if key in ("\n", "\r", curses.KEY_ENTER):
+                return [options[place] for place in sorted(marked)]
+            if key == " ":
+                marked ^= {index}
+            step = {"j": 1, curses.KEY_DOWN: 1, "k": -1, curses.KEY_UP: -1,
+                    curses.KEY_NPAGE: visible, curses.KEY_PPAGE: -visible}.get(key, 0)
+            index = max(0, min(len(options) - 1, index + step))
+
     def confirm_screen(self, title: str, lines: list[str]) -> bool:
         width = max(10, self.screen.getmaxyx()[1] - 1)
         wrapped = [line[start:start + width] for line in lines for start in range(0, max(1, len(line)), width)]
@@ -479,11 +525,13 @@ class TernuxTUI:
         curses.flushinp()  # a key typed earlier is not an answer
         return self.wait_key() in ("y", "Y")
 
-    def prompt(self, label: str, hint: str, text: str = "") -> str | None:
-        """One line of input; None when cancelled with Escape."""
+    def prompt(self, label: str, hint: str, text: str = "", secret: bool = False) -> str | None:
+        """One line of input; None when cancelled with Escape. A secret is
+        shown as stars and kept exactly as typed."""
         while True:
             height, width = self.screen.getmaxyx()
-            shown = f"{label}: {text}_" if text or not hint else f"{label}: _   e.g. {hint}"
+            typed = "*" * len(text) if secret else text
+            shown = f"{label}: {typed}_" if text or not hint else f"{label}: _   {'' if secret else 'e.g. '}{hint}"
             # The end of a long value matters more than its label.
             shown = shown if len(shown) < width else "…" + shown[-(width - 2):]
             self.screen.addnstr(height - 1, 0, shown.ljust(width - 1), width - 1, curses.A_REVERSE)
@@ -492,7 +540,7 @@ class TernuxTUI:
             if key == "\x1b":
                 return None
             if key in ("\n", "\r", curses.KEY_ENTER):
-                return text.strip()
+                return text if secret else text.strip()
             if key in ("\x7f", "\b", curses.KEY_BACKSPACE):
                 text = text[:-1]
             elif isinstance(key, str) and key.isprintable():

@@ -101,7 +101,7 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backend.detect','manager.backend.set','manager.backend.show','manager.backend.update','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.distro.image_install','manager.distro.list','manager.distro.search','manager.doctor','manager.extension.install','manager.extension.list','manager.extension.remove','manager.extension.repair','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.status','manager.logs.clear','manager.logs.list','manager.logs.show','manager.migrate.apply','manager.migrate.recover','manager.profile.compare','manager.profile.list','manager.profile.load','manager.profile.save','manager.profile.show','manager.repair','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.history','manager.schedule.list','manager.schedule.remove','manager.schedule.run','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.grant','manager.storage.list','manager.storage.policy','manager.storage.revoke','manager.storage.status','manager.theme.list','manager.theme.set','manager.theme.show','manager.update.check','manager.update.run','manager.verify','manager.wallpaper.current','manager.wallpaper.list','manager.wallpaper.refresh','manager.wallpaper.set']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backend.detect','manager.backend.set','manager.backend.show','manager.backend.update','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.distro.image_install','manager.distro.list','manager.distro.search','manager.doctor','manager.extension.install','manager.extension.list','manager.extension.remove','manager.extension.repair','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.cancel','manager.job.status','manager.logs.clear','manager.logs.list','manager.logs.show','manager.migrate.apply','manager.migrate.recover','manager.profile.compare','manager.profile.list','manager.profile.load','manager.profile.save','manager.profile.show','manager.repair','manager.restart','manager.schedule.cancel','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.history','manager.schedule.list','manager.schedule.preview','manager.schedule.remove','manager.schedule.run','manager.schedule.scripts','manager.schedule.scripts.approve','manager.schedule.scripts.revoke','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.grant','manager.storage.list','manager.storage.policy','manager.storage.revoke','manager.storage.status','manager.theme.list','manager.theme.set','manager.theme.show','manager.update.check','manager.update.run','manager.verify','manager.wallpaper.current','manager.wallpaper.list','manager.wallpaper.refresh','manager.wallpaper.set','manager.workload.list']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
@@ -113,6 +113,8 @@ assert by_id['manager.schedule.enable']['access']=='mutating' and by_id['manager
 assert by_id['manager.schedule.disable']['access']=='mutating' and by_id['manager.schedule.disable']['argument_count']==1 and by_id['manager.schedule.disable']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.schedule.remove']['access']=='mutating' and by_id['manager.schedule.remove']['argument_count']==1 and by_id['manager.schedule.remove']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli','control_center','gtk','tui']
+assert all(by_id[op]['access']=='read-only' for op in ('manager.schedule.preview','manager.schedule.scripts','manager.workload.list'))
+assert all(by_id[op]['access']=='mutating' for op in ('manager.job.cancel','manager.schedule.cancel','manager.schedule.scripts.approve','manager.schedule.scripts.revoke'))
 assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
 assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
 assert by_id['manager.ssh']['access']=='read-only' and by_id['manager.ssh']['argument_count']==0
@@ -129,7 +131,7 @@ assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.gues
 assert by_id['manager.guest.restart']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.guest.start']['clients']==['cli','control_center','gtk','tui'] and by_id['manager.guest.stop']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','control_center','gtk','tui']
-assert by_id['manager.guest.install']['access']=='mutating' and by_id['manager.guest.install']['argument_count']==1 and by_id['manager.guest.install']['clients']==['cli','control_center','gtk','tui']
+assert by_id['manager.guest.install']['access']=='mutating' and by_id['manager.guest.install']['argument_count']==2 and by_id['manager.guest.install']['clients']==['cli','control_center','gtk','tui']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
 assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
 assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
@@ -333,9 +335,10 @@ then ok 'replaying a guest-uninstall idempotency key after the guest is gone sti
 
 if env TERNUX_STATE_DIR="$TMP/state-guest-install" HOME="$TMP/home-guest-install" TMPDIR="$TMP/tmp-guest-install" bash -c '
   . "$1/lib/manager.sh"
+  . "$1/lib/phases.sh"
   calls="$TERNUX_STATE_DIR/install-calls"
   tnx_install(){ printf "%s\n" "$*" >> "$calls"; return 0; }
-  tnx_cmd_manager guest install alpine >/dev/null || exit 1
+  printf "start\nsudo\n" | tnx_cmd_manager guest install alpine --passwords-stdin >/dev/null || exit 1
   [ "$(cat "$calls")" = "--distro alpine --resume --yes" ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'guest install wraps tx install --distro NAME --resume --yes'; else not_ok 'guest install wraps tx install --distro NAME --resume --yes'; fi
@@ -350,11 +353,12 @@ then ok 'guest install rejects a malformed distro name before tnx_install ever r
 
 if env TERNUX_STATE_DIR="$TMP/state-guest-install-replay" HOME="$TMP/home-guest-install-replay" TMPDIR="$TMP/tmp-guest-install-replay" bash -c '
   . "$1/lib/manager.sh"
+  . "$1/lib/phases.sh"
   calls="$TERNUX_STATE_DIR/install-calls"
   tnx_install(){ printf x >> "$calls"; return 0; }
   key="bbbbbbbbbbbbbbbbbbbbbbbb"
-  first="$(tnx_cmd_manager guest install alpine --idempotency-key "$key")" || exit 1
-  second="$(tnx_cmd_manager guest install alpine --idempotency-key "$key")" || exit 1
+  first="$(printf "start\nsudo\n" | tnx_cmd_manager guest install alpine --passwords-stdin --idempotency-key "$key")" || exit 1
+  second="$(printf "start\nsudo\n" | tnx_cmd_manager guest install alpine --passwords-stdin --idempotency-key "$key")" || exit 1
   [ "$first" = "$second" ] || exit 1
   [ "$(wc -c < "$calls")" -eq 1 ]
 ' _ "$ROOT" >/dev/null 2>&1

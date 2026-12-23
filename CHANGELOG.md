@@ -12,6 +12,15 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- A guest can be installed from the native window, `tx tui`, `tx web` and scripts with the software and passwords you choose. `tx manager guest install` takes `--workloads` and `--passwords-stdin`, `tx manager workload list` shows the choices, and a missing password is reported before anything is installed. Passwords are never passed as arguments.
+- Add `tx manager job cancel`, which ends a background job and the processes it started. The three clients can stop most running operations, and a job whose process was killed is reported as `INTERRUPTED` instead of running for ever.
+- Scheduled jobs can run your own scripts (SCHED-001). `tx manager schedule scripts` lists and approves them; an edited script does not run until you approve it again. Add `schedule cancel` and `schedule preview`, run at most two jobs at a time, and refuse to remove a job that is running.
+- Fix `tx manager guest install` failing with "tnx_install: command not found", which also broke the install wizard.
+- Fix `tx install --yes` replacing the startup password the device already had.
+- Fix the install progress total, and a resumed install ignoring `--workloads` and `--with-native-gui`. A manager install whose optional software failed is reported as ready with a warning.
+- Fix `schedule list` or `schedule history` making a job that starts at the same moment skip its run, `cron enable`/`disable` resetting a changed name or schedule, and `5/10` being accepted although cron refuses it.
+- Fix unfinished backup folders being left behind after a backup was interrupted.
+- 86 manager operations in total.
 - Every `tx manager` operation is now available in the native window, the terminal UI and the browser (GUI-005). `tx gui` has an Operations page, `tx tui` an ALL OPERATIONS list and `tx web` an Operations section. All three use one table, `lib/manager_actions.py`, which the tests compare with the CLI's own registry and parser. Each asks before a change and shows the reply. The browser cannot start or stop the manager service.
 - Add 16 operations, 79 in total: `manager.backend.detect`/`.update`, `manager.distro.list`/`.search`/`.image_install`, `manager.extension.install`/`.remove`/`.repair`, `manager.logs.show`, `manager.profile.compare`, `manager.schedule.run`/`.history`, `manager.storage.policy`, `manager.update.run` and `manager.wallpaper.current`/`.refresh`. `tx distro list --json` and `tx profile compare --json` now return real data.
 - Add `tx manager schedule run` and `schedule history`. Runs are recorded, an overlapping run is skipped, and a run cut short by Termux closing is marked as interrupted. Scheduled jobs can also run a health check or an update check.

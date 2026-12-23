@@ -115,7 +115,10 @@ tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
 tx manager schedule run --id ID [--idempotency-key KEY]
+tx manager schedule cancel --id ID
 tx manager schedule history --id ID [--json]
+tx manager schedule preview --schedule "CRON" [--json]
+tx manager schedule scripts [approve NAME sha256:DIGEST | revoke NAME]
 tx manager info | state | benchmark | verify | update check [--json]
 tx manager repair | update run [--idempotency-key KEY] [--json]
 tx manager distro list | distro search TEXT [--json]
@@ -140,8 +143,10 @@ tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
-tx manager guest install NAME [--idempotency-key KEY] [--background]
+tx manager guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
+tx manager workload list [--json]
 tx manager job status JOB_ID [--json]
+tx manager job cancel JOB_ID
 ```
 
 `tx manager adb` একটি সীমিত, শুধু-পাঠ্য নির্ণয়: এটি `127.0.0.1:5037`-এ একটি
@@ -220,9 +225,8 @@ backup-create` এখনো আগের একক-`job` এন্ট্রি �
 disable|remove` একই স্থায়ী রেকর্ড ও `crontab`-`marker` ধারাকে যেকোনো
 সংখ্যক নামের `job`-এর জন্য সাধারণীকৃত করে, তবু `schedulable` `operation`-এর
 একটি স্পষ্ট `allowlist`-এর মধ্যেই সীমাবদ্ধ (`manager.backup.create`,
-`manager.doctor` ও `manager.update.check`) — এটি কখনোই কোনো সাধারণ "যেকোনো কমান্ড `schedule`
-করা" ফিচার নয়, যা এই প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই
-ধরনের সীমাহীন `shell`-`management` `surface` হয়ে যেত। `create` নেয়
+`manager.doctor`, `manager.update.check`), সঙ্গে আপনার নিজের অনুমোদিত স্ক্রিপ্ট
+(`script:NAME.sh`, নিচে দেখুন) — অনুরোধ থেকে আসা কোনো কমান্ড লাইন কখনো চলে না। `create` নেয়
 `--id`, `--name`, `--operation`, `--schedule` (একটি পাঁচ-ফিল্ডের `cron`
 `expression`, প্রতিটি ফিল্ডের রেঞ্জ-যাচাই করা) এবং ঐচ্ছিক `--timezone`
 (একটি `IANA` `zone`, ডিফল্টে ডিভাইসের বর্তমান `zone`) ও `--enabled`
@@ -244,8 +248,28 @@ disable|remove` একই স্থায়ী রেকর্ড ও `crontab`
 schedule history --id ID` সর্বশেষ ৫০টি রান ও তাদের অবস্থা দেখায়: `RUNNING`,
 `SUCCEEDED`, `FAILED`, `SKIPPED` (আগের রান তখনো চলছিল, তাই এটি কিছু করেনি) অথবা
 `INTERRUPTED` (রানের মাঝে `Termux` বন্ধ হয়ে গেছে)। ডিভাইস বন্ধ থাকায় বাদ পড়া রান
-পরে আর চালানো হয় না। চলমান রান বাতিল করা এবং নিজের স্ক্রিপ্ট নির্ধারণ করা এখনো
-তৈরি হয়নি; `REQUIREMENTS-TRACKER.md`-এর `SCHED-001` দেখুন।
+পরে আর চালানো হয় না। একসাথে সর্বোচ্চ দুটি `job` চলে; তৃতীয়টি ৩০ মিনিট পর্যন্ত `QUEUED`
+থাকে, তারপর বাদ যায়। `tx manager schedule cancel --id ID` চলমান রান শেষ করে, অথবা
+অপেক্ষমাণটি ফিরিয়ে নেয়, এবং `CANCELLED` হিসেবে রেকর্ড করে। চলমান অবস্থায় কোনো `job`
+মুছে ফেলা যায় না।
+
+`tx manager schedule preview --schedule "CRON"` ডিভাইসের ঘড়ি অনুযায়ী পরের পাঁচটি সময়
+দেখায়, ঘড়ি বদলের সময়ও। এটি কিছু সংরক্ষণ করে না।
+
+**আপনার নিজের স্ক্রিপ্ট।** `~/.config/ternux/job-scripts/NAME.sh`-এ স্ক্রিপ্ট রাখুন। ফাইলটি
+আপনার নিজের হতে হবে এবং অন্য কেউ যেন তাতে লিখতে না পারে। তারপর ভেতরে ঠিক যা আছে তা
+অনুমোদন করুন:
+
+```bash
+tx manager schedule scripts                              # প্রতিটি স্ক্রিপ্ট ও তার ডাইজেস্ট দেখায়
+tx manager schedule scripts approve NAME.sh sha256:DIGEST
+tx manager schedule create --id nightly --name Nightly --operation script:NAME.sh --schedule "0 3 * * *" --enabled
+```
+
+অনুমোদন শুধু ওই লেখাটুকুর জন্যই: পরে কিছু বদলালে `job` চলতে অস্বীকার করে এবং আবার অনুমোদন
+না করা পর্যন্ত নিষ্ক্রিয় থাকে। স্ক্রিপ্ট আপনার `Termux` ব্যবহারকারীর সব ক্ষমতা পায়। এটি
+পরিষ্কার পরিবেশে, টার্মিনাল ছাড়া, সর্বোচ্চ ছয় ঘণ্টা চলে, এবং কখনো `root` হিসেবে চলে না।
+এর আউটপুট `job`-এর লগে থাকে। `schedule scripts revoke NAME.sh` অনুমোদন তুলে নেয়।
 
 **সব ক্লায়েন্টের জন্য একটিই অপারেশন তালিকা।** উপরের কমান্ডগুলোই `Management
 API`। `tx manager capabilities --json` প্রতিটি অপারেশনের `access` শ্রেণি,
@@ -315,27 +339,36 @@ status JOB_ID` দিয়ে `poll` করো। `--background` ছাড়�
 এর কোনো `PLAN_ID` লাগে না — `guest`-টি তো এখনো তৈরিই হয়নি, তাই আগের কোনো
 অবস্থা `stale` হওয়ার প্রশ্নই নেই। `--resume` সবসময় পাঠানো হয়, তাই পুনরায়
 চেষ্টা করা বা `--background`-এ `relaunch` হওয়া কল একটি আংশিক-সম্পন্ন আগের
-চেষ্টার বিরুদ্ধে নিরাপদ থাকে — `guest`-`lifecycle` `operation`-গুলোর জন্য
-`--background` যে একই নিরাপত্তা-গুণের উপর নির্ভর করে। `Install` কয়েক-মিনিট-ব্যাপী
-ও `network`-নির্ভর বলে, `native` `GTK` `Manager`-এর `install wizard dialog` সবসময়
-`--background` ব্যবহার করে এবং অগ্রগতির জন্য `tx manager job status JOB_ID`
-`poll` করে — `tnx_install`-এর নিজস্ব, আগে থেকেই `resume`-সক্ষম `phase loop` চলার
-সাথে সাথে প্রতিটি `real install phase` (`preflight`, `packages`, `debian`, ...
-`verify`) রিপোর্ট হয়, একটিমাত্র `flat "installing"` অবস্থা নয়। এই `slice`-এ
-`install`-এর জন্য `job`-ভিত্তিক `cancellation` সমর্থিত নয় (`Control Center`-এর
-`browser-only guest start/stop/restart cancellation`-এর বিপরীতে) — ভবিষ্যতের
-কোনো `slice` একইভাবে তা যোগ করতে পারে। `GTK wizard`-এ `distro/profile/workload`
-`picker` বর্তমানে ৪টি `maintained profile`-এ (`Debian`, `Ubuntu`, `Kali`, `Alpine`)
-নির্দিষ্ট; `CLI installer`-এর নিজস্ব `interactive checklist`-এর মতো একটি
-পূর্ণাঙ্গ `picker` আলাদা, বড় কাজ হিসেবেই থেকে যায়।
+চেষ্টার বিরুদ্ধে নিরাপদ থাকে।
+
+`--workloads` নেয় `tx manager workload list`-এ দেখানো নামগুলোর কমা দিয়ে আলাদা করা তালিকা,
+অথবা `none`; `Alpine`-এ এর কেবল কয়েকটি পাওয়া যায়। নতুন গেস্টের জন্য একটি `sudo` পাসওয়ার্ড
+লাগে। টার্মিনালে কমান্ডটি নিজেই তা জিজ্ঞেস করে। অন্য কোথাও থেকে `--passwords-stdin` দিয়ে
+`standard input`-এ দুটি লাইন পাঠান: প্রথমে শেলের স্টার্টআপ পাসওয়ার্ড (খালি লাইন দিলে
+ডিভাইসের আগেরটিই থাকে), তারপর গেস্টের `sudo` পাসওয়ার্ড। পাসওয়ার্ড কখনো আর্গুমেন্ট হিসেবে
+নেওয়া হয় না, কারণ সেখানে অন্য প্রসেস তা পড়তে পারত; পাসওয়ার্ড না থাকলে কিছু ইনস্টল হওয়ার
+আগেই কমান্ডটি `PASSWORD_REQUIRED` দিয়ে শেষ হয়।
+
+```bash
+printf '%s\n%s\n' "$startup" "$sudo" | tx manager guest install debian --workloads git,python --passwords-stdin --background
+```
+
+`--background` দিলে জব প্রতিটি ইনস্টল ধাপ জানায় (`preflight`, `packages`, `debian`, ...
+`verify`)। শুধু ঐচ্ছিক সফটওয়্যার ব্যর্থ হলে গেস্ট প্রস্তুত থাকে এবং জবটি একটি সতর্কবার্তাসহ
+সফল হয়। নেটিভ উইন্ডো, `tx tui` ও `tx web` এই একই কমান্ড ব্যবহার করে এবং একই বাছাই দেয়:
+ডিস্ট্রিবিউশন, সফটওয়্যার ও পাসওয়ার্ড।
 
 `tx manager job status JOB_ID` কোনো জবের স্থায়ী অবস্থা
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` এবং `phase`) তার `ID`
 দিয়ে জানায় — `Control Center` ব্রাউজার ড্যাশবোর্ড থেকে শুরু হওয়া জব, অথবা
 `CLI` নিজেই `--background` দিয়ে তৈরি করা জব, দুটোই এর মধ্যে পড়ে, কারণ তিনটি
 `surface`-ই একই স্থায়ী জব-সংরক্ষণাগার পড়ে ও লেখে। অজানা বা মেয়াদ-উত্তীর্ণ
-জব `ID` ত্রুটি নয়, বরং "পাওয়া যায়নি" হিসেবে জানানো হয়। এই কমান্ড শুধু একটি জব
-পর্যবেক্ষণ করে; এটি কোনো জব বাতিল বা পুনরায় চালায় না।
+জব `ID` ত্রুটি নয়, বরং "পাওয়া যায়নি" হিসেবে জানানো হয়। যে জবের প্রসেস মেরে ফেলা
+হয়েছে তা `INTERRUPTED` হিসেবে দেখানো হয়।
+
+`tx manager job cancel JOB_ID` অপেক্ষমাণ বা চলমান জব এবং তার চালু করা সব প্রসেস শেষ করে।
+বাতিল করা ইনস্টল একই গেস্ট আবার ইনস্টল করলে আগের ধাপ থেকেই চলতে থাকে। আগেই শেষ হয়ে যাওয়া
+জব `JOB_NOT_CANCELABLE` দিয়ে প্রত্যাখ্যান করা হয়।
 
 **কনফিগারেশন ব্যাকআপ ও পুনরুদ্ধার।** `tx manager backup --json` ব্যাকআপের
 তালিকা ও কনফিগারেশন ফাইলের তালিকা দেখায়। `tx manager backup create` শুধু
@@ -469,6 +502,7 @@ tx gui stop
 লাগে (`pkg install python`); `curses` তার সাথেই আসে।
 
 কী: উপর/নিচ বা `j`/`k` দিয়ে সরান, `PageUp`/`PageDown` দিয়ে দশ সারি করে, `enter` দিয়ে নির্বাচিত `action` চালান,
+একাধিক বাছাই করা গেলে `space` দিয়ে চিহ্ন দিন, `c` দিয়ে চলমান অপারেশন বাতিল করুন,
 `r` দিয়ে নির্বাচিত গেস্ট `restart`, `u` দিয়ে `uninstall` (আগে জিজ্ঞেস করে),
 `R` দিয়ে এখনই `refresh`, `q` দিয়ে বের হন।
 
@@ -485,7 +519,8 @@ tx tui
 পুনরায় চালু করার অনুরোধ পাঠানো যায়; প্রতিটি অনুরোধের অগ্রগতি স্থানীয় কাজের নথিতে থাকে।
 `Operations` অংশে গেস্ট ইনস্টল থেকে নির্ধারিত `job` পর্যন্ত বাকি সব `tx manager`
 অপারেশন দল অনুযায়ী থাকে, এবং যেকোনো পরিবর্তনের আগে সম্মতি চায়; শুধু ব্যবস্থাপক
-পরিষেবা চালু ও বন্ধ করা এখানে নেই। এই রানগুলোর হিসাব কেবল মেমরিতে থাকে, তাই সার্ভার
+পরিষেবা চালু ও বন্ধ করা এখানে নেই। চলমান রান থামানো যায়, তবে গেস্ট বা আপডেটের যে ধাপ
+মাঝপথে থামানো উচিত নয় তা ছাড়া; পাতা আবার লোড করলে রানটি আবার ধরা হয়। এই রানগুলোর হিসাব কেবল মেমরিতে থাকে, তাই সার্ভার
 বন্ধ হলে হিসাবও শেষ হয়। শুধু এই যন্ত্রে শোনা যায় এমন সার্ভারটি
 এক ঘণ্টার অস্থায়ী গোপন পরিচয়-টোকেন, একই উৎস যাচাই, সিএসআরএফ পরীক্ষা এবং
 নির্দিষ্ট কমান্ড-যুক্তি ব্যবহার করে। টার্মাক্সে `Ctrl-C` দিলে সার্ভার বন্ধ হয়;
@@ -498,10 +533,6 @@ tx web
 tx web --no-open
 tx control          # পুরোনো নাম, একই কমান্ড
 ```
-
-বর্তমান উৎসে আংশিক নিয়ন্ত্রণকেন্দ্র ও ব্যবস্থাপক কমান্ড আছে; এগুলো প্রকাশিত
-`v2.0.1`-এর উৎসে সীমিত সুবিধা, প্রত্যাহার করা `v2.0.0` প্যাকেজে নেই। এগুলোকে
-পূর্ণ তৃতীয়-সংস্করণের ব্যবস্থাপক বা নিয়ন্ত্রণকেন্দ্র হিসেবে ধরে নেবেন না।
 
 ### `tx guides`
 

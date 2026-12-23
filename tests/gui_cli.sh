@@ -121,8 +121,12 @@ grep -q "Gtk.MessageDialog(" "$ROOT/lib/ternux-gui.py" ||
 
 grep -q "class ScheduleSection" "$ROOT/lib/ternux-gui.py" ||
   fail "lib/ternux-gui.py is missing the SCHED-001 ScheduleSection panel" ""
-grep -q "class NewScheduleDialog" "$ROOT/lib/ternux-gui.py" ||
-  fail "lib/ternux-gui.py is missing the SCHED-001 NewScheduleDialog" ""
+# Install and New job open the shared form, not a second list of distributions
+# or operations that can fall behind the registry.
+for operation in manager.guest.install manager.schedule.create; do
+  grep -qF "manager_actions.BY_ID[\"$operation\"]).run_and_destroy()" "$ROOT/lib/ternux-gui.py" ||
+    fail "the GTK window does not open the shared form for $operation" ""
+done
 grep -q 'operation_allowed(capabilities, "manager.schedule.create")' "$ROOT/lib/ternux-gui.py" ||
   fail "ScheduleSection does not gate its new-job button on manager.schedule.create's capability entry" ""
 grep -q '"manager.schedule.disable" if enabled else "manager.schedule.enable"' "$ROOT/lib/ternux-gui.py" ||

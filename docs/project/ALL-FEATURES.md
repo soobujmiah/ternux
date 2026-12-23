@@ -61,7 +61,7 @@ are a separate, later initiative and do not block this release.
 ## Manager API / CLI
 | Feature | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (79 operations) | IMPLEMENTED | MANAGER-013 |
+| Typed manager operation catalog (86 operations) | IMPLEMENTED | MANAGER-013 |
 | `tx -h`/`tx manager -h` help text completeness | IMPLEMENTED — every top-level command and all 79 registered operations documented, regression-guarded | HELP-001 |
 | One operation table for GTK, `tx tui` and `tx web`, checked against the CLI registry | IMPLEMENTED | GUI-005 |
 | MANAGER-013 unified API (CLI/browser/GTK/TUI) | IN_PROGRESS — only the Native Android adapter remains | MANAGER-013 |
@@ -74,7 +74,7 @@ are a separate, later initiative and do not block this release.
 | Diagnostics | IMPLEMENTED | GUI-002 |
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend controls | IMPLEMENTED | GUI-002 |
-| Guest install wizard | IMPLEMENTED (v1: 4 maintained profiles, no workload picker yet; other distros through Operations) | GUI-002 |
+| Guest install wizard | IMPLEMENTED — every profile, software picker, passwords, Stop (no reference-device run yet) | GUI-002 |
 | SSH management panel | IMPLEMENTED | GUI-004 |
 | Backup and scheduled-job panels | IMPLEMENTED | GUI-005 |
 | Operations page: every manager operation by group | IMPLEMENTED (no reference-device run yet) | GUI-005 |
@@ -106,7 +106,8 @@ are a separate, later initiative and do not block this release.
 | SSH diagnostics/enroll/start/stop (CLI, loopback-only) | IMPLEMENTED | MANAGER-007, MANAGER-010 |
 | Cron: `backup-create` shortcut | IMPLEMENTED | MANAGER-008, MANAGER-011 |
 | Scheduled jobs: create, change, enable, run now, history, no overlapping runs | IMPLEMENTED | SCHED-001 |
-| Scheduled jobs: cancel, script jobs, other timezones | IN_PROGRESS | SCHED-001 |
+| Scheduled jobs: cancel, preview, two-at-a-time limit, approved script jobs | IMPLEMENTED (no reference-device run yet) | SCHED-001 |
+| Scheduled jobs: a timezone other than the device's | Not supported by cron without affecting your own jobs; the commands say so | SCHED-001 |
 
 ## Android integration
 | Feature | Status | Tracker ID |

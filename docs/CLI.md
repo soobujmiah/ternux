@@ -112,7 +112,10 @@ tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
 tx manager schedule run --id ID [--idempotency-key KEY]
+tx manager schedule cancel --id ID
 tx manager schedule history --id ID [--json]
+tx manager schedule preview --schedule "CRON" [--json]
+tx manager schedule scripts [approve NAME sha256:DIGEST | revoke NAME]
 tx manager info | state | benchmark | verify | update check [--json]
 tx manager repair | update run [--idempotency-key KEY] [--json]
 tx manager distro list | distro search TEXT [--json]
@@ -137,8 +140,10 @@ tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx manager migrate --recover
 tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
-tx manager guest install NAME [--idempotency-key KEY] [--background]
+tx manager guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
+tx manager workload list [--json]
 tx manager job status JOB_ID [--json]
+tx manager job cancel JOB_ID
 ```
 
 `tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
@@ -215,9 +220,9 @@ manager backup create`, the one cron use case with no destructive risk.
 `tx manager schedule create|update|enable|disable|remove` generalize the
 same durable record and crontab-marker convention to any number of named
 jobs, still restricted to an explicit allowlist of schedulable operations
-(`manager.backup.create`, `manager.doctor` and `manager.update.check`) — never a generic "schedule any
-command" feature, which would be exactly the kind of unrestricted
-shell-management surface this project avoids elsewhere. `create` takes
+(`manager.backup.create`, `manager.doctor`, `manager.update.check`) and scripts
+you approved yourself (`script:NAME.sh`, below) — never a command line taken
+from the request. `create` takes
 `--id`, `--name`, `--operation`, `--schedule` (a five-field cron
 expression, range-validated per field) and optional `--timezone` (an IANA
 zone, defaulting to the device's current zone) and `--enabled` (a job is
@@ -238,9 +243,29 @@ Every run, by hand or from cron, is recorded; `tx manager schedule history --id
 ID` lists the newest 50 with their state: `RUNNING`, `SUCCEEDED`, `FAILED`,
 `SKIPPED` (the previous run was still going, so this one did nothing) or
 `INTERRUPTED` (Termux died during the run). Runs missed while the device was off
-are not made up. Cancelling a run and scheduling your own scripts are not
-implemented; see SCHED-001 in
-[REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md).
+are not made up. At most two jobs run at a time; a third is `QUEUED` for up to
+30 minutes and then skipped. `tx manager schedule cancel --id ID` ends the run
+that is going, or takes back a queued one, and records it as `CANCELLED`. A job
+cannot be removed while it runs.
+
+`tx manager schedule preview --schedule "CRON"` shows the next five times an
+expression matches on the device's clock, across a clock change too. It saves
+nothing.
+
+**Your own scripts.** Put a script in `~/.config/ternux/job-scripts/NAME.sh`,
+owned by you and writable by nobody else, then approve exactly what is in it:
+
+```bash
+tx manager schedule scripts                              # lists each script and its digest
+tx manager schedule scripts approve NAME.sh sha256:DIGEST
+tx manager schedule create --id nightly --name Nightly --operation script:NAME.sh --schedule "0 3 * * *" --enabled
+```
+
+The approval holds for that content only: after any edit the job refuses to run
+and is disabled until you approve the script again. A script has all the access
+your Termux user has. It gets a clean environment, no terminal and at most six
+hours, and it never runs as root. Its output is in the job's log. `schedule
+scripts revoke NAME.sh` withdraws the approval.
 
 **One operation list for every client.** The commands above are the Management
 API. `tx manager capabilities --json` lists each operation with its access class,
@@ -308,27 +333,38 @@ not a multi-minute operation that needs a durable job to poll.
 takes no `PLAN_ID`: there is no prior guest state to go stale over, since
 the guest doesn't exist yet. `--resume` is always passed, so a retried or
 `--background`-relaunched call is safe against a partially completed
-earlier attempt — the same safety property `--background` already relies
-on for the guest-lifecycle operations. Because installing is multi-minute
-and network-dependent, the native GTK Manager's install wizard dialog
-always uses `--background` and polls `tx manager job status JOB_ID` for
-progress, reported per real install phase (`preflight`, `packages`,
-`debian`, ... `verify`) as `tnx_install`'s own existing, already-resumable
-phase loop runs — not a single flat "installing" state. Job-based
-cancellation is not supported for install in this slice (unlike Control
-Center's browser-only cancellation of guest start/stop/restart); a future
-slice can add it the same way. The distro/profile/workload picker is
-currently fixed to the 4 maintained profiles (Debian, Ubuntu, Kali,
-Alpine) in the GTK wizard; a fuller picker matching the CLI installer's
-own interactive checklist remains separate, larger work.
+earlier attempt.
+
+`--workloads` takes a comma-separated list of the names `tx manager workload
+list` prints, or `none`; Alpine offers only some of them. A new guest needs a
+sudo password. In a terminal the command asks for it. Anywhere else, send two
+lines on standard input with `--passwords-stdin`: first the shell startup
+password (an empty line keeps the one this device has), then the guest's sudo
+password. Passwords are never accepted as arguments, where other processes could
+read them; without one the command ends with `PASSWORD_REQUIRED` before anything
+is installed.
+
+```bash
+printf '%s\n%s\n' "$startup" "$sudo" | tx manager guest install debian --workloads git,python --passwords-stdin --background
+```
+
+With `--background` the job reports each install phase (`preflight`, `packages`,
+`debian`, ... `verify`). If only optional software failed, the guest is ready and
+the job succeeds with a warning. The native window, `tx tui` and `tx web` use this
+same command and offer the same choices: distribution, software and passwords.
 
 `tx manager job status JOB_ID` reports the durable state
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` and phase) of a job
 by its ID — including a job the Control Center browser dashboard started, or
 one the CLI itself created with `--background`, since all three read and
 write the one durable job store Control Center owns. An unknown or expired
-job ID reports as not found, not an error. This command only observes a
-job; it does not cancel or retry one.
+job ID reports as not found, not an error. A job whose process was killed is
+reported as `INTERRUPTED`.
+
+`tx manager job cancel JOB_ID` ends a queued or running job together with the
+processes it started. A cancelled install continues from the same phase when you
+install that guest again. A job that already ended is refused with
+`JOB_NOT_CANCELABLE`.
 
 **Configuration backup and restore.** `tx manager backup --json` inventories
 and lists backups. `tx manager backup create` captures only Ternux's allowlisted
@@ -462,6 +498,7 @@ expose to this client are shown dimmed rather than hidden. Needs Python 3
 (`pkg install python`); curses ships with it.
 
 Keys: up/down or `j`/`k` to move, PageUp/PageDown to move ten rows, `enter` to run the highlighted action,
+`space` to mark entries where several can be chosen, `c` to cancel the operation that is running,
 `r` to restart the highlighted guest, `u` to uninstall it (asks first),
 `R` to refresh now, `q` to quit.
 
@@ -478,7 +515,9 @@ guests, it can request start, stop, or restart through a state-bound plan, expli
 confirmation, and a durable local job record. Operations lists every other `tx
 manager` operation by group, from installing a guest to scheduled jobs, and asks
 before any change; only starting and stopping the manager service is left out.
-Those runs live in memory, so closing the server ends the tracking. The
+A run can be stopped, except a guest or update step that must not end halfway,
+and it is picked up again when the page is reloaded. Runs are tracked in memory,
+so closing the server ends the tracking. The
 loopback-only server uses a one-hour
 in-memory bearer token, same-origin and CSRF checks for actions, and fixed typed
 CLI arguments. Press Ctrl-C in Termux to stop it; unfinished jobs are marked for
@@ -491,9 +530,6 @@ tx web
 tx web --no-open
 tx control          # older name, same command
 ```
-
-The dashboard and manager commands are source-only until the next stable v2-major
-release; they are not part of the withdrawn v2.0.0 package.
 
 ### `tx guides`
 
