@@ -42,7 +42,7 @@ are a separate, later initiative and do not block this release.
 | Theme: Green (only theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator added) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner decision) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — 5 new Green-only concepts (replaced the 30-wallpaper, 15×2 colorway gallery) | WALLPAPER-002 |
-| Native GTK Welcome Center | IN_PROGRESS — content/presentation polish | WELCOME-001 |
+| Native GTK Welcome Center | IMPLEMENTED — live backend/renderer/guest-count info, improved layout | WELCOME-001 |
 | Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX polish open | PERM-001 |
 
 ## Graphics

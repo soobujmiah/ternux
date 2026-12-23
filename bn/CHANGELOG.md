@@ -21,6 +21,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 - `tx -h`/`tx manager -h`-এ ৩১টা registered `tx manager` operation-ই document করা হলো (HELP-001) — আগে ১৩টা missing ছিল (`boot`, `doctor`, `guest start/stop/restart/uninstall`, `job status`, `schedule list`, `start/stop/restart` daemon trio), যদিও সবগুলো কাজ করত। `tests/manager_help.sh` এখন `lib/manager.sh`-এ registered প্রতিটি operation help text-এর বিরুদ্ধে regression-guard করে।
 - Default fresh install-এ `tx gui` fail করার সমস্যা ঠিক করা হলো (GUI-003): এখন শুধু `pkg install` hint দেখিয়ে exit করার বদলে একটা confirm (default yes) দিয়ে missing native-GUI dependency সাথে সাথে install করার option দেয়। Base install phase ঐচ্ছিক-ই থাকে, তাই যারা কখনো `tx gui` চালায় না তাদের install size অপরিবর্তিত থাকে।
 - Native Manager window-এ একটি GTK SSH management panel যোগ হলো (GUI-004): status (installed/running/port/enrolled-key count), Start/Stop, এবং নতুন public key enroll করার জন্য একটা entry field — বিদ্যমান `tx manager ssh`/`.enroll`/`.start`/`.stop` CLI operation-ই wrap করে, যেগুলো এখন GTK-এর জন্যও tagged।
+- Native GTK Welcome Center পরিমার্জন করা হলো (WELCOME-001): এর subtitle এখন hardcoded line-এর বদলে real live backend/renderer ও installed-guest-count তথ্য দেখায়, এবং section separator visual layout আরও পরিষ্কার করে।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 

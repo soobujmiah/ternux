@@ -10,7 +10,9 @@ sync with tools/ternux_palette.py (the
 same values GTK CSS/xfwm4/terminalrc in the parent repo are generated
 from); tests/focused.sh checks both files' PALETTES dicts match.
 """
+import json
 import os
+import subprocess
 from pathlib import Path
 import gi
 
@@ -33,7 +35,48 @@ def active_colorway():
     return "green"
 
 
-def add_section(box, title, text):
+def cli_path() -> Path:
+    prefix = Path(os.environ.get("PREFIX", "/data/data/com.termux/files/usr"))
+    for candidate in (Path(__file__).resolve().parent.parent / "bin/ternux", prefix / "bin/ternux"):
+        if candidate.is_file():
+            return candidate
+    raise RuntimeError("ternux CLI not found")
+
+
+def run_cli_json(*args: str, timeout: int = 5) -> dict:
+    completed = subprocess.run(
+        [str(cli_path()), *args, "--json"], stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, check=False,
+        start_new_session=True,
+    )
+    return json.loads(completed.stdout.decode("utf-8"))
+
+
+def live_summary() -> str:
+    """One line of genuinely current state, not just static command text --
+    the backend/renderer and guest count a first-run user would actually
+    want to see, not another thing to go type a command for."""
+    parts = []
+    try:
+        info = run_cli_json("info")
+        backend, renderer = info.get("backend"), info.get("renderer")
+        if backend and renderer and renderer != "unknown":
+            parts.append(f"{backend} · {renderer}")
+        elif backend:
+            parts.append(str(backend))
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError, ValueError):
+        pass
+    try:
+        status = run_cli_json("manager", "status")
+        count = status.get("installed_guest_count")
+        if isinstance(count, int):
+            parts.append(f"{count} guest(s) installed")
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError, ValueError):
+        pass
+    return " · ".join(parts) if parts else "Debian on Termux"
+
+
+def add_section(box, title, text, separator=True):
     heading = Gtk.Label(label=title)
     heading.set_xalign(0)
     heading.get_style_context().add_class("section-title")
@@ -45,6 +88,12 @@ def add_section(box, title, text):
     body.get_style_context().add_class("body-copy")
     box.pack_start(heading, False, False, 0)
     box.pack_start(body, False, False, 0)
+    if separator:
+        rule = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        rule.get_style_context().add_class("section-rule")
+        rule.set_margin_top(6)
+        rule.set_margin_bottom(2)
+        box.pack_start(rule, False, False, 0)
 
 
 def main():
@@ -68,6 +117,7 @@ def main():
         window.ternux-welcome {{ border: 1px solid {border}; border-radius: 12px; }}
         .section-title {{ color: {accent}; font-size: 11px; font-weight: 700; margin-top: 4px; }}
         .body-copy {{ color: {fg}; font-size: 10px; }}
+        .section-rule {{ background-color: {border}; min-height: 1px; }}
         button.ternux-action {{ background-color: {accent}; color: {bg}; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; }}
         button.ternux-action:hover {{ background-color: {accent_dark}; color: {fg}; }}
         button:focus {{ outline: 2px solid {accent}; outline-offset: 1px; }}
@@ -95,7 +145,7 @@ def main():
     title = Gtk.Label(label="Ternux Desktop")
     title.set_xalign(0)
     title.get_style_context().add_class("hero-title")
-    subtitle = Gtk.Label(label="Debian on Termux · GPU benchmark ready")
+    subtitle = Gtk.Label(label=live_summary())
     subtitle.set_xalign(0)
     subtitle.set_line_wrap(True)
     subtitle.set_line_wrap_mode(2)
@@ -121,7 +171,7 @@ def main():
     add_section(content, "QUICK USAGE", "Apps: Applications menu · Xfce Terminal\nCommands: ternux info / status / doctor\nBangla Avro: Ctrl+Space switches language.")
     add_section(content, "LOOK & FEEL", "Wallpapers: ternux wallpaper list / set <id>\nTheme: ternux theme list / set Green")
     add_section(content, "GPU BENCHMARK", "Termux host: ternux benchmark\nKeep the desktop open while it runs. Scores are measurements, not guarantees.")
-    add_section(content, "MORE", "Full guide: ternux guides (also run inside Debian)\nFirefox is included; return to Termux with Android Back or the session switcher.")
+    add_section(content, "MORE", "Full guide: ternux guides (also run inside Debian)\nFirefox is included; return to Termux with Android Back or the session switcher.", separator=False)
 
     footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
     footer.set_border_width(12)

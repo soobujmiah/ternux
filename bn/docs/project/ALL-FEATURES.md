@@ -41,7 +41,7 @@ initiative — এই release-কে block করে না।
 | Theme: Green (একমাত্র theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator যোগ হয়েছে) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — ৫টা নতুন Green-only concept (৩০টা wallpaper, ১৫ concept × 2 colorway গ্যালারি বদলে) | WALLPAPER-002 |
-| Native GTK Welcome Center | IN_PROGRESS — content/presentation পরিমার্জন | WELCOME-001 |
+| Native GTK Welcome Center | IMPLEMENTED — live backend/renderer/guest-count info, improved layout | WELCOME-001 |
 | Camera / Sound Recorder (Termux:API) | IMPLEMENTED, permission UX পরিমার্জন বাকি | PERM-001 |
 
 ## Graphics
