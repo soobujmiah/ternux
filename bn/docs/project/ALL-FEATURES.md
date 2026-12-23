@@ -37,7 +37,7 @@ initiative — এই release-কে block করে না।
 |---|---|---|
 | Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
 | বাংলা input (Avro phonetic, IBus) | IMPLEMENTED | — |
-| Window-fit service (phone-size work area) | IN_PROGRESS — code review করা হয়েছে, কোনো defect পাওয়া যায়নি; real-device resize/rotate verification বাকি | WINDOWFIT-001 |
+| Window-fit service (phone-size work area) | IN_PROGRESS — code review করা হয়েছে, কোনো defect পাওয়া যায়নি; real-device dynamic-resize ২০২৬-১২-২৩ তারিখে verify হয়েছে (`xdotool`-driven forced off-bounds move/resize, daemon log ও screenshot দিয়ে confirmed); physical rotation gesture আলাদাভাবে test করা হয়নি | WINDOWFIT-001 |
 | Theme: Green (একমাত্র theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator যোগ হয়েছে) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — ৫টা নতুন Green-only concept (৩০টা wallpaper, ১৫ concept × 2 colorway গ্যালারি বদলে) | WALLPAPER-002 |
