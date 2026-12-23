@@ -111,17 +111,24 @@ tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
 tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
+tx manager schedule run --id ID [--idempotency-key KEY]
+tx manager schedule history --id ID [--json]
 tx manager info | state | benchmark | verify | update check [--json]
-tx manager repair [--idempotency-key KEY] [--json]
+tx manager repair | update run [--idempotency-key KEY] [--json]
+tx manager distro list | distro search TEXT [--json]
+tx manager distro image-install IMAGE [NAME] [--idempotency-key KEY]
 tx manager extension list [--json]
-tx manager backend show | backend set NAME | gpu show [--json]
+tx manager extension install|repair|remove NAME [--idempotency-key KEY] [--json]
+tx manager backend show | backend detect | backend set NAME | gpu show [--json]
+tx manager backend update [--idempotency-key KEY] [--json]
 tx manager theme show | theme list | theme set NAME [--json]
-tx manager wallpaper list | wallpaper set NAME [--json]
-tx manager profile show | profile list | profile load NAME [--json]
+tx manager wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME [--json]
+tx manager profile show | profile list | profile load NAME | profile compare NAME [--json]
 tx manager profile save NAME [--idempotency-key KEY] [--json]
-tx manager logs list | logs clear [--idempotency-key KEY] [--json]
+tx manager logs list | logs show | logs clear [--idempotency-key KEY] [--json]
 tx manager storage status | storage list [--json]
 tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
+tx manager storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -208,7 +215,7 @@ manager backup create`, the one cron use case with no destructive risk.
 `tx manager schedule create|update|enable|disable|remove` generalize the
 same durable record and crontab-marker convention to any number of named
 jobs, still restricted to an explicit allowlist of schedulable operations
-(today only `manager.backup.create`) — never a generic "schedule any
+(`manager.backup.create`, `manager.doctor` and `manager.update.check`) — never a generic "schedule any
 command" feature, which would be exactly the kind of unrestricted
 shell-management surface this project avoids elsewhere. `create` takes
 `--id`, `--name`, `--operation`, `--schedule` (a five-field cron
@@ -222,12 +229,30 @@ an existing job without touching which operation it runs; `enable`/
 <id>` marker comment so it can be found and removed without ever touching
 any of the user's own unrelated crontab entries; `remove` deletes both the
 crontab trigger and the durable record. Every one of these writes the same
-durable, schema-validated job record format (the second slice of
-SCHED-001's general scheduler; see
-[REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md) for what
-remains open — concurrency/missed-run policy, run-now/cancel, run history
-and script-job providers). `tx manager schedule list [--json]` is a
-read-only view of every job, created through either CLI surface.
+durable, schema-validated job record format. `tx manager schedule list
+[--json]` is a read-only view of every job, created through either CLI
+surface.
+
+`tx manager schedule run --id ID` runs a job now, whether or not it is enabled.
+Every run, by hand or from cron, is recorded; `tx manager schedule history --id
+ID` lists the newest 50 with their state: `RUNNING`, `SUCCEEDED`, `FAILED`,
+`SKIPPED` (the previous run was still going, so this one did nothing) or
+`INTERRUPTED` (Termux died during the run). Runs missed while the device was off
+are not made up. Cancelling a run and scheduling your own scripts are not
+implemented; see SCHED-001 in
+[REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md).
+
+**One operation list for every client.** The commands above are the Management
+API. `tx manager capabilities --json` lists each operation with its access class,
+its argument kind and the clients that may call it, and the GTK window, the
+terminal UI and the browser all run these same operations. A client names itself
+in `TERNUX_MANAGER_CLIENT` and is refused an operation not listed for it. That
+name is a declaration, not a login: anyone who can run commands in Termux can use
+the CLI directly.
+
+These stay outside the Management API, in the CLI only: `tx uninstall`, `tx
+password` and `tx auth`, `tx mic` and `tx cam`, `tx logs tail` and `tx logs view`,
+and the interactive `tx distro shell`, `root` and `exec`.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,
@@ -365,9 +390,13 @@ Opens the native GTK3 "Ternux Manager" window on the reserved native display
 (`:0`, see ADR-0005) — a local front-end over the same `tx manager`/`tx
 start`/`tx stop` CLI you could type yourself, with no network listener. GUI
 use is entirely optional: every manager and guest operation above works fully
-from the CLI alone, and nothing in `tx install` depends on or prompts for the
-native GUI — its dependencies are checked lazily, only when `tx gui` itself is
-run.
+from the CLI alone. `tx install` offers to add the native GUI's packages
+(`--with-native-gui` adds them without asking); if you skip that, `tx gui` offers
+the same packages when you first run it.
+
+The window has three pages: Services, System and Operations. Operations holds
+every `tx manager` operation by group; it asks for each value, confirms a change
+first and shows the reply.
 
 ```bash
 tx gui
@@ -395,9 +424,10 @@ Manager window instead of opening a second one.
 
 Requires Python 3, GTK3 Python bindings (`pkg install pygobject gtk3`), the
 Termux:X11 client (`pkg install termux-x11-nightly`), a native XFCE session
-(`pkg install xfce4-session xfwm4`), and a terminal emulator (`pkg install
-xterm`) — each missing dependency fails with an install hint rather than a
-bare error. Termux's own `xfce4-terminal` package links `libgtk-layer-shell`
+(`pkg install xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings`), and a
+terminal emulator (`pkg install xterm`). All but Python and `pygobject` come from
+`x11-repo` (`pkg install x11-repo`). When something is missing, `tx gui` offers to
+install the whole set, or prints the install command when it cannot ask. Termux's own `xfce4-terminal` package links `libgtk-layer-shell`
 (a Wayland-only helper) and does not map a window under X11 on this display,
 so the native desktop's terminal menu entry launches `xterm` instead; guest
 desktops are unaffected and keep using `xfce4-terminal` as before. The panel's
@@ -423,13 +453,15 @@ Open the Ternux Manager in the terminal. It is the same manager interface
 drawn with curses instead -- so it needs no X11 display and no browser, and
 works over a plain SSH session. It manages installed guests, the optional
 manager service and its Termux:Boot autostart, SSH, configuration backups,
-scheduled jobs and diagnostics. Every action runs the same typed
+scheduled jobs and diagnostics. ALL OPERATIONS, below those, holds every other
+operation by group: press `enter` on a group to open it. It asks for each value,
+shows the exact command before a change, and shows the reply. Every action runs the same typed
 `tx manager ...` operation you could type yourself, so the terminal UI can
 never do more than the CLI already allows; entries the manager does not
 expose to this client are shown dimmed rather than hidden. Needs Python 3
 (`pkg install python`); curses ships with it.
 
-Keys: up/down or `j`/`k` to move, `enter` to run the highlighted action,
+Keys: up/down or `j`/`k` to move, PageUp/PageDown to move ten rows, `enter` to run the highlighted action,
 `r` to restart the highlighted guest, `u` to uninstall it (asks first),
 `R` to refresh now, `q` to quit.
 
@@ -443,8 +475,11 @@ Open the mobile-first Control Center in a browser on this device. It shows
 manager health, installed guests, active desktops, display conflicts, a display
 migration preview, and copyable host commands. For installed Ternux desktop
 guests, it can request start, stop, or restart through a state-bound plan, explicit browser
-confirmation, and a durable local job record. It does not manage generic OCI
-images or perform install/uninstall. The loopback-only server uses a one-hour
+confirmation, and a durable local job record. Operations lists every other `tx
+manager` operation by group, from installing a guest to scheduled jobs, and asks
+before any change; only starting and stopping the manager service is left out.
+Those runs live in memory, so closing the server ends the tracking. The
+loopback-only server uses a one-hour
 in-memory bearer token, same-origin and CSRF checks for actions, and fixed typed
 CLI arguments. Press Ctrl-C in Termux to stop it; unfinished jobs are marked for
 status reconciliation on the next launch. Python 3 is optional: `pkg install
@@ -501,7 +536,7 @@ tx install [options]
 | `--with-media` | Install media tools |
 | `--with-blender` | Install Blender, Xvfb, and Python modules needed by bundled asset add-ons; Alpine also gets `xvfb-run`, NumPy, and `py3-requests`; APT also installs `python3-cattr` and `python3-requests` for Blender asset add-ons |
 | `--with-adt-build-tools` | Install Ternux ADT Android build tools on APT guests |
-| `--with-native-gui` | Install host-side dependencies (`pygobject`, `gtk3`, `xfce4-session`, `xfwm4`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
+| `--with-native-gui` | Install host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
 | `--all` | Install all optional workloads |
 | `--resume` | Skip completed phases and restore the interrupted run’s saved optional workload set |
 | `--ui MODE` | Installer renderer: `auto` (default), `dashboard`, `plain` or `off` |

@@ -172,15 +172,13 @@ _tnx_profile_compare() {
   f1="$_TNX_PROFILE_PATH"
   [ ! -f "$f1" ] && { tnx_fail "Profile not found: $name1"; return 1; }
 
-  [ "${TERNUX_JSON:-0}" = "1" ] && { tnx_json_object "profile" "compared" "profile1" "$name1" "profile2" "$name2"; return 0; }
-
-  tnx_header "Profile Comparison: $name1 vs $name2"
-  printf "  ${TNX_CW}%-18s %-20s %-20s${TNX_C0}\n" "Property" "$name1" "current"
-  printf -- "  %s\n" "---------------------------------------------"
-
-  local keys="android_version architecture model gpu vulkan backend ram_gb storage_gb"
-  for key in $keys; do
-    local val1 val2
+  local key val1 val2 marker rows="[" same differences=0 json="${TERNUX_JSON:-0}"
+  if [ "$json" != 1 ]; then
+    tnx_header "Profile Comparison: $name1 vs $name2"
+    printf "  ${TNX_CW}%-18s %-20s %-20s${TNX_C0}\n" "Property" "$name1" "current"
+    printf -- "  %s\n" "---------------------------------------------"
+  fi
+  for key in android_version architecture model gpu vulkan backend ram_gb storage_gb; do
     val1="$(grep "^${key}=" "$f1" 2>/dev/null | cut -d= -f2)"
     case "$key" in
       android_version) val2="$(tnx_detect_android_version)" ;;
@@ -192,9 +190,28 @@ _tnx_profile_compare() {
       ram_gb)          val2="$(tnx_detect_ram_gb)" ;;
       storage_gb)      val2="$(tnx_detect_storage_gb)" ;;
     esac
-    local marker=" "
-    [ "$val1" != "$val2" ] && marker="${TNX_CY}≠${TNX_C0}"
-    printf "  ${TNX_CW}%-18s${TNX_C0} %-20s %-20s %s\n" "$key" "${val1:-?}" "${val2:-?}" "$marker"
+    marker=" "; same=true
+    [ "$val1" = "$val2" ] || { marker="${TNX_CY}≠${TNX_C0}"; same=false; differences=$((differences + 1)); }
+    if [ "$json" = 1 ]; then
+      [ "$rows" = "[" ] || rows+=","
+      _tnx_json_escape "$val1"; rows+="{\"property\":\"$key\",\"saved\":\"$TNX_JSON_ESCAPED\""
+      _tnx_json_escape "$val2"; rows+=",\"current\":\"$TNX_JSON_ESCAPED\",\"same\":$same}"
+    else
+      printf "  ${TNX_CW}%-18s${TNX_C0} %-20s %-20s %s\n" "$key" "${val1:-?}" "${val2:-?}" "$marker"
+    fi
   done
+  if [ "$json" = 1 ]; then
+    tnx_json_init
+    tnx_json_add "command" "profile"
+    tnx_json_add "status" "compared"
+    tnx_json_add "timestamp" "$(__tnx_ts)"
+    tnx_json_add "version" "$TERNUX_VERSION"
+    tnx_json_add "profile1" "$name1"
+    tnx_json_add "profile2" "$name2"
+    tnx_json_add_raw "difference_count" "$differences"
+    tnx_json_add_raw "properties" "$rows]"
+    tnx_json_end
+    return 0
+  fi
   echo ""
 }

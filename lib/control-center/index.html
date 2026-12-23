@@ -9,6 +9,7 @@
     <title>Ternux Control Center</title>
     <link rel="stylesheet" href="app.css" />
     <script src="app.js" defer></script>
+    <script src="operations.js" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -51,9 +52,16 @@
         <section id="guest-list" class="guest-grid" aria-label="Installed guest workspaces"></section>
         <section class="panel migration-panel" aria-labelledby="migration-title">
           <div class="panel-title"><span class="panel-icon">⇢</span><div><p class="eyebrow">DISPLAY MIGRATION</p><h2 id="migration-title">Read-only preview</h2></div></div>
-          <p class="panel-copy">This preview is read-only. To apply a reviewed plan, use <code>tx manager migrate --apply</code> in Termux; the manager rechecks current state and records the change.</p>
+          <p class="panel-copy">This preview is read-only. Apply a reviewed plan with “Apply the display migration” below or <code>tx manager migrate --apply</code> in Termux; the manager rechecks current state and records the change.</p>
           <div id="migration-list" class="migration-list" aria-live="polite"><span>Waiting for display status…</span></div>
         </section>
+
+        <section class="section-head">
+          <div><p class="eyebrow">SAME OPERATIONS AS <code>tx manager</code></p><h2>Operations</h2></div>
+          <input id="operation-filter" class="operation-filter" type="search" placeholder="Filter operations" aria-label="Filter operations" />
+        </section>
+        <div id="operation-notice" class="notice" role="status" aria-live="polite">Loading operations…</div>
+        <section id="operation-list" class="operation-list" aria-label="Manager operations"></section>
 
         <section class="lower-grid">
           <article class="panel">
@@ -64,8 +72,8 @@
             <div class="command-row"><code>tx doctor --json</code><button data-copy="tx doctor --json" aria-label="Copy diagnostics command">COPY</button></div>
           </article>
           <article class="panel info-panel">
-            <div class="panel-title"><span class="panel-icon">i</span><div><p class="eyebrow">ABOUT THIS VIEW</p><h2>Actions stay scoped</h2></div></div>
-            <p>Only installed Ternux desktop profiles can be started or stopped here. Storage grants, packages, guest files, and Android permissions are not changed.</p>
+            <div class="panel-title"><span class="panel-icon">i</span><div><p class="eyebrow">ABOUT THIS VIEW</p><h2>One manager, four clients</h2></div></div>
+            <p>Everything here runs the same <code>tx manager</code> operation as the CLI, the terminal UI and the native window. Anything that changes the device asks you first. Passwords, Android permission prompts, removing Ternux itself and the manager service switch stay in Termux.</p>
             <div class="security-note"><span class="secure-icon">⌑</span><span><b>On-device connection</b><small>Loopback only · no cloud · no LAN listener</small></span></div>
             <a class="text-link" href="https://soobujmiah.github.io/ternux/docs/USAGE.html">Open the Ternux guide <span aria-hidden="true">↗</span></a>
           </article>
@@ -73,6 +81,17 @@
         <footer><span class="footer-brand">&gt;_ TERN<span>UX</span></span><span>Built for your Android workstation.</span></footer>
       </main>
     </div>
+    <dialog id="operation-dialog" class="operation-dialog" aria-labelledby="operation-title">
+      <h2 id="operation-title"></h2>
+      <p id="operation-text" class="panel-copy"></p>
+      <div id="operation-fields"></div>
+      <p id="operation-warning" class="operation-warning" hidden></p>
+      <pre id="operation-result" class="operation-result" tabindex="0" hidden></pre>
+      <div class="operation-buttons">
+        <button id="operation-close" class="guest-action" type="button">Close</button>
+        <button id="operation-run" class="guest-action" type="button">Run</button>
+      </div>
+    </dialog>
     <noscript><p class="noscript">Enable JavaScript to load the local status snapshot.</p></noscript>
   </body>
 </html>

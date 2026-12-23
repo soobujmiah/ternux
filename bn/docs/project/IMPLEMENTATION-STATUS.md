@@ -20,10 +20,12 @@ alt_url: "/docs/project/IMPLEMENTATION-STATUS.html"
 | Local LLM | পরিচালিত llama.cpp CPU ও Adreno Vulkan extension; ব্যবহারকারীর দেওয়া GGUF weight | Vulkan-এর পরিমাপ নির্দিষ্ট workload ও device-এর ফল। |
 | Image generation | Stable Diffusion CPU/Vulkan extension preview | একটি সীমিত সফল output-এর প্রমাণ; সব model বা image quality-এর qualification নয়। |
 | Hexagon HTP / QNN | শুধু research tooling ও local artifact | Public extension package-এ broker/launcher নেই, তাই managed HTP installation বন্ধ। Operator coverage, numerical correctness ও thermal qualification অসম্পূর্ণ; supported NPU acceleration বলা যাবে না। |
-| Native GTK Manager | Local guest start/stop/restart, manager service ও boot control, graphics backend action | পূর্ণ guest install/uninstall wizard নয়। |
-| Browser Control Center | Loopback-only guest start/stop; state-bound plan, explicit confirmation, durable job ও cancellation | LAN বা remote administration service নয়। |
+| Native GTK Manager | `tx gui`: guest lifecycle ও install wizard, manager service, boot, SSH, backup, scheduled job, backend ও diagnostics; Operations পাতায় বাকি প্রতিটি manager operation। | এই রূপে reference device-এ এখনো চালানো হয়নি। Install wizard-এ workload picker নেই। |
+| Terminal UI | `tx tui`: X11 বা browser ছাড়াই terminal-এ একই operation। | PTY-তে যাচাই করা, reference device-এ নয়। |
+| Browser Control Center | `tx web`: state-bound plan, confirmation, durable job ও cancellation-সহ guest start/stop/restart; বাকি প্রতিটি manager operation তালিকায় আছে এবং পরিবর্তনের আগে সম্মতি চায়। | শুধু loopback। Manager service চালু বা বন্ধ করতে পারে না। Guest start/stop/restart ছাড়া অন্য রানের হিসাব memory-তে থাকে। |
+| Unified manager operation catalog | একটি registry-তে ৭৯টা operation, প্রতিটির access class, argument kind ও অনুমোদিত client-সহ। GTK, terminal ও browser client একই table ব্যবহার করে, যা CI registry-র সাথে মেলায়। | Native Android adapter পরে হবে। `uninstall`, password, microphone, camera ও interactive shell শুধু CLI-তে। |
 | Manager socket | ঐচ্ছিক supervised Unix-socket service; status, guests, displays ও capabilities—চারটি read-only operation | বৃহত্তর CLI manager operation registry থেকে আলাদা। Termux:Boot integration ঐচ্ছিক। |
-| Backup, SSH ও cron | Configuration backup/restore, loopback-only SSH service, একটি Ternux-owned backup cron job | Backup-এ guest root filesystem থাকে না; cron সাধারণ-purpose scheduler নয়। |
+| Backup, SSH ও cron | Configuration backup/restore, loopback-only SSH service, scheduled backup, health check ও update check job, run-now ও history-সহ | Backup-এ guest root filesystem থাকে না। Scheduled job নিজের command চালাতে পারে না এবং বাতিল করা যায় না। |
 | Android integration | Audio routing, Termux:API দিয়ে still-photo capture, permission দিলে shared storage | Camera live webcam stream নয়। একবারের guest command-এ shared-storage mount বন্ধ করা যায়। |
 | Installer ও package channel | Pinned source installer নথিভুক্ত বসানোর পথ | Stable Termux APT package channel unavailable; <code>pkg install ternux</code> কার্যকর install path নয়। |
 

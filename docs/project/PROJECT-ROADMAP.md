@@ -32,8 +32,8 @@ The next release is **Termux-only**: CLI, native GTK Manager, loopback browser C
 | Hexagon HTP / QNN | Experimental research only; managed HTP extension is disabled | The public extension package needs its broker/launcher; operator coverage, numerical correctness, safe lifecycle, thermal control, reproducible packaging and independent clean-device tests remain open. |
 | Stable Diffusion | Constrained CPU/Vulkan preview | Repeatable output validation across models, memory budgets, guest profiles and longer runs. |
 | ADT from Xfce | Shared Termux/PRoot build-to-device path is validated; Xfce-originated workflow is not formally qualified | Validate the same build, signing, deploy and device verification flow from inside the guest desktop. |
-| Native GTK Manager | Guest lifecycle (start/stop/restart/uninstall), service/boot, diagnostics and graphics actions exist; install wizard and SSH panel remain open | Complete the install wizard and SSH panel only if they preserve the same CLI safety contracts. |
-| Browser Control Center | Loopback-only guest start/stop with confirmation and durable cancellable jobs | Additional actions require separate threat modelling, explicit typed plans and independent tests; remote/LAN access is not a target. |
+| Native GTK Manager | Guest lifecycle, install wizard, service/boot, SSH, backups, scheduled jobs, diagnostics and an Operations page for every other manager operation | A run on the reference device; a workload picker in the install wizard. |
+| Browser Control Center | Loopback-only; guest start/stop/restart with durable cancellable jobs, and every other manager operation except manager service control, confirmed before a change | A run on the reference device; remote/LAN access is not a target. |
 | Termux package channel | Stable APT package channel unavailable | A future package route requires a reproducible build, signing, repository metadata, update/rollback tests and a separately verified publishing process. |
 
 ## Evidence before expansion

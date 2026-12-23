@@ -37,7 +37,12 @@ tnx_help() {
   tnx_print_centered '(use "tx COMMAND -h" for flags and details)' "$TNX_CD"
   tnx_help_tree_row install '[--distro NAME|--distros LIST|--resume|--yes|--all|--with-*]'
   tnx_help_tree_row distro '[list|search|find|install|uninstall|remove|image-install|shell|root|exec]'
-  tnx_help_tree_row manager '[status|guests|displays|capabilities|adb|backup [create|restore|recover]|ssh|cron|migrate|serve|boot|doctor|guest|job|schedule|start|stop|restart]'
+  tnx_help_tree_row manager '[status|guests|displays|capabilities|info|state|doctor|verify|repair|benchmark|adb]'
+  tnx_help_tree_row '' 'guest [install|start|stop|restart|uninstall] · job status · distro [list|search|image-install] · migrate [apply|recover]'
+  tnx_help_tree_row '' 'backend [show|set|detect|update] · gpu show · theme [show|list|set] · wallpaper [list|current|set|refresh]'
+  tnx_help_tree_row '' 'extension [list|install|repair|remove] · storage [status|list|grant|revoke|policy] · profile [show|list|load|save|compare]'
+  tnx_help_tree_row '' 'backup [create|restore|recover|remove] · schedule [list|create|update|enable|disable|run|history|remove] · cron [enable|disable]'
+  tnx_help_tree_row '' 'ssh [start|stop|enroll] · logs [list|show|clear] · update [check|run] · boot [enable|disable|status] · start|stop|restart|serve'
   tnx_help_tree_row auth '[startup|migrate]'
   tnx_help_tree_row password '[startup|sudo]'
   tnx_print_two_col 'Manager recovery' 'tx manager backup recover · runs before managed guest start when needed' "$TNX_CD"
@@ -110,12 +115,13 @@ Usage: tx gui
 
 Open the native GTK Ternux Manager window on the Termux desktop (display :0).
 This is the desktop app, not a web page -- for the browser interface use
-`tx control` instead.
+`tx web` instead.
 
 It manages installed guests (start, stop, restart, uninstall, and an install
 wizard), the optional manager service and its Termux:Boot autostart, SSH,
-configuration backups, scheduled jobs, the GPU backend, and diagnostics --
-every action goes through the same typed `tx manager ...` operations you can
+configuration backups, scheduled jobs, the GPU backend, and diagnostics; the
+Operations page holds every other manager operation, by group. Every action
+goes through the same typed `tx manager ...` operations you can
 run yourself, so nothing here can do more than the CLI already allows.
 
 `tx gui stop` closes a window Ternux started and stops the native desktop
@@ -144,7 +150,9 @@ Keys:
 
 It manages installed guests, the optional manager service and its
 Termux:Boot autostart, SSH, configuration backups, scheduled jobs and
-diagnostics. Every action runs the same typed `tx manager ...` operation you
+diagnostics. ALL OPERATIONS below them holds the rest, by group: press enter on
+a group to open it. It asks for each value, shows the exact command before a
+change, and shows the reply. Every action runs the same typed `tx manager ...` operation you
 could type yourself, so the terminal UI can never do more than the CLI
 already allows; entries the manager does not expose to this client are shown
 dimmed rather than hidden.
@@ -159,9 +167,11 @@ Usage: tx web [--no-open]
        (tx control is the older name for this command and still works)
 
 Open the local Ternux Control Center in a browser. It binds only to 127.0.0.1
-and uses a temporary session key. It can start or stop installed Ternux desktop
-guests after showing a state-bound plan and asking for confirmation. Jobs are
-journaled locally; interrupted actions require a status check before retrying.
+and uses a temporary session key. It starts, stops and restarts installed
+desktop guests after showing a state-bound plan and asking for confirmation;
+those jobs are journaled locally, and an interrupted one needs a status check
+before retrying. Operations lists everything else `tx manager` can do except
+starting and stopping the manager service, and asks before any change.
 Press Ctrl-C in Termux to close it. Python 3 is optional and can be installed
 with `pkg install python`.
 Use --no-open to print the local URL without launching a browser.
@@ -191,18 +201,24 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
        tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
        tx manager schedule enable|disable --id ID
-       tx manager schedule remove --id ID
+       tx manager schedule run --id ID [--idempotency-key KEY]
+       tx manager schedule history|remove --id ID
        tx manager info | state | benchmark | verify | update check
-       tx manager repair [--idempotency-key KEY]
+       tx manager repair | update run [--idempotency-key KEY]
+       tx manager distro list | distro search TEXT
+       tx manager distro image-install IMAGE [NAME] [--idempotency-key KEY]
        tx manager extension list
-       tx manager backend show | backend set NAME | gpu show
+       tx manager extension install|repair|remove NAME [--idempotency-key KEY]
+       tx manager backend show | backend detect | backend set NAME | gpu show
+       tx manager backend update [--idempotency-key KEY]
        tx manager theme show | theme list | theme set NAME
-       tx manager wallpaper list | wallpaper set NAME
-       tx manager profile show | profile list | profile load NAME
+       tx manager wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME
+       tx manager profile show | profile list | profile load NAME | profile compare NAME
        tx manager profile save NAME [--idempotency-key KEY]
-       tx manager logs list | logs clear [--idempotency-key KEY]
+       tx manager logs list | logs show | logs clear [--idempotency-key KEY]
        tx manager storage status | storage list
        tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY]
+       tx manager storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY]
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,
@@ -261,8 +277,8 @@ typed, job-backed entrypoint multi-minute installs need `--background` for.
 `tx manager schedule list` reports every scheduled job, created either
 through the legacy `cron enable|disable` path or the general `schedule`
 commands below. `schedule create` defines a new named job against an
-explicit allowlisted operation (today only `manager.backup.create`); the
-schedule is a five-field cron expression and the timezone defaults to the
+explicit allowlisted operation (`manager.backup.create`, `manager.doctor`
+or `manager.update.check`); the schedule is a five-field cron expression and the timezone defaults to the
 device's current zone. A job created without `--enabled` is a disabled
 draft until explicitly enabled. `schedule update` changes name, schedule or
 timezone on an existing job; it never changes which operation a job runs.
@@ -270,14 +286,16 @@ timezone on an existing job; it never changes which operation a job runs.
 its record; `schedule remove` deletes both the crontab trigger and the
 record permanently. Every unrelated line already in your personal crontab
 is preserved byte-for-byte across all of these.
-`tx manager doctor` runs the same diagnostic scan as `tx doctor`, reachable
-through the manager operation registry. `tx manager info|state|benchmark`
-and the read-only `backend show`, `gpu show`, `theme show`, `wallpaper
-list`, `profile show` and `logs list` views expose the same data their
-top-level commands print, so the GTK, terminal and browser clients can
-read it through one typed registry instead of each shelling out to a
-different command. They run the same functions `tx info`, `tx state` and
-friends do -- one implementation, one JSON shape.
+`schedule run` runs a job now and `schedule history` lists its last 50 runs;
+a run that finds the previous one still going is recorded as SKIPPED.
+
+Commands that also exist without `manager` (`tx info`, `tx storage`, `tx
+extension` and so on) run the same function here: one implementation, one
+JSON shape. The GTK window (`tx gui`), the terminal UI (`tx tui`) and the
+browser Control Center (`tx web`) offer every operation above through this
+same registry, except that starting and stopping the manager service is not
+open to the browser. A client names itself with TERNUX_MANAGER_CLIENT and is
+refused an operation that `capabilities` does not list for it.
 HELP
 }
 

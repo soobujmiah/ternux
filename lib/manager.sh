@@ -25,8 +25,10 @@ declare -ag TNX_MANAGER_BACKUP_LINES=()
 
 declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
+  [manager.backend.detect]=tnx_manager_op_backend_detect
   [manager.backend.set]=tnx_manager_op_backend_set
   [manager.backend.show]=tnx_manager_op_backend_show
+  [manager.backend.update]=tnx_manager_op_backend_update
   [manager.backup]=tnx_manager_backup
   [manager.backup.create]=tnx_manager_op_backup_create
   [manager.backup.recover]=tnx_manager_op_backup_recover
@@ -41,8 +43,14 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.cron.disable]=tnx_manager_op_cron_disable
   [manager.cron.enable]=tnx_manager_op_cron_enable
   [manager.displays]=tnx_manager_displays
+  [manager.distro.image_install]=tnx_manager_op_distro_image_install
+  [manager.distro.list]=tnx_manager_op_distro_list
+  [manager.distro.search]=tnx_manager_op_distro_search
   [manager.doctor]=tnx_manager_doctor
+  [manager.extension.install]=tnx_manager_op_extension_install
   [manager.extension.list]=tnx_manager_op_extension_list
+  [manager.extension.remove]=tnx_manager_op_extension_remove
+  [manager.extension.repair]=tnx_manager_op_extension_repair
   [manager.gpu.show]=tnx_manager_op_gpu_show
   [manager.guest.install]=tnx_manager_op_guest_install
   [manager.guest.restart]=tnx_manager_op_guest_restart
@@ -54,8 +62,10 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.job.status]=tnx_manager_job_status
   [manager.logs.clear]=tnx_manager_op_logs_clear
   [manager.logs.list]=tnx_manager_op_logs_list
+  [manager.logs.show]=tnx_manager_op_logs_show
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
   [manager.migrate.recover]=tnx_manager_op_migrate_recover
+  [manager.profile.compare]=tnx_manager_op_profile_compare
   [manager.profile.list]=tnx_manager_op_profile_list
   [manager.profile.load]=tnx_manager_op_profile_load
   [manager.profile.save]=tnx_manager_op_profile_save
@@ -65,8 +75,10 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.schedule.create]=tnx_manager_op_schedule_create
   [manager.schedule.disable]=tnx_manager_op_schedule_disable
   [manager.schedule.enable]=tnx_manager_op_schedule_enable
+  [manager.schedule.history]=tnx_manager_op_schedule_history
   [manager.schedule.list]=tnx_manager_schedule_list
   [manager.schedule.remove]=tnx_manager_op_schedule_remove
+  [manager.schedule.run]=tnx_manager_op_schedule_run
   [manager.schedule.update]=tnx_manager_op_schedule_update
   [manager.ssh]=tnx_manager_ssh
   [manager.ssh.enroll]=tnx_manager_op_ssh_enroll
@@ -78,20 +90,26 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.stop]=tnx_manager_op_stop
   [manager.storage.grant]=tnx_manager_op_storage_grant
   [manager.storage.list]=tnx_manager_op_storage_list
+  [manager.storage.policy]=tnx_manager_op_storage_policy
   [manager.storage.revoke]=tnx_manager_op_storage_revoke
   [manager.storage.status]=tnx_manager_op_storage_status
   [manager.theme.list]=tnx_manager_op_theme_list
   [manager.theme.set]=tnx_manager_op_theme_set
   [manager.theme.show]=tnx_manager_op_theme_show
   [manager.update.check]=tnx_manager_op_update_check
+  [manager.update.run]=tnx_manager_op_update_run
   [manager.verify]=tnx_manager_op_verify
+  [manager.wallpaper.current]=tnx_manager_op_wallpaper_current
   [manager.wallpaper.list]=tnx_manager_op_wallpaper_list
+  [manager.wallpaper.refresh]=tnx_manager_op_wallpaper_refresh
   [manager.wallpaper.set]=tnx_manager_op_wallpaper_set
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic; never invokes adb or changes server state."
+  [manager.backend.detect]="Detect the GPU backend for this device and select it."
   [manager.backend.set]="Select the GPU backend used by guest desktops."
   [manager.backend.show]="Read the selected GPU backend, renderer and Vulkan state."
+  [manager.backend.update]="Refresh the validated Turnip GPU driver in managed guests; downloads files."
   [manager.backup]="Read-only inventory of allowlisted configuration state and existing backup archives."
   [manager.backup.create]="Create a configuration backup archive."
   [manager.backup.recover]="Recover an interrupted configuration restore journal."
@@ -106,8 +124,14 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.cron.disable]="Disable the specified Ternux-owned scheduled job."
   [manager.cron.enable]="Enable the specified Ternux-owned scheduled job."
   [manager.displays]="Read current and planned workspace display assignments."
+  [manager.distro.image_install]="Add a shell-only guest from an OCI image, registered for uninstall."
+  [manager.distro.list]="List every managed desktop profile and its install state."
+  [manager.distro.search]="Search the PRoot-Distro image catalog."
   [manager.doctor]="Read-only full diagnostic scan (same checks as 'tx doctor'), categorized by system/host/guest/graphics/extensions."
+  [manager.extension.install]="Install one registered Linux extension in the selected guest; downloads files."
   [manager.extension.list]="List registered Linux extensions and whether each is installed in the selected guest."
+  [manager.extension.remove]="Remove one installed Linux extension from the selected guest."
+  [manager.extension.repair]="Reinstall one registered Linux extension in the selected guest."
   [manager.gpu.show]="Read detected GPU and driver details."
   [manager.guest.install]="Install a new Ternux-managed guest by distro name, resumable; identical to 'tx install --distro NAME --resume --yes'."
   [manager.guest.restart]="Restart a Ternux desktop guest by name; identical to the top-level 'ternux restart' command."
@@ -119,8 +143,10 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.job.status]="Report the durable state of a job recorded by Control Center or another manager client."
   [manager.logs.clear]="Empty the main Ternux log file."
   [manager.logs.list]="List available Ternux log files."
+  [manager.logs.show]="Read the last 200 lines of the main Ternux log."
   [manager.migrate.apply]="Apply an exact, current display migration plan."
   [manager.migrate.recover]="Recover interrupted display migration journals."
+  [manager.profile.compare]="Compare a saved device profile with the current device."
   [manager.profile.list]="List saved device profiles."
   [manager.profile.load]="Read one saved device profile by name; does not change any setting."
   [manager.profile.save]="Save the detected device profile under a name, replacing a profile with the same name."
@@ -130,8 +156,10 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.schedule.create]="Create a new named scheduled job referencing an allowlisted schedulable operation."
   [manager.schedule.disable]="Disable the specified scheduled job's crontab trigger, keeping its record."
   [manager.schedule.enable]="Enable the specified scheduled job's crontab trigger."
+  [manager.schedule.history]="List the recorded runs of one scheduled job, newest first."
   [manager.schedule.list]="Read-only list of Ternux-owned scheduled jobs and their durable records."
   [manager.schedule.remove]="Permanently remove a scheduled job's crontab trigger and durable record."
+  [manager.schedule.run]="Run one scheduled job now; a job never overlaps itself."
   [manager.schedule.update]="Update a scheduled job's name, schedule, or timezone."
   [manager.ssh]="Read-only OpenSSH diagnostic; never reads key or credential content."
   [manager.ssh.enroll]="Enroll a validated public SSH key."
@@ -143,14 +171,18 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.stop]="Stop the supervised manager service."
   [manager.storage.grant]="Grant managed guests access to one directory below Android shared storage."
   [manager.storage.list]="List the Android storage directories granted to managed guests."
+  [manager.storage.policy]="Choose whether future guest sessions see all, none, or only granted Android storage."
   [manager.storage.revoke]="Revoke one granted Android shared-storage directory."
   [manager.storage.status]="Read the shared-storage policy and its granted directories."
   [manager.theme.list]="List available Ternux desktop themes."
   [manager.theme.set]="Set the Ternux desktop theme."
   [manager.theme.show]="Read the active desktop theme."
   [manager.update.check]="Check for a newer stable Ternux release over the network; installs nothing."
+  [manager.update.run]="Install the newest stable Ternux release, with rollback on failure; downloads files."
   [manager.verify]="Read-only guest qualification check (same as 'tx verify')."
+  [manager.wallpaper.current]="Read the selected wallpaper and its colorway."
   [manager.wallpaper.list]="List available Ternux wallpapers."
+  [manager.wallpaper.refresh]="Reapply the selected wallpaper for the active theme."
   [manager.wallpaper.set]="Set the Ternux desktop wallpaper."
 )
 # "control_center_snapshot" is a promise about the reply, not only a
@@ -158,73 +190,94 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
 # refresh and rejects the whole snapshot unless the JSON "command" field is the
 # operation's own ID. Handlers that reuse a top-level command (manager.info
 # replies as "info") must not carry it. tests/manager_api.sh checks this.
+#
+# Every operation is open to every interactive client. The one exception is the
+# manager daemon's own start/stop/restart, which a browser tab must not reach.
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
-  [manager.adb]="cli"
-  [manager.backend.set]="cli,gtk,tui"
-  [manager.backend.show]="cli,gtk,tui"
-  [manager.backup]="cli,gtk,tui"
-  [manager.backup.create]="cli,gtk,tui"
-  [manager.backup.recover]="cli,gtk,tui"
-  [manager.backup.remove]="cli,gtk,tui"
-  [manager.backup.restore]="cli,gtk"
-  [manager.benchmark]="cli,gtk,tui"
-  [manager.boot.disable]="cli,gtk,tui"
-  [manager.boot.enable]="cli,gtk,tui"
-  [manager.boot.status]="cli,gtk,tui"
-  [manager.capabilities]="cli,managerd,control_center_snapshot,tui"
-  [manager.cron]="cli"
-  [manager.cron.disable]="cli"
-  [manager.cron.enable]="cli"
-  [manager.displays]="cli,gtk,managerd,control_center_snapshot,tui"
-  [manager.doctor]="cli,gtk,tui"
-  [manager.extension.list]="cli,gtk,tui"
-  [manager.gpu.show]="cli,gtk,tui"
-  [manager.guest.install]="cli,gtk"
-  [manager.guest.restart]="cli,gtk,control_center,tui"
-  [manager.guest.start]="cli,gtk,control_center,tui"
-  [manager.guest.stop]="cli,gtk,control_center,tui"
-  [manager.guest.uninstall]="cli,gtk,tui"
-  [manager.guests]="cli,managerd,control_center_snapshot,tui"
-  [manager.info]="cli,gtk,tui"
-  [manager.job.status]="cli"
-  [manager.logs.clear]="cli,gtk,tui"
-  [manager.logs.list]="cli,gtk,tui"
-  [manager.migrate.apply]="cli"
-  [manager.migrate.recover]="cli"
-  [manager.profile.list]="cli,gtk,tui"
-  [manager.profile.load]="cli,gtk,tui"
-  [manager.profile.save]="cli,gtk,tui"
-  [manager.profile.show]="cli,gtk,tui"
-  [manager.repair]="cli,gtk,tui"
-  [manager.restart]="cli"
-  [manager.schedule.create]="cli,gtk"
-  [manager.schedule.disable]="cli,gtk,tui"
-  [manager.schedule.enable]="cli,gtk,tui"
-  [manager.schedule.list]="cli,gtk,tui"
-  [manager.schedule.remove]="cli,gtk"
-  [manager.schedule.update]="cli,gtk"
-  [manager.ssh]="cli,gtk,tui"
-  [manager.ssh.enroll]="cli,gtk"
-  [manager.ssh.start]="cli,gtk,tui"
-  [manager.ssh.stop]="cli,gtk,tui"
+  [manager.adb]="cli,control_center,gtk,tui"
+  [manager.backend.detect]="cli,control_center,gtk,tui"
+  [manager.backend.set]="cli,control_center,gtk,tui"
+  [manager.backend.show]="cli,control_center,gtk,tui"
+  [manager.backend.update]="cli,control_center,gtk,tui"
+  [manager.backup]="cli,control_center,gtk,tui"
+  [manager.backup.create]="cli,control_center,gtk,tui"
+  [manager.backup.recover]="cli,control_center,gtk,tui"
+  [manager.backup.remove]="cli,control_center,gtk,tui"
+  [manager.backup.restore]="cli,control_center,gtk,tui"
+  [manager.benchmark]="cli,control_center,gtk,tui"
+  [manager.boot.disable]="cli,control_center,gtk,tui"
+  [manager.boot.enable]="cli,control_center,gtk,tui"
+  [manager.boot.status]="cli,control_center,gtk,tui"
+  [manager.capabilities]="cli,control_center,control_center_snapshot,managerd,gtk,tui"
+  [manager.cron]="cli,control_center,gtk,tui"
+  [manager.cron.disable]="cli,control_center,gtk,tui"
+  [manager.cron.enable]="cli,control_center,gtk,tui"
+  [manager.displays]="cli,control_center,control_center_snapshot,managerd,gtk,tui"
+  [manager.distro.image_install]="cli,control_center,gtk,tui"
+  [manager.distro.list]="cli,control_center,gtk,tui"
+  [manager.distro.search]="cli,control_center,gtk,tui"
+  [manager.doctor]="cli,control_center,gtk,tui"
+  [manager.extension.install]="cli,control_center,gtk,tui"
+  [manager.extension.list]="cli,control_center,gtk,tui"
+  [manager.extension.remove]="cli,control_center,gtk,tui"
+  [manager.extension.repair]="cli,control_center,gtk,tui"
+  [manager.gpu.show]="cli,control_center,gtk,tui"
+  [manager.guest.install]="cli,control_center,gtk,tui"
+  [manager.guest.restart]="cli,control_center,gtk,tui"
+  [manager.guest.start]="cli,control_center,gtk,tui"
+  [manager.guest.stop]="cli,control_center,gtk,tui"
+  [manager.guest.uninstall]="cli,control_center,gtk,tui"
+  [manager.guests]="cli,control_center,control_center_snapshot,managerd,gtk,tui"
+  [manager.info]="cli,control_center,gtk,tui"
+  [manager.job.status]="cli,control_center,gtk,tui"
+  [manager.logs.clear]="cli,control_center,gtk,tui"
+  [manager.logs.list]="cli,control_center,gtk,tui"
+  [manager.logs.show]="cli,control_center,gtk,tui"
+  [manager.migrate.apply]="cli,control_center,gtk,tui"
+  [manager.migrate.recover]="cli,control_center,gtk,tui"
+  [manager.profile.compare]="cli,control_center,gtk,tui"
+  [manager.profile.list]="cli,control_center,gtk,tui"
+  [manager.profile.load]="cli,control_center,gtk,tui"
+  [manager.profile.save]="cli,control_center,gtk,tui"
+  [manager.profile.show]="cli,control_center,gtk,tui"
+  [manager.repair]="cli,control_center,gtk,tui"
+  [manager.restart]="cli,gtk,tui"
+  [manager.schedule.create]="cli,control_center,gtk,tui"
+  [manager.schedule.disable]="cli,control_center,gtk,tui"
+  [manager.schedule.enable]="cli,control_center,gtk,tui"
+  [manager.schedule.history]="cli,control_center,gtk,tui"
+  [manager.schedule.list]="cli,control_center,gtk,tui"
+  [manager.schedule.remove]="cli,control_center,gtk,tui"
+  [manager.schedule.run]="cli,control_center,gtk,tui"
+  [manager.schedule.update]="cli,control_center,gtk,tui"
+  [manager.ssh]="cli,control_center,gtk,tui"
+  [manager.ssh.enroll]="cli,control_center,gtk,tui"
+  [manager.ssh.start]="cli,control_center,gtk,tui"
+  [manager.ssh.stop]="cli,control_center,gtk,tui"
   [manager.start]="cli,gtk,tui"
-  [manager.state]="cli,gtk,tui"
-  [manager.status]="cli,gtk,managerd,control_center_snapshot"
+  [manager.state]="cli,control_center,gtk,tui"
+  [manager.status]="cli,control_center,control_center_snapshot,managerd,gtk,tui"
   [manager.stop]="cli,gtk,tui"
-  [manager.storage.grant]="cli,gtk,tui"
-  [manager.storage.list]="cli,gtk,tui"
-  [manager.storage.revoke]="cli,gtk,tui"
-  [manager.storage.status]="cli,gtk,tui"
-  [manager.theme.list]="cli,gtk,tui"
-  [manager.theme.set]="cli,gtk,tui"
-  [manager.theme.show]="cli,gtk,tui"
-  [manager.update.check]="cli,gtk,tui"
-  [manager.verify]="cli,gtk,tui"
-  [manager.wallpaper.list]="cli,gtk,tui"
-  [manager.wallpaper.set]="cli,gtk,tui"
+  [manager.storage.grant]="cli,control_center,gtk,tui"
+  [manager.storage.list]="cli,control_center,gtk,tui"
+  [manager.storage.policy]="cli,control_center,gtk,tui"
+  [manager.storage.revoke]="cli,control_center,gtk,tui"
+  [manager.storage.status]="cli,control_center,gtk,tui"
+  [manager.theme.list]="cli,control_center,gtk,tui"
+  [manager.theme.set]="cli,control_center,gtk,tui"
+  [manager.theme.show]="cli,control_center,gtk,tui"
+  [manager.update.check]="cli,control_center,gtk,tui"
+  [manager.update.run]="cli,control_center,gtk,tui"
+  [manager.verify]="cli,control_center,gtk,tui"
+  [manager.wallpaper.current]="cli,control_center,gtk,tui"
+  [manager.wallpaper.list]="cli,control_center,gtk,tui"
+  [manager.wallpaper.refresh]="cli,control_center,gtk,tui"
+  [manager.wallpaper.set]="cli,control_center,gtk,tui"
 )
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
+  [manager.backend.detect]="mutating"
   [manager.backend.set]="mutating"
+  [manager.backend.update]="mutating"
   [manager.backup.create]="mutating"
   [manager.backup.recover]="mutating"
   [manager.backup.remove]="mutating"
@@ -233,6 +286,10 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.boot.enable]="mutating"
   [manager.cron.disable]="mutating"
   [manager.cron.enable]="mutating"
+  [manager.distro.image_install]="mutating"
+  [manager.extension.install]="mutating"
+  [manager.extension.remove]="mutating"
+  [manager.extension.repair]="mutating"
   [manager.guest.install]="mutating"
   [manager.guest.restart]="mutating"
   [manager.guest.start]="mutating"
@@ -248,6 +305,7 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.schedule.disable]="mutating"
   [manager.schedule.enable]="mutating"
   [manager.schedule.remove]="mutating"
+  [manager.schedule.run]="mutating"
   [manager.schedule.update]="mutating"
   [manager.ssh.enroll]="mutating"
   [manager.ssh.start]="mutating"
@@ -255,8 +313,11 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.start]="mutating"
   [manager.stop]="mutating"
   [manager.storage.grant]="mutating"
+  [manager.storage.policy]="mutating"
   [manager.storage.revoke]="mutating"
   [manager.theme.set]="mutating"
+  [manager.update.run]="mutating"
+  [manager.wallpaper.refresh]="mutating"
   [manager.wallpaper.set]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
@@ -265,6 +326,11 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.backup.restore]=1
   [manager.cron.disable]=1
   [manager.cron.enable]=1
+  [manager.distro.image_install]=2
+  [manager.distro.search]=1
+  [manager.extension.install]=1
+  [manager.extension.remove]=1
+  [manager.extension.repair]=1
   [manager.guest.install]=1
   [manager.guest.restart]=2
   [manager.guest.start]=2
@@ -272,24 +338,34 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.guest.uninstall]=2
   [manager.job.status]=1
   [manager.migrate.apply]=1
+  [manager.profile.compare]=1
   [manager.profile.load]=1
   [manager.profile.save]=1
   [manager.schedule.create]=6
   [manager.schedule.disable]=1
   [manager.schedule.enable]=1
+  [manager.schedule.history]=1
   [manager.schedule.remove]=1
+  [manager.schedule.run]=2
   [manager.schedule.update]=4
   [manager.ssh.enroll]=1
   [manager.storage.grant]=1
+  [manager.storage.policy]=1
   [manager.storage.revoke]=1
   [manager.theme.set]=1
   [manager.wallpaper.set]=1
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.backend.set]="backend-name"
+  [manager.backup.remove]="backup-id"
   [manager.backup.restore]="sha256-manifest"
   [manager.cron.disable]="cron-job"
   [manager.cron.enable]="cron-job"
+  [manager.distro.image_install]="image-reference"
+  [manager.distro.search]="search-query"
+  [manager.extension.install]="extension-name"
+  [manager.extension.remove]="extension-name"
+  [manager.extension.repair]="extension-name"
   [manager.guest.install]="guest-name"
   [manager.guest.restart]="guest-name-plan"
   [manager.guest.start]="guest-name-plan"
@@ -297,10 +373,19 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
   [manager.guest.uninstall]="guest-name-plan"
   [manager.job.status]="job-id"
   [manager.migrate.apply]="sha256-plan"
+  [manager.profile.compare]="profile-name"
   [manager.profile.load]="profile-name"
   [manager.profile.save]="profile-name"
+  [manager.schedule.create]="schedule-create"
+  [manager.schedule.disable]="schedule-id"
+  [manager.schedule.enable]="schedule-id"
+  [manager.schedule.history]="schedule-id"
+  [manager.schedule.remove]="schedule-id"
+  [manager.schedule.run]="schedule-run"
+  [manager.schedule.update]="schedule-update"
   [manager.ssh.enroll]="ssh-public-key"
   [manager.storage.grant]="storage-path"
+  [manager.storage.policy]="storage-policy"
   [manager.storage.revoke]="storage-path"
   [manager.theme.set]="theme-name"
   [manager.wallpaper.set]="wallpaper-name"
@@ -373,6 +458,49 @@ tnx_manager_op_profile_save()    { _tnx_manager_need tnx_cmd_profile profile    
 tnx_manager_op_logs_clear()      { local TERNUX_YES=1; _tnx_manager_need tnx_cmd_logs logs && _tnx_manager_idempotent_call manager.logs.clear "" -- tnx_cmd_logs clear; }
 tnx_manager_op_storage_grant()   { _tnx_manager_need tnx_cmd_storage storage     && _tnx_manager_idempotent_call manager.storage.grant "$1" -- tnx_cmd_storage grant "$1"; }
 tnx_manager_op_storage_revoke()  { _tnx_manager_need tnx_cmd_storage storage     && _tnx_manager_idempotent_call manager.storage.revoke "$1" -- tnx_cmd_storage revoke "$1"; }
+
+# Runs a command that only reports as text and, in JSON mode, returns its last
+# output as one document. TERNUX_YES because the typed call already is the
+# answer: no client of this API has a terminal for the command to ask on.
+_tnx_manager_captured() {
+  local operation="$1" key="$2" value="$3" output rc TERNUX_YES=1
+  shift 4
+  if [ "${TERNUX_JSON:-0}" != 1 ]; then "$@"; return $?; fi
+  output="$(TERNUX_JSON=0; "$@" 2>&1 </dev/null)"; rc=$?
+  output="$(printf '%s' "$output" | tr -d '\r' | sed $'s/\033\\[[0-9;?]*[A-Za-z]//g' | tail -c 8000)"
+  if [ "$rc" -eq 0 ]; then tnx_json_object "$operation" ok "$key" "$value" output "$output"
+  else tnx_json_object "$operation" error "$key" "$value" reason command_failed exit_code "$rc" message "$(printf '%s\n' "$output" | grep -v '^[[:space:]]*$' | tail -n 1 | sed 's/^\[[^]]*\][[:space:]]*//')" output "$output"; fi
+  return "$rc"
+}
+
+# Third batch (GUI-005): the remaining top-level verbs.
+tnx_manager_op_backend_detect()    { _tnx_manager_need tnx_cmd_backend backend     && tnx_cmd_backend detect; }
+tnx_manager_op_backend_update()    { _tnx_manager_need tnx_cmd_backend backend     && _tnx_manager_idempotent_call manager.backend.update "" -- tnx_cmd_backend update; }
+tnx_manager_op_distro_list()       { _tnx_manager_need tnx_cmd_distro distro       && tnx_cmd_distro list; }
+tnx_manager_op_distro_search()     { _tnx_manager_need tnx_cmd_distro distro       && _tnx_manager_captured manager.distro.search query "$1" -- tnx_cmd_distro search "$1"; }
+tnx_manager_op_distro_image_install() {
+  _tnx_manager_need tnx_cmd_distro distro || return $?
+  local -a args=("$1")
+  [ -z "$2" ] || args+=("$2")
+  _tnx_manager_idempotent_call manager.distro.image_install "$1 $2" -- \
+    _tnx_manager_captured manager.distro.image_install image "$1" -- tnx_cmd_distro image-install "${args[@]}"
+}
+_tnx_manager_extension_change() {
+  _tnx_manager_need tnx_cmd_extension extension &&
+    _tnx_manager_idempotent_call "manager.extension.$1" "$2" -- \
+      _tnx_manager_captured "manager.extension.$1" extension "$2" -- tnx_cmd_extension "$1" "$2"
+}
+tnx_manager_op_extension_install() { _tnx_manager_extension_change install "$1"; }
+tnx_manager_op_extension_remove()  { _tnx_manager_extension_change remove "$1"; }
+tnx_manager_op_extension_repair()  { _tnx_manager_extension_change repair "$1"; }
+tnx_manager_op_logs_show()         { _tnx_manager_need tnx_cmd_logs logs           && tnx_cmd_logs show 200; }
+tnx_manager_op_profile_compare()   { _tnx_manager_need tnx_cmd_profile profile     && tnx_cmd_profile compare "$1"; }
+tnx_manager_op_schedule_history()  { tnx_manager_schedule_history "$1"; }
+tnx_manager_op_schedule_run()      { _tnx_manager_idempotent_call manager.schedule.run "$1" -- tnx_manager_schedule_run "$1" "$2"; }
+tnx_manager_op_storage_policy()    { _tnx_manager_need tnx_cmd_storage storage     && _tnx_manager_idempotent_call manager.storage.policy "$1" -- tnx_cmd_storage "$1"; }
+tnx_manager_op_update_run()        { _tnx_manager_need tnx_cmd_update update       && _tnx_manager_idempotent_call manager.update.run "" -- _tnx_manager_captured manager.update.run previous_version "$TERNUX_VERSION" -- tnx_cmd_update run; }
+tnx_manager_op_wallpaper_current() { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper current; }
+tnx_manager_op_wallpaper_refresh() { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper refresh; }
 tnx_manager_op_repair()          { _tnx_manager_need tnx_cmd_repair repair       && _tnx_manager_idempotent_call manager.repair "" -- tnx_cmd_repair; }
 
 tnx_manager_op_schedule_create() { tnx_manager_schedule_create "$1" "$2" "$3" "$4" "$5" "$6"; }
@@ -860,7 +988,7 @@ tnx_manager_capabilities() {
       clients_json+="\"$client\""
     done
     clients_json+="]"
-    operations+="{\"id\":\"$operation\",\"access\":\"$access\",\"argument_count\":${arg_count},\"clients\":${clients_json},\"description\":\"${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}\"}"
+    operations+="{\"id\":\"$operation\",\"access\":\"$access\",\"argument_count\":${arg_count},\"argument_kind\":\"${TNX_MANAGER_OPERATION_ARGUMENT_KIND[$operation]:-none}\",\"clients\":${clients_json},\"description\":\"${TNX_MANAGER_OPERATION_DESCRIPTION[$operation]}\"}"
   done
   operations+="]"
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
@@ -881,19 +1009,21 @@ tnx_manager_capabilities() {
   fi
 }
 
+_tnx_manager_client_allowed() {
+  [[ "$2" =~ ^[a-z][a-z0-9_]*$ ]] && [[ ",${TNX_MANAGER_OPERATION_CLIENTS[$1]:-cli}," == *",$2,"* ]] && return 0
+  tnx_manager_error "CLIENT_NOT_ALLOWED" "Client '$2' cannot invoke '$1'."
+  return 2
+}
+
 tnx_manager_dispatch() {
   local operation="${1:-}" client="" handler="${TNX_MANAGER_OPERATION_HANDLER[${1:-}]:-}"
   local expected="${TNX_MANAGER_OPERATION_ARGUMENT_COUNT[${1:-}]:-0}"
   local kind="${TNX_MANAGER_OPERATION_ARGUMENT_KIND[${1:-}]:-none}"
-  local allowed_client=0 declared
-  local -a clients=()
   shift || true
   client="${1:-cli}"
   shift || true
   [ -n "$handler" ] || { tnx_manager_error "UNKNOWN_OPERATION" "Unsupported manager operation '${operation:-}'."; return 2; }
-  IFS=',' read -r -a clients <<< "${TNX_MANAGER_OPERATION_CLIENTS[$operation]:-cli}"
-  for declared in "${clients[@]}"; do [ "$declared" = "$client" ] && allowed_client=1; done
-  [ "$allowed_client" -eq 1 ] || { tnx_manager_error "CLIENT_NOT_ALLOWED" "Client '$client' cannot invoke '$operation'."; return 2; }
+  _tnx_manager_client_allowed "$operation" "$client" || return 2
   TNX_MANAGER_IDEMPOTENCY_KEY=""
   TNX_MANAGER_JOB_ID=""
   local _tnx_stripped=1
@@ -953,6 +1083,28 @@ tnx_manager_dispatch() {
         return 2
       }
       ;;
+    backup-id)
+      [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Backup ID must be the exact ID from 'tx manager backup'."; return 2; }
+      ;;
+    extension-name)
+      [[ "$1" =~ ^[a-z0-9][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Extension name must be a registered extension ID."; return 2; }
+      ;;
+    search-query)
+      [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Search text must be one word of letters, digits, '.', '_', ':', '/', '@' or '-'."; return 2; }
+      ;;
+    image-reference)
+      [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,255}$ ]] && { [ -z "$2" ] || [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; } ||
+        { tnx_manager_error "INVALID_ARGUMENTS" "Expected an OCI image reference and an optional short guest name."; return 2; }
+      ;;
+    storage-policy)
+      [[ "$1" =~ ^(allow-all|deny-all|scoped-only)$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Storage policy must be allow-all, deny-all or scoped-only."; return 2; }
+      ;;
+    schedule-id|schedule-run)
+      _tnx_schedule_validate_id "$1" || { tnx_manager_error "INVALID_ARGUMENTS" "Job id must be lowercase letters, digits and hyphens, starting with a letter."; return 2; }
+      [ "$kind" = schedule-id ] || [[ "$2" =~ ^(manual|scheduled)$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Run trigger must be manual or scheduled."; return 2; }
+      ;;
+    # Every field of these two is validated by the scheduler itself.
+    schedule-create|schedule-update) ;;
     cron-job)
       [ "$1" = backup-create ] || { tnx_manager_error "INVALID_ARGUMENTS" "Unknown Ternux scheduled job."; return 2; }
       ;;
@@ -1329,16 +1481,11 @@ tnx_cmd_gui() {
   # only printing a how-to-fix message -- base install size is unaffected
   # for users who never run `tx gui`.
   local -a _tnx_gui_missing_pkgs=()
-  command -v python3 >/dev/null 2>&1 || _tnx_gui_missing_pkgs+=(python)
-  python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1 ||
-    _tnx_gui_missing_pkgs+=(pygobject gtk3)
-  tnx_has_cmd termux-x11 || _tnx_gui_missing_pkgs+=(termux-x11-nightly)
-  tnx_has_cmd startxfce4 || _tnx_gui_missing_pkgs+=(xfce4-session xfwm4)
-  tnx_has_cmd xterm || _tnx_gui_missing_pkgs+=(xterm)
+  mapfile -t _tnx_gui_missing_pkgs < <(tnx_native_gui_missing_packages)
   if [ "${#_tnx_gui_missing_pkgs[@]}" -gt 0 ] &&
      tnx_confirm "tx gui needs ${_tnx_gui_missing_pkgs[*]}. Install now?" yes; then
-    tnx_spin_run "Install native GUI host dependencies" \
-      tnx_termux_pkg install -y "${_tnx_gui_missing_pkgs[@]}" || true
+    # The checks below name whatever is still missing.
+    tnx_native_gui_install_packages "${_tnx_gui_missing_pkgs[@]}" || true
   fi
   if ! command -v python3 >/dev/null 2>&1; then
     tnx_fail "The native GUI needs Python 3. Install it with: pkg install python"
@@ -1352,8 +1499,8 @@ tnx_cmd_gui() {
     tnx_fail "The native GUI needs the Termux:X11 client. Install it with: pkg install termux-x11-nightly"
     return 69
   fi
-  if ! tnx_has_cmd startxfce4; then
-    tnx_fail "The native GUI needs a native XFCE session. Install it with: pkg install xfce4-session xfwm4"
+  if ! tnx_has_cmd startxfce4 || ! tnx_has_cmd xfwm4 || ! tnx_has_cmd xfdesktop; then
+    tnx_fail "The native GUI needs a native XFCE session. Install it with: pkg install xfce4-session xfwm4 xfdesktop"
     return 69
   fi
   if ! tnx_has_cmd xterm; then
@@ -1576,7 +1723,12 @@ tnx_cmd_manager() {
 }
 
 _tnx_manager_command() {
-  local action="${1:-}" operation=""
+  # The GTK, terminal and browser clients say who they are, so the per-client
+  # allowlist is enforced here and not only inside each client. It is a
+  # declaration, not authentication: anything that can run this command already
+  # is the Termux user. Unset, so a process started from here is the CLI again.
+  local action="${1:-}" operation="" client="${TERNUX_MANAGER_CLIENT:-cli}"
+  unset TERNUX_MANAGER_CLIENT
   [ -n "$action" ] || { tnx_fail "Usage: tx manager status|guests|displays|capabilities [--json]"; return 2; }
   shift || true
   case "$action" in
@@ -1680,6 +1832,8 @@ _tnx_manager_command() {
         return 2
       fi
       if [ "$_tnx_background" -eq 1 ]; then
+        # The background copy runs as the CLI, so check this caller first.
+        _tnx_manager_client_allowed "manager.guest.$1" "$client" || return 2
         local _bg_verb="$1" _bg_name="$2" _bg_plan="" _bg_idem="" _bg_script="${_TNX_LIB_DIR}/control_center.py" _bg_create _bg_job
         if [ "$_bg_verb" = install ]; then
           [ "$#" -eq 4 ] && _bg_idem="$4"
@@ -1777,12 +1931,22 @@ _tnx_manager_command() {
           operation="manager.schedule.$1"
           shift 2
           ;;
-        remove)
-          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx manager schedule remove --id ID"; return 2; }
-          operation=manager.schedule.remove
+        remove|history)
+          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx manager schedule $1 --id ID"; return 2; }
+          operation="manager.schedule.$1"
           shift 2
           ;;
-        *) tnx_fail "Usage: tx manager schedule list|create|update|enable|disable|remove"; return 2 ;;
+        run)
+          # --scheduled is what the managed crontab line passes; the run
+          # history keeps cron's runs apart from the ones a person asked for.
+          local _rtrigger=manual
+          if [ "$#" -ge 4 ] && [ "$4" = --scheduled ]; then _rtrigger=scheduled; set -- "${@:1:3}" "${@:5}"; fi
+          { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = --idempotency-key ]; }; } && [ "$2" = --id ] ||
+            { tnx_fail "Usage: tx manager schedule run --id ID [--idempotency-key KEY]"; return 2; }
+          operation=manager.schedule.run
+          set -- "$3" "$_rtrigger" "${@:4}"
+          ;;
+        *) tnx_fail "Usage: tx manager schedule list|create|update|enable|disable|run|history|remove"; return 2 ;;
       esac
       ;;
     serve)
@@ -1804,53 +1968,44 @@ _tnx_manager_command() {
         { tnx_fail "Usage: tx manager $action"; return 2; }
       operation="manager.$action"
       ;;
-    backend|extension|gpu|theme|update|wallpaper|profile|logs|storage)
+    backend|distro|extension|gpu|theme|update|wallpaper|profile|logs|storage)
       # Commands that also have their own top-level spelling -- `tx
       # backend show` and `tx manager backend show` run the same
       # function, so there is one implementation per command rather than
-      # a manager-specific fork. Verbs not listed here have no typed
-      # operation yet and stay top-level-only until they get one with a
-      # real argument contract.
-      case "$action:${1:-}" in
-        backend:show|extension:list|gpu:show|theme:show|theme:list|update:check|wallpaper:list|profile:show|profile:list|logs:list|storage:status|storage:list)
-          [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager $action $1"; return 2; }
-          operation="manager.$action.$1"
-          shift
-          ;;
-        backend:set|theme:set|wallpaper:set)
-          [ "$#" -eq 2 ] || { tnx_fail "Usage: tx manager $action set NAME"; return 2; }
-          operation="manager.$action.set"
-          shift
-          ;;
-        profile:load)
-          [ "$#" -eq 2 ] || { tnx_fail "Usage: tx manager profile load NAME"; return 2; }
-          operation=manager.profile.load
-          shift
-          ;;
-        profile:save|storage:grant|storage:revoke)
-          [ "$#" -eq 2 ] || { [ "$#" -eq 4 ] && [ "$3" = --idempotency-key ]; } ||
-            { tnx_fail "Usage: tx manager profile save NAME | storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY]"; return 2; }
-          operation="manager.$action.$1"
-          shift
-          ;;
-        logs:clear)
-          [ "$#" -eq 1 ] || { [ "$#" -eq 3 ] && [ "$2" = --idempotency-key ]; } ||
-            { tnx_fail "Usage: tx manager logs clear [--idempotency-key KEY]"; return 2; }
-          operation=manager.logs.clear
-          shift
+      # a manager-specific fork. Interactive verbs (`logs tail|view`, `distro
+      # shell|root|exec`) have no typed form: they need a terminal.
+      local _verb="${1:-}" _count=$(($# - 1)) _want=0 _hint="" _keyed=0
+      if [ "$#" -ge 3 ] && [ "${@: -2:1}" = --idempotency-key ]; then _count=$((_count - 2)); _keyed=1; fi
+      case "$action:$_verb" in
+        backend:show|distro:list|extension:list|gpu:show|theme:show|theme:list|update:check|wallpaper:list|wallpaper:current|profile:show|profile:list|logs:list|logs:show|storage:status|storage:list) ;;
+        backend:detect|wallpaper:refresh) ;;
+        backend:update|update:run|logs:clear) _hint=" [--idempotency-key KEY]" ;;
+        backend:set|theme:set|wallpaper:set|profile:load|profile:compare) _want=1; _hint=" NAME" ;;
+        distro:search) _want=1; _hint=" TEXT" ;;
+        profile:save|extension:install|extension:repair|extension:remove) _want=1; _hint=" NAME [--idempotency-key KEY]" ;;
+        storage:grant|storage:revoke) _want=1; _hint=" /sdcard/DIRECTORY [--idempotency-key KEY]" ;;
+        storage:policy) _want=1; _hint=" allow-all|deny-all|scoped-only [--idempotency-key KEY]" ;;
+        distro:image-install)
+          _want=2; _hint=" IMAGE [NAME] [--idempotency-key KEY]"
+          # The guest name is optional; the operation always takes both.
+          if [ "$_count" -eq 1 ]; then set -- "$1" "$2" "" "${@:3}"; _count=2; fi
           ;;
         *)
-          tnx_fail "Usage: tx manager backend show|set NAME | extension list | gpu show | theme show|list|set NAME | update check | wallpaper list|set NAME | profile show|list|load NAME|save NAME | logs list|clear | storage status|list|grant DIR|revoke DIR"
+          tnx_fail "Usage: tx manager backend show|detect|update|set NAME | distro list|search TEXT|image-install IMAGE [NAME] | extension list|install NAME|repair NAME|remove NAME | gpu show | theme show|list|set NAME | update check|run | wallpaper list|current|refresh|set NAME | profile show|list|load NAME|save NAME|compare NAME | logs list|show|clear | storage status|list|grant DIR|revoke DIR|policy MODE"
           return 2
           ;;
       esac
+      [ "$_count" -eq "$_want" ] && { [ "$_keyed" -eq 0 ] || [[ "$_hint" == *--idempotency-key* ]]; } ||
+        { tnx_fail "Usage: tx manager $action $_verb$_hint"; return 2; }
+      operation="manager.$action.${_verb//-/_}"
+      shift
       ;;
     *)
       tnx_fail "Unknown manager operation '$action'."
       return 2
       ;;
   esac
-  tnx_manager_dispatch "$operation" cli "$@"
+  tnx_manager_dispatch "$operation" "$client" "$@"
 }
 
 # Journal phase changes use atomic replacement so recovery never observes a

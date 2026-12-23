@@ -199,13 +199,13 @@ const description =
         <header class="section-head">
           <span class="section-kicker">০৩ / নিয়ন্ত্রণ প্লেন</span>
           <div>
-            <h2>একটি operational CLI, তিনটি সীমাবদ্ধ management surface।</h2>
+            <h2>একটি operational CLI, আর একই operation চালানো client।</h2>
             <p>
-              CLI-ই সম্পূর্ণ operational interface। Native GTK Manager ও Browser
-              Control Center আলাদা wrapper দিয়ে সীমাবদ্ধ action দেয়; ঐচ্ছিক
-              manager socket শুধু read-only status ও inventory প্রকাশ করে। এই
-              surface-গুলো এখনো একটি shared typed operation contract ব্যবহার করে
-              না, তাই প্রতিটির capability ও সীমা আলাদাভাবে নথিভুক্ত।
+              CLI-ই সম্পূর্ণ operational interface। Native GTK Manager, terminal
+              UI ও Browser Control Center একই typed manager operation চালায়, আর
+              কোনো client-এর জন্য খোলা নয় এমন operation CLI প্রত্যাখ্যান করে।
+              ঐচ্ছিক manager socket শুধু read-only status ও inventory প্রকাশ
+              করে।
             </p>
           </div>
         </header>
@@ -241,9 +241,8 @@ const description =
             <span class="pill">Native UI</span>
             <h3>GTK Manager</h3>
             <p>
-              Native Termux display-এ guest start/stop/restart, manager service,
-              Termux:Boot এবং graphics backend control। পূর্ণ install/remove
-              wizard নয়।
+              Native Termux display-এর GTK3 window guest install ও নিয়ন্ত্রণ
+              করে এবং বাকি প্রতিটি manager operation দেয়।
             </p>
             <a class="card-link" href={baseUrl("/bn/capabilities/")}>
               সক্ষমতার মানচিত্র ↗
@@ -253,9 +252,9 @@ const description =
             <span class="pill">Loopback only</span>
             <h3>Browser Control Center</h3>
             <p>
-              State-bound plan ও explicit confirmation-এর পর guest start/stop
-              চালায়। Durable job দেখা ও cancel করা যায়; LAN বা remote
-              administration নয়।
+              Manager operation চালায় এবং পরিবর্তনের আগে সম্মতি চায়। Guest
+              start, stop ও restart-এ state-bound plan এবং বাতিলযোগ্য durable
+              job আছে; LAN বা remote administration নয়।
             </p>
             <a
               class="card-link"

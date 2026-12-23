@@ -50,6 +50,34 @@ _tnx_distro_overview() {
   tnx_print_field 'Details:' 'tx distro list · tx -h · tx guides'
 }
 
+# The same catalog for typed clients: managed profiles, then the generic images
+# that have no desktop recipe.
+_tnx_distro_catalog_json() {
+  local name guest installed ready verified profiles="[" images="["
+  for name in $TERNUX_DISTRO_KNOWN; do
+    installed=false; ready=false; verified=false
+    for guest in "$@"; do [ "$guest" = "$name" ] && installed=true; done
+    [ "$installed" = false ] || ! tnx_distro_desktop_ready "$name" || ready=true
+    ! tnx_distro_verified "$name" || verified=true
+    [ "$profiles" = "[" ] || profiles+=","
+    profiles+="{\"name\":\"$name\",\"short_name\":\"$(_tnx_distro_short_name "$name")\",\"family\":\"$(_tnx_distro_package_family "$name")\",\"display\":$(tnx_distro_target_display "$name"),\"backend\":\"$(tnx_gpu_backend_auto "$name")\",\"installed\":$installed,\"desktop_ready\":$ready,\"device_verified\":$verified}"
+  done
+  for guest in "$@"; do
+    tnx_distro_known "$guest" && continue
+    [ "$images" = "[" ] || images+=","
+    _tnx_json_escape "$guest"
+    images+="\"$TNX_JSON_ESCAPED\""
+  done
+  tnx_json_init
+  tnx_json_add "command" "distro"
+  tnx_json_add "status" "ok"
+  tnx_json_add "timestamp" "$(__tnx_ts)"
+  tnx_json_add "version" "$TERNUX_VERSION"
+  tnx_json_add_raw "profiles" "$profiles]"
+  tnx_json_add_raw "images" "$images]"
+  tnx_json_end
+}
+
 _tnx_distro_catalog() {
   [ "$#" -eq 0 ] || { tnx_fail "Usage: tx distro list"; return 2; }
   local name short family backend state saved_backend installed_count=0 profile_count=0
@@ -57,6 +85,7 @@ _tnx_distro_catalog() {
   if tnx_has_cmd proot-distro; then
     while IFS= read -r name; do [ -n "$name" ] && installed_guests+=("$name"); done < <(proot-distro list --quiet 2>/dev/null || true)
   fi
+  if [ "${TERNUX_JSON:-0}" = 1 ]; then _tnx_distro_catalog_json "${installed_guests[@]}"; return 0; fi
   tnx_header "Managed Distro Catalog"
   for name in $TERNUX_DISTRO_KNOWN; do
     profile_count=$((profile_count + 1))

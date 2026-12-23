@@ -3501,6 +3501,26 @@ TX_WRAPPER
       }
     fi
   done
+  # Every Python client and the browser assets. `tx gui`, `tx tui`, `tx web`
+  # and `tx manager start` each run one of these from the installed module
+  # directory; naming them one by one is how a clean install came to ship
+  # without any of the four.
+  for local_lib in "$resource_root/"*.py; do
+    [ -s "$local_lib" ] || continue
+    install -m 0644 "$local_lib" "$lib_dir/$(basename "$local_lib")" || {
+      tnx_fail "Could not install manager client: $(basename "$local_lib")"
+      [ -n "$cleanup_dir" ] && rm -rf "$cleanup_dir"
+      return 1
+    }
+  done
+  if [ -d "$resource_root/control-center" ]; then
+    mkdir -p "$lib_dir/control-center" &&
+      cp -a "$resource_root/control-center/." "$lib_dir/control-center/" || {
+        tnx_fail "Could not install the browser Control Center assets."
+        [ -n "$cleanup_dir" ] && rm -rf "$cleanup_dir"
+        return 1
+      }
+  fi
   if [ -d "$resource_root/manager" ]; then
     local manager_module=""
     for manager_module in "$resource_root/manager/"*.sh; do
@@ -3630,13 +3650,14 @@ TX_WRAPPER
 tnx_phase_native_gui() {
   local selected="${1:-0}"
   [ "$selected" = 1 ] || { tnx_info "Native GUI not selected; skipping."; return 0; }
-  if python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1 &&
-     tnx_has_cmd startxfce4 && tnx_has_cmd xterm; then
+  local -a missing=()
+  mapfile -t missing < <(tnx_native_gui_missing_packages)
+  if [ "${#missing[@]}" -eq 0 ]; then
     tnx_ok "Native GUI host dependencies already installed."
     return 0
   fi
   tnx_spin_run "Install native GUI host dependencies" \
-    pkg install -y pygobject gtk3 xfce4-session xfwm4 xterm || {
+    tnx_native_gui_install_packages "${missing[@]}" || {
     tnx_fail "Could not install native GUI host dependencies."
     return 1
   }
@@ -3915,7 +3936,7 @@ tnx_prompt_shell() {
 }
 
 # Prompt to install the native management GUI's host-side dependencies
-# (pygobject, gtk3, xfce4-session, xfwm4, xterm). Optional and host-wide
+# (see tnx_native_gui_missing_packages). Optional and host-wide
 # regardless of how many guests are selected, so it defaults to "no" on
 # timeout or a non-interactive run rather than always answering something,
 # unlike tnx_prompt_shell above.

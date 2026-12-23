@@ -67,13 +67,13 @@ const items = [
     tag: "শুধু loopback",
     tone: "available",
     title: "Browser Control Center",
-    body: "Local browser interface-এ state-bound plan, explicit confirmation, durable job ও cancellation-সহ guest start/stop করা যায়। LAN বা remote administration নয়।",
+    body: "Local browser interface থেকে manager operation চালানো যায়; প্রতিটি পরিবর্তনের আগে সম্মতি চায়। Guest start, stop ও restart-এ state-bound plan এবং বাতিলযোগ্য durable job আছে। LAN বা remote administration নয়।",
   },
   {
     tag: "সীমিত operation",
     tone: "optional",
     title: "Backup, SSH, cron ও manager service",
-    body: "CLI-তে guest/display inventory, ADB diagnostics, configuration backup/restore, loopback-only SSH service, একটি Ternux-owned backup cron job, staged display migration এবং supervised read-only manager socket আছে।",
+    body: "CLI-তে guest/display inventory, ADB diagnostics, configuration backup/restore, loopback-only SSH service, run history-সহ scheduled backup, health check ও update check job, staged display migration এবং supervised read-only manager socket আছে।",
   },
   {
     tag: "Android integration",
@@ -161,11 +161,11 @@ const items = [
         <header class="section-head">
           <span class="section-kicker">০২ / ব্যবস্থাপনার interface</span>
           <div>
-            <h2>তিনটি interface. কাজ ও নিরাপত্তার সীমা আলাদা।</h2>
+            <h2>চারটি interface. একই manager operation।</h2>
             <p>
-              CLI হলো প্রধান operational interface। GTK Manager ও Browser
-              Control Center নির্দিষ্ট কিছু operation-এর জন্য focused interface
-              দেয়।
+              CLI হলো প্রধান operational interface। GTK Manager, terminal UI ও
+              Browser Control Center একই manager operation চালায় এবং পরিবর্তনের
+              আগে সম্মতি চায়।
             </p>
           </div>
         </header>
@@ -176,7 +176,7 @@ const items = [
             <p>
               Guest install ও resume, desktop start/stop/restart, status,
               doctor/verify/repair, graphics ও extension management, log এবং
-              নির্বাচিত manager operation। সমর্থিত command-এ machine-readable
+              প্রতিটি manager operation। সমর্থিত command-এ machine-readable
               output রয়েছে।
             </p>
             <p>
@@ -187,18 +187,27 @@ const items = [
             <span class="pill accent">Native Termux display</span>
             <h3>GTK Manager</h3>
             <p>
-              Native GTK3 window থেকে guest state দেখা, guest lifecycle, manager
-              service/boot control এবং GPU backend action করা যায়। Guest
-              install ও uninstall এখনো CLI workflow।
+              Native GTK3 window থেকে guest install ও নিয়ন্ত্রণ, backup,
+              schedule, SSH, manager service এবং GPU backend সামলানো যায়।
+              Operations পাতায় বাকি প্রতিটি manager operation আছে।
+            </p>
+          </article>
+          <article class="panel">
+            <span class="pill accent">Terminal</span>
+            <h3>Terminal UI</h3>
+            <p>
+              <code>tx tui</code> Termux-এর ভেতরেই একই operation চালায়। X11
+              display বা browser লাগে না; SSH দিয়েও চলে।
             </p>
           </article>
           <article class="panel">
             <span class="pill accent">Local browser</span>
             <h3>Control Center</h3>
             <p>
-              Loopback-only web UI থেকে installed Ternux desktop guest start বা
-              stop করা যায়। State-bound plan, confirmation, durable job ও
-              cancellation রয়েছে। Remote web service নয়।
+              Loopback-only web UI manager service চালু/বন্ধ করা ছাড়া প্রতিটি
+              manager operation চালায়। Guest start, stop ও restart-এ
+              state-bound plan এবং বাতিলযোগ্য durable job আছে। Remote web
+              service নয়।
             </p>
           </article>
           <article class="panel">

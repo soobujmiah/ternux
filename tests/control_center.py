@@ -7,6 +7,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -18,6 +19,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "lib"))
 SPEC = importlib.util.spec_from_file_location("ternux_control_center", ROOT / "lib/control_center.py")
 assert SPEC and SPEC.loader
 control = importlib.util.module_from_spec(SPEC)
@@ -51,6 +53,9 @@ class ControlCenterTest(unittest.TestCase):
             f"state = {str(self.prefix / 'guest-state')!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
             "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop','restart'}: open(state,'w',encoding='utf-8').write('start' if sys.argv[3] in ('start','restart') else 'stop'); print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
+            "command = ' '.join(sys.argv[2:-1])\n"
+            "if command.startswith('storage grant'): print(json.dumps({'status':'ok','client':os.environ.get('TERNUX_MANAGER_CLIENT')})); sys.exit(0)\n"
+            "if command == 'theme list': print(json.dumps({'status':'ok','themes':'Green'})); sys.exit(0)\n"
             "command = sys.argv[2]\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
@@ -65,6 +70,8 @@ class ControlCenterTest(unittest.TestCase):
             " {'id':'manager.guest.start','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n"
             " {'id':'manager.guest.stop','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n"
             " {'id':'manager.guest.restart','access':'mutating','argument_count':2,'clients':['cli','gtk','control_center']},\n"
+            " {'id':'manager.storage.grant','access':'mutating','argument_count':1,'description':'Grant.','clients':['cli','control_center']},\n"
+            " {'id':'manager.theme.set','access':'mutating','argument_count':1,'clients':['cli','control_center']},\n"
             " {'id':'manager.adb','access':'read-only','argument_count':0,'clients':['cli']} ]},\n"
             "}\n"
             "print(json.dumps(rows[command]))\n"
@@ -261,6 +268,59 @@ class ControlCenterTest(unittest.TestCase):
         response = self.post("/api/v1/guest-plans", {"operation": operation, "guest": guest})
         self.assertEqual(response.status, 200)
         return json.loads(response.read())
+
+    def action(self, **changes):
+        return {"id": "manager.storage.grant", "params": {"path": "/sdcard/Documents"}, "confirm": True,
+                "idempotency_key": "action-key-0123456789", **changes}
+
+    def finish_run(self, run_id):
+        for _ in range(100):
+            run = json.loads(self.request(f"/api/v1/action-runs/{run_id}", token="test-session-key").read())["run"]
+            if run["state"] != "RUNNING":
+                return run
+            time.sleep(0.05)
+        self.fail("the operation did not finish")
+
+    def test_operation_list_is_the_shared_table_filtered_by_the_catalog(self):
+        self.assertEqual(self.request("/api/v1/actions").code, 401)
+        rows = json.loads(self.request("/api/v1/actions", token="test-session-key").read())["actions"]
+        # start/stop/restart keep their own plan-and-confirm endpoints.
+        self.assertEqual([row["id"] for row in rows], ["manager.theme.set", "manager.storage.grant"])
+        self.assertEqual(rows[1]["description"], "Grant.")
+        self.assertEqual(rows[1]["risk"], "change")
+        choices = json.loads(self.request("/api/v1/action-choices?id=manager.theme.set", token="test-session-key").read())
+        self.assertEqual(choices, {"choices": {"theme": [{"value": "Green", "label": "Green"}]}})
+        self.assertEqual(self.request("/api/v1/action-choices?id=manager.guest.stop", token="test-session-key").code, 404)
+        self.assertEqual(self.request("/operations.js").status, 200)
+
+    def test_operation_runs_once_per_key_as_the_control_center_client(self):
+        response = self.post("/api/v1/actions", self.action())
+        self.assertEqual(response.status, 202)
+        run_id = json.loads(response.read())["run"]["id"]
+        run = self.finish_run(run_id)
+        self.assertEqual(run["state"], "SUCCEEDED")
+        self.assertIn("client: control_center", run["lines"])
+        self.assertNotIn("key", run)
+        again = self.post("/api/v1/actions", self.action())
+        self.assertEqual((again.status, json.loads(again.read())["run"]["id"]), (200, run_id))
+        self.assertEqual(self.post("/api/v1/actions", self.action(params={"path": "/sdcard/Other"})).code, 409)
+        grants = [line for line in self.log.read_text().splitlines() if "grant" in line]
+        self.assertEqual(grants, ["manager storage grant /sdcard/Documents --idempotency-key action-key-0123456789 --json"])
+
+    def test_operation_requests_are_refused_before_anything_runs(self):
+        body = self.action()
+        self.assertEqual(self.request("/api/v1/actions", token="test-session-key", origin=self.origin, method="POST", payload=body).code, 403)
+        for status, change in (
+            (409, {"confirm": False}), (409, {"confirm": "true"}), (400, {"params": {}}), (400, {"params": []}),
+            (400, {"params": {"path": "--background"}}), (400, {"idempotency_key": "short"}),
+            (404, {"id": "manager.guest.stop"}), (404, {"id": "manager.nope"}), (404, {"id": []}),
+        ):
+            self.assertEqual(self.post("/api/v1/actions", self.action(**change)).code, status, change)
+        self.assertEqual(self.post("/api/v1/actions", {**body, "extra": 1}).code, 400)
+        self.assertFalse(self.log.exists())
+        self.server.action_runs["x"] = {"id": "x", "state": "RUNNING", "changes": True, "key": "other", "digest": ""}
+        busy = self.post("/api/v1/actions", body)
+        self.assertEqual((busy.code, json.loads(busy.read())["error"]), (409, "ACTION_IN_PROGRESS"))
 
     def test_guest_lifecycle_requires_loopback_bearer_origin_and_csrf(self):
         payload = {"operation": "stop", "guest": "debian"}

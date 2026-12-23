@@ -83,11 +83,12 @@ host service, socket or Xfce4 session is not.
 guest selection, validation, state changes, and recovery belong in that shared
 core so a second interface cannot quietly implement different behavior.
 
-The current Control Center follows this model for start and stop: it submits
-fixed CLI arguments through state-bound operations, requires browser
-confirmation for those actions, and records local jobs. The manager JSON and
-local socket currently expose read-only snapshots plus staged display
-migration. They are useful foundations, but most legacy commands do not yet
+The GTK window, the terminal UI and the browser Control Center follow this
+model: each submits fixed CLI arguments for an operation in the manager
+registry and asks before a change. The optional local socket exposes only
+read-only snapshots. Interactive guest shells, passwords, capture commands and
+`tx uninstall` stay in the CLI; every manager operation has a JSON reply, while
+some older top-level commands do not
 have a stable JSON contract.
 
 Future TUI, GUI, and WebUI clients should call named core operations and use

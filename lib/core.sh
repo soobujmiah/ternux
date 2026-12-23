@@ -835,6 +835,30 @@ tnx_require_termux() {
 
 tnx_has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+# The Termux packages `tx gui` still needs, one per line. The installer's
+# native_gui phase and `tx gui` itself both read this list, so a clean install
+# and a first launch cannot disagree. xfdesktop, the panel and the settings
+# daemon are named outright: apt only *recommends* them with xfce4-session, and
+# tnx_cmd_gui waits for xfdesktop before it opens the window.
+tnx_native_gui_missing_packages() {
+  tnx_has_cmd python3 || echo python
+  python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1 ||
+    printf '%s\n' pygobject gtk3
+  tnx_has_cmd termux-x11 || echo termux-x11-nightly
+  tnx_has_cmd startxfce4 || echo xfce4-session
+  tnx_has_cmd xfwm4 || echo xfwm4
+  tnx_has_cmd xfdesktop || echo xfdesktop
+  tnx_has_cmd xfce4-panel || echo xfce4-panel
+  tnx_has_cmd xfsettingsd || echo xfce4-settings
+  tnx_has_cmd xterm || echo xterm
+}
+
+# x11-repo carries everything above except python and pygobject; a clean Termux
+# without it answers "Unable to locate package".
+tnx_native_gui_install_packages() {
+  tnx_termux_pkg install -y x11-repo && tnx_termux_pkg install -y "$@"
+}
+
 # Probe an installed PRoot-Distro container without depending on the human
 # `list` layout. PRoot-Distro 5 prints installed names with `list --quiet`,
 # while older Termux releases used a multi-line Alias/Status display and stored

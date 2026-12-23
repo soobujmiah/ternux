@@ -31,9 +31,9 @@ Termux:X11 displays an Xfce desktop, and PulseAudio routes guest audio to
 Android. Android keeps control of the kernel, drivers and power policy; PRoot
 is a user-space environment, not a VM or security boundary.
 
-The CLI is the complete operational interface. A native GTK Manager and a
-loopback-only browser Control Center expose narrower, confirmed guest
-actions. **Debian, Ubuntu, Kali Linux and Alpine** are the four maintained
+The CLI is the complete operational interface. A native GTK Manager (`tx gui`),
+a terminal UI (`tx tui`) and a loopback-only browser Control Center (`tx web`)
+run the same manager operations and ask before any change. **Debian, Ubuntu, Kali Linux and Alpine** are the four maintained
 desktop profiles; eleven additional recipes exist but aren't covered by the
 same evidence. See [implementation status](docs/project/IMPLEMENTATION-STATUS.md)
 for exact support boundaries and [all features](docs/project/ALL-FEATURES.md)
@@ -47,10 +47,11 @@ for the complete status index.
 | Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | 32 typed `tx manager` operations; CLI remains fully independent |
-| Native GTK Manager | Guest start/stop/restart/uninstall, diagnostics, boot and backend controls |
-| Browser Control Center | Loopback-only guest start/stop with durable, cancellable jobs |
-| Backup / SSH / Cron | Config backup/restore, loopback SSH, one scheduled backup job |
+| Manager API/CLI | 79 typed `tx manager` operations shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
+| Native GTK Manager | `tx gui`: guest lifecycle and install wizard, backups, schedules, SSH, backend, and every other manager operation |
+| Terminal UI | `tx tui`: the same operations without X11, also over SSH |
+| Browser Control Center | `tx web`: loopback only; guest start/stop with cancellable jobs, plus the other manager operations |
+| Backup / SSH / Cron | Config backup/restore, loopback SSH, scheduled backup, health-check and update-check jobs with run history |
 | Android integration | Camera/mic capture via Termux:API, scoped shared-storage access |
 | Security | Pinned/SHA-verified fetches, Argon2id password KDF, PRoot hardening |
 

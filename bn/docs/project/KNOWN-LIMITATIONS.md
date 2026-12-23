@@ -15,11 +15,12 @@ alt_url: "/docs/project/KNOWN-LIMITATIONS.html"
 - Android background limit, battery optimisation, memory pressure এবং নির্মাতার thermal policy দীর্ঘ session বা workload বন্ধ করতে পারে।
 - Public extension package-এ broker/launcher না থাকায় managed Hexagon HTP extension বন্ধ। HTP/QNN পরীক্ষামূলক গবেষণা; operator coverage, numerical correctness, নিরাপদ lifecycle ও thermal qualification অসম্পূর্ণ। এক স্থানীয় soak-এ একসঙ্গে অনিয়ন্ত্রিত workload চলার সময় সম্ভাব্য thermal decline দেখা গেছে। এটি supported NPU acceleration নয়।
 - Stable Diffusion সীমিত CPU/Vulkan preview; কিছু output-এর প্রমাণ আছে, কিন্তু সব model বা image quality নিশ্চিত নয়।
-- Native GTK Manager থেকে guest start/stop/restart, manager service ও boot control এবং graphics backend action করা যায়। এটি পূর্ণ guest installation বা removal wizard নয়।
-- Browser Control Center শুধু loopback-এ চলে এবং বর্তমানে confirmation-সহ guest start/stop, durable job ও cancellation দেয়। এটি LAN বা remote administration service নয়।
+- Native GTK Manager, `tx tui` ও `tx web` প্রতিটি `tx manager` operation দেয়, কিন্তু Operations অংশ যোগ হওয়ার পর তিনটির কোনোটিই reference device-এ শুরু থেকে শেষ পর্যন্ত চালানো হয়নি। GTK install wizard চারটি maintained distro দেখায়; workload picker নেই।
+- Browser Control Center শুধু loopback-এ চলে এবং manager service চালু বা বন্ধ করতে পারে না। শুধু guest start, stop ও restart-এর durable, cancellable job আছে; ব্রাউজারের অন্য রানের হিসাব memory-তে থাকে এবং server বন্ধ হলে হারায়। এটি LAN বা remote administration service নয়।
+- `tx uninstall`, `tx password`, `tx auth`, `tx mic`, `tx cam`, `tx logs tail` ও interactive guest shell-এর manager operation নেই; এগুলো শুধু CLI-তে।
 - ঐচ্ছিক manager socket আলাদা supervised Unix-socket service; চারটি read-only operation দেয়। এটি বৃহত্তর CLI manager interface নয়।
-- Configuration backup-এ guest root filesystem থাকে না। SSH শুধু loopback-এ। Cron-এ বর্তমানে একটি Ternux-owned backup job আছে; arbitrary scheduled task নয়।
-- Termux storage permission দিলে managed guest Android shared storage ব্যবহার করতে পারে। একবারের guest command-এ <code>--no-shared-storage</code> দিয়ে এটি বন্ধ করা যায়; shared storage default-এ isolated—এমন ধরে নেবেন না।
+- Configuration backup-এ guest root filesystem থাকে না। SSH শুধু loopback-এ। Scheduled job তিনটি operation চালাতে পারে: backup, health check ও update check। নিজের command চালানো যায় না, চলমান রান বাতিল করা যায় না, বাদ পড়া রান পরে চলে না, এবং cron ডিভাইসের timezone ব্যবহার করে।
+- Termux storage permission থাকলেও managed guest default-এ Android shared storage mount করে না। নির্দিষ্ট subdirectory-র জন্য `tx storage grant /sdcard/DIRECTORY`, সংরক্ষিত grant প্রয়োগ করতে `tx storage scoped-only`, আর পুরো `/sdcard` সত্যিই দরকার হলে `tx storage allow-all` ব্যবহার করুন। `tx storage deny-all` পরের session-এর সব bind বন্ধ করে, grant মুছে ফেলে না।
 - Camera integration Termux:API দিয়ে প্রয়োজনমতো still photo তোলে। এটি continuous V4L2 webcam stream নয়।
 - Shared Termux/PRoot host-এ ADT build-to-device যাচাই করা; Xfce guest-এর ভেতর থেকে ওই workflow আনুষ্ঠানিকভাবে qualified নয়।
 

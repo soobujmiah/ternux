@@ -60,9 +60,10 @@ initiative — এই release-কে block করে না।
 ## Manager API / CLI
 | ফিচার | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (৩২টা operation) | IMPLEMENTED | MANAGER-013 |
-| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IMPLEMENTED — ৩২টা registered operation-ই documented, regression-guarded | HELP-001 |
-| MANAGER-013 unified API (CLI/browser/GTK) | IN_PROGRESS — শুধু Native Android adapter বাকি | MANAGER-013 |
+| Typed manager operation catalog (৭৯টা operation) | IMPLEMENTED | MANAGER-013 |
+| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IMPLEMENTED — প্রতিটি top-level command ও ৭৯টা registered operation-ই documented, regression-guarded | HELP-001 |
+| GTK, `tx tui` ও `tx web`-এর জন্য একটাই operation table, CLI registry-র সাথে মিলিয়ে দেখা | IMPLEMENTED | GUI-005 |
+| MANAGER-013 unified API (CLI/browser/GTK/TUI) | IN_PROGRESS — শুধু Native Android adapter বাকি | MANAGER-013 |
 | MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
 
 ## Native GTK Manager (GUI-002)
@@ -72,14 +73,23 @@ initiative — এই release-কে block করে না।
 | Diagnostics | IMPLEMENTED | GUI-002 |
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend control | IMPLEMENTED | GUI-002 |
-| Guest install wizard | IMPLEMENTED (v1: ৪টা maintained profile, workload picker এখনো নেই) | GUI-002 |
+| Guest install wizard | IMPLEMENTED (v1: ৪টা maintained profile, workload picker এখনো নেই; অন্য distro Operations থেকে) | GUI-002 |
 | SSH management panel | IMPLEMENTED | GUI-004 |
-| `tx gui` default fresh install-এ কাজ করা | IMPLEMENTED — fail করার বদলে এখন on-the-spot dependency install offer করে | GUI-003 |
+| Backup ও scheduled-job panel | IMPLEMENTED | GUI-005 |
+| Operations পাতা: প্রতিটি manager operation, দল অনুযায়ী | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | GUI-005 |
+| `tx gui` default fresh install-এ কাজ করা | IMPLEMENTED — installer client file-গুলো বসায় এবং `tx gui` পুরো package set offer করে; clean device-এ এখনো চালানো হয়নি | GUI-003 |
+
+## Terminal UI (`tx tui`)
+| ফিচার | Status | Tracker ID |
+|---|---|---|
+| Guest, manager service, SSH, backup, scheduled job, diagnostics | IMPLEMENTED | GUI-005 |
+| ALL OPERATIONS: প্রতিটি manager operation, দল অনুযায়ী | IMPLEMENTED | GUI-005 |
 
 ## Browser Control Center
 | ফিচার | Status | Tracker ID |
 |---|---|---|
-| Loopback-only guest start/stop, plan+confirmation+durable job+cancellation | IMPLEMENTED | — |
+| Loopback-only guest start/stop/restart, plan+confirmation+durable job+cancellation | IMPLEMENTED | — |
+| Operations: বাকি প্রতিটি manager operation, পরিবর্তনের আগে সম্মতি-সহ (manager service start/stop/restart বাদ) | IMPLEMENTED | GUI-005 |
 | LAN / remote administration | DROPPED (2026-12-23 owner সিদ্ধান্ত) | REMOTE-001 |
 
 ## Manager socket
@@ -93,8 +103,9 @@ initiative — এই release-কে block করে না।
 |---|---|---|
 | Config backup/restore (allowlisted, guest rootfs বাদ) | IMPLEMENTED, এখন আর কাজ পরিকল্পনা নেই | MANAGER-006, MANAGER-009 |
 | SSH diagnostics/enroll/start/stop (CLI, loopback-only) | IMPLEMENTED | MANAGER-007, MANAGER-010 |
-| Cron: একটা `backup-create` job | IMPLEMENTED (single-job-ই শুধু) | MANAGER-008, MANAGER-011 |
-| Cron: multi-job scheduler | IN_PROGRESS | SCHED-001 |
+| Cron: `backup-create` shortcut | IMPLEMENTED | MANAGER-008, MANAGER-011 |
+| Scheduled job: তৈরি, বদল, চালু, এখনই চালানো, history, overlap বন্ধ | IMPLEMENTED | SCHED-001 |
+| Scheduled job: cancel, script job, অন্য timezone | IN_PROGRESS | SCHED-001 |
 
 ## Android integration
 | ফিচার | Status | Tracker ID |

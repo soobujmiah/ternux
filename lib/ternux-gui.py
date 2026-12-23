@@ -17,16 +17,26 @@ inline and checked against the canonical table by
 tests/palette_consistency.py instead of imported.
 """
 import json
+import os
 import subprocess
+import sys
 import threading
 import uuid
-from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
+
+sys.dont_write_bytecode = True  # leaves no __pycache__ in the installed lib/ternux
+import manager_actions
+from manager_actions import cli_path
+
+CLIENT_ID = "gtk"
+# Every CLI call this window makes names it, so the manager can refuse an
+# operation that is not open to this client.
+os.environ["TERNUX_MANAGER_CLIENT"] = CLIENT_ID
 
 PALETTES = {
     "green": dict(
@@ -38,15 +48,6 @@ PALETTES = {
 
 def active_colorway():
     return "green"
-
-
-def cli_path() -> Path:
-    import os
-    prefix = Path(os.environ.get("PREFIX", "/data/data/com.termux/files/usr"))
-    for candidate in (Path(__file__).resolve().parent.parent / "bin/ternux", prefix / "bin/ternux"):
-        if candidate.is_file():
-            return candidate
-    raise RuntimeError("ternux CLI not found")
 
 
 def run_cli_json(*args: str, timeout: int = 15) -> dict:
@@ -441,7 +442,7 @@ class SSHSection(Gtk.Box):
 
 
 class BackendSection(Gtk.Box):
-    """Wraps `tx backend show/set/update` -- the GPU route guests and the
+    """Wraps `tx manager backend show/set/update` -- the GPU route guests and the
     native :0 desktop (GUI-001) both read from the same stored state.
     """
 
@@ -471,7 +472,7 @@ class BackendSection(Gtk.Box):
         row.pack_start(self.set_button, False, False, 0)
         self.update_button = Gtk.Button(label="Update driver")
         self.update_button.connect(
-            "clicked", lambda *_: self._run(["backend", "update"], "update", 600),
+            "clicked", lambda *_: self._run(["manager", "backend", "update"], "update", 7200),
         )
         row.pack_start(self.update_button, False, False, 0)
         self.pack_start(row, False, False, 0)
@@ -514,6 +515,7 @@ class BackendSection(Gtk.Box):
         backend, gpu = info.get("backend", "?"), info.get("gpu", "?")
         self.info_label.set_text(f"Current: {backend} ({gpu})")
         self.set_button.set_sensitive(operation_allowed(self.window.capabilities, "manager.backend.set"))
+        self.update_button.set_sensitive(operation_allowed(self.window.capabilities, "manager.backend.update"))
         return False
 
 
@@ -1177,6 +1179,199 @@ class InstallWizardDialog(Gtk.Dialog):
         return False
 
 
+class OperationDialog(Gtk.Dialog):
+    """Form, confirmation and result for one row of the shared operation
+    table. A change needs a press of its own button, whose label says so; a
+    read without parameters runs as soon as the dialog opens."""
+
+    def __init__(self, window: "ManagerWindow", action: manager_actions.Action):
+        super().__init__(title=action.label, transient_for=window, modal=True)
+        # See NewScheduleDialog for why this is not called `window`.
+        self.manager = window
+        self.action = action
+        self.inputs: dict = {}
+        self.options: dict[str, list] = {}
+        self._closed = False
+        self.set_default_size(420, 0)
+
+        box = self.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        command = Gtk.Label(label=manager_actions.command_text(action), xalign=0)
+        command.set_line_wrap(True)
+        command.set_selectable(True)
+        box.pack_start(command, False, False, 0)
+        self.form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.pack_start(self.form, False, False, 0)
+        if action.warning:
+            warning = Gtk.Label(label=action.warning, xalign=0)
+            warning.set_line_wrap(True)
+            box.pack_start(warning, False, False, 0)
+        self.status = Gtk.Label(label="", xalign=0)
+        self.status.set_line_wrap(True)
+        box.pack_start(self.status, False, False, 0)
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_monospace(True)
+        self.output.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_min_content_height(200)
+        scroller.add(self.output)
+        box.pack_start(scroller, True, True, 0)
+
+        self.add_button("Close", Gtk.ResponseType.CANCEL)
+        self.run_button = self.add_button(
+            {"read": "Run", "change": "Confirm", "danger": "Yes, do it"}[action.risk], Gtk.ResponseType.OK,
+        )
+        if action.risk == manager_actions.DANGER:
+            self.run_button.get_style_context().add_class("destructive-action")
+        self.run_button.set_sensitive(False)
+        self.connect("response", self._on_response)
+        self.show_all()
+
+        self.params = [param for param in action.params if param.source != "plan"]
+        if any(param.source != "text" for param in self.params):
+            self.status.set_text("Reading the current choices…")
+            threading.Thread(target=self._load_choices, daemon=True).start()
+        else:
+            self._build_form({}, "")
+
+    def run_and_destroy(self):
+        # Run answers with OK, which would otherwise end the dialog before
+        # its result arrives.
+        while self.run() == Gtk.ResponseType.OK:
+            pass
+        self._closed = True
+        self.destroy()
+
+    def _load_choices(self):
+        options, error = {}, ""
+        try:
+            for param in self.params:
+                if param.source != "text":
+                    options[param.name] = manager_actions.choices(param.source, CLIENT_ID)
+                    if not options[param.name]:
+                        error = f"Nothing to choose for “{param.label}” right now."
+        except (OSError, RuntimeError, ValueError) as exc:
+            error = str(exc)
+        GLib.idle_add(self._build_form, options, error)
+
+    def _build_form(self, options: dict, error: str):
+        if self._closed:
+            return False
+        self.status.set_text(error)
+        if error:
+            return False
+        self.options = options
+        for param in self.params:
+            label = f"{param.label} (optional)" if param.optional else param.label
+            self.form.pack_start(Gtk.Label(label=label, xalign=0), False, False, 0)
+            if param.name in options:
+                combo = Gtk.ComboBoxText()
+                for item in options[param.name]:
+                    combo.append(item["value"], item["label"])
+                combo.connect("changed", self._fill_from_choice)
+                widget = combo
+            else:
+                widget = Gtk.Entry(placeholder_text=param.hint)
+            self.inputs[param.name] = widget
+            self.form.pack_start(widget, False, False, 0)
+        # Only now, so a choice can fill in the fields that follow it.
+        for name in options:
+            self.inputs[name].set_active(0)
+        self.form.show_all()
+        self.run_button.set_sensitive(True)
+        if self.action.risk == manager_actions.READ and not self.params:
+            self._start()
+        return False
+
+    def _chosen(self, name: str) -> dict:
+        value = self.inputs[name].get_active_id()
+        return next((item for item in self.options[name] if item["value"] == value), {})
+
+    def _fill_from_choice(self, _combo):
+        for name in self.options:
+            for target, value in self._chosen(name).get("fill", {}).items():
+                if target in self.inputs:
+                    self.inputs[target].set_text(value)
+
+    def _on_response(self, _dialog, response):
+        if response == Gtk.ResponseType.OK:
+            self._start()
+
+    def _start(self):
+        values = {}
+        for name, widget in self.inputs.items():
+            if name in self.options:
+                values[name] = widget.get_active_id() or ""
+                plan = self._chosen(name).get("plan")
+                if plan:
+                    values["plan"] = plan
+            else:
+                values[name] = widget.get_text()
+        self.run_button.set_sensitive(False)
+        self.status.set_text("Running…")
+
+        def worker():
+            try:
+                result = manager_actions.run(
+                    self.action.id, values, CLIENT_ID,
+                    progress=lambda phase: GLib.idle_add(self._on_progress, phase),
+                )
+            except (OSError, RuntimeError, ValueError) as exc:
+                result = {"ok": False, "lines": [str(exc)]}
+            GLib.idle_add(self._on_result, result)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_progress(self, phase: str):
+        if not self._closed:
+            self.status.set_text(f"Running: {phase}…")
+        return False
+
+    def _on_result(self, result: dict):
+        outcome = "Done." if result["ok"] else "Failed."
+        if self.action.risk != manager_actions.READ:
+            self.manager.refresh(f"{self.action.label}: {outcome}")
+        if self._closed:
+            return False
+        self.status.set_text(outcome)
+        self.output.get_buffer().set_text("\n".join(result["lines"]))
+        self.run_button.set_sensitive(True)
+        return False
+
+
+class OperationsPage(Gtk.Box):
+    """Every operation this window may run, by group, from the same table the
+    terminal UI and the browser use."""
+
+    def __init__(self, window: "ManagerWindow"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.window = window
+        self.shown: list[str] = []
+
+    def update(self, capabilities: dict | None):
+        actions = manager_actions.available(capabilities, CLIENT_ID)
+        names = [action.id for action in actions]
+        if capabilities is None or names == self.shown:
+            return
+        self.shown = names
+        for child in self.get_children():
+            child.destroy()
+        groups: dict[str, Gtk.Box] = {}
+        for action in actions:
+            if action.group not in groups:
+                expander = Gtk.Expander(label=action.group)
+                groups[action.group] = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                expander.add(groups[action.group])
+                self.pack_start(expander, False, False, 0)
+            button = Gtk.Button(label=action.label)
+            button.set_tooltip_text(manager_actions.command_text(action))
+            button.connect("clicked", lambda _button, chosen=action: OperationDialog(self.window, chosen).run_and_destroy())
+            groups[action.group].pack_start(button, False, False, 0)
+        self.show_all()
+
+
 class ManagerWindow(Gtk.Window):
     def __init__(self):
         super().__init__(title="Ternux Manager")
@@ -1255,6 +1450,12 @@ class ManagerWindow(Gtk.Window):
         system_page.pack_start(self.diagnostics_section, False, False, 0)
         stack.add_titled(system_page, "system", "System")
 
+        self.operations_page = OperationsPage(self)
+        self.operations_page.set_margin_start(12)
+        self.operations_page.set_margin_end(12)
+        self.operations_page.set_margin_top(8)
+        stack.add_titled(self.operations_page, "operations", "Operations")
+
         sidebar = Gtk.StackSidebar()
         sidebar.set_stack(stack)
 
@@ -1315,7 +1516,9 @@ class ManagerWindow(Gtk.Window):
         self.refresh()
         return True
 
-    def refresh(self):
+    def refresh(self, message: str = ""):
+        """`message` is the result of the change that caused this refresh; it
+        stays on the status line until the next one."""
         def worker():
             capabilities = fetch_capabilities()
             try:
@@ -1324,11 +1527,12 @@ class ManagerWindow(Gtk.Window):
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError) as exc:
                 GLib.idle_add(self._apply_refresh_error, capabilities, str(exc))
                 return
-            GLib.idle_add(self._apply_refresh, capabilities, status, displays)
+            GLib.idle_add(self._apply_refresh, capabilities, status, displays, message)
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _refresh_sections(self):
+        self.operations_page.update(self.capabilities)
         self.service_section.refresh()
         self.ssh_section.refresh()
         self.backup_section.refresh()
@@ -1342,7 +1546,7 @@ class ManagerWindow(Gtk.Window):
         self.status_label.set_text(f"Could not read manager state: {message}")
         return False
 
-    def _apply_refresh(self, capabilities: dict | None, status: dict, displays: dict):
+    def _apply_refresh(self, capabilities: dict | None, status: dict, displays: dict, message: str = ""):
         self.capabilities = capabilities
         self.install_button.set_sensitive(operation_allowed(self.capabilities, "manager.guest.install"))
         self._refresh_sections()
@@ -1381,7 +1585,7 @@ class ManagerWindow(Gtk.Window):
         # used to make a guest vanish while the window was open.
         for stale_name in [name for name in self.rows if name not in current_names]:
             self.rows.pop(stale_name).destroy()
-        self.status_label.set_text("")
+        self.status_label.set_text(message)
         return False
 
     def on_action_done(self, name: str, operation: str, ok: bool):

@@ -144,7 +144,7 @@ text = b"".join(chunks).decode("utf-8", "replace")
 print(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][B0]", "", text))
 PY
 )"
-for needle in 'WORKSTATION IN YOUR POCKET' 'GUESTS' 'MANAGER SERVICE' 'SSH' 'BACKUP' 'SCHEDULED JOBS'; do
+for needle in 'WORKSTATION IN YOUR POCKET' 'GUESTS' 'MANAGER SERVICE' 'SSH' 'BACKUP' 'SCHEDULED JOBS' 'ALL OPERATIONS' '▸ Overview'; do
   printf '%s' "$frame" | grep -q "$needle" ||
     fail "the terminal UI did not render '$needle'" "$(printf '%s' "$frame" | tail -c 600)"
 done

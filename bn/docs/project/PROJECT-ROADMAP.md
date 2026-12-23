@@ -39,8 +39,8 @@ Ternux Android-এর জন্য capability-led, rootless ARM64 Linux workstat
 | Hexagon HTP / QNN | শুধু পরীক্ষামূলক research; managed HTP extension বন্ধ | Public extension package-এ broker/launcher যোগ করা, operator coverage, numerical correctness, নিরাপদ lifecycle, thermal control, reproducible package এবং স্বাধীন clean-device test এখনো বাকি। |
 | Stable Diffusion | সীমিত CPU/Vulkan preview | একাধিক model, memory budget, guest profile ও দীর্ঘ run-এ পুনরাবৃত্ত output validation। |
 | Xfce থেকে ADT | Shared Termux/PRoot host-এ build-to-device যাচাই; Xfce থেকে আনুষ্ঠানিকভাবে qualified নয় | Guest desktop-এর ভেতর থেকে build, signing, deploy ও device verification যাচাই। |
-| Native GTK Manager | Guest lifecycle (start/stop/restart/uninstall), service/boot, diagnostics ও graphics action আছে; install wizard ও SSH panel এখনো বাকি | CLI-এর একই safety contract বজায় রেখে install wizard ও SSH panel সম্পূর্ণ করা। |
-| Browser Control Center | Confirmation ও durable cancellable job-সহ loopback-only guest start/stop | নতুন action যোগ করতে আলাদা threat model, typed plan ও independent test লাগবে; remote/LAN access লক্ষ্য নয়। |
+| Native GTK Manager | Guest lifecycle, install wizard, service/boot, SSH, backup, scheduled job, diagnostics এবং বাকি প্রতিটি manager operation-এর Operations পাতা আছে | Reference device-এ চালিয়ে দেখা; install wizard-এ workload picker। |
+| Browser Control Center | শুধু loopback; durable cancellable job-সহ guest start/stop/restart, এবং manager service control ছাড়া বাকি প্রতিটি manager operation, পরিবর্তনের আগে সম্মতি-সহ | Reference device-এ চালিয়ে দেখা; remote/LAN access লক্ষ্য নয়। |
 | Termux package channel | Stable APT package channel unavailable | ভবিষ্যৎ package route-এর জন্য reproducible build, signing, repository metadata, update/rollback test এবং আলাদা publishing verification। |
 
 ## সম্প্রসারণের আগে প্রমাণ

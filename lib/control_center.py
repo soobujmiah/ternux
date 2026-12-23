@@ -23,6 +23,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # leaves no __pycache__ in the installed lib/ternux
+import manager_actions
+
 MAX_SNAPSHOT = 512 * 1024
 MAX_HTTP_CLIENTS = 8
 MAX_REQUEST_BODY = 8192
@@ -34,6 +37,12 @@ GUEST_NAME = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
 IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]{16,128}$")
 REQUIRED_SNAPSHOT_COMMANDS = frozenset(("status", "guests", "displays", "capabilities"))
 SNAPSHOT_CLIENT_ID = "control_center_snapshot"
+ACTION_CLIENT_ID = "control_center"
+MAX_ACTION_RUNS = 64
+MAX_ACTIVE_RUNS = 4
+# These three have their own plan, confirmation, cancellation and durable job
+# (guest-plans / guest-actions); a second way in would skip all of that.
+GUEST_LIFECYCLE = frozenset(("manager.guest.start", "manager.guest.stop", "manager.guest.restart"))
 
 
 def cli_path() -> Path:
@@ -53,7 +62,7 @@ def _read_manager_command(cli: Path, command: str) -> dict:
             stderr=subprocess.DEVNULL,
             timeout=12,
             check=False,
-            env={**{key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}, "TERNUX_JSON": "1"},
+            env={**{key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}, "TERNUX_JSON": "1", "TERNUX_MANAGER_CLIENT": SNAPSHOT_CLIENT_ID},
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("A manager read operation timed out.") from exc
@@ -552,6 +561,7 @@ def _run_guest_action(server, job_id: str):
         env = os.environ.copy()
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
+        env["TERNUX_MANAGER_CLIENT"] = ACTION_CLIENT_ID
         process = subprocess.Popen(
             [str(cli), "manager", "guest", operation, job["guest"], job["cli_plan_id"],
              "--idempotency-key", job["idempotency_key"]], stdin=subprocess.DEVNULL,
@@ -628,6 +638,22 @@ def _run_guest_action_tracked(server, job_id: str):
             server.job_threads.discard(threading.current_thread())
 
 
+def _run_action(server, run: dict, values: dict, key: str):
+    """Runs one operation from the shared table. The child has a session of its
+    own, so closing the tab or this server does not cut a change in half."""
+    def progress(phase):
+        with server.state_lock:
+            run["phase"] = phase
+
+    try:
+        result = manager_actions.run(run["action"], values, ACTION_CLIENT_ID, key, progress, cli_path())
+        update = {"state": "SUCCEEDED" if result["ok"] else "FAILED", "lines": result["lines"]}
+    except (OSError, RuntimeError, ValueError) as exc:
+        update = {"state": "FAILED", "lines": [str(exc)]}
+    with server.state_lock:
+        run.update(update)
+
+
 class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
@@ -642,6 +668,9 @@ class LocalServer(ThreadingHTTPServer):
         self.plans = {}
         self.job_threads = set()
         self.job_processes = {}
+        # Results of the operation list. Kept in memory only: replies can carry
+        # log text, and the operations keep their own durable records.
+        self.action_runs = {}
         self.state_lock = threading.RLock()
         self.control_lock_fd = _control_server_lock()
         try:
@@ -764,7 +793,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             self._asset("index.html", "text/html; charset=utf-8")
             return
-        if path in {"/app.css", "/app.js"}:
+        if path in {"/app.css", "/app.js", "/operations.js"}:
             name = path[1:]
             content_type = "text/css; charset=utf-8" if name.endswith(".css") else "text/javascript; charset=utf-8"
             self._asset(name, content_type)
@@ -780,6 +809,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._write(503, payload, "application/json; charset=utf-8")
                 return
             self._write(200, payload, "application/json; charset=utf-8")
+            return
+        if path in {"/api/v1/actions", "/api/v1/action-choices"} or path.startswith("/api/v1/action-runs/"):
+            if not self._authorized():
+                self._json(401, {"error": "AUTH_REQUIRED"})
+            elif path == "/api/v1/actions":
+                self._list_actions()
+            elif path == "/api/v1/action-choices":
+                self._list_choices()
+            else:
+                self._show_run(path.removeprefix("/api/v1/action-runs/"))
             return
         match = re.fullmatch(r"/api/v1/jobs/([0-9a-f-]{36})", path)
         if match:
@@ -809,7 +848,7 @@ class Handler(BaseHTTPRequestHandler):
             self._write(403, b"Forbidden\n", "text/plain; charset=utf-8")
             return
         path = urllib.parse.urlsplit(self.path).path
-        if path not in {"/api/v1/guest-plans", "/api/v1/guest-actions"}:
+        if path not in {"/api/v1/guest-plans", "/api/v1/guest-actions", "/api/v1/actions"}:
             self._write(405 if path.startswith("/api/") else 404, b"Method not allowed\n", "text/plain; charset=utf-8")
             return
         if not self._mutation_authorized():
@@ -825,6 +864,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/v1/guest-actions":
             self._submit_guest_action(request)
+            return
+        if path == "/api/v1/actions":
+            self._submit_action(request)
             return
         self._write(404, b"Not found\n", "text/plain; charset=utf-8")
 
@@ -860,6 +902,85 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.server.plans[plan["plan_id"]] = {"plan": plan, "confirmation": confirmation, "expires": expires, "used": False}
         self._json(200, {"status": "confirmation-required", "plan": plan, "confirmation": confirmation, "expires_in": PLAN_TTL_SECONDS})
+
+    def _list_actions(self):
+        try:
+            operations = _read_manager_command(cli_path(), "capabilities").get("operations")
+        except (OSError, RuntimeError) as exc:
+            self._json(503, {"error": "ACTIONS_UNAVAILABLE", "message": str(exc)})
+            return
+        rows = [manager_actions.describe(action, operations)
+                for action in manager_actions.available(operations, ACTION_CLIENT_ID)
+                if action.id not in GUEST_LIFECYCLE]
+        self._json(200, {"actions": rows})
+
+    def _list_choices(self):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        action = manager_actions.BY_ID.get((query.get("id") or [""])[0])
+        if action is None or action.id in GUEST_LIFECYCLE:
+            self._json(404, {"error": "UNKNOWN_ACTION"})
+            return
+        try:
+            result = {param.name: manager_actions.choices(param.source, ACTION_CLIENT_ID, cli_path())
+                      for param in action.params if param.source not in {"text", "plan"}}
+        except (OSError, RuntimeError, ValueError) as exc:
+            self._json(503, {"error": "CHOICES_UNAVAILABLE", "message": str(exc)})
+            return
+        self._json(200, {"choices": result})
+
+    def _show_run(self, run_id: str):
+        with self.server.state_lock:
+            run = self.server.action_runs.get(run_id)
+            public = None if run is None else {key: value for key, value in run.items() if key not in {"key", "digest"}}
+        if public is None:
+            self._json(404, {"error": "RUN_NOT_FOUND"})
+            return
+        self._json(200, {"run": public})
+
+    def _submit_action(self, request: dict):
+        if set(request) != {"id", "params", "confirm", "idempotency_key"}:
+            self._json(400, {"error": "INVALID_ACTION_REQUEST"})
+            return
+        action = manager_actions.BY_ID.get(request["id"]) if isinstance(request["id"], str) else None
+        values, key = request["params"], request["idempotency_key"]
+        if not isinstance(key, str) or not IDEMPOTENCY_KEY.fullmatch(key):
+            self._json(400, {"error": "INVALID_ACTION_REQUEST"})
+            return
+        if action is None or action.id in GUEST_LIFECYCLE:
+            self._json(404, {"error": "UNKNOWN_ACTION"})
+            return
+        try:
+            manager_actions.build_argv(action, values)
+        except manager_actions.ActionError as exc:
+            self._json(400, {"error": "INVALID_PARAMETERS", "message": str(exc)})
+            return
+        changes = action.risk != manager_actions.READ
+        if changes and request["confirm"] is not True:
+            self._json(409, {"error": "CONFIRMATION_REQUIRED", "message": "This operation changes something and needs an explicit confirmation."})
+            return
+        digest = hashlib.sha256(json.dumps([action.id, values], sort_keys=True).encode()).hexdigest()
+        with self.server.state_lock:
+            runs = self.server.action_runs
+            for run in runs.values():
+                if run["key"] == key:
+                    same = run["digest"] == digest
+                    self._json(200 if same else 409, {"run": {"id": run["id"]}} if same else {"error": "IDEMPOTENCY_CONFLICT"})
+                    return
+            active = [run for run in runs.values() if run["state"] == "RUNNING"]
+            if changes and (any(run["changes"] for run in active) or self.server.job_threads):
+                self._json(409, {"error": "ACTION_IN_PROGRESS", "message": "Another change is still running. Wait for it to finish."})
+                return
+            if len(active) >= MAX_ACTIVE_RUNS:
+                self._json(429, {"error": "TOO_MANY_RUNS", "message": "Too many operations are running. Try again shortly."})
+                return
+            finished = [run["id"] for run in runs.values() if run["state"] != "RUNNING"]
+            for run_id in finished[:max(0, len(runs) - MAX_ACTION_RUNS + 1)]:
+                del runs[run_id]
+            run = {"id": str(uuid.uuid4()), "action": action.id, "label": action.label, "state": "RUNNING", "phase": "",
+                   "changes": changes, "lines": [], "key": key, "digest": digest}
+            runs[run["id"]] = run
+        threading.Thread(target=_run_action, args=(self.server, run, values, key), daemon=True).start()
+        self._json(202, {"run": {"id": run["id"]}})
 
     def _submit_guest_action(self, request: dict):
         if set(request) != {"plan_id", "confirmation", "idempotency_key"}:

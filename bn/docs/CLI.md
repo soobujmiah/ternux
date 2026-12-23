@@ -114,17 +114,24 @@ tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
 tx manager schedule enable --id ID
 tx manager schedule disable --id ID
 tx manager schedule remove --id ID
+tx manager schedule run --id ID [--idempotency-key KEY]
+tx manager schedule history --id ID [--json]
 tx manager info | state | benchmark | verify | update check [--json]
-tx manager repair [--idempotency-key KEY] [--json]
+tx manager repair | update run [--idempotency-key KEY] [--json]
+tx manager distro list | distro search TEXT [--json]
+tx manager distro image-install IMAGE [NAME] [--idempotency-key KEY]
 tx manager extension list [--json]
-tx manager backend show | backend set NAME | gpu show [--json]
+tx manager extension install|repair|remove NAME [--idempotency-key KEY] [--json]
+tx manager backend show | backend detect | backend set NAME | gpu show [--json]
+tx manager backend update [--idempotency-key KEY] [--json]
 tx manager theme show | theme list | theme set NAME [--json]
-tx manager wallpaper list | wallpaper set NAME [--json]
-tx manager profile show | profile list | profile load NAME [--json]
+tx manager wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME [--json]
+tx manager profile show | profile list | profile load NAME | profile compare NAME [--json]
 tx manager profile save NAME [--idempotency-key KEY] [--json]
-tx manager logs list | logs clear [--idempotency-key KEY] [--json]
+tx manager logs list | logs show | logs clear [--idempotency-key KEY] [--json]
 tx manager storage status | storage list [--json]
 tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
+tx manager storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -212,8 +219,8 @@ backup-create` এখনো আগের একক-`job` এন্ট্রি �
 `destructive` ঝুঁকি নেই। `tx manager schedule create|update|enable|
 disable|remove` একই স্থায়ী রেকর্ড ও `crontab`-`marker` ধারাকে যেকোনো
 সংখ্যক নামের `job`-এর জন্য সাধারণীকৃত করে, তবু `schedulable` `operation`-এর
-একটি স্পষ্ট `allowlist`-এর মধ্যেই সীমাবদ্ধ (আজ কেবল
-`manager.backup.create`) — এটি কখনোই কোনো সাধারণ "যেকোনো কমান্ড `schedule`
+একটি স্পষ্ট `allowlist`-এর মধ্যেই সীমাবদ্ধ (`manager.backup.create`,
+`manager.doctor` ও `manager.update.check`) — এটি কখনোই কোনো সাধারণ "যেকোনো কমান্ড `schedule`
 করা" ফিচার নয়, যা এই প্রজেক্ট অন্য সব জায়গায় যেভাবে এড়িয়ে চলে ঠিক সেই
 ধরনের সীমাহীন `shell`-`management` `surface` হয়ে যেত। `create` নেয়
 `--id`, `--name`, `--operation`, `--schedule` (একটি পাঁচ-ফিল্ডের `cron`
@@ -228,12 +235,29 @@ disable|remove` একই স্থায়ী রেকর্ড ও `crontab`
 টগল করে, প্রতিটি একটি `# ternux:cron:<id>` `marker` `comment` সহ, যাতে
 ব্যবহারকারীর নিজের অসম্পর্কিত কোনো `crontab` এন্ট্রি না ছুঁয়ে এটি খুঁজে
 মুছে ফেলা যায়; `remove` `crontab` `trigger` ও স্থায়ী রেকর্ড দুটোই মুছে
-দেয়। এদের প্রতিটি একই স্থায়ী, `schema-validated` জব রেকর্ড ফরম্যাট লেখে
-(`SCHED-001`-এর সাধারণ `scheduler`-এর দ্বিতীয় `slice`; যা এখনও বাকি আছে —
-`concurrency`/`missed-run policy`, `run-now`/`cancel`, `run history` ও
-`script-job provider` — তার জন্য দেখুন `REQUIREMENTS-TRACKER.md`-এর
-`SCHED-001` `entry`)। `tx manager schedule list [--json]` যেকোনো `CLI`
-পথে তৈরি হওয়া প্রতিটি `job`-এর একটি শুধু-পাঠ্য দৃশ্য।
+দেয়। এদের প্রতিটি একই স্থায়ী, `schema-validated` জব রেকর্ড ফরম্যাট লেখে।
+`tx manager schedule list [--json]` যেকোনো `CLI` পথে তৈরি হওয়া প্রতিটি
+`job`-এর একটি শুধু-পাঠ্য দৃশ্য।
+
+`tx manager schedule run --id ID` কোনো `job` এখনই চালায়, সেটি চালু থাকুক বা না
+থাকুক। হাতে চালানো বা `cron` থেকে চলা প্রতিটি রান রেকর্ড হয়; `tx manager
+schedule history --id ID` সর্বশেষ ৫০টি রান ও তাদের অবস্থা দেখায়: `RUNNING`,
+`SUCCEEDED`, `FAILED`, `SKIPPED` (আগের রান তখনো চলছিল, তাই এটি কিছু করেনি) অথবা
+`INTERRUPTED` (রানের মাঝে `Termux` বন্ধ হয়ে গেছে)। ডিভাইস বন্ধ থাকায় বাদ পড়া রান
+পরে আর চালানো হয় না। চলমান রান বাতিল করা এবং নিজের স্ক্রিপ্ট নির্ধারণ করা এখনো
+তৈরি হয়নি; `REQUIREMENTS-TRACKER.md`-এর `SCHED-001` দেখুন।
+
+**সব ক্লায়েন্টের জন্য একটিই অপারেশন তালিকা।** উপরের কমান্ডগুলোই `Management
+API`। `tx manager capabilities --json` প্রতিটি অপারেশনের `access` শ্রেণি,
+আর্গুমেন্টের ধরন এবং কোন কোন ক্লায়েন্ট তা চালাতে পারে দেখায়; `GTK` উইন্ডো,
+টার্মিনাল `UI` ও ব্রাউজার এই একই অপারেশনগুলো চালায়। ক্লায়েন্ট
+`TERNUX_MANAGER_CLIENT`-এ নিজের নাম জানায়, এবং তার জন্য তালিকায় নেই এমন অপারেশন
+প্রত্যাখ্যান করা হয়। এই নাম একটি ঘোষণা, লগইন নয়: যে `Termux`-এ কমান্ড চালাতে
+পারে সে সরাসরি `CLI`-ও ব্যবহার করতে পারে।
+
+এগুলো `Management API`-র বাইরে, শুধু `CLI`-তে থাকে: `tx uninstall`, `tx password`
+ও `tx auth`, `tx mic` ও `tx cam`, `tx logs tail` ও `tx logs view`, এবং ইন্টারঅ্যাকটিভ
+`tx distro shell`, `root` ও `exec`।
 
 `tx manager displays --json` প্রতি গেস্টের জন্য শুধু-পাঠ্য স্থানান্তর-পরিকল্পনা
 দেখায়। এতে `initialize`, `keep` বা `move` পরিকল্পনা, সক্রিয় সেশন, গন্তব্যের
@@ -372,9 +396,13 @@ tx manager boot enable|disable|status [--json]
 উইন্ডো খোলে — এটি একই `tx manager`/`tx start`/`tx stop` `CLI`-এর উপর একটি
 স্থানীয় ফ্রন্ট-এন্ড যা আপনি নিজেও টাইপ করতে পারতেন, কোনো নেটওয়ার্ক লিসেনার
 ছাড়া। `GUI` ব্যবহার সম্পূর্ণ ঐচ্ছিক: উপরের প্রতিটি ম্যানেজার ও গেস্ট অপারেশন
-শুধু `CLI` দিয়েই সম্পূর্ণ কাজ করে, এবং `tx install`-এ নেটিভ `GUI`-এর উপর নির্ভর
-করা বা তা চাওয়া কিছুই নেই — এর নির্ভরতাগুলো শুধু `tx gui` নিজে চালানোর সময়ই
-যাচাই করা হয়।
+শুধু `CLI` দিয়েই সম্পূর্ণ কাজ করে। `tx install` নেটিভ `GUI`-র প্যাকেজগুলো বসানোর
+প্রস্তাব দেয় (`--with-native-gui` দিলে জিজ্ঞেস না করেই বসায়); তখন বাদ দিলে `tx gui`
+প্রথমবার চালানোর সময় একই প্যাকেজগুলোর প্রস্তাব দেয়।
+
+উইন্ডোতে তিনটি পাতা আছে: `Services`, `System` ও `Operations`। `Operations`-এ প্রতিটি
+`tx manager` অপারেশন দল অনুযায়ী সাজানো; এটি প্রতিটি মান জিজ্ঞেস করে, পরিবর্তনের আগে
+সম্মতি নেয় এবং উত্তর দেখায়।
 
 ```bash
 tx gui
@@ -403,9 +431,10 @@ backend`/`tx install --backend` থেকে যা সংরক্ষিত আ
 
 এর জন্য `Python 3`, `GTK3 Python` বাইন্ডিং (`pkg install pygobject gtk3`),
 `Termux:X11` ক্লায়েন্ট (`pkg install termux-x11-nightly`), একটি নেটিভ `XFCE`
-সেশন (`pkg install xfce4-session xfwm4`), এবং একটি টার্মিনাল অ্যাপ (`pkg
-install xterm`) প্রয়োজন — কোনো নির্ভরতা না থাকলে খালি এরর না দিয়ে ইনস্টল
-করার পরামর্শ দেখানো হয়। `Termux`-এর নিজস্ব `xfce4-terminal` প্যাকেজটি
+সেশন (`pkg install xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings`),
+এবং একটি টার্মিনাল অ্যাপ (`pkg install xterm`) প্রয়োজন। পাইথন ও `pygobject` ছাড়া
+বাকিগুলো `x11-repo` থেকে আসে (`pkg install x11-repo`)। কিছু না থাকলে `tx gui` পুরো
+সেটটি ইনস্টল করার প্রস্তাব দেয়, আর জিজ্ঞেস করার উপায় না থাকলে ইনস্টল কমান্ডটি দেখায়। `Termux`-এর নিজস্ব `xfce4-terminal` প্যাকেজটি
 `libgtk-layer-shell` (একটি `Wayland`-শুধু সহায়ক লাইব্রেরি) এর সাথে লিংক করা,
 এবং এই ডিসপ্লেতে `X11`-এর অধীনে কোনো উইন্ডো দেখায় না — তাই নেটিভ ডেস্কটপের
 টার্মিনাল মেনু এন্ট্রিটি বদলে `xterm` চালায়; গেস্ট ডেস্কটপগুলো এতে প্রভাবিত হয়
@@ -431,13 +460,15 @@ tx gui stop
 `curses` দিয়ে আঁকা, তাই এর কোনো `X11` ডিসপ্লে বা ব্রাউজার লাগে না এবং সাধারণ
 `SSH` সেশনেও চলে। এটি ইনস্টল করা গেস্ট, ঐচ্ছিক `manager` `service` ও তার
 `Termux:Boot` অটোস্টার্ট, `SSH`, কনফিগারেশন ব্যাকআপ, নির্ধারিত `job` এবং
-`diagnostics` পরিচালনা করে। প্রতিটি `action` ঠিক সেই `typed`
+`diagnostics` পরিচালনা করে। এর নিচের `ALL OPERATIONS`-এ বাকি সব অপারেশন দল
+অনুযায়ী থাকে: কোনো দলের উপর `enter` চাপলে তা খোলে। এটি প্রতিটি মান জিজ্ঞেস করে,
+পরিবর্তনের আগে ঠিক কোন কমান্ড চলবে তা দেখায় এবং উত্তর দেখায়। প্রতিটি `action` ঠিক সেই `typed`
 `tx manager ...` অপারেশনই চালায় যা আপনি নিজে টাইপ করতে পারতেন, তাই টার্মিনাল
 `UI` কখনোই `CLI`-র চেয়ে বেশি কিছু করতে পারে না; `manager` এই `client`-কে
 যেসব অপারেশন দেয় না, সেগুলো লুকিয়ে না রেখে ম্লান করে দেখানো হয়। পাইথন ৩
 লাগে (`pkg install python`); `curses` তার সাথেই আসে।
 
-কী: উপর/নিচ বা `j`/`k` দিয়ে সরান, `enter` দিয়ে নির্বাচিত `action` চালান,
+কী: উপর/নিচ বা `j`/`k` দিয়ে সরান, `PageUp`/`PageDown` দিয়ে দশ সারি করে, `enter` দিয়ে নির্বাচিত `action` চালান,
 `r` দিয়ে নির্বাচিত গেস্ট `restart`, `u` দিয়ে `uninstall` (আগে জিজ্ঞেস করে),
 `R` দিয়ে এখনই `refresh`, `q` দিয়ে বের হন।
 
@@ -451,8 +482,11 @@ tx tui
 সুস্থতা, ইনস্টল করা গেস্ট, চালু ডেস্কটপ, প্রদর্শন-দ্বন্দ্ব, স্থানান্তর-পরিকল্পনা
 এবং কপি করার হোস্ট কমান্ড দেখা যায়। ইনস্টল করা টার্নাক্স ডেস্কটপ গেস্টের জন্য
 অবস্থার সঙ্গে বাঁধা পরিকল্পনা ও ব্রাউজারে স্পষ্ট সম্মতি নিয়ে চালু, বন্ধ বা
-পুনরায় চালু করার অনুরোধ পাঠানো যায়; প্রতিটি অনুরোধের অগ্রগতি স্থানীয় কাজের নথিতে থাকে। সাধারণ
-ওসিআই ছবি এখানে বসানো বা সরানো যায় না। শুধু এই যন্ত্রে শোনা যায় এমন সার্ভারটি
+পুনরায় চালু করার অনুরোধ পাঠানো যায়; প্রতিটি অনুরোধের অগ্রগতি স্থানীয় কাজের নথিতে থাকে।
+`Operations` অংশে গেস্ট ইনস্টল থেকে নির্ধারিত `job` পর্যন্ত বাকি সব `tx manager`
+অপারেশন দল অনুযায়ী থাকে, এবং যেকোনো পরিবর্তনের আগে সম্মতি চায়; শুধু ব্যবস্থাপক
+পরিষেবা চালু ও বন্ধ করা এখানে নেই। এই রানগুলোর হিসাব কেবল মেমরিতে থাকে, তাই সার্ভার
+বন্ধ হলে হিসাবও শেষ হয়। শুধু এই যন্ত্রে শোনা যায় এমন সার্ভারটি
 এক ঘণ্টার অস্থায়ী গোপন পরিচয়-টোকেন, একই উৎস যাচাই, সিএসআরএফ পরীক্ষা এবং
 নির্দিষ্ট কমান্ড-যুক্তি ব্যবহার করে। টার্মাক্সে `Ctrl-C` দিলে সার্ভার বন্ধ হয়;
 অসমাপ্ত কাজ পরেরবার চালু হলে অবস্থা যাচাইয়ের জন্য চিহ্নিত থাকে। পাইথন ৩
@@ -520,7 +554,7 @@ tx install [options]
 | `--with-media` | ছবি ও শব্দের কাজের সরঞ্জাম যোগ করে |
 | `--with-blender` | `Blender`, `Xvfb` এবং `Python module for bundled asset add-ons` যোগ করে; `Alpine`-এ `xvfb-run`, `NumPy` ও `py3-requests` যোগ হয় |
 | `--with-adt-build-tools` | `APT` গেস্টে `Ternux ADT Android build tools` ইনস্টল করে |
-| `--with-native-gui` | নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`pygobject`, `gtk3`, `xfce4-session`, `xfwm4`, `xterm`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
+| `--with-native-gui` | নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
 | `--all` | সব ঐচ্ছিক কাজের সরঞ্জাম যোগ করে |
 | `--resume` | শেষ হওয়া ধাপ বাদ দিয়ে থেমে যাওয়া ইনস্টল চালিয়ে যায় |
 
