@@ -339,7 +339,8 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-install-replay" HOME="$TMP/home-guest-
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'replaying a guest-install idempotency key returns the cached result without installing twice'; else not_ok 'replaying a guest-install idempotency key returns the cached result without installing twice'; fi
 
-if env TERNUX_STATE_DIR="$TMP/state-install-job-kind" HOME="$TMP/home-install-job-kind" TMPDIR="$TMP/tmp-install-job-kind" bash -c '
+mkdir -p "$TMP/prefix-install-job-kind"
+if env TERNUX_STATE_DIR="$TMP/state-install-job-kind" HOME="$TMP/home-install-job-kind" PREFIX="$TMP/prefix-install-job-kind" TMPDIR="$TMP/tmp-install-job-kind" bash -c '
   job="$(python3 "$1/lib/control_center.py" job-create --kind guest.install --guest alpine | python3 -c "import json,sys; print(json.load(sys.stdin)[\"id\"])")" || exit 1
   status="$(python3 "$1/lib/control_center.py" job-status "$job")" || exit 1
   printf "%s" "$status" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"found\"] and v[\"job\"][\"state\"]==\"QUEUED\" and v[\"job\"][\"kind\"]==\"guest.install\" and v[\"job\"][\"guest\"]==\"alpine\""
