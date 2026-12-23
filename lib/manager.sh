@@ -69,6 +69,8 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.state]=tnx_manager_op_state
   [manager.status]=tnx_manager_status
   [manager.stop]=tnx_manager_op_stop
+  [manager.storage.list]=tnx_manager_op_storage_list
+  [manager.storage.status]=tnx_manager_op_storage_status
   [manager.theme.show]=tnx_manager_op_theme_show
   [manager.wallpaper.list]=tnx_manager_op_wallpaper_list
 )
@@ -118,6 +120,8 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.state]="Read-only Ternux installation state summary (same as 'tx state')."
   [manager.status]="Read Native Termux manager and desktop status."
   [manager.stop]="Stop the supervised manager service."
+  [manager.storage.list]="List the Android storage directories granted to managed guests."
+  [manager.storage.status]="Read the shared-storage policy and its granted directories."
   [manager.theme.show]="Read the active desktop theme."
   [manager.wallpaper.list]="List available Ternux wallpapers."
 )
@@ -167,6 +171,8 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.state]="cli,gtk,tui,control_center_snapshot"
   [manager.status]="cli,gtk,managerd,control_center_snapshot"
   [manager.stop]="cli,gtk,tui"
+  [manager.storage.list]="cli,gtk,tui"
+  [manager.storage.status]="cli,gtk,tui"
   [manager.theme.show]="cli,gtk,tui"
   [manager.wallpaper.list]="cli,gtk,tui"
 )
@@ -279,6 +285,8 @@ tnx_manager_op_theme_show()     { _tnx_manager_need tnx_cmd_theme theme         
 tnx_manager_op_wallpaper_list() { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper list; }
 tnx_manager_op_profile_show()   { _tnx_manager_need tnx_cmd_profile profile     && tnx_cmd_profile show; }
 tnx_manager_op_logs_list()      { _tnx_manager_need tnx_cmd_logs logs           && tnx_cmd_logs list; }
+tnx_manager_op_storage_status() { _tnx_manager_need tnx_cmd_storage storage     && tnx_cmd_storage status; }
+tnx_manager_op_storage_list()   { _tnx_manager_need tnx_cmd_storage storage     && tnx_cmd_storage list; }
 tnx_manager_op_schedule_create() { tnx_manager_schedule_create "$1" "$2" "$3" "$4" "$5" "$6"; }
 tnx_manager_op_schedule_disable() { tnx_manager_schedule_disable "$1"; }
 tnx_manager_op_schedule_enable() { tnx_manager_schedule_enable "$1"; }
@@ -1669,20 +1677,20 @@ tnx_cmd_manager() {
       [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager $action"; return 2; }
       operation="manager.$action"
       ;;
-    backend|gpu|theme|wallpaper|profile|logs)
+    backend|gpu|theme|wallpaper|profile|logs|storage)
       # Read-only views of commands that also have their own top-level
       # spelling (`tx backend show` and `tx manager backend show` run the
       # same function). Only the read verbs are registered so far; the
       # mutating ones stay top-level-only until they are registered with
       # their own argument contracts.
       case "$action:${1:-}" in
-        backend:show|gpu:show|theme:show|wallpaper:list|profile:show|logs:list)
+        backend:show|gpu:show|theme:show|wallpaper:list|profile:show|logs:list|storage:status|storage:list)
           [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager $action $1"; return 2; }
           operation="manager.$action.$1"
           shift
           ;;
         *)
-          tnx_fail "Usage: tx manager backend show | gpu show | theme show | wallpaper list | profile show | logs list"
+          tnx_fail "Usage: tx manager backend show | gpu show | theme show | wallpaper list | profile show | logs list | storage status | storage list"
           return 2
           ;;
       esac

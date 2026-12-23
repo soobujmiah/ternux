@@ -18,6 +18,49 @@ _tnx_storage_set_policy() {
   fi
 }
 
+# Machine-readable view of the shared-storage policy and its grants, so
+# the GTK/terminal/browser clients can read it through the manager
+# operation registry instead of scraping the human table. Emits the guest
+# paths only -- the same thing the text listing shows -- never the raw
+# host side of a grant beyond what the user already granted themselves.
+_tnx_storage_jesc() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  value="${value//$'\n'/\\n}"
+  value="${value//$'\t'/\\t}"
+  value="${value//$'\r'/\\r}"
+  printf '%s' "$value"
+}
+
+_tnx_storage_json() {
+  local command="$1" mode="$2" file entries="[" count=0 host guest
+  file="$(_tnx_storage_file)"
+  if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
+    echo "Unsafe Ternux storage allowlist; inspect $file." >&2
+    return 1
+  fi
+  if [ -s "$file" ]; then
+    while IFS=$'\t' read -r host guest; do
+      [ -n "$guest" ] || continue
+      [ "$count" -eq 0 ] || entries+=","
+      entries+="{\"guest_path\":\"$(_tnx_storage_jesc "$guest")\",\"host_path\":\"$(_tnx_storage_jesc "$host")\"}"
+      count=$((count + 1))
+    done < "$file"
+  fi
+  entries+="]"
+  tnx_json_init
+  tnx_json_add "command" "storage"
+  tnx_json_add "status" "ok"
+  tnx_json_add "timestamp" "$(__tnx_ts)"
+  tnx_json_add "version" "$TERNUX_VERSION"
+  tnx_json_add "view" "$command"
+  tnx_json_add "policy" "$mode"
+  tnx_json_add_raw "granted_count" "$count"
+  tnx_json_add_raw "grants" "$entries"
+  tnx_json_end
+}
+
 tnx_cmd_storage() {
   local action="${1:-list}" path root resolved relative file tmp host guest existing existing_guest extra existing_real mode
   case "$action" in
@@ -25,6 +68,10 @@ tnx_cmd_storage() {
       shift || true
       [ "$#" -eq 0 ] || { tnx_help_storage; return 2; }
       mode="$(_tnx_storage_policy_mode)" || return 1
+      if [ "${TERNUX_JSON:-0}" = 1 ]; then
+        _tnx_storage_json status "$mode"
+        return $?
+      fi
       case "$mode" in
         none) echo "Shared storage mode: deny-all (no Android storage mounts)." ;;
         scoped) echo "Shared storage mode: scoped-only (explicit directory grants only)." ;;
@@ -46,6 +93,11 @@ tnx_cmd_storage() {
     list)
       shift || true
       [ "$#" -eq 0 ] || { tnx_help_storage; return 2; }
+      if [ "${TERNUX_JSON:-0}" = 1 ]; then
+        mode="$(_tnx_storage_policy_mode)" || return 1
+        _tnx_storage_json list "$mode"
+        return $?
+      fi
       file="$(_tnx_storage_file)"
       [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || { echo "Unsafe Ternux storage allowlist; inspect $file." >&2; return 1; }
       if [ ! -s "$file" ]; then echo "No Android storage directories are granted."; return 0; fi

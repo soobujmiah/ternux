@@ -195,6 +195,7 @@ Usage: tx manager status|guests|displays|capabilities|adb|backup|ssh|cron|doctor
        tx manager info | state | benchmark
        tx manager backend show | gpu show | theme show
        tx manager wallpaper list | profile show | logs list
+       tx manager storage status | storage list
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,

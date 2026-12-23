@@ -114,6 +114,7 @@ tx manager schedule remove --id ID
 tx manager info | state | benchmark [--json]
 tx manager backend show | gpu show | theme show [--json]
 tx manager wallpaper list | profile show | logs list [--json]
+tx manager storage status | storage list [--json]
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
