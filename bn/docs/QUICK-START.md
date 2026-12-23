@@ -30,8 +30,8 @@ alt_url: "/docs/QUICK-START.html"
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/4162f7f5d894b9ea773a697e760fb9a6919168cf/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/4162f7f5d894b9ea773a697e760fb9a6919168cf/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/b6c14cea25252ec4f7347847f73cf8dd08c5c5bd/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/b6c14cea25252ec4f7347847f73cf8dd08c5c5bd/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
