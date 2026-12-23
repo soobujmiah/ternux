@@ -38,7 +38,7 @@ are a separate, later initiative and do not block this release.
 |---|---|---|
 | Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
 | Bangla input (Avro phonetic, IBus) | IMPLEMENTED | — |
-| Window-fit service (phone-sized work area) | IN_PROGRESS — real-device resize/rotate polish pass | WINDOWFIT-001 |
+| Window-fit service (phone-sized work area) | IN_PROGRESS — code reviewed, no defect found; real-device resize/rotate verification outstanding | WINDOWFIT-001 |
 | Theme: Green (only theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator added) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner decision) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — 5 new Green-only concepts (replaced the 30-wallpaper, 15×2 colorway gallery) | WALLPAPER-002 |
