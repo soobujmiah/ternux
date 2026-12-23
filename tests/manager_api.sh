@@ -1344,5 +1344,17 @@ if env TERNUX_STATE_DIR="$TMP/state-schedule-cron-expr" HOME="$TMP/home-schedule
   if _tnx_schedule_validate_cron_expr "@daily" 2>/dev/null; then exit 1; fi
 ' _ "$ROOT"; then ok 'the five-field cron grammar validator accepts documented syntax and rejects out-of-range or malformed expressions'; else not_ok 'the five-field cron grammar validator accepts documented syntax and rejects out-of-range or malformed expressions'; fi
 
+if env TERNUX_STATE_DIR="$TMP/state-boot-crond" HOME="$TMP/home-boot-crond" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_cmd_manager_boot enable >/dev/null || exit 1
+  script="$(_tnx_manager_boot_script_path)"
+  grep -q "command -v crond" "$script" || exit 1
+  grep -q "pgrep -x crond" "$script" || exit 1
+  grep -n "crond >/dev/null 2>&1\$" "$script" | grep -q "." || exit 1
+  grep -n "crond >/dev/null 2>&1\$" "$script" | cut -d: -f1 > "$2/crond-line"
+  grep -n "exec .*manager start" "$script" | cut -d: -f1 > "$2/exec-line"
+  [ "$(cat "$2/crond-line")" -lt "$(cat "$2/exec-line")" ] || exit 1
+' _ "$ROOT" "$TMP"; then ok 'tx manager boot enable also starts crond on reboot if cronie is already installed, before starting the manager service'; else not_ok 'tx manager boot enable also starts crond on reboot if cronie is already installed, before starting the manager service'; fi
+
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

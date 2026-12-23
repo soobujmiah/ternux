@@ -12,6 +12,9 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- Add a native GTK Scheduled Jobs panel (SCHED-001) to the Manager window: lists every job `manager.schedule.list` reports, a "New job…" dialog wrapping `manager.schedule.create`, and per-job enable/disable/remove (remove confirmed through a modal dialog) -- mirroring the existing SSH panel's CLI-wrapping pattern.
+- `tx manager boot enable`'s generated Termux:Boot script now also starts cronie's `crond` on reboot if it is already installed, before starting the manager service, so a scheduled job enabled through `cron enable`/`schedule enable` actually survives a reboot; it never installs cronie.
+- Generalize Termux:API's companion-app detection (`cmd`/`pm package path` with a `list packages` fallback) into a shared `tnx_detect_android_app_installed()` helper in `lib/detect.sh`, and add Termux:Boot and Termux:Styling companion-app detection on top of it. `tx info` gains a Companions section reporting all three apps plus the `termux-api` and `termux-x11` packages.
 - Add a typed, mutating `manager.guest.uninstall` operation (same guest-name-plan/idempotency-key/`PLAN_STALE` contract as start/stop/restart), wrapping `tx distro uninstall NAME --yes`; `lib/ternux-gui.py`'s native Manager window gains an uninstall button per guest, confirmed via a dialog before it runs (GUI-002 Phase D slice 1).
 - Remove the Crimson theme entirely; Green is now the only theme (THEME-002, Crimson-removal half). Update `docs/project/THEME-ARCHITECTURE.md` and the public capabilities pages to match.
 - Harden Termux:API companion-app detection with a `pm`/`cmd list packages` fallback and a longer timeout, for devices where the `path` subcommand's binder call was failing or timing out.

@@ -12,6 +12,9 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 
 ## অপ্রকাশিত
 
+- Manager উইন্ডোতে নতুন নেটিভ GTK Scheduled Jobs প্যানেল (SCHED-001) যোগ হলো: `manager.schedule.list` যা রিপোর্ট করে সেই প্রতিটি job-এর তালিকা, `manager.schedule.create` wrap করা একটি "New job…" ডায়ালগ, এবং প্রতি job-এর enable/disable/remove (remove একটি modal ডায়ালগে নিশ্চিত করতে হয়) -- বিদ্যমান SSH প্যানেলের CLI-wrapping প্যাটার্নকে অনুসরণ করে।
+- `tx manager boot enable`-এর তৈরি করা Termux:Boot স্ক্রিপ্ট এখন রিবুটের পর `cronie`-র `crond`-ও চালু করে দেয় যদি সেটি আগে থেকে ইনস্টল করা থাকে, manager service চালু হওয়ার আগেই -- ফলে `cron enable`/`schedule enable` দিয়ে চালু করা কোনো job রিবুটের পরও চলতে থাকে; এটি কখনো `cronie` ইনস্টল করে না।
+- Termux:API-র companion-app detection (`cmd`/`pm package path`, `list packages` fallback শোহ) `lib/detect.sh`-এ একটি শেয়ার করা `tnx_detect_android_app_installed()` helper-এ সাধারণীকৃত হলো, এবং এর উপর ভিত্তি করে Termux:Boot ও Termux:Styling companion-app detection যোগ হলো। `tx info` এখন একটি Companions অংশ দেখায় যা এই তিনটি app প্লাস `termux-api` ও `termux-x11` package রিপোর্ট করে।
 - নতুন টাইপড, mutating `manager.guest.uninstall` অপারেশন যোগ করা হলো (start/stop/restart-এর মতোই guest-name-plan/idempotency-key/`PLAN_STALE` চুক্তি মেনে), যা `tx distro uninstall NAME --yes` wrap করে; `lib/ternux-gui.py`-র নেটিভ Manager উইন্ডোতে প্রতিটি গেস্টের জন্য uninstall বোতাম যোগ হলো, রান হওয়ার আগে একটি ডায়ালগে নিশ্চিত করতে হয় (GUI-002 Phase D স্লাইস ১)।
 - Crimson theme সম্পূর্ণভাবে সরানো হলো; এখন থেকে Green-ই একমাত্র theme (THEME-002, Crimson-removal অংশ)।
 - Termux:API companion-app শনাক্তকরণ শক্তিশালী করা হলো — `pm`/`cmd list packages` fallback ও দীর্ঘ timeout যোগ হলো, যেসব ডিভাইসে `path` subcommand-এর binder call fail/timeout হচ্ছিল তাদের জন্য।

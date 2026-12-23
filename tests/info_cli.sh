@@ -22,6 +22,10 @@ tnx_vulkan_legacy_status(){ echo 'no (driver missing)'; }
 tnx_state_get(){ echo virgl; }
 tnx_detect_phantom_killer(){ echo 'unreadable (not exposed)'; }
 tnx_detect_renderer(){ echo 'not running (Termux:X11 stopped)'; }
+tnx_detect_termux_api_app_installed(){ return 0; }
+tnx_has_cmd(){ [ "$1" = termux-camera-photo ] && return 1; [ "$1" = termux-x11 ] && return 0; command -v "$1" >/dev/null 2>&1; }
+tnx_detect_termux_boot_app_installed(){ return 1; }
+tnx_detect_termux_styling_app_installed(){ return 0; }
 TERNUX_JSON=1 tnx_cmd_info > "$TMP/info.json"
 python3 - "$TMP/info.json" <<'PY'
 import json,sys
@@ -33,11 +37,19 @@ assert data['ram_available_gb']!='unknown'
 assert data['graphics_state']=='DISPLAY_STOPPED'
 assert data['renderer'].startswith('not running')
 assert 'phantom_process_killer' in data
+assert data['termux_api_app']=='installed'
+assert data['termux_api_package']=='not installed'
+assert data['termux_boot_app']=='not installed'
+assert data['termux_styling_app']=='installed'
+assert data['termux_x11_package']=='installed'
 PY
 TERNUX_JSON=0 tnx_cmd_info > "$TMP/info.txt"
 grep -q '^  Device and host$' "$TMP/info.txt"
 grep -q '^  Resources$' "$TMP/info.txt"
 grep -q '^  Graphics$' "$TMP/info.txt"
+grep -q '^  Companions$' "$TMP/info.txt"
+grep -q 'Termux:API app:.*installed' "$TMP/info.txt"
+grep -q 'Termux:Boot app:.*not installed' "$TMP/info.txt"
 
 . "$ROOT/lib/state.sh"
 proot-distro(){ [ "$*" = 'list --quiet' ] && printf 'alpine\nubuntu\nkali\ndebian\n'; }

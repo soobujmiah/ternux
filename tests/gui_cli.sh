@@ -86,6 +86,19 @@ grep -q 'operation_allowed(self.window.capabilities, "manager.guest.uninstall")'
 grep -q "Gtk.MessageDialog(" "$ROOT/lib/ternux-gui.py" ||
   fail "GuestRow's uninstall action must confirm through a modal dialog before removing a guest" ""
 
+grep -q "class ScheduleSection" "$ROOT/lib/ternux-gui.py" ||
+  fail "lib/ternux-gui.py is missing the SCHED-001 ScheduleSection panel" ""
+grep -q "class NewScheduleDialog" "$ROOT/lib/ternux-gui.py" ||
+  fail "lib/ternux-gui.py is missing the SCHED-001 NewScheduleDialog" ""
+grep -q 'operation_allowed(capabilities, "manager.schedule.create")' "$ROOT/lib/ternux-gui.py" ||
+  fail "ScheduleSection does not gate its new-job button on manager.schedule.create's capability entry" ""
+grep -q '"manager.schedule.disable" if enabled else "manager.schedule.enable"' "$ROOT/lib/ternux-gui.py" ||
+  fail "ScheduleRow does not gate its enable/disable toggle on the matching capability entry" ""
+grep -q 'operation_allowed(capabilities, "manager.schedule.remove")' "$ROOT/lib/ternux-gui.py" ||
+  fail "ScheduleRow does not gate its remove button on manager.schedule.remove's capability entry" ""
+grep -q "Remove scheduled job" "$ROOT/lib/ternux-gui.py" ||
+  fail "ScheduleRow's remove action must confirm through a modal dialog before removing a job" ""
+
 # `tx gui stop` with nothing tracked must report cleanly, not error.
 out="$(_TNX_LIB_DIR="$ROOT/lib" tnx_cmd_gui stop 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "was not running" ||

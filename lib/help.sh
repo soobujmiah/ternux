@@ -172,7 +172,11 @@ auto-start, expose a network port, or mutate guests.
 itself (crash auto-respawn, bounded restarts) -- distinct from `serve`, which
 runs it once in the foreground. `tx manager boot enable|disable|status`
 manages the paired Termux:Boot autostart script, so the daemon can optionally
-start after a device reboot; it never starts the daemon immediately.
+start after a device reboot; it never starts the daemon immediately. The
+generated script also starts cronie's `crond` on reboot if it is already
+installed, so any scheduled job enabled through `cron enable`/`schedule
+enable` keeps running after a reboot too -- it never installs cronie, only
+starts it if present.
 
 `tx manager guest start|stop|restart|uninstall NAME PLAN_ID` are the typed,
 plan-bound guest-lifecycle operations (PLAN_ID comes from `tx manager guests

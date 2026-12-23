@@ -327,6 +327,11 @@ service's own always-optional design. `tx manager boot enable` writes a
 script to `~/.termux/boot/` that runs `tx manager start` after the device
 reboots, requiring the separate Termux:Boot app; `tx manager boot disable`
 removes it; `tx manager boot status` reports whether it is currently enabled.
+That script also starts cronie's `crond` on reboot if it is already
+installed, before starting the manager service -- so any job enabled
+through `cron enable`/`schedule enable` (SCHED-001) keeps firing after a
+reboot too. It never installs cronie; a device without it installed sees
+no change.
 
 ```bash
 tx manager start [--json]
@@ -763,9 +768,14 @@ renderer, Vulkan state, and whether the phantom process setting is readable.
 was available but the guest renderer query did not return a name. Graphics
 state reports `DISPLAY_STOPPED` while no desktop display is active. On Android
 builds that deny Termux access to the Settings provider, the phantom setting is
-reported as unreadable rather than implying that it is enabled or disabled. Use
-`tx status [DISTRO]` for the live desktop lifecycle and `tx doctor --quick` for
-host readiness.
+reported as unreadable rather than implying that it is enabled or disabled. A
+Companions section reports whether the Termux:API, Termux:Boot and
+Termux:Styling companion apps are installed (detected via `cmd`/`pm package
+path`, the same check `tx cam`/`tx mic` use), plus whether the `termux-api`
+package (the `termux-camera-photo`/`termux-microphone-record` CLI tools) and
+the `termux-x11` package are installed -- an app being installed does not
+imply its matching Termux package is. Use `tx status [DISTRO]` for the live
+desktop lifecycle and `tx doctor --quick` for host readiness.
 
 GPU detection uses Android graphics properties and available kernel interfaces.
 Adreno devices with KGSL use Zink/Turnip only for profiles with pinned Mesa
