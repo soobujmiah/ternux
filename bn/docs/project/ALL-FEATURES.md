@@ -37,7 +37,7 @@ initiative — এই release-কে block করে না।
 |---|---|---|
 | Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
 | বাংলা input (Avro phonetic, IBus) | IMPLEMENTED | — |
-| Window-fit service (phone-size work area) | IN_PROGRESS — code review করা হয়েছে, কোনো defect পাওয়া যায়নি; real-device dynamic-resize ২০২৬-১২-২৩ তারিখে verify হয়েছে (`xdotool`-driven forced off-bounds move/resize, daemon log ও screenshot দিয়ে confirmed); physical rotation gesture আলাদাভাবে test করা হয়নি | WINDOWFIT-001 |
+| Window-fit service (phone-size work area) | IMPLEMENTED — code review করা হয়েছে, কোনো defect পাওয়া যায়নি; real-device dynamic-resize ২০২৬-১২-২৩ তারিখে verify হয়েছে (`xdotool`-driven forced off-bounds move/resize, daemon log ও screenshot দিয়ে confirmed); physical rotation gesture আলাদাভাবে test করা হয়নি | WINDOWFIT-001 |
 | Theme: Green (একমাত্র theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator যোগ হয়েছে) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — ৫টা নতুন Green-only concept (৩০টা wallpaper, ১৫ concept × 2 colorway গ্যালারি বদলে) | WALLPAPER-002 |
@@ -108,7 +108,8 @@ initiative — এই release-কে block করে না।
 | SSH diagnostics/enroll/start/stop (CLI, loopback-only) | IMPLEMENTED | MANAGER-007, MANAGER-010 |
 | Cron: `backup-create` shortcut | IMPLEMENTED | MANAGER-008, MANAGER-011 |
 | Scheduled job: তৈরি, বদল, চালু, এখনই চালানো, history, overlap বন্ধ | IMPLEMENTED | SCHED-001 |
-| Scheduled job: cancel, script job, অন্য timezone | IN_PROGRESS | SCHED-001 |
+| Scheduled job: cancel, preview, একসঙ্গে সর্বোচ্চ দুটি, অনুমোদিত script job | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | SCHED-001 |
+| Scheduled job: device-এর বাইরের অন্য timezone | আপনার নিজের job-এ প্রভাব না ফেলে cron এটি পারে না; command-গুলো তা জানিয়ে দেয় | SCHED-001 |
 
 ## Android integration
 | ফিচার | Status | Tracker ID |
@@ -122,7 +123,7 @@ initiative — এই release-কে block করে না।
 |---|---|---|
 | Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
 | PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
-| KDF migration (Argon2id) | IN_PROGRESS — শুধু memory-pressure পরীক্ষা বাকি | SECURITY-006 |
+| Startup password Argon2id দিয়ে hash করা, পুরোনো record-এর migration-সহ | IMPLEMENTED (ফোনে memory-pressure পরীক্ষাটি এখনো চালানো হয়নি) | SECURITY-006 |
 
 ## Distribution / release
 | ফিচার | Status | Tracker ID |

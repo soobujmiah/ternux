@@ -222,15 +222,15 @@ for the full before/after.
 
 ## Known, deferred security debt
 
-- **Startup-password KDF migration is in implementation review** (SECURITY-006,
-  Draft PR #437). The shipped baseline still uses the legacy single salted
-  SHA-256 record until the PR is reviewed and released. The proposed v3.1.0
-  implementation adds Argon2id v2 records, retains legacy verification, and
-  permits only a host-side atomic migration after all installed managed guest
-  hooks and Argon2 packages are ready. Guest hooks are verification-only and
-  never write the host verifier. The shell comparison loop is not a formal
+- **Older startup-password records** (SECURITY-006). New records use Argon2id
+  v2. `tx install` still writes the older single salted SHA-256 record while an
+  installed guest lacks Argon2 or the new hook. Such a record keeps working
+  until `tx auth startup`, `tx auth migrate` or `tx password startup` replaces
+  it. Only the host writes the record, and only after every installed managed
+  guest can verify the new one. The shell comparison loop is not a formal
   constant-time primitive; startup authentication remains a convenience gate,
-  not a security boundary. See [RISK-REGISTER.md](RISK-REGISTER.md) and
+  not a security boundary. A run under deliberate memory pressure is the one
+  device test not made. See [RISK-REGISTER.md](RISK-REGISTER.md) and
   [KDF-MIGRATION-ADR.md](KDF-MIGRATION-ADR.md).
 - **`backup_restore.py`'s own real-device-only bug** (fixed this session):
   it assumed `os.open()` on the filesystem root succeeds, which Android's

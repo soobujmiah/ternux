@@ -95,8 +95,8 @@ description সংশোধন করা হয়েছে এবং architectu
   সঠিকভাবে downgrade করেছে, কোনো code defect না)। Recheck read-only রাখতে এটি
   এখানে clear করা হয়নি; এই device-কে clean v3 real-device baseline ধরার আগে
   `tx stop alpine` বা `tx start alpine` চালিয়ে এটি normalize করা উচিত।
-- **DOC-005** (owner-এর bn-mirror scope decision, `docs/audit/`/`docs/project/`-এর
-  জন্য) REQUIREMENTS-TRACKER.md অনুযায়ী `NOT_STARTED`/open রয়ে গেছে। **DOC-006**
+- **DOC-005** (documentation-এর ভাষা নীতি) `COMPLETED`: engineering, audit ও
+  project docs শুধু ইংরেজিতে থাকবে, public docs দুই ভাষায়। **DOC-006**
   (current-state System/Component/Repo-Structure/Native-Android/CLI/
   Installer/Theme/Service-Architecture docs, একটি current Security Model,
   ও একটি Risk Register) এখন `COMPLETED` — এই session-এ লেখা হয়েছে,
@@ -120,7 +120,6 @@ description সংশোধন করা হয়েছে এবং architectu
 merge-ready ও পূর্ণ green, তিনটি real CI-only bug ঠিক হয়েছে, docs ঠিক
 হয়েছে, DOC-006-এর architecture/security/risk documentation লেখা হয়ে
 গেছে), কিন্তু এটি stable ঘোষণা করার মতো **এখনো প্রস্তুত নয়**। একটি second
-independent reviewer-এর sign-off, `alpine` lifecycle cleanup, DOC-005-এর
-owner policy decision, এবং একটি honest v3-specific gate record — এগুলোই
+independent reviewer-এর sign-off, `alpine` lifecycle cleanup, এবং একটি honest v3-specific gate record — এগুলোই
 বাকি আছে সেই ঘোষণার আগে, এবং তার কোনোটিই দ্রুত পৌঁছানোর জন্য স্কিপ করা
 উচিত না।
