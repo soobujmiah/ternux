@@ -535,6 +535,7 @@ class ManagerWindow(Gtk.Window):
             button.destructive-action {{ color: #cc4433; font-weight: 700; }}
             .gui-section {{ border-top: 1px solid {border}; padding: 8px 0; }}
             .section-title {{ color: {fg}; font-size: 11px; font-weight: 700; }}
+            button:focus {{ outline: 2px solid {accent}; outline-offset: 1px; }}
         """.format(**palette)).encode("utf-8"))
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,

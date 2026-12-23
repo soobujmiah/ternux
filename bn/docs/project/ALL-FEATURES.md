@@ -38,7 +38,7 @@ initiative — এই release-কে block করে না।
 | Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
 | বাংলা input (Avro phonetic, IBus) | IMPLEMENTED | — |
 | Window-fit service (phone-size work area) | IN_PROGRESS — real-device resize/rotate পরিমার্জন | WINDOWFIT-001 |
-| Theme: Green (একমাত্র theme) | IN_PROGRESS — professional পরিমার্জন | THEME-002 |
+| Theme: Green (একমাত্র theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator যোগ হয়েছে) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner সিদ্ধান্ত) | THEME-002 |
 | Wallpaper gallery | IMPLEMENTED — ৫টা নতুন Green-only concept (৩০টা wallpaper, ১৫ concept × 2 colorway গ্যালারি বদলে) | WALLPAPER-002 |
 | Native GTK Welcome Center | IN_PROGRESS — content/presentation পরিমার্জন | WELCOME-001 |

@@ -58,6 +58,14 @@ entry, textview text, view, treeview.view { background-color: #0c1311; color: @t
 progressbar progress, scale highlight, switch:checked, levelbar block.filled { background-color: @ternux_green; }
 check, radio { -gtk-icon-palette: success @ternux_green; }
 
+/* Keyboard-focus visibility: a clear ring distinct from hover/selection,
+ * so Tab-navigation stays legible against the dark surfaces above. */
+button:focus, togglebutton:focus, entry:focus, combobox:focus,
+spinbutton:focus, treeview.view:focus, row:focus {
+  outline: 2px solid @ternux_green;
+  outline-offset: 1px;
+}
+
 /* Client-side titlebar controls need styling in GTK apps that draw their own
  * frame, including browsers and apps started outside the XFCE menu. */
 headerbar button.titlebutton,

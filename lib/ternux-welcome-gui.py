@@ -70,6 +70,7 @@ def main():
         .body-copy {{ color: {fg}; font-size: 10px; }}
         button.ternux-action {{ background-color: {accent}; color: {bg}; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; }}
         button.ternux-action:hover {{ background-color: {accent_dark}; color: {fg}; }}
+        button:focus {{ outline: 2px solid {accent}; outline-offset: 1px; }}
     """.format(**palette)).encode("utf-8"))
     Gtk.StyleContext.add_provider_for_screen(
         screen, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
