@@ -104,6 +104,11 @@ tx manager cron [--json]
 tx manager cron enable --job backup-create
 tx manager cron disable --job backup-create
 tx manager schedule list [--json]
+tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
+tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
+tx manager schedule enable --id ID
+tx manager schedule disable --id ID
+tx manager schedule remove --id ID
 tx manager ssh [--json]
 tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx manager ssh start
@@ -182,18 +187,29 @@ ever reading that crontab's actual job content — a user's own unrelated
 automation is not ternux's to inventory.
 
 `tx manager cron enable --job backup-create` / `disable --job
-backup-create` are the only supported job so far — periodic `tx manager
-backup create`, the one cron use case with no destructive risk — not a
-generic "schedule any command" feature, which would be exactly the kind of
-unrestricted shell-management surface this project avoids elsewhere.
-Enabling adds one ternux-owned crontab line, paired with a `# ternux:cron:
-backup-create` marker comment so it can be found and removed without ever
-touching any of the user's own unrelated crontab entries; enabling or
-disabling twice is a no-op, not a duplicate or an error. Enabling and
-disabling write a durable, schema-validated job record (the first slice of
-SCHED-001's general scheduler); `tx manager schedule list [--json]` is a
-read-only view of it — currently only the one `backup-create` job can
-exist, since creating additional named jobs is not supported yet.
+backup-create` remain the legacy single-job entry point — periodic `tx
+manager backup create`, the one cron use case with no destructive risk.
+`tx manager schedule create|update|enable|disable|remove` generalize the
+same durable record and crontab-marker convention to any number of named
+jobs, still restricted to an explicit allowlist of schedulable operations
+(today only `manager.backup.create`) — never a generic "schedule any
+command" feature, which would be exactly the kind of unrestricted
+shell-management surface this project avoids elsewhere. `create` takes
+`--id`, `--name`, `--operation`, `--schedule` (a five-field cron
+expression, range-validated per field) and optional `--timezone` (an IANA
+zone, defaulting to the device's current zone) and `--enabled` (a job is
+created disabled unless given); `update` changes name/schedule/timezone on
+an existing job without touching which operation it runs; `enable`/
+`disable` toggle a job's crontab trigger, each paired with a `# ternux:cron:
+<id>` marker comment so it can be found and removed without ever touching
+any of the user's own unrelated crontab entries; `remove` deletes both the
+crontab trigger and the durable record. Every one of these writes the same
+durable, schema-validated job record format (the second slice of
+SCHED-001's general scheduler; see
+[REQUIREMENTS-TRACKER.md](project/REQUIREMENTS-TRACKER.md) for what
+remains open — concurrency/missed-run policy, run-now/cancel, run history
+and script-job providers). `tx manager schedule list [--json]` is a
+read-only view of every job, created through either CLI surface.
 
 `tx manager displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,

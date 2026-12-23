@@ -101,12 +101,17 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.list','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.list','manager.schedule.remove','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
 assert by_id['manager.doctor']['access']=='read-only' and by_id['manager.doctor']['argument_count']==0 and by_id['manager.doctor']['clients']==['cli','gtk']
 assert by_id['manager.schedule.list']['access']=='read-only' and by_id['manager.schedule.list']['argument_count']==0 and by_id['manager.schedule.list']['clients']==['cli','gtk']
+assert by_id['manager.schedule.create']['access']=='mutating' and by_id['manager.schedule.create']['argument_count']==6 and by_id['manager.schedule.create']['clients']==['cli','gtk']
+assert by_id['manager.schedule.update']['access']=='mutating' and by_id['manager.schedule.update']['argument_count']==4 and by_id['manager.schedule.update']['clients']==['cli','gtk']
+assert by_id['manager.schedule.enable']['access']=='mutating' and by_id['manager.schedule.enable']['argument_count']==1 and by_id['manager.schedule.enable']['clients']==['cli','gtk']
+assert by_id['manager.schedule.disable']['access']=='mutating' and by_id['manager.schedule.disable']['argument_count']==1 and by_id['manager.schedule.disable']['clients']==['cli','gtk']
+assert by_id['manager.schedule.remove']['access']=='mutating' and by_id['manager.schedule.remove']['argument_count']==1 and by_id['manager.schedule.remove']['clients']==['cli','gtk']
 assert by_id['manager.job.status']['access']=='read-only' and by_id['manager.job.status']['argument_count']==1 and by_id['manager.job.status']['clients']==['cli']
 assert by_id['manager.backup']['access']=='read-only' and by_id['manager.backup']['argument_count']==0
 assert by_id['manager.cron']['access']=='read-only' and by_id['manager.cron']['argument_count']==0
@@ -1257,6 +1262,87 @@ if env TERNUX_STATE_DIR="$TMP/state-schedule-malformed" HOME="$TMP/home-schedule
   out="$(TERNUX_JSON=1 tnx_cmd_manager schedule list)" || exit 1
   printf "%s" "$out" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"jobs\"]==[]"
 ' _ "$ROOT"; then ok 'manager.schedule.list skips a malformed job record instead of crashing or trusting it'; else not_ok 'manager.schedule.list skips a malformed job record instead of crashing or trusting it'; fi
+
+TMP_SCHEDBIN="$TMP/fake-schedule-crontab-bin"
+mkdir -p "$TMP_SCHEDBIN"
+SCHEDCRONSTORE="$TMP/schedule-cron-store"
+printf "0 0 * * * /some/unrelated/schedule-script.sh\n" > "$SCHEDCRONSTORE"
+printf '#!%s\n' "$(command -v bash)" > "$TMP_SCHEDBIN/crontab"
+cat >> "$TMP_SCHEDBIN/crontab" <<FAKESCHEDCRONTAB
+if [ "\$1" = "-l" ]; then
+  [ -s "$SCHEDCRONSTORE" ] && cat "$SCHEDCRONSTORE" || { echo "no crontab" >&2; exit 1; }
+elif [ "\$1" = "-" ]; then
+  cat > "$SCHEDCRONSTORE"
+fi
+FAKESCHEDCRONTAB
+chmod +x "$TMP_SCHEDBIN/crontab"
+
+if env PATH="$TMP_SCHEDBIN:$PATH" TERNUX_STATE_DIR="$TMP/state-schedule-crud" HOME="$TMP/home-schedule-crud" PREFIX="$TMP/prefix-schedule-crud" bash -c '
+  . "$1/lib/manager.sh"
+  if tnx_cmd_manager schedule create --id Bad_ID --name x --operation manager.backup.create --schedule "0 4 * * *" >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager schedule create --id weekly-report --name x --operation manager.not.allowed --schedule "0 4 * * *" >/dev/null 2>&1; then exit 1; fi
+  if tnx_cmd_manager schedule create --id weekly-report --name x --operation manager.backup.create --schedule "99 4 * * *" >/dev/null 2>&1; then exit 1; fi
+  create1="$(TERNUX_JSON=1 tnx_cmd_manager schedule create --id weekly-report --name "Weekly report" --operation manager.backup.create --schedule "0 4 * * 1" --timezone UTC)" || exit 1
+  if tnx_cmd_manager schedule create --id weekly-report --name y --operation manager.backup.create --schedule "0 5 * * 1" >/dev/null 2>&1; then exit 1; fi
+  list1="$(TERNUX_JSON=1 tnx_cmd_manager schedule list)" || exit 1
+  update1="$(TERNUX_JSON=1 tnx_cmd_manager schedule update --id weekly-report --name "Weekly report v2" --schedule "30 5 * * 1")" || exit 1
+  enable1="$(TERNUX_JSON=1 tnx_cmd_manager schedule enable --id weekly-report)" || exit 1
+  after_enable="$(crontab -l)"
+  if tnx_cmd_manager schedule enable --id does-not-exist >/dev/null 2>&1; then exit 1; fi
+  disable1="$(TERNUX_JSON=1 tnx_cmd_manager schedule disable --id weekly-report)" || exit 1
+  after_disable="$(crontab -l)"
+  remove1="$(TERNUX_JSON=1 tnx_cmd_manager schedule remove --id weekly-report)" || exit 1
+  if tnx_cmd_manager schedule remove --id weekly-report >/dev/null 2>&1; then exit 1; fi
+  list2="$(TERNUX_JSON=1 tnx_cmd_manager schedule list)" || exit 1
+  printf "%s\n---L1---\n%s\n---U1---\n%s\n---E1---\n%s\n---AE---\n%s\n---D1---\n%s\n---AD---\n%s\n---R1---\n%s\n---L2---\n%s\n" \
+    "$create1" "$list1" "$update1" "$enable1" "$after_enable" "$disable1" "$after_disable" "$remove1" "$list2"
+' _ "$ROOT" > "$TMP/schedule-crud-result" 2>/dev/null; then
+  python3 - "$TMP/schedule-crud-result" <<'PY'
+import sys, json
+text = open(sys.argv[1]).read()
+create1, rest = text.split('\n---L1---\n')
+list1, rest = rest.split('\n---U1---\n')
+update1, rest = rest.split('\n---E1---\n')
+enable1, rest = rest.split('\n---AE---\n')
+after_enable, rest = rest.split('\n---D1---\n')
+disable1, rest = rest.split('\n---AD---\n')
+after_disable, rest = rest.split('\n---R1---\n')
+remove1, list2 = rest.split('\n---L2---\n')
+create1 = json.loads(create1); list1 = json.loads(list1); update1 = json.loads(update1)
+enable1 = json.loads(enable1); disable1 = json.loads(disable1); remove1 = json.loads(remove1)
+list2 = json.loads(list2)
+assert create1['id'] == 'weekly-report' and create1['enabled'] == 'false'
+assert [j['id'] for j in list1['jobs']] == ['weekly-report']
+job = list1['jobs'][0]
+assert job['schedule'] == '0 4 * * 1' and job['timezone'] == 'UTC' and job['enabled'] is False
+assert update1['schedule'] == '30 5 * * 1' and update1['timezone'] == 'UTC'
+assert enable1['id'] == 'weekly-report'
+assert '/some/unrelated/schedule-script.sh' in after_enable
+assert '# ternux:cron:weekly-report' in after_enable
+assert '30 5 * * 1' in after_enable
+assert disable1['id'] == 'weekly-report'
+assert after_disable.strip() == '0 0 * * * /some/unrelated/schedule-script.sh'
+assert 'ternux:cron' not in after_disable
+assert remove1['id'] == 'weekly-report'
+assert list2['jobs'] == []
+PY
+  [ $? -eq 0 ] && ok 'schedule create/update/enable/disable/remove manage a general job record and crontab line without touching unrelated entries' || not_ok 'schedule create/update/enable/disable/remove manage a general job record and crontab line without touching unrelated entries'
+else not_ok 'schedule create/update/enable/disable/remove manage a general job record and crontab line without touching unrelated entries'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-schedule-cron-expr" HOME="$TMP/home-schedule-cron-expr" bash -c '
+  . "$1/lib/manager.sh"
+  _tnx_schedule_validate_cron_expr "0 3 * * *" || exit 1
+  _tnx_schedule_validate_cron_expr "*/15 * * * *" || exit 1
+  _tnx_schedule_validate_cron_expr "0,30 8-17 1-15 1,6,12 0-5" || exit 1
+  if _tnx_schedule_validate_cron_expr "60 3 * * *" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "0 24 * * *" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "0 3 32 * *" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "0 3 * 13 *" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "0 3 * * 8" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "0 3 * *" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "0 3 * * * *" 2>/dev/null; then exit 1; fi
+  if _tnx_schedule_validate_cron_expr "@daily" 2>/dev/null; then exit 1; fi
+' _ "$ROOT"; then ok 'the five-field cron grammar validator accepts documented syntax and rejects out-of-range or malformed expressions'; else not_ok 'the five-field cron grammar validator accepts documented syntax and rejects out-of-range or malformed expressions'; fi
 
 printf '1..%d\n# pass %d\n# fail %d\n' "$((pass+fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

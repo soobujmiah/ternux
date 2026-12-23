@@ -48,7 +48,12 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.migrate.apply]=tnx_manager_op_migrate_apply
   [manager.migrate.recover]=tnx_manager_op_migrate_recover
   [manager.restart]=tnx_manager_op_restart
+  [manager.schedule.create]=tnx_manager_op_schedule_create
+  [manager.schedule.disable]=tnx_manager_op_schedule_disable
+  [manager.schedule.enable]=tnx_manager_op_schedule_enable
   [manager.schedule.list]=tnx_manager_schedule_list
+  [manager.schedule.remove]=tnx_manager_op_schedule_remove
+  [manager.schedule.update]=tnx_manager_op_schedule_update
   [manager.ssh]=tnx_manager_ssh
   [manager.ssh.enroll]=tnx_manager_op_ssh_enroll
   [manager.ssh.start]=tnx_manager_op_ssh_start
@@ -82,7 +87,12 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.migrate.apply]="Apply an exact, current display migration plan."
   [manager.migrate.recover]="Recover interrupted display migration journals."
   [manager.restart]="Restart the supervised manager service."
+  [manager.schedule.create]="Create a new named scheduled job referencing an allowlisted schedulable operation."
+  [manager.schedule.disable]="Disable the specified scheduled job's crontab trigger, keeping its record."
+  [manager.schedule.enable]="Enable the specified scheduled job's crontab trigger."
   [manager.schedule.list]="Read-only list of Ternux-owned scheduled jobs and their durable records."
+  [manager.schedule.remove]="Permanently remove a scheduled job's crontab trigger and durable record."
+  [manager.schedule.update]="Update a scheduled job's name, schedule, or timezone."
   [manager.ssh]="Read-only OpenSSH diagnostic; never reads key or credential content."
   [manager.ssh.enroll]="Enroll a validated public SSH key."
   [manager.ssh.start]="Start the loopback-restricted SSH service."
@@ -116,7 +126,12 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.migrate.apply]="cli"
   [manager.migrate.recover]="cli"
   [manager.restart]="cli"
+  [manager.schedule.create]="cli,gtk"
+  [manager.schedule.disable]="cli,gtk"
+  [manager.schedule.enable]="cli,gtk"
   [manager.schedule.list]="cli,gtk"
+  [manager.schedule.remove]="cli,gtk"
+  [manager.schedule.update]="cli,gtk"
   [manager.ssh]="cli,gtk"
   [manager.ssh.enroll]="cli,gtk"
   [manager.ssh.start]="cli,gtk"
@@ -141,6 +156,11 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.migrate.apply]="mutating"
   [manager.migrate.recover]="mutating"
   [manager.restart]="mutating"
+  [manager.schedule.create]="mutating"
+  [manager.schedule.disable]="mutating"
+  [manager.schedule.enable]="mutating"
+  [manager.schedule.remove]="mutating"
+  [manager.schedule.update]="mutating"
   [manager.ssh.enroll]="mutating"
   [manager.ssh.start]="mutating"
   [manager.ssh.stop]="mutating"
@@ -158,6 +178,11 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.guest.uninstall]=2
   [manager.job.status]=1
   [manager.migrate.apply]=1
+  [manager.schedule.create]=6
+  [manager.schedule.disable]=1
+  [manager.schedule.enable]=1
+  [manager.schedule.remove]=1
+  [manager.schedule.update]=4
   [manager.ssh.enroll]=1
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
@@ -189,6 +214,11 @@ tnx_manager_op_boot_enable() { tnx_cmd_manager_boot enable; }
 tnx_manager_op_boot_status() { tnx_cmd_manager_boot status; }
 tnx_manager_op_cron_disable() { tnx_manager_cron_disable "$1"; }
 tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
+tnx_manager_op_schedule_create() { tnx_manager_schedule_create "$1" "$2" "$3" "$4" "$5" "$6"; }
+tnx_manager_op_schedule_disable() { tnx_manager_schedule_disable "$1"; }
+tnx_manager_op_schedule_enable() { tnx_manager_schedule_enable "$1"; }
+tnx_manager_op_schedule_remove() { tnx_manager_schedule_remove "$1"; }
+tnx_manager_op_schedule_update() { tnx_manager_schedule_update "$1" "$2" "$3" "$4"; }
 _tnx_manager_op_guest_restart_impl() {
   local distro="$1" rc
   # tnx_cmd_restart is stop-then-start; each emits its own JSON object under
@@ -1448,9 +1478,64 @@ tnx_cmd_manager() {
       shift
       ;;
     schedule)
-      [ "$#" -eq 1 ] && [ "$1" = list ] || { tnx_fail "Usage: tx manager schedule list"; return 2; }
-      operation=manager.schedule.list
-      shift
+      case "${1:-}" in
+        list)
+          [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager schedule list"; return 2; }
+          operation=manager.schedule.list
+          shift
+          ;;
+        create)
+          shift
+          local _sid="" _sname="" _sop="" _scron="" _stz="" _senabled=false
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --id) _sid="${2:-}"; shift 2 ;;
+              --name) _sname="${2:-}"; shift 2 ;;
+              --operation) _sop="${2:-}"; shift 2 ;;
+              --schedule) _scron="${2:-}"; shift 2 ;;
+              --timezone) _stz="${2:-}"; shift 2 ;;
+              --enabled) _senabled=true; shift ;;
+              *) tnx_fail 'Usage: tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]'; return 2 ;;
+            esac
+          done
+          [ -n "$_sid" ] && [ -n "$_sname" ] && [ -n "$_sop" ] && [ -n "$_scron" ] || {
+            tnx_fail 'Usage: tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]'
+            return 2
+          }
+          operation=manager.schedule.create
+          set -- "$_sid" "$_sname" "$_sop" "$_scron" "$_stz" "$_senabled"
+          ;;
+        update)
+          shift
+          local _uid="" _uname="" _ucron="" _utz=""
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --id) _uid="${2:-}"; shift 2 ;;
+              --name) _uname="${2:-}"; shift 2 ;;
+              --schedule) _ucron="${2:-}"; shift 2 ;;
+              --timezone) _utz="${2:-}"; shift 2 ;;
+              *) tnx_fail 'Usage: tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]'; return 2 ;;
+            esac
+          done
+          [ -n "$_uid" ] && [ -n "$_uname" ] && [ -n "$_ucron" ] || {
+            tnx_fail 'Usage: tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]'
+            return 2
+          }
+          operation=manager.schedule.update
+          set -- "$_uid" "$_uname" "$_ucron" "$_utz"
+          ;;
+        enable|disable)
+          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx manager schedule enable|disable --id ID"; return 2; }
+          operation="manager.schedule.$1"
+          shift 2
+          ;;
+        remove)
+          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx manager schedule remove --id ID"; return 2; }
+          operation=manager.schedule.remove
+          shift 2
+          ;;
+        *) tnx_fail "Usage: tx manager schedule list|create|update|enable|disable|remove"; return 2 ;;
+      esac
       ;;
     serve)
       [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager serve"; return 2; }
