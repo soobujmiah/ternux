@@ -1,13 +1,13 @@
 schema_version: 1
 project_id: ternux
 repository: soobujmiah/ternux
-generated_at: '2026-12-23T16:03:24Z'
+generated_at: '2026-12-23T20:02:33Z'
 generated_by: tools/repo_knowledge collect
-version: v3.5.0-89-g8f323c68
+version: v3.6.0-3-g77571b23
 head:
-  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
+  commit: 77571b23e13c4a9ab60aa80c31a4354328ff9c61
   branch: main
-  committed_at: '2026-12-23T15:58:24Z'
+  committed_at: '2026-12-23T19:57:14Z'
 phases:
   source: not_configured
   completed: []
@@ -15,34 +15,34 @@ phases:
   next: null
 build:
   status: passed
-  run_id: '51375439191'
-  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
+  run_id: '51424785088'
+  commit: 77571b23e13c4a9ab60aa80c31a4354328ff9c61
   run_attempt: '1'
-  at: '2026-12-23T16:03:24Z'
+  at: '2026-12-23T20:02:33Z'
   timestamp_source: observed
   workflow_name: Repo Knowledge Sync
   event_type: push
   actor: soobujmiah
-  run_url: https://github.com/soobujmiah/ternux/actions/runs/51375439191
+  run_url: https://github.com/soobujmiah/ternux/actions/runs/51424785088
 test:
   status: passed
-  run_id: '51375439191'
-  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
+  run_id: '51424785088'
+  commit: 77571b23e13c4a9ab60aa80c31a4354328ff9c61
   run_attempt: '1'
-  at: '2026-12-23T16:03:24Z'
+  at: '2026-12-23T20:02:33Z'
   timestamp_source: observed
   workflow_name: Repo Knowledge Sync
   event_type: push
   actor: soobujmiah
-  run_url: https://github.com/soobujmiah/ternux/actions/runs/51375439191
+  run_url: https://github.com/soobujmiah/ternux/actions/runs/51424785088
   summary: focused regressions + manager socket + Control Center + Bats + UI + site
     build + docs + JavaScript syntax + whitespace + repo knowledge tests (ci.yml)
 last_successful_build:
-  commit: 8f323c687012c5bbadb2c0a98702c0971251eb36
-  at: '2026-12-23T16:03:24Z'
-  run_id: '51375439191'
+  commit: 77571b23e13c4a9ab60aa80c31a4354328ff9c61
+  at: '2026-12-23T20:02:33Z'
+  run_id: '51424785088'
 last_failed_build: null
 sync:
   status: ok
-  last_synced_at: '2026-12-23T16:03:24Z'
+  last_synced_at: '2026-12-23T20:02:33Z'
   source: ci
