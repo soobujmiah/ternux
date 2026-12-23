@@ -1048,6 +1048,24 @@ tnx_cmd_gui() {
   [ "$#" -eq 0 ] || { tnx_fail "Usage: tx gui [stop]"; return 2; }
   local script="${_TNX_LIB_DIR}/ternux-gui.py"
   [ -f "$script" ] || { tnx_fail "Native GUI is missing: $script"; return 69; }
+  # GUI-003: these are only installed by the opt-in native_gui install phase
+  # (lib/phases.sh's tnx_phase_native_gui), so a default/non-interactive
+  # install skips them entirely and `tx gui` would otherwise just fail here
+  # every time. Offer to install exactly what's missing, once, instead of
+  # only printing a how-to-fix message -- base install size is unaffected
+  # for users who never run `tx gui`.
+  local -a _tnx_gui_missing_pkgs=()
+  command -v python3 >/dev/null 2>&1 || _tnx_gui_missing_pkgs+=(python)
+  python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1 ||
+    _tnx_gui_missing_pkgs+=(pygobject gtk3)
+  tnx_has_cmd termux-x11 || _tnx_gui_missing_pkgs+=(termux-x11-nightly)
+  tnx_has_cmd startxfce4 || _tnx_gui_missing_pkgs+=(xfce4-session xfwm4)
+  tnx_has_cmd xterm || _tnx_gui_missing_pkgs+=(xterm)
+  if [ "${#_tnx_gui_missing_pkgs[@]}" -gt 0 ] &&
+     tnx_confirm "tx gui needs ${_tnx_gui_missing_pkgs[*]}. Install now?" yes; then
+    tnx_spin_run "Install native GUI host dependencies" \
+      tnx_termux_pkg install -y "${_tnx_gui_missing_pkgs[@]}" || true
+  fi
   if ! command -v python3 >/dev/null 2>&1; then
     tnx_fail "The native GUI needs Python 3. Install it with: pkg install python"
     return 69
