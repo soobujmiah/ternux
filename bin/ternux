@@ -208,14 +208,27 @@ _tnx_dispatch() {
       tnx_print_centered 'Ternux · Workstation In Your Pocket' "$TNX_CG"
       tnx_print_centered 'Linux desktop for Android with Zink and VirGL graphics routes' "$TNX_CD"
       printf '\n%sQUICK START%s\n' "$TNX_CW" "$TNX_C0"
-      tnx_print_two_col '1.' 'Install a desktop: tx install --distro debian (or ubuntu, kali, alpine).' "$TNX_CC"
-      tnx_print_two_col '2.' 'Start one or more desktops: tx start db ub kali alp.' "$TNX_CC"
+      tnx_print_two_col '1.' 'Install a desktop: tx install (or directly: tx install --distro debian).' "$TNX_CC"
+      tnx_print_two_col '2.' 'Start one or more desktops: tx start db ub kali alp · Stop: tx stop.' "$TNX_CC"
       tnx_print_two_col '3.' 'Check sessions: tx status · Diagnose: tx doctor · Repair: tx repair.' "$TNX_CC"
       tnx_print_two_col '4.' 'Resume setup: tx install --resume · Logs: tx logs desktop tail · Live viewer: tx logs view.' "$TNX_CC"
       tnx_print_two_col '5.' 'Open a guest: tx distro shell debian; user/root shortcuts: db/dbr/dbroot, ub/ubr/ubroot, kali/kalir/kaliroot, alp/alpr/alproot.' "$TNX_CC"
       tnx_print_two_col '6.' 'Android permissions: tx mic or tx cam; Termux:API is optional.' "$TNX_CC"
       tnx_print_two_col '7.' 'List guest profiles: tx distro list · Read system details: tx info.' "$TNX_CC"
       tnx_print_two_col '8.' 'Customize the look: tx wallpaper list/set <id> · tx theme list/set Green.' "$TNX_CC"
+      printf '\n%sONE MANAGER, FOUR WAYS IN%s\n' "$TNX_CW" "$TNX_C0"
+      tnx_print_two_col 'tx COMMAND' 'Typed, or in a script with --json.' "$TNX_CC"
+      tnx_print_two_col 'tx tui' 'In the terminal; also over SSH.' "$TNX_CC"
+      tnx_print_two_col 'tx web' 'In the browser, on this device only.' "$TNX_CC"
+      tnx_print_two_col 'tx gui' 'A window on the native Termux desktop, with a browser and Synaptic beside it.' "$TNX_CC"
+      tnx_print_two_col 'Same commands' 'All of them run plain tx commands, so anything you see there also works typed. There is no word to put in between: tx backup create, tx schedule list, tx guest install kali.' "$TNX_CC"
+      printf '\n%sEVERYDAY MANAGEMENT%s\n' "$TNX_CW" "$TNX_C0"
+      tnx_print_two_col 'Guests' 'tx guest list · tx guest install NAME · tx guest uninstall NAME.' "$TNX_CC"
+      tnx_print_two_col 'Termux programs' 'tx app list · tx app install firefox gimp · tx app remove gimp.' "$TNX_CC"
+      tnx_print_two_col 'Backups' 'tx backup create · tx backup list · tx backup restore --apply HASH.' "$TNX_CC"
+      tnx_print_two_col 'Schedules' 'tx cron enable --job backup-create for a daily backup; anything else: tx schedule -h.' "$TNX_CC"
+      tnx_print_two_col 'SSH' 'tx ssh enroll --key "..." · tx ssh start.' "$TNX_CC"
+      tnx_print_two_col 'After a reboot' 'tx boot enable (needs Termux:Boot).' "$TNX_CC"
       printf '\n%sHOST SHELL SHORTCUTS%s\n' "$TNX_CW" "$TNX_C0"
       tnx_print_two_col 'Debian' 'db = user shell; dbroot (or dbr) = root shell.' "$TNX_CC"
       tnx_print_two_col 'Ubuntu' 'ub = user shell; ubroot (or ubr) = root shell.' "$TNX_CC"
@@ -242,6 +255,10 @@ _tnx_dispatch() {
     start|stop|restart|status) lib_map="desktop" ;;
     distro)                    lib_map="distro" ;;
     manager|control|web|gui|tui) lib_map="manager" ;;
+    app|guest|guests|displays|capabilities|workload|job|schedule|cron|backup|ssh|boot|migrate|adb|service)
+      _tnx_use manager
+      tnx_manager_command_line "$cmd" "$@"
+      return $? ;;
     gpu)                       lib_map="backend" ;;
     verify)                    lib_map="doctor" ;;
     install)                   lib_map="phases" ;;
@@ -296,6 +313,7 @@ _tnx_command_canonical() {
     mng|manage) printf manager ;;
     ext) printf extension ;;
     doc) printf doctor ;;
+    apps) printf app ;;
     *) printf '%s' "${1:-}" ;;
   esac
 }
@@ -324,9 +342,28 @@ _tnx_emit_command_error() {
 
 COMMAND="$1"; shift
 [ "${TERNUX_JSON:-0}" != 1 ] || trap _tnx_json_guard_cleanup EXIT
+# A command that is also a typed operation has one implementation and two ways
+# in. The manager's clients (GTK, terminal, browser) and callers that send a key
+# for a safe retry go through the operation registry, which checks who may do
+# what; `tx storage policy MODE` exists only there.
+_tnx_command_is_typed() {
+  case "$COMMAND" in
+    info|state|doctor|verify|repair|benchmark|distro|extension|backend|gpu|theme|update|wallpaper|profile|logs|storage) ;;
+    *) return 1 ;;
+  esac
+  [ -n "${TERNUX_MANAGER_CLIENT:-}" ] && return 0
+  [ "$COMMAND:${1:-}" = storage:policy ] && return 0
+  # A guest's own command after `distro exec` may use any option.
+  [ "$COMMAND:${1:-}" != distro:exec ] && [ "$#" -ge 2 ] && [ "${@: -2:1}" = --idempotency-key ]
+}
+if _tnx_command_is_typed "$@"; then
+  set -- "$COMMAND" "$@"
+  COMMAND=manager
+fi
 case "$COMMAND" in
-  # The manager family reports its own typed errors, and some of its commands
-  # replace this process, so it is not wrapped here.
-  manager|control|web|gui|tui) _tnx_dispatch "$COMMAND" "$@" ;;
+  # These report their own typed errors, and some of them replace this process,
+  # so they are not wrapped here.
+  manager|control|web|gui|tui|app|guest|guests|displays|capabilities|workload|job|schedule|cron|backup|ssh|boot|migrate|adb|service)
+    _tnx_dispatch "$COMMAND" "$@" ;;
   *) tnx_json_guard _tnx_emit_command_error _tnx_dispatch "$COMMAND" "$@" ;;
 esac

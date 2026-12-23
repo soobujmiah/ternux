@@ -19,6 +19,7 @@ printf 'TAP version 13\n'
 
 check "generated Debian setup writes package-manager desktop entries with spaced names" bash "$ROOT/tests/package_manager_desktop_entry.sh"
 check "native read-only manager JSON schemas and empty-host behavior" bash "$ROOT/tests/manager_api.sh"
+check "every operation is a plain tx command; companion apps, graphics answers and Termux programs" bash "$ROOT/tests/tx_commands.sh"
 check "background jobs, unattended guest installs and scheduled runs start, stop and recover" bash "$ROOT/tests/manager_jobs.sh"
 check "tx -h documents manager backup recovery, SSH, cron and migration commands" bash "$ROOT/tests/manager_help.sh"
 check "tx mic/cam Android permission request and no-companion fallbacks" bash "$ROOT/tests/permissions_cli.sh"

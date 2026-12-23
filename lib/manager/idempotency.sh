@@ -129,7 +129,7 @@ _tnx_manager_idempotent_call() {
 _tnx_manager_guest_idempotent_checked() {
   local name="$1" plan="$2"; shift 2
   _tnx_manager_guest_plan_check "$name" "$plan" || {
-    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx manager guests --json' for the current plan_id."
+    tnx_manager_error "PLAN_STALE" "Guest plan is stale; re-run 'tx guests --json' for the current plan_id."
     return 1
   }
   "$@"

@@ -93,7 +93,9 @@ _TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-xfce" tnx_cmd_gui >/dev/null 2>&1
 unset -f tnx_termux_pkg
 . "$ROOT/lib/core.sh"
 [ "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)" = "install -y x11-repo
-install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm" ] ||
+install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm
+install -y firefox
+install -y synaptic" ] ||
   fail "tx gui does not install the packages it offers to install" "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)"
 
 # The script installer must leave every file under lib/ in place, or a client

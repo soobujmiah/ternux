@@ -52,12 +52,12 @@ class ControlCenterTest(unittest.TestCase):
             f"log = {str(self.log)!r}\n"
             f"state = {str(self.prefix / 'guest-state')!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + '\\n')\n"
-            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop','restart'}: open(state,'w',encoding='utf-8').write('start' if sys.argv[3] in ('start','restart') else 'stop'); print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
-            "command = ' '.join(sys.argv[2:-1])\n"
+            "if len(sys.argv) > 3 and sys.argv[1] == 'guest' and sys.argv[2] in {'start','stop','restart'}: open(state,'w',encoding='utf-8').write('start' if sys.argv[2] in ('start','restart') else 'stop'); print(json.dumps({'command':sys.argv[2],'status':'ok'})); sys.exit(0)\n"
+            "command = ' '.join(sys.argv[1:-1])\n"
             "if command.startswith('storage grant /sdcard/Slow'): time.sleep(30)\n"
             "if command.startswith('storage grant'): print(json.dumps({'status':'ok','client':os.environ.get('TERNUX_MANAGER_CLIENT')})); sys.exit(0)\n"
             "if command == 'theme list': print(json.dumps({'status':'ok','themes':'Green'})); sys.exit(0)\n"
-            "command = sys.argv[2]\n"
+            "command = {'service': 'status'}.get(sys.argv[1], sys.argv[1])\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
@@ -122,7 +122,7 @@ class ControlCenterTest(unittest.TestCase):
         page = response.read().decode()
         self.assertIn("Ternux Control Center", page)
         self.assertIn("LOCAL CONTROL", page)
-        self.assertIn("tx manager migrate --apply", page)
+        self.assertIn("tx migrate --apply", page)
         stylesheet = (ROOT / "lib" / "control-center" / "app.css").read_text()
         self.assertIn("@media(max-width:520px)", stylesheet)
         self.assertIn(".summary-grid{grid-template-columns:1fr;gap:8px}", stylesheet)
@@ -133,7 +133,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertIn("Stop this desktop in Termux, apply its display migration", app)
         self.assertIn("It will verify the target and only remove a socket it proves stale", app)
         self.assertIn("executor_implemented !== true", app)
-        self.assertIn("tx manager migrate --apply", app)
+        self.assertIn("tx migrate --apply", app)
         self.assertIn("preview.plan_id", app)
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
         self.assertEqual(response.headers["Cache-Control"], "no-store, max-age=0")
@@ -150,7 +150,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertTrue(payload["read_only"])
         self.assertEqual(payload["snapshot"]["guests"]["guests"][0]["name"], "debian")
         self.assertEqual(payload["snapshot"]["displays"]["migration_preview"]["status"], "preview-only")
-        self.assertEqual(self.log.read_text().splitlines(), ["manager capabilities --json", "manager displays --json", "manager guests --json", "manager status --json"])
+        self.assertEqual(self.log.read_text().splitlines(), ["capabilities --json", "displays --json", "guests --json", "service status --json"])
 
     def test_snapshot_filters_capabilities_to_declared_read_only_surface(self):
         payload = control.read_snapshot()
@@ -306,7 +306,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual((again.status, json.loads(again.read())["run"]["id"]), (200, run_id))
         self.assertEqual(self.post("/api/v1/actions", self.action(params={"path": "/sdcard/Other"})).code, 409)
         grants = [line for line in self.log.read_text().splitlines() if "grant" in line]
-        self.assertEqual(grants, ["manager storage grant /sdcard/Documents --idempotency-key action-key-0123456789 --json"])
+        self.assertEqual(grants, ["storage grant /sdcard/Documents --idempotency-key action-key-0123456789 --json"])
 
     def test_operation_requests_are_refused_before_anything_runs(self):
         body = self.action()
@@ -371,7 +371,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(response.code, 409)
         self.assertEqual(json.loads(response.read())["error"], "GUEST_ACTION_BLOCKED")
         commands = self.log.read_text().splitlines() if self.log.exists() else []
-        self.assertFalse(any(row.startswith(("manager guest start ", "manager guest stop ")) for row in commands))
+        self.assertFalse(any(row.startswith(("guest start ", "guest stop ")) for row in commands))
 
     def test_guest_plan_is_typed_and_confirmation_is_bound_to_exact_plan(self):
         self.assertEqual(self.post("/api/v1/guest-plans", {"operation": "start;rm", "guest": "debian"}).code, 400)
@@ -385,7 +385,7 @@ class ControlCenterTest(unittest.TestCase):
         wrong = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": "wrong", "idempotency_key": "test-stop-key-0001"})
         self.assertEqual(wrong.code, 409)
         commands = self.log.read_text().splitlines() if self.log.exists() else []
-        self.assertFalse(any(row.startswith(("manager guest start ", "manager guest stop ")) for row in commands))
+        self.assertFalse(any(row.startswith(("guest start ", "guest stop ")) for row in commands))
 
     def test_guest_action_is_journaled_idempotent_and_executes_only_typed_cli_argv(self):
         plan = self.make_plan("stop")
@@ -410,9 +410,9 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(final["state"], "SUCCEEDED")
         self.assertFalse(final["cancelable"])
         commands = self.log.read_text().splitlines()
-        self.assertEqual(sum(1 for row in commands if row.startswith("manager guest stop debian ")), 1)
+        self.assertEqual(sum(1 for row in commands if row.startswith("guest stop debian ")), 1)
         self.assertNotIn(";", commands[-1])
-        executed = next(row for row in commands if row.startswith("manager guest stop debian "))
+        executed = next(row for row in commands if row.startswith("guest stop debian "))
         self.assertIn("--idempotency-key test-stop-key-0001", executed)
         job_file = next((self.prefix / "var/lib/ternux/control/jobs").glob("*.json"))
         self.assertEqual(job_file.stat().st_mode & 0o777, 0o600)
@@ -440,7 +440,7 @@ class ControlCenterTest(unittest.TestCase):
             time.sleep(0.02)
         self.assertEqual(final["state"], "SUCCEEDED")
         commands = self.log.read_text().splitlines()
-        executed = next(row for row in commands if row.startswith("manager guest restart debian "))
+        executed = next(row for row in commands if row.startswith("guest restart debian "))
         self.assertIn("--idempotency-key test-restart-key-0001", executed)
 
     def test_guest_plan_rejects_an_operation_the_catalog_does_not_allow_for_this_client(self):
@@ -459,7 +459,7 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(response.code, 400)
         self.assertEqual(json.loads(response.read())["error"], "INVALID_PLAN_REQUEST")
         commands = self.log.read_text().splitlines() if self.log.exists() else []
-        self.assertFalse(any(row.startswith("manager guest restart ") for row in commands))
+        self.assertFalse(any(row.startswith("guest restart ") for row in commands))
 
     def test_confirmation_is_reserved_before_concurrent_action_validation(self):
         plan = self.make_plan("stop")
@@ -495,8 +495,8 @@ class ControlCenterTest(unittest.TestCase):
         conflict = self.post("/api/v1/guest-actions", second_body)
         self.assertEqual(conflict.code, 409)
         self.assertEqual(json.loads(conflict.read())["error"], "IDEMPOTENCY_CONFLICT")
-        self.assertEqual(sum(1 for row in self.log.read_text().splitlines() if row.startswith("manager guest stop debian ")), 1)
-        self.assertNotIn("manager guest start debian", self.log.read_text())
+        self.assertEqual(sum(1 for row in self.log.read_text().splitlines() if row.startswith("guest stop debian ")), 1)
+        self.assertNotIn("guest start debian", self.log.read_text())
 
     def test_stale_confirmation_is_rejected_after_guest_state_changes(self):
         plan = self.make_plan("stop")
@@ -509,7 +509,7 @@ class ControlCenterTest(unittest.TestCase):
             response = self.post("/api/v1/guest-actions", {"plan_id": plan["plan"]["plan_id"], "confirmation": plan["confirmation"], "idempotency_key": "stale-plan-key-00001"})
         self.assertEqual(response.code, 409)
         self.assertEqual(json.loads(response.read())["error"], "PLAN_STALE")
-        self.assertFalse(self.log.read_text().splitlines()[-1].startswith("manager guest stop "))
+        self.assertFalse(self.log.read_text().splitlines()[-1].startswith("guest stop "))
 
     def test_command_success_without_observed_guest_state_is_not_reported_as_success(self):
         plan = self.make_plan("stop")
@@ -535,12 +535,12 @@ class ControlCenterTest(unittest.TestCase):
             f"log = {str(self.log)!r}\n"
             f"state = {str(state)!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' started\\n')\n"
-            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop'}:\n"
+            "if len(sys.argv) > 3 and sys.argv[1] == 'guest' and sys.argv[2] in {'start','stop'}:\n"
             "    time.sleep(5)\n"
-            "    open(state,'w',encoding='utf-8').write(sys.argv[3])\n"
+            "    open(state,'w',encoding='utf-8').write(sys.argv[2])\n"
             "    with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' finished\\n')\n"
-            "    print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
-            "command = sys.argv[2]\n"
+            "    print(json.dumps({'command':sys.argv[2],'status':'ok'})); sys.exit(0)\n"
+            "command = {'service': 'status'}.get(sys.argv[1], sys.argv[1])\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
@@ -595,12 +595,12 @@ class ControlCenterTest(unittest.TestCase):
             f"log = {str(self.log)!r}\n"
             f"state = {str(state)!r}\n"
             "with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' started\\n')\n"
-            "if len(sys.argv) > 4 and sys.argv[1] == 'manager' and sys.argv[2] == 'guest' and sys.argv[3] in {'start','stop','restart'}:\n"
+            "if len(sys.argv) > 3 and sys.argv[1] == 'guest' and sys.argv[2] in {'start','stop','restart'}:\n"
             "    time.sleep(2)\n"
-            "    open(state,'w',encoding='utf-8').write('start' if sys.argv[3] in ('start','restart') else 'stop')\n"
+            "    open(state,'w',encoding='utf-8').write('start' if sys.argv[2] in ('start','restart') else 'stop')\n"
             "    with open(log, 'a', encoding='utf-8') as stream: stream.write(' '.join(sys.argv[1:]) + ' finished\\n')\n"
-            "    print(json.dumps({'command':sys.argv[3],'status':'ok'})); sys.exit(0)\n"
-            "command = sys.argv[2]\n"
+            "    print(json.dumps({'command':sys.argv[2],'status':'ok'})); sys.exit(0)\n"
+            "command = {'service': 'status'}.get(sys.argv[1], sys.argv[1])\n"
             "rows = {\n"
             "'status': {'schema_version':'1.0.0','command':'manager.status','status':'available','guest_manager_available':True,'installed_guest_count':1,'running_desktops':['debian'],'timestamp':'2026-11-14T00:00:00Z'},\n"
             "'guests': {'schema_version':'1.0.0','command':'manager.guests','status':'ok','count':1,'guests':[{'name':'debian','state':'installed','desktop_profile':True,'display':1,'qualification':'device-qualified','running':False,'plan_id':'sha256:'+'a'*64}]},\n"
@@ -638,7 +638,7 @@ class ControlCenterTest(unittest.TestCase):
         deadline = time.monotonic() + 5
         cleanup_ran = False
         while time.monotonic() < deadline:
-            if any(row.startswith("manager guest stop debian ") for row in self.log.read_text().splitlines()):
+            if any(row.startswith("guest stop debian ") for row in self.log.read_text().splitlines()):
                 cleanup_ran = True
                 break
             time.sleep(0.05)
@@ -701,7 +701,7 @@ class ControlCenterTest(unittest.TestCase):
             time.sleep(0.02)
         self.assertNotIn(http_job["state"], ("QUEUED", "RUNNING"), "job did not reach a terminal state in time")
         completed = subprocess.run(
-            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", job_id],
+            ["bash", str(ROOT / "bin/ternux"), "job", "status", job_id],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
             env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
         )
@@ -719,7 +719,7 @@ class ControlCenterTest(unittest.TestCase):
         (jobs / f"{job_id}.json").write_text("not valid json", encoding="utf-8")
         self.assertEqual(control._cli_job_status(job_id), {"found": False})
         completed = subprocess.run(
-            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", job_id],
+            ["bash", str(ROOT / "bin/ternux"), "job", "status", job_id],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
             env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
         )
@@ -728,7 +728,7 @@ class ControlCenterTest(unittest.TestCase):
 
     def test_cli_job_status_reports_not_found_for_an_unknown_job(self):
         completed = subprocess.run(
-            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", "11111111-1111-1111-1111-111111111111"],
+            ["bash", str(ROOT / "bin/ternux"), "job", "status", "11111111-1111-1111-1111-111111111111"],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
             env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
         )
@@ -739,7 +739,7 @@ class ControlCenterTest(unittest.TestCase):
         jobs_dir = self.prefix / "var/lib/ternux/control/jobs"
         before = set(jobs_dir.glob("*.json")) if jobs_dir.exists() else set()
         completed = subprocess.run(
-            ["bash", str(ROOT / "bin/ternux"), "manager", "job", "status", "not-a-uuid"],
+            ["bash", str(ROOT / "bin/ternux"), "job", "status", "not-a-uuid"],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5,
             env={**os.environ, "PREFIX": str(self.prefix), "TERNUX_LIB_DIR": str(ROOT / "lib"), "TERNUX_JSON": "1"},
         )
@@ -785,7 +785,7 @@ class ControlCenterTest(unittest.TestCase):
         cli = self.prefix / "bin/ternux"
         cli.write_text(
             "#!/usr/bin/env python3\nimport json,sys\n"
-            "command=sys.argv[2]\n"
+            "command={'service':'status'}.get(sys.argv[1],sys.argv[1])\n"
             "if command == 'capabilities':\n"
             " payload={'schema_version':'1.0.0','command':'manager.capabilities','status':'ok','count':4,'operations':[{'id':'manager.capabilities','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},{'id':'manager.displays','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},{'id':'manager.guests','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']},{'id':'manager.status','access':'read-only','argument_count':0,'clients':['cli','control_center_snapshot']}] }\n"
             "else:\n"

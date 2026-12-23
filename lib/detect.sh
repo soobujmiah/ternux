@@ -59,44 +59,58 @@ tnx_detect_termux_version() {
 }
 
 # ---------------------------------------------------------------------------
-# Generic Android companion-app detection, shared by every Termux:*
-# companion check (API, Boot, Styling, ...) instead of each one
-# reimplementing its own binder-call fallback chain.
+# Companion apps (Termux:API, Termux:Boot, Termux:Styling, ...).
 #
-# Android's `cmd package path`/`pm path` binder calls can be slow under
-# load and their exact output format has drifted across Android
-# versions, so this tries both commands' "path" subcommand first (most
-# specific), then falls back to each command's broader "list packages"
-# subcommand (more tolerant of path-output format changes) before
-# concluding the companion app truly isn't installed. 5s, not 3s: a busy
-# package-manager service on some devices was seen to exceed 3s.
+# These apps share Termux's own user ID (android:sharedUserId="com.termux"), so
+# Android shows their data directories to Termux. That is proof of an installed
+# app, needs no process, and does not depend on Android's package service.
+# Otherwise one listing answers for all of them. It names this Android user: a
+# listing for all users is refused to an app. An app counts as missing only when
+# the same listing does show Termux itself; no answer is "unknown", never
+# "not installed".
 # ---------------------------------------------------------------------------
-tnx_detect_android_app_installed() {
-  local package_id="$1" android_cmd pm_cmd app_path
-  android_cmd="$(command -v cmd 2>/dev/null || true)"
-  pm_cmd="$(command -v pm 2>/dev/null || true)"
-  tnx_has_cmd timeout || return 1
-
-  if [ -n "$android_cmd" ]; then
-    app_path="$(timeout 5 "$android_cmd" package path "$package_id" 2>/dev/null || true)"
-    [[ "$app_path" == package:* ]] && return 0
-  fi
-  if [ -n "$pm_cmd" ]; then
-    app_path="$(timeout 5 "$pm_cmd" path "$package_id" 2>/dev/null || true)"
-    [[ "$app_path" == package:* ]] && return 0
-  fi
-  if [ -n "$android_cmd" ] && timeout 5 "$android_cmd" package list packages "$package_id" 2>/dev/null | grep -qxF "package:$package_id"; then
-    return 0
-  fi
-  if [ -n "$pm_cmd" ] && timeout 5 "$pm_cmd" list packages "$package_id" 2>/dev/null | grep -qxF "package:$package_id"; then
-    return 0
-  fi
-  return 1
+_tnx_android_query() {
+  if tnx_has_cmd timeout; then timeout 5 "$@"; else "$@"; fi </dev/null 2>/dev/null
 }
 
-tnx_detect_termux_api_app_installed() { tnx_detect_android_app_installed com.termux.api; }
-tnx_detect_termux_boot_app_installed() { tnx_detect_android_app_installed com.termux.boot; }
-tnx_detect_termux_styling_app_installed() { tnx_detect_android_app_installed com.termux.styling; }
+# A caller that asks for several apps calls this first, so that the answer is
+# kept: a state read in $( ) cannot leave it behind.
+tnx_android_app_listing_load() {
+  local tool user listing
+  [ -z "${_TNX_ANDROID_APP_LISTED:-}" ] || return 0
+  _TNX_ANDROID_APP_LISTED=1 _TNX_ANDROID_APP_LISTING=""
+  user="$(id -u 2>/dev/null)"
+  [[ "$user" =~ ^[0-9]+$ ]] || user=0
+  for tool in cmd pm; do
+    tnx_has_cmd "$tool" || continue
+    if [ "$tool" = cmd ]; then listing="$(_tnx_android_query cmd package list packages --user "$((user / 100000))" com.termux)"
+    else listing="$(_tnx_android_query pm list packages --user "$((user / 100000))" com.termux)"; fi
+    listing="${listing//$'\r'/}"
+    if printf '%s\n' "$listing" | grep -qxF package:com.termux; then _TNX_ANDROID_APP_LISTING="$listing"; return 0; fi
+  done
+}
+
+# Prints "installed", "not installed" or "unknown".
+tnx_android_app_state() {
+  local package_id="$1" files="${PREFIX:-/data/data/com.termux/files/usr}" tool answer
+  if [[ "$files" == */com.termux/files/usr ]] && [ -d "${files%/com.termux/files/usr}/$package_id" ]; then
+    echo installed; return 0
+  fi
+  tnx_android_app_listing_load
+  if [ -n "$_TNX_ANDROID_APP_LISTING" ]; then
+    if printf '%s\n' "$_TNX_ANDROID_APP_LISTING" | grep -qxF "package:$package_id"; then echo installed; else echo "not installed"; fi
+    return 0
+  fi
+  for tool in cmd pm; do
+    tnx_has_cmd "$tool" || continue
+    if [ "$tool" = cmd ]; then answer="$(_tnx_android_query cmd package path "$package_id")"
+    else answer="$(_tnx_android_query pm path "$package_id")"; fi
+    [[ "$answer" != package:* ]] || { echo installed; return 0; }
+  done
+  echo unknown
+}
+
+tnx_detect_android_app_installed() { [ "$(tnx_android_app_state "$1")" = installed ]; }
 
 # ---------------------------------------------------------------------------
 # GPU Detection
@@ -254,6 +268,43 @@ tnx_detect_vulkan_state() {
   else
     echo DEVICE_ENUMERATION_FAILED
   fi
+}
+
+# The two graphics probes log in to the guest and run a graphics program there,
+# which takes seconds on a phone. Their answer cannot change while the packages,
+# the driver files, the device software and the X server they ran against stay
+# the same, so `tx info` remembers it for a day under a key made of all of
+# those. `tx doctor`, `tx verify` and `tx profile` always probe.
+_tnx_graphics_key() {
+  local distro="$1" backend="$2" rootfs="" base
+  for base in "${PREFIX:-/data/data/com.termux/files/usr}/var/lib/proot-distro"/{containers/"$distro"/rootfs,installed-rootfs/"$distro"}; do
+    [ ! -d "$base" ] || { rootfs="$base"; break; }
+  done
+  # Without a package database there is nothing that tells of a new driver.
+  [ -n "$rootfs" ] && { [ -f "$rootfs/var/lib/dpkg/status" ] || [ -f "$rootfs/lib/apk/db/installed" ] || [ -f "$rootfs/usr/lib/apk/db/installed" ]; } || return 1
+  {
+    printf '%s\n' "$TERNUX_VERSION" "$distro" "$backend" "$rootfs" "$(getprop ro.build.fingerprint 2>/dev/null)"
+    [ ! -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ] || echo kgsl
+    stat -c '%n %Y %s' "$rootfs/var/lib/dpkg/status" "$rootfs/lib/apk/db/installed" "$rootfs/usr/lib/apk/db/installed" \
+      "$rootfs/etc/ternux" "$rootfs/etc/ternux"/mesa-overlay* "$rootfs"/usr/local/lib/ternux{,/*} "$rootfs"/{etc,usr/share,usr/local/share}/vulkan/icd.d 2>/dev/null
+    printf '%s\n' "${@:3}"
+  } | sha256sum | cut -d' ' -f1
+}
+
+# tnx_graphics_remembered NAME KEY: prints the stored answer.
+tnx_graphics_remembered() {
+  local file="$TERNUX_STATE_DIR/cache/graphics-$1" key="" time="" value=""
+  [ -n "$2" ] && [ -f "$file" ] && [ ! -L "$file" ] || return 1
+  { IFS= read -r key && IFS= read -r time && IFS= read -r value; } < "$file" || return 1
+  [ "$key" = "$2" ] && [[ "$time" =~ ^[0-9]+$ ]] && [ -n "$value" ] || return 1
+  time=$(($(date +%s) - time))
+  [ "$time" -ge 0 ] && [ "$time" -lt 86400 ] && printf '%s\n' "$value"
+}
+
+tnx_graphics_remember() {
+  local file="$TERNUX_STATE_DIR/cache/graphics-$1"
+  [ -n "$2" ] && mkdir -p "$TERNUX_STATE_DIR/cache" 2>/dev/null &&
+    printf '%s\n%s\n%s\n' "$2" "$(date +%s)" "$3" > "$file.$$" 2>/dev/null && mv -f "$file.$$" "$file"
 }
 
 tnx_vulkan_legacy_status() {

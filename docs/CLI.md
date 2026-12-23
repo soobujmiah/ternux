@@ -73,15 +73,27 @@ Android app from Termux's same installation source. Without the companion,
 desktop mic remains available through Termux's OpenSL bridge and Android Camera
 is the camera fallback. Termux and Termux:API have separate Android permissions.
 
-### `tx manager`
+### One command for everything
 
-Read the Native Termux manager snapshot without starting a service or guest.
-The read-only commands report installed PRoot guests, known desktop profiles,
+Every operation is `tx COMMAND`; `ternux COMMAND` is the same. The command line,
+`tx gui`, `tx tui` and `tx web` all run these commands, so there is one
+implementation and one reply, whichever you use. Earlier releases wrote some of
+them as `tx manager COMMAND`. That still works, for scripts, crontabs and boot
+files that contain it, but nothing needs it.
+
+Two names are worth knowing. `tx start`, `tx stop`, `tx restart` and `tx status`
+are your desktops; the optional background service has its own command, `tx
+service`. And `tx guest start|stop|restart|uninstall NAME`, typed by you, is the
+same as `tx start`, `tx stop`, `tx restart` and `tx distro uninstall`. A program
+adds the guest's plan ID, described below.
+
+`tx guests`, `tx displays`, `tx capabilities` and `tx service status` start
+nothing. They report installed PRoot guests, known desktop profiles,
 and current/planned display assignments. `displays` reports socket/lock/server
 occupancy and flags when a v2 display migration is needed. It never edits an
 assignment or moves a live session. The schemas are documented under
 `docs/next/architecture/schemas/manager-*.schema.json`. For a local Unix-socket API, run
-`tx manager serve`; it stays in the foreground until Ctrl-C, uses a private
+`tx service serve`; it stays in the foreground until Ctrl-C, uses a private
 socket and exposes no TCP listener. Python 3 is optional for this command.
 
 **Availability:** the read-only commands and socket service are in current
@@ -91,62 +103,73 @@ source; they are not in the withdrawn v2.0.0 APT package. JSON payloads use
 proof.
 
 ```bash
-tx tui
-tx manager status [--json]
-tx manager guests [--json]
-tx manager displays [--json]
-tx manager capabilities [--json]
-tx manager adb [--json]
-tx manager doctor [--json]
-tx manager backup [--json]
-tx manager backup create
-tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
-tx manager backup remove BACKUP_ID
-tx manager cron [--json]
-tx manager cron enable --job backup-create
-tx manager cron disable --job backup-create
-tx manager schedule list [--json]
-tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
-tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
-tx manager schedule enable --id ID
-tx manager schedule disable --id ID
-tx manager schedule remove --id ID
-tx manager schedule run --id ID [--idempotency-key KEY]
-tx manager schedule cancel --id ID
-tx manager schedule history --id ID [--json]
-tx manager schedule preview --schedule "CRON" [--json]
-tx manager schedule scripts [approve NAME sha256:DIGEST | revoke NAME]
-tx manager info | state | benchmark | verify | update check [--json]
-tx manager repair | update run [--idempotency-key KEY] [--json]
-tx manager distro list | distro search TEXT [--json]
-tx manager distro image-install IMAGE [NAME] [--idempotency-key KEY]
-tx manager extension list [--json]
-tx manager extension install|repair|remove NAME [--idempotency-key KEY] [--json]
-tx manager backend show | backend detect | backend set NAME | gpu show [--json]
-tx manager backend update [--idempotency-key KEY] [--json]
-tx manager theme show | theme list | theme set NAME [--json]
-tx manager wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME [--json]
-tx manager profile show | profile list | profile load NAME | profile compare NAME [--json]
-tx manager profile save NAME [--idempotency-key KEY] [--json]
-tx manager logs list | logs show | logs clear [--idempotency-key KEY] [--json]
-tx manager storage status | storage list [--json]
-tx manager storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
-tx manager storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
-tx manager ssh [--json]
-tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"
-tx manager ssh start
-tx manager ssh stop
-tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
-tx manager migrate --recover
-tx manager guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
-tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
-tx manager guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
-tx manager workload list [--json]
-tx manager job status JOB_ID [--json]
-tx manager job cancel JOB_ID
+tx service [status | start | stop | restart | serve] [--json]
+tx guests [--json]
+tx displays [--json]
+tx capabilities [--json]
+tx adb [--json]
+tx doctor [--json]
+tx backup [--json]
+tx backup create
+tx backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx backup remove BACKUP_ID
+tx cron [--json]
+tx cron enable --job backup-create
+tx cron disable --job backup-create
+tx schedule list [--json]
+tx schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]
+tx schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]
+tx schedule enable --id ID
+tx schedule disable --id ID
+tx schedule remove --id ID
+tx schedule run --id ID [--idempotency-key KEY]
+tx schedule cancel --id ID
+tx schedule history --id ID [--json]
+tx schedule preview --schedule "CRON" [--json]
+tx schedule scripts [approve NAME sha256:DIGEST | revoke NAME]
+tx info | state | benchmark | verify | update check [--json]
+tx repair | update run [--idempotency-key KEY] [--json]
+tx distro list | distro search TEXT [--json]
+tx distro image-install IMAGE [NAME] [--idempotency-key KEY]
+tx extension list [--json]
+tx extension install|repair|remove NAME [--idempotency-key KEY] [--json]
+tx backend show | backend detect | backend set NAME | gpu show [--json]
+tx backend update [--idempotency-key KEY] [--json]
+tx theme show | theme list | theme set NAME [--json]
+tx wallpaper list | wallpaper current | wallpaper refresh | wallpaper set NAME [--json]
+tx profile show | profile list | profile load NAME | profile compare NAME [--json]
+tx profile save NAME [--idempotency-key KEY] [--json]
+tx logs list | logs show | logs clear [--idempotency-key KEY] [--json]
+tx storage status | storage list [--json]
+tx storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
+tx storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
+tx ssh [--json]
+tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"
+tx ssh start
+tx ssh stop
+tx migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
+tx migrate --recover
+tx guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
+tx guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
+tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
+tx workload list [--json]
+tx job status JOB_ID [--json]
+tx job cancel JOB_ID
+tx app list [--json]
+tx app install NAME ... [--idempotency-key KEY]
+tx app remove NAME [--idempotency-key KEY]
 ```
 
-`tx manager adb` is a bounded, read-only diagnostic: it opens a loopback TCP
+**Programs for the Termux desktop.** `tx app list` shows 41 programs that Termux
+builds itself, for the native desktop that `tx gui` opens: Firefox and Chromium,
+the Synaptic package manager, mail and chat, office, graphics, media, editors and
+command-line tools. `tx app install firefox gimp` installs by name; if one cannot
+be installed the others still are. They come from Termux's `x11-packages` and main
+repositories and no other source is added. Chromium and a few others do not exist
+for 32-bit processors. Removing keeps a program's settings. Software inside a
+guest is separate: use that guest's own package manager.
+
+`tx adb` is a bounded, read-only diagnostic: it opens a loopback TCP
 connection to `127.0.0.1:5037` and sends only the ADB `host:version` protocol
 frame, then closes it. It never invokes the `adb` executable (which can
 auto-start a server as a side effect), lists no devices, and sends no device
@@ -154,34 +177,30 @@ command. Status is `available` (with the server's protocol version),
 `protocol_error` (something is listening on that port but didn't speak the
 expected protocol), or `not_observed` (nothing reachable there).
 
-`tx manager doctor` runs the exact same read-only checks as `tx doctor`
-(system, host, guest, graphics, extensions), surfaced as a typed operation
-so the native GUI can run it too (GUI-002 Phase E). Unlike `tx doctor`
-directly, it does not accept a category, guest name, `--quick`, or
-`--strict` — those stay CLI-only; `tx manager doctor` is always the full,
-unfiltered scan.
+`tx doctor` is offered to the clients in its full form only. A category, a guest
+name, `--quick` and `--strict` are for the typed command.
 
-`tx manager backup` is a read-only inventory of ternux's own small,
+`tx backup` is a read-only inventory of ternux's own small,
 allowlisted configuration files (`state`, `phases`, `storage-allowlist`,
 `storage-policy`,
 saved device profiles, and each installed guest's `distros/NAME/profile`) —
 never a guest's actual PRoot filesystem. It reports each item's presence,
 size, and a SHA-256 hash, plus whether a configuration backup already exists.
-`tx manager backup create` copies every present allowlisted item into a new,
+`tx backup create` copies every present allowlisted item into a new,
 timestamped backup directory under `state/config-backups/` and prints the
-new backup's manifest hash. `tx manager backup restore --apply
+new backup's manifest hash. `tx backup restore --apply
 sha256:MANIFEST_HASH` restores one — the hash must match a backup shown by
-`tx manager backup --json`'s `backups` list exactly (a wrong or stale hash
+`tx backup --json`'s `backups` list exactly (a wrong or stale hash
 is refused); every file about to be overwritten is journaled first so a
 failure partway can roll back; and restore refuses entirely if any
 installed guest whose `distros/NAME/profile` it would overwrite isn't
 stopped (or no longer installed, in which case that one item is skipped
-rather than recreating a removed guest). `tx manager backup remove
+rather than recreating a removed guest). `tx backup remove
 BACKUP_ID` permanently deletes one backup archive by its exact ID (the
-`backups[].id` from `tx manager backup --json`, not the manifest hash);
+`backups[].id` from `tx backup --json`, not the manifest hash);
 it never touches any other backup.
 
-`tx manager ssh` is ternux's first SSH-related command. The bare form is a
+`tx ssh` is ternux's first SSH-related command. The bare form is a
 read-only diagnostic: it reports whether Termux's OpenSSH is installed and
 running, the effective port and listen addresses (from `sshd -T`, which
 validates and dumps the resolved configuration without binding a socket),
@@ -190,34 +209,34 @@ opening a private key or printing key material. **Termux's `sshd` listens on
 all interfaces by default (not loopback-only)** — the diagnostic warns about
 this in its plain-text output.
 
-`tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"` appends a
+`tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"` appends a
 public key to `~/.ssh/authorized_keys` (creating it with `700`/`600`
 permissions if needed) after validating it's a single-line, recognized key
 format; enrolling the same key twice is a no-op, not a duplicate line. It
 never reads or touches a private key.
 
-`tx manager ssh start` launches Termux's `sshd` detached, tracked the same
-identity-verified way `tx manager start` tracks the optional manager
+`tx ssh start` launches Termux's `sshd` detached, tracked the same
+identity-verified way `tx service start` tracks the optional manager
 daemon — **but unlike a bare `sshd`, it always overrides the listen
 address to `127.0.0.1`, loopback-only, regardless of what `sshd_config`
 says** (verified on-device: starting it this way, another process could
 still bind the device's real LAN address on the same port, proving
 nothing outside loopback was exposed). Ternux never widens this on its
 own; a user who wants LAN-reachable SSH can still run `sshd` themselves
-outside ternux's management. `tx manager ssh stop` stops only the
+outside ternux's management. `tx ssh stop` stops only the
 instance ternux itself started.
 
-`tx manager cron` is ternux's first scheduling-related command. The bare
+`tx cron` is ternux's first scheduling-related command. The bare
 form is a read-only diagnostic: it reports whether Termux's optional
 `cronie` package is installed and running, how many jobs ternux's own job
 registry has, and whether the user has a personal crontab at all, without
 ever reading that crontab's actual job content — a user's own unrelated
 automation is not ternux's to inventory.
 
-`tx manager cron enable --job backup-create` / `disable --job
+`tx cron enable --job backup-create` / `disable --job
 backup-create` remain the legacy single-job entry point — periodic `tx
-manager backup create`, the one cron use case with no destructive risk.
-`tx manager schedule create|update|enable|disable|remove` generalize the
+backup create`, the one cron use case with no destructive risk.
+`tx schedule create|update|enable|disable|remove` generalize the
 same durable record and crontab-marker convention to any number of named
 jobs, still restricted to an explicit allowlist of schedulable operations
 (`manager.backup.create`, `manager.doctor`, `manager.update.check`) and scripts
@@ -234,21 +253,21 @@ an existing job without touching which operation it runs; `enable`/
 <id>` marker comment so it can be found and removed without ever touching
 any of the user's own unrelated crontab entries; `remove` deletes both the
 crontab trigger and the durable record. Every one of these writes the same
-durable, schema-validated job record format. `tx manager schedule list
+durable, schema-validated job record format. `tx schedule list
 [--json]` is a read-only view of every job, created through either CLI
 surface.
 
-`tx manager schedule run --id ID` runs a job now, whether or not it is enabled.
-Every run, by hand or from cron, is recorded; `tx manager schedule history --id
+`tx schedule run --id ID` runs a job now, whether or not it is enabled.
+Every run, by hand or from cron, is recorded; `tx schedule history --id
 ID` lists the newest 50 with their state: `RUNNING`, `SUCCEEDED`, `FAILED`,
 `SKIPPED` (the previous run was still going, so this one did nothing) or
 `INTERRUPTED` (Termux died during the run). Runs missed while the device was off
 are not made up. At most two jobs run at a time; a third is `QUEUED` for up to
-30 minutes and then skipped. `tx manager schedule cancel --id ID` ends the run
+30 minutes and then skipped. `tx schedule cancel --id ID` ends the run
 that is going, or takes back a queued one, and records it as `CANCELLED`. A job
 cannot be removed while it runs.
 
-`tx manager schedule preview --schedule "CRON"` shows the next five times an
+`tx schedule preview --schedule "CRON"` shows the next five times an
 expression matches on the device's clock, across a clock change too. It saves
 nothing.
 
@@ -256,9 +275,9 @@ nothing.
 owned by you and writable by nobody else, then approve exactly what is in it:
 
 ```bash
-tx manager schedule scripts                              # lists each script and its digest
-tx manager schedule scripts approve NAME.sh sha256:DIGEST
-tx manager schedule create --id nightly --name Nightly --operation script:NAME.sh --schedule "0 3 * * *" --enabled
+tx schedule scripts                              # lists each script and its digest
+tx schedule scripts approve NAME.sh sha256:DIGEST
+tx schedule create --id nightly --name Nightly --operation script:NAME.sh --schedule "0 3 * * *" --enabled
 ```
 
 The approval holds for that content only: after any edit the job refuses to run
@@ -268,7 +287,7 @@ hours, and it never runs as root. Its output is in the job's log. `schedule
 scripts revoke NAME.sh` withdraws the approval.
 
 **One operation list for every client.** The commands above are the Management
-API. `tx manager capabilities --json` lists each operation with its access class,
+API. `tx capabilities --json` lists each operation with its access class,
 its argument kind and the clients that may call it, and the GTK window, the
 terminal UI and the browser all run these same operations. A client names itself
 in `TERNUX_MANAGER_CLIENT` and is refused an operation not listed for it. That
@@ -279,25 +298,25 @@ These stay outside the Management API, in the CLI only: `tx uninstall`, `tx
 password` and `tx auth`, `tx mic` and `tx cam`, `tx logs tail` and `tx logs view`,
 and the interactive `tx distro shell`, `root` and `exec`.
 
-`tx manager displays --json` includes a per-guest migration preview. It labels
+`tx displays --json` includes a per-guest migration preview. It labels
 assignments as `initialize`, `keep`, or `move` and reports active-session, other-active-session,
 target-conflict, invalid-registry, or registry-mismatch blockers. The preview itself is read-only and includes a state-bound `plan_id`. Apply only
-a ready plan copied from the current snapshot with `tx manager migrate --apply
+a ready plan copied from the current snapshot with `tx migrate --apply
 sha256:PLAN_ID`. Apply refuses stale plans, active sessions, occupied targets,
 malformed or mismatched registries, and guests whose lifecycle is not stopped.
 Profile and registry files are journaled before the write; a failed write rolls
 both back. If the process is interrupted, guest starts are blocked until
-`tx manager migrate --recover` restores the prior files. No desktop is stopped
+`tx migrate --recover` restores the prior files. No desktop is stopped
 or restarted by migration. Apply also accepts the same optional trailing
 `--idempotency-key KEY` described below for guest lifecycle commands:
 replaying the same key and plan after a successful apply returns that
 result instead of a fresh staleness error, since the apply itself changes
 the plan it would otherwise re-check.
 
-`tx manager guests --json` includes a per-guest `plan_id` bound to that
-guest's current name and running state. `tx manager guest start|stop|restart`
+`tx guests --json` includes a per-guest `plan_id` bound to that
+guest's current name and running state. `tx guest start|stop|restart`
 requires that plan_id as its second argument and refuses with `PLAN_STALE` if
-the guest's state changed since it was read — re-run `tx manager guests
+the guest's state changed since it was read — re-run `tx guests
 --json` and retry with the fresh value. An optional trailing
 `--idempotency-key KEY` (16-128 characters of letters, digits, `.`, `_`,
 `:` or `-`) makes the call replay-safe: calling again with the exact same
@@ -306,16 +325,16 @@ second time; reusing the key with a different guest or plan fails closed
 with `IDEMPOTENCY_CONFLICT`. Omitting the key keeps today's behavior — it
 is never required for interactive use.
 
-Adding a trailing `--background` to `tx manager guest start|stop|restart`
+Adding a trailing `--background` to `tx guest start|stop|restart`
 makes the call non-blocking: it creates a durable job in the same store
 Control Center uses, prints that job's ID immediately, and runs the actual
 guest action in a detached process — the command returns right away rather
 than waiting for the guest action to finish. Poll the result with `tx
-manager job status JOB_ID`. Without `--background`, the command blocks and
+job status JOB_ID`. Without `--background`, the command blocks and
 returns the guest action's own result as before; `--background` is purely
 additive.
 
-`tx manager guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]`
+`tx guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]`
 (GUI-002 Phase D's first slice) is the typed form of `tx distro uninstall
 NAME --yes`: it stops the guest if it's running, removes its PRoot
 container, and marks Ternux's own state for it uninstalled. It takes the
@@ -327,7 +346,7 @@ makes this safe to automate, not the now-redundant interactive prompt
 install, removing an already-stopped container is a single bounded call,
 not a multi-minute operation that needs a durable job to poll.
 
-`tx manager guest install NAME [--idempotency-key KEY] [--background]`
+`tx guest install NAME [--idempotency-key KEY] [--background]`
 (GUI-002 Phase D's install wizard) is the typed form of `tx install
 --distro NAME --resume --yes`. Unlike start/stop/restart/uninstall, it
 takes no `PLAN_ID`: there is no prior guest state to go stale over, since
@@ -335,7 +354,7 @@ the guest doesn't exist yet. `--resume` is always passed, so a retried or
 `--background`-relaunched call is safe against a partially completed
 earlier attempt.
 
-`--workloads` takes a comma-separated list of the names `tx manager workload
+`--workloads` takes a comma-separated list of the names `tx workload
 list` prints, or `none`; Alpine offers only some of them. A new guest needs a
 sudo password. In a terminal the command asks for it. Anywhere else, send two
 lines on standard input with `--passwords-stdin`: first the shell startup
@@ -345,7 +364,7 @@ read them; without one the command ends with `PASSWORD_REQUIRED` before anything
 is installed.
 
 ```bash
-printf '%s\n%s\n' "$startup" "$sudo" | tx manager guest install debian --workloads git,python --passwords-stdin --background
+printf '%s\n%s\n' "$startup" "$sudo" | tx guest install debian --workloads git,python --passwords-stdin --background
 ```
 
 With `--background` the job reports each install phase (`preflight`, `packages`,
@@ -353,7 +372,7 @@ With `--background` the job reports each install phase (`preflight`, `packages`,
 the job succeeds with a warning. The native window, `tx tui` and `tx web` use this
 same command and offer the same choices: distribution, software and passwords.
 
-`tx manager job status JOB_ID` reports the durable state
+`tx job status JOB_ID` reports the durable state
 (`QUEUED|RUNNING|SUCCEEDED|FAILED|CANCELLED|INTERRUPTED` and phase) of a job
 by its ID — including a job the Control Center browser dashboard started, or
 one the CLI itself created with `--background`, since all three read and
@@ -361,23 +380,23 @@ write the one durable job store Control Center owns. An unknown or expired
 job ID reports as not found, not an error. A job whose process was killed is
 reported as `INTERRUPTED`.
 
-`tx manager job cancel JOB_ID` ends a queued or running job together with the
+`tx job cancel JOB_ID` ends a queued or running job together with the
 processes it started. A cancelled install continues from the same phase when you
 install that guest again. A job that already ended is refused with
 `JOB_NOT_CANCELABLE`.
 
-**Configuration backup and restore.** `tx manager backup --json` inventories
-and lists backups. `tx manager backup create` captures only Ternux's allowlisted
+**Configuration backup and restore.** `tx backup --json` inventories
+and lists backups. `tx backup create` captures only Ternux's allowlisted
 small configuration files; it never copies guest root filesystems. Restore is an
 explicit operation and requires the exact `sha256:...` manifest identifier
 shown by the backup list:
 
 ```bash
-tx manager backup [--json]
-tx manager backup create [--json]
-tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
-tx manager backup remove BACKUP_ID
-tx manager backup recover
+tx backup [--json]
+tx backup create [--json]
+tx backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]
+tx backup remove BACKUP_ID
+tx backup recover
 ```
 
 Restore refuses unapproved manifest paths, symlinks, malformed or tampered
@@ -389,7 +408,7 @@ newly created files. If rollback itself fails, the
 journal is retained and the command reports incomplete recovery instead of
 claiming success. An interrupted transaction is recovered before a subsequent
 restore attempt; `tx start` also recovers pending journals before starting a guest.
-Use `tx manager backup recover` to recover one explicitly. Recovery refuses to
+Use `tx backup recover` to recover one explicitly. Recovery refuses to
 rewrite a guest profile while its manager lifecycle is active. Restore also
 accepts the same optional trailing `--idempotency-key KEY` described above
 for guest lifecycle commands: replaying the same key and manifest hash
@@ -397,16 +416,16 @@ returns the first restore's result instead of running it again. Backups are loca
 user data, not an off-device or public-host backup; copy and verify them
 separately for disaster recovery.
 
-**Optional supervision and Termux:Boot autostart.** `tx manager start`
+**Optional supervision and Termux:Boot autostart.** `tx service start`
 launches the service detached under a small bash supervisor that respawns it
 if it crashes, bounded to five restarts per rolling 60-second window before
-giving up; `tx manager stop` cleanly stops both the supervisor and the
-service; `tx manager restart` is stop then start. The service still never
+giving up; `tx service stop` cleanly stops both the supervisor and the
+service; `tx service restart` is stop then start. The service still never
 runs unless explicitly started — this layer stays opt-in, matching the
-service's own always-optional design. `tx manager boot enable` writes a
-script to `~/.termux/boot/` that runs `tx manager start` after the device
-reboots, requiring the separate Termux:Boot app; `tx manager boot disable`
-removes it; `tx manager boot status` reports whether it is currently enabled.
+service's own always-optional design. `tx boot enable` writes a
+script to `~/.termux/boot/` that runs `tx service start` after the device
+reboots, requiring the separate Termux:Boot app; `tx boot disable`
+removes it; `tx boot status` reports whether it is currently enabled.
 That script also starts cronie's `crond` on reboot if it is already
 installed, before starting the manager service -- so any job enabled
 through `cron enable`/`schedule enable` (SCHED-001) keeps firing after a
@@ -414,24 +433,28 @@ reboot too. It never installs cronie; a device without it installed sees
 no change.
 
 ```bash
-tx manager start [--json]
-tx manager stop [--json]
-tx manager restart [--json]
-tx manager boot enable|disable|status [--json]
+tx service start [--json]
+tx service stop [--json]
+tx service restart [--json]
+tx boot enable|disable|status [--json]
 ```
 
 ### `tx gui`
 
 Opens the native GTK3 "Ternux Manager" window on the reserved native display
-(`:0`, see ADR-0005) — a local front-end over the same `tx manager`/`tx
-start`/`tx stop` CLI you could type yourself, with no network listener. GUI
+(`:0`, see ADR-0005) — a local front-end over the same `tx` commands
+you could type yourself, with no network listener. GUI
 use is entirely optional: every manager and guest operation above works fully
 from the CLI alone. `tx install` offers to add the native GUI's packages
 (`--with-native-gui` adds them without asking); if you skip that, `tx gui` offers
-the same packages when you first run it.
+the same packages when you first run it. Both also bring a web browser (Firefox,
+or Chromium if you choose it) and the Synaptic package manager, unless you already
+have them. During `tx install` a checklist then offers more programs, the same as
+`tx app list`; `--native-apps gimp,vlc-qt` answers it in advance. A program that
+cannot be installed is named at the end and does not stop the guest.
 
 The window has three pages: Services, System and Operations. Operations holds
-every `tx manager` operation by group; it asks for each value, confirms a change
+every operation by group; it asks for each value, confirms a change
 first and shows the reply.
 
 ```bash
@@ -477,30 +500,48 @@ tx gui stop
 Stops the native desktop entirely: the Manager window, the native XFCE
 session (`:0`), the VirGL render server (if that backend was used), and the
 Termux:X11 display itself, in that order — each tracked by its own
-identity-verified pidfile, the same discipline `tx manager ssh stop` uses, so
+identity-verified pidfile, the same discipline `tx ssh stop` uses, so
 it never signals a stale or reused PID. `tx stop`/`tx distro stop` only
 manage guest desktops (`:1`-`:4`); they do not touch the native `:0` session,
 so `tx gui stop` is the only way to close it from the CLI.
 
 ### `tx tui`
 
-Open the Ternux Manager in the terminal. It is the same manager interface
-`tx gui` (native GTK window) and `tx web` (browser Control Center) provide,
-drawn with curses instead -- so it needs no X11 display and no browser, and
-works over a plain SSH session. It manages installed guests, the optional
-manager service and its Termux:Boot autostart, SSH, configuration backups,
-scheduled jobs and diagnostics. ALL OPERATIONS, below those, holds every other
-operation by group: press `enter` on a group to open it. It asks for each value,
-shows the exact command before a change, and shows the reply. Every action runs the same typed
-`tx manager ...` operation you could type yourself, so the terminal UI can
-never do more than the CLI already allows; entries the manager does not
-expose to this client are shown dimmed rather than hidden. Needs Python 3
-(`pkg install python`); curses ships with it.
+Open the Ternux Manager in the terminal. It offers what `tx gui` (native GTK
+window) and `tx web` (browser Control Center) offer, drawn with curses, so it
+needs no X11 display and no browser and works over a plain SSH session. It needs
+Python 3 (`pkg install python`); curses ships with it.
 
-Keys: up/down or `j`/`k` to move, PageUp/PageDown to move ten rows, `enter` to run the highlighted action,
-`space` to mark entries where several can be chosen, `c` to cancel the operation that is running,
-`r` to restart the highlighted guest, `u` to uninstall it (asks first),
-`R` to refresh now, `q` to quit.
+| Tab | What it holds |
+|---|---|
+| 1 Desktops | Installed guests and their state, installing and removing guests, displays |
+| 2 Apps | Programs for the Termux desktop |
+| 3 Backups | Saved backups, creating and restoring one |
+| 4 Jobs | Scheduled jobs, scripts, the daily backup |
+| 5 Services | SSH, the optional local service, start after a reboot |
+| 6 Setup | Theme, wallpaper, graphics, extensions, storage, device profiles |
+| 7 Health | Device information, diagnostics, repair, logs, updates |
+| 8 All | Every operation; `/` searches them |
+
+The screen opens at once and never waits for a command. Only the open tab is
+read, in the background, again every ten seconds and after a change; the reads
+pause when no key was pressed for three minutes. An operation shows its progress.
+`q` leaves it running and the top line keeps track of it, `c` stops it where that
+is safe, and `o` shows the last reply.
+
+Each line shows, above the status bar, the `tx` command it stands for. What a line
+says is checked again before anything runs, and a change that deserves it asks
+first. The terminal UI can do nothing the command line cannot.
+
+| Key | Action |
+|---|---|
+| left/right, `Tab`, `1` to `8` | change the tab |
+| up/down, `j`/`k`, PageUp/PageDown, `g`/`G` | move |
+| `enter` | open the actions of a line, or run it |
+| `space` | mark an entry where several can be chosen |
+| `/`, Escape | search all operations, clear the search |
+| `s`, `r`, `u` | on a guest: start or stop, restart, uninstall |
+| `R`, `o`, `?`, `q` | read again, last reply, help, quit |
 
 ```bash
 tx tui
@@ -512,8 +553,8 @@ Open the mobile-first Control Center in a browser on this device. It shows
 manager health, installed guests, active desktops, display conflicts, a display
 migration preview, and copyable host commands. For installed Ternux desktop
 guests, it can request start, stop, or restart through a state-bound plan, explicit browser
-confirmation, and a durable local job record. Operations lists every other `tx
-manager` operation by group, from installing a guest to scheduled jobs, and asks
+confirmation, and a durable local job record. Operations lists every other
+operation by group, from installing a guest to scheduled jobs, and asks
 before any change; only starting and stopping the manager service is left out.
 A run can be stopped, except a guest or update step that must not end halfway,
 and it is picked up again when the page is reloaded. Runs are tracked in memory,
@@ -572,7 +613,9 @@ tx install [options]
 | `--with-media` | Install media tools |
 | `--with-blender` | Install Blender, Xvfb, and Python modules needed by bundled asset add-ons; Alpine also gets `xvfb-run`, NumPy, and `py3-requests`; APT also installs `python3-cattr` and `python3-requests` for Blender asset add-ons |
 | `--with-adt-build-tools` | Install Ternux ADT Android build tools on APT guests |
-| `--with-native-gui` | Install host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
+| `--native-apps LIST` | The same as `--with-native-gui`, plus these programs from `tx app list`, or `none` |
+| `--no-native-gui` | Do not ask about the native Termux desktop |
+| `--with-native-gui` | Install a web browser, Synaptic and the host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
 | `--all` | Install all optional workloads |
 | `--resume` | Skip completed phases and restore the interrupted run’s saved optional workload set |
 | `--ui MODE` | Installer renderer: `auto` (default), `dashboard`, `plain` or `off` |
@@ -631,7 +674,7 @@ keeps the base profile.
 
 ### `tx start`
 
-Start the Xfce4 desktop session in its own detached session so it survives the launching shell closing. The command returns only after Termux:X11 and the XFCE session, window manager, and desktop are ready, then brings the Termux:X11 app to the foreground. New profile defaults reserve `:0` for the future native Termux workspace, then assign Debian `:1`, Ubuntu `:2`, Kali `:3`, Alpine `:4`, and the remaining named profiles `:5` through `:15`. Existing profiles keep their saved display IDs until an explicit migration; use `tx manager displays` and its state-bound migration before starting a newly added profile if an old assignment overlaps. Startup refuses an occupied socket or matching Termux:X11 server and never removes an unproven socket. Re-running it focuses the existing desktop instead of starting a duplicate, including when its supervisor marker is missing but the live XFCE session remains. If startup fails, it returns an error and points to `~/.local/share/ternux/session/desktop.log`. Use `tx status` or `tx logs desktop tail` to inspect the session. Each guest has its own launcher under `~/.local/share/ternux/distros/NAME/launcher.sh`; legacy `~/x.sh` launchers are migrated on use and then removed. After a CLI update, the selected launcher is refreshed when needed. The launcher:
+Start the Xfce4 desktop session in its own detached session so it survives the launching shell closing. The command returns only after Termux:X11 and the XFCE session, window manager, and desktop are ready, then brings the Termux:X11 app to the foreground. New profile defaults reserve `:0` for the future native Termux workspace, then assign Debian `:1`, Ubuntu `:2`, Kali `:3`, Alpine `:4`, and the remaining named profiles `:5` through `:15`. Existing profiles keep their saved display IDs until an explicit migration; use `tx displays` and its state-bound migration before starting a newly added profile if an old assignment overlaps. Startup refuses an occupied socket or matching Termux:X11 server and never removes an unproven socket. Re-running it focuses the existing desktop instead of starting a duplicate, including when its supervisor marker is missing but the live XFCE session remains. If startup fails, it returns an error and points to `~/.local/share/ternux/session/desktop.log`. Use `tx status` or `tx logs desktop tail` to inspect the session. Each guest has its own launcher under `~/.local/share/ternux/distros/NAME/launcher.sh`; legacy `~/x.sh` launchers are migrated on use and then removed. After a CLI update, the selected launcher is refreshed when needed. The launcher:
 1. Cleans up any previous session
 2. Starts PulseAudio with TCP bridge
 3. Launches Termux:X11 display
@@ -883,11 +926,18 @@ state reports `DISPLAY_STOPPED` while no desktop display is active. On Android
 builds that deny Termux access to the Settings provider, the phantom setting is
 reported as unreadable rather than implying that it is enabled or disabled. A
 Companions section reports whether the Termux:API, Termux:Boot and
-Termux:Styling companion apps are installed (detected via `cmd`/`pm package
-path`, the same check `tx cam`/`tx mic` use), plus whether the `termux-api`
+Termux:Styling companion apps are installed, plus whether the `termux-api`
 package (the `termux-camera-photo`/`termux-microphone-record` CLI tools) and
 the `termux-x11` package are installed -- an app being installed does not
-imply its matching Termux package is. Use `tx status [DISTRO]` for the live
+imply its matching Termux package is. The apps are looked up first by their data
+directory, which Termux may see because they share its user ID, and then in
+Android's package list. When Android gives no usable answer the app is listed as
+"could not be checked" (`unknown` in JSON), not as missing.
+
+The checks run side by side. The two graphics probes start a program inside the
+guest and take the longest, so their answer is kept for a day and used again as
+long as the guest's packages, its GPU route, the Android build and the display
+server are the same. `tx info --refresh` repeats them. Use `tx status [DISTRO]` for the live
 desktop lifecycle and `tx doctor --quick` for host readiness.
 
 GPU detection uses Android graphics properties and available kernel interfaces.
@@ -903,7 +953,7 @@ The selected backend is configuration, not proof that the desktop is currently
 using hardware acceleration: check the active renderer and `Graphics state`.
 
 ```bash
-ternux info [--json]
+tx info [--refresh] [--json]
 ```
 
 ### `tx state`

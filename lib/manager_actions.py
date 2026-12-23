@@ -2,7 +2,7 @@
 
 The GTK window, the terminal UI and the browser Control Center all build their
 operation lists, forms and command lines from here and run the same
-`tx manager ... --json`. Which operations exist, who may call them and whether
+`tx ... --json`. Which operations exist, who may call them and whether
 a value is valid is still decided by the manager (lib/manager.sh); this module
 only knows how to ask for them. tests/manager_actions.py checks that every
 registered operation has a row and that each row reaches its own operation.
@@ -40,7 +40,7 @@ class Action:
     id: str
     group: str
     label: str
-    # Command words after `manager`. "{x}" is a parameter; a nested tuple is
+    # Command words after `tx`. "{x}" is a parameter; a nested tuple is
     # dropped as a whole when its parameter was left empty. A "secret" never
     # becomes a word: each one is a line on the command's standard input.
     argv: tuple
@@ -70,7 +70,7 @@ def _guest(verb: str, label: str, param: Param, risk=CHANGE, warning="") -> Acti
 ACTIONS: tuple[Action, ...] = (
     Action("manager.info", "Overview", "Device and software information", ("info",)),
     Action("manager.state", "Overview", "Installation state", ("state",)),
-    Action("manager.status", "Overview", "Manager and desktop status", ("status",)),
+    Action("manager.status", "Overview", "Manager and desktop status", ("service", "status")),
     Action("manager.capabilities", "Overview", "Registered operations", ("capabilities",)),
     Action("manager.doctor", "Overview", "Full diagnostics", ("doctor",), timeout=MEDIUM),
     Action("manager.verify", "Overview", "Verify the selected guest", ("verify",), timeout=MEDIUM),
@@ -113,6 +113,13 @@ ACTIONS: tuple[Action, ...] = (
            (Param("plan", "Migration plan", "migration"),), CHANGE, MEDIUM, True),
     Action("manager.migrate.recover", "Displays", "Recover an interrupted migration", ("migrate", "--recover"),
            (), CHANGE),
+
+    Action("manager.app.list", "Termux apps", "Programs for the Termux desktop", ("app", "list")),
+    Action("manager.app.install", "Termux apps", "Install programs", ("app", "install", "{apps}"),
+           (Param("apps", "Programs", "apps:absent", many=True),), CHANGE, LONG, True,
+           warning="Downloads packages from Termux's own repositories."),
+    Action("manager.app.remove", "Termux apps", "Remove a program", ("app", "remove", "{app}"),
+           (Param("app", "Program", "apps:installed"),), DANGER, MEDIUM, True, warning="Packages that need it are removed too."),
 
     Action("manager.theme.show", "Appearance", "Active theme", ("theme", "show")),
     Action("manager.theme.list", "Appearance", "Themes", ("theme", "list")),
@@ -227,9 +234,9 @@ ACTIONS: tuple[Action, ...] = (
     Action("manager.boot.status", "Manager service", "Start-at-boot state", ("boot", "status")),
     Action("manager.boot.enable", "Manager service", "Start at boot", ("boot", "enable"), (), CHANGE),
     Action("manager.boot.disable", "Manager service", "Do not start at boot", ("boot", "disable"), (), CHANGE),
-    Action("manager.start", "Manager service", "Start the service", ("start",), (), CHANGE),
-    Action("manager.stop", "Manager service", "Stop the service", ("stop",), (), CHANGE),
-    Action("manager.restart", "Manager service", "Restart the service", ("restart",), (), CHANGE),
+    Action("manager.start", "Manager service", "Start the service", ("service", "start"), (), CHANGE),
+    Action("manager.stop", "Manager service", "Stop the service", ("service", "stop"), (), CHANGE),
+    Action("manager.restart", "Manager service", "Restart the service", ("service", "restart"), (), CHANGE),
 )
 BY_ID = {action.id: action for action in ACTIONS}
 
@@ -306,14 +313,14 @@ def _end(process, number):
 
 def call(client: str, args, timeout: int = QUICK, cli: Path | None = None, text: str = "",
          control: Control | None = None) -> tuple[int, dict]:
-    """Runs `tx manager ARGS --json` as CLIENT and returns (exit code, reply).
+    """Runs `tx ARGS --json` as CLIENT and returns (exit code, reply).
     Always a session of its own: without a controlling terminal no prompt
     underneath can stop and wait for an answer nobody can give. TEXT is its
     standard input."""
     environment = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}
     environment.update(TERNUX_JSON="1", TERNUX_MANAGER_CLIENT=client)
     process = subprocess.Popen(
-        [str(cli or cli_path()), "manager", *args, "--json"], stdin=subprocess.PIPE if text else subprocess.DEVNULL,
+        [str(cli or cli_path()), *args, "--json"], stdin=subprocess.PIPE if text else subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=environment, start_new_session=True,
     )
     if control:
@@ -347,7 +354,7 @@ def call(client: str, args, timeout: int = QUICK, cli: Path | None = None, text:
 
 def available(capabilities, client: str) -> list[Action]:
     """The rows this client may run, given the `operations` list (or an
-    id -> descriptor mapping) of `tx manager capabilities`."""
+    id -> descriptor mapping) of `tx capabilities`."""
     items = capabilities.values() if isinstance(capabilities, dict) else capabilities or ()
     allowed = {item.get("id") for item in items
                if isinstance(item, dict) and isinstance(item.get("clients"), list) and client in item["clients"]}
@@ -367,8 +374,10 @@ def describe(action: Action, capabilities=()) -> dict:
 
 
 def command_text(action: Action) -> str:
-    words = [word if isinstance(word, str) else "[" + " ".join(word) + "]" for word in action.argv]
-    return "tx manager " + re.sub(r"\{(\w+)\}", lambda match: match[1].upper(), " ".join(words))
+    # A plan ID is the client's own check, not something a person types.
+    words = [word if isinstance(word, str) else "[" + " ".join(word) + "]" for word in action.argv
+             if word != "{plan}" or PLAN not in action.params]
+    return "tx " + re.sub(r"\{(\w+)\}", lambda match: match[1].upper(), " ".join(words))
 
 
 def _rows(client, args, key, cli):
@@ -414,6 +423,9 @@ def choices(source: str, client: str, cli: Path | None = None) -> list[dict]:
         # `families`: only for a distribution whose own `family` is one of them.
         return [_choice(row["id"], f"{row['group']}: {row['label']}", families=row["families"])
                 for row in _rows(client, ("workload", "list"), "workloads", cli)]
+    if kind == "apps":
+        return [_choice(row["id"], f"{row['group']}: {row['label']}")
+                for row in _rows(client, ("app", "list"), "apps", cli) if bool(row.get("installed")) == (state == "installed")]
     if kind == "distros":
         return [_choice(row["name"], f"{row['name']}{' (device-tested)' if row.get('device_verified') else ''}",
                         family=row.get("family", ""))

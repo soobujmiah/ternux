@@ -636,7 +636,7 @@ tnx_cmd_start() {
     . "$(dirname "${BASH_SOURCE[0]}")/manager.sh"
     manager_loaded=1
     if tnx_manager_migration_pending; then
-      tnx_fail "An interrupted display migration must be recovered first: tx manager migrate --recover"
+      tnx_fail "An interrupted display migration must be recovered first: tx migrate --recover"
       exec {migration_lock_fd}>&-
       return 1
     fi

@@ -60,8 +60,11 @@ initiative — এই release-কে block করে না।
 ## Manager API / CLI
 | ফিচার | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (৭৯টা operation) | IMPLEMENTED | MANAGER-013 |
-| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IMPLEMENTED — প্রতিটি top-level command ও ৭৯টা registered operation-ই documented, regression-guarded | HELP-001 |
+| Typed manager operation catalog (৮৯টা operation) | IMPLEMENTED | MANAGER-013 |
+| `tx -h` help text সম্পূর্ণতা | IMPLEMENTED — প্রতিটি top-level command ও ৮৯টা registered operation-ই documented, regression-guarded | HELP-001 |
+| প্রতিটি operation সরাসরি `tx COMMAND`, মাঝখানে `manager` নেই; পুরোনো বানানও চলে | IMPLEMENTED | CLI-002 |
+| `tx info`: পাশাপাশি check, মনে রাখা graphics probe, companion app পাওয়া গেছে বা জানা যায়নি | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | CLI-003 |
+| `tx app`: native Termux desktop-এর ৪১টা program, `tx install`-ও এগুলো দেখায় | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | APPS-001 |
 | GTK, `tx tui` ও `tx web`-এর জন্য একটাই operation table, CLI registry-র সাথে মিলিয়ে দেখা | IMPLEMENTED | GUI-005 |
 | MANAGER-013 unified API (CLI/browser/GTK/TUI) | IN_PROGRESS — শুধু Native Android adapter বাকি | MANAGER-013 |
 | MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
@@ -82,8 +85,8 @@ initiative — এই release-কে block করে না।
 ## Terminal UI (`tx tui`)
 | ফিচার | Status | Tracker ID |
 |---|---|---|
-| Guest, manager service, SSH, backup, scheduled job, diagnostics | IMPLEMENTED | GUI-005 |
-| ALL OPERATIONS: প্রতিটি manager operation, দল অনুযায়ী | IMPLEMENTED | GUI-005 |
+| Desktop, program, backup, job, service, setup ও health-এর আলাদা tab, background-এ পড়া হয় | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | TUI-001 |
+| All: প্রতিটি operation দল অনুযায়ী, খোঁজার সুবিধাসহ | IMPLEMENTED | GUI-005 |
 
 ## Browser Control Center
 | ফিচার | Status | Tracker ID |

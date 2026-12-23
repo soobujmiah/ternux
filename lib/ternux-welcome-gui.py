@@ -67,7 +67,7 @@ def live_summary() -> str:
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError, ValueError):
         pass
     try:
-        status = run_cli_json("manager", "status")
+        status = run_cli_json("service", "status")
         count = status.get("installed_guest_count")
         if isinstance(count, int):
             parts.append(f"{count} guest(s) installed")

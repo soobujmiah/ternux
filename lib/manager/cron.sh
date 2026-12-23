@@ -48,10 +48,10 @@ tnx_manager_cron() {
 
 # ---------------------------------------------------------------------------
 # manager.cron enable/disable (CONSOL-303 mutation). The original single named
-# job, a daily `tx manager backup create`, kept as a shortcut. It is an
+# job, a daily `tx backup create`, kept as a shortcut. It is an
 # ordinary scheduled job record: enabling it creates the record with the
 # defaults below only when there is none, so a name or schedule changed with
-# `tx manager schedule update` survives.
+# `tx schedule update` survives.
 #
 # Every Ternux-owned crontab line is paired with a preceding
 # `# ternux:cron:JOB` marker comment, so it can be found and removed without
@@ -170,7 +170,7 @@ _tnx_manager_cron_ensure_daemon() {
 
 tnx_manager_cron_enable() {
   local job="$1" daemon_warning="" now created_at read_rc already=no name schedule timezone
-  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron enable --job backup-create (the only supported job)"; return 2; }
+  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx cron enable --job backup-create (the only supported job)"; return 2; }
   tnx_has_cmd crontab || { tnx_fail "crontab is not installed. Install it with: pkg install cronie"; return 69; }
   _tnx_manager_cron_ensure_daemon || daemon_warning="$?"
   now="$( __tnx_ts )"
@@ -199,7 +199,7 @@ tnx_manager_cron_enable() {
 
 tnx_manager_cron_disable() {
   local job="$1" now read_rc was_enabled=no
-  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx manager cron disable --job backup-create"; return 2; }
+  [ -n "${TNX_CRON_JOB_COMMAND[$job]:-}" ] || { tnx_fail "Usage: tx cron disable --job backup-create"; return 2; }
   now="$( __tnx_ts )"
   _tnx_schedule_read_job "$job"; read_rc=$?
   [ "$read_rc" -eq 0 ] || [ "$read_rc" -eq 2 ] || { tnx_fail "Ternux's own schedule job record for '$job' is unsafe or malformed; inspect it before disabling."; return 1; }
@@ -310,7 +310,7 @@ _tnx_schedule_warn_timezone() {
 # cron starts the job through `schedule run`, never the operation itself, so
 # every trigger gets the same overlap lock and run history.
 _tnx_schedule_crontab_line() {
-  printf '%s %s/bin/ternux manager schedule run --id %s --scheduled >>%s/cron-%s.log 2>&1' \
+  printf '%s %s/bin/ternux schedule run --id %s --scheduled >>%s/cron-%s.log 2>&1' \
     "$2" "${PREFIX:-/data/data/com.termux/files/usr}" "$1" "$TERNUX_LOG_DIR" "$1"
 }
 
@@ -359,7 +359,7 @@ tnx_manager_schedule_create() {
   case "$enabled" in true|false) ;; *) tnx_manager_error "INVALID_ARGUMENTS" "enabled must be true or false."; return 2 ;; esac
 
   _tnx_schedule_read_job "$id"; read_rc=$?
-  [ "$read_rc" -eq 2 ] || { tnx_manager_error "ALREADY_EXISTS" "A scheduled job named '$id' already exists; use 'tx manager schedule update' instead."; return 1; }
+  [ "$read_rc" -eq 2 ] || { tnx_manager_error "ALREADY_EXISTS" "A scheduled job named '$id' already exists; use 'tx schedule update' instead."; return 1; }
 
   # Checked before anything is written: a record saying enabled=true for a job
   # that never reached cron would claim a backup runs when it does not.
@@ -502,7 +502,7 @@ tnx_manager_schedule_remove() {
     *) tnx_manager_error "INVALID_STATE" "Ternux's own schedule job record for '$id' is unsafe or malformed; inspect it before removing."; return 1 ;;
   esac
 
-  ! _tnx_schedule_job_locked "$id" || { tnx_manager_error "ALREADY_RUNNING" "Job '$id' is running. Cancel it first: tx manager schedule cancel --id $id"; return 1; }
+  ! _tnx_schedule_job_locked "$id" || { tnx_manager_error "ALREADY_RUNNING" "Job '$id' is running. Cancel it first: tx schedule cancel --id $id"; return 1; }
   _tnx_schedule_remove_crontab_line "$id" || { tnx_manager_error "INTERNAL" "Could not update the crontab while removing job '$id'."; return 1; }
   dir="$(_tnx_schedule_jobs_dir)"; file="$dir/$id"
   [ ! -L "$file" ] && { [ ! -e "$file" ] || [ -f "$file" ]; } || { tnx_manager_error "INTERNAL" "Unsafe scheduled job record path for '$id'."; return 1; }
@@ -537,7 +537,7 @@ _tnx_schedule_operation_ready() {
   [ "$name" != "$1" ] || return 0
   state="$(_tnx_schedule_script_state "$name")"
   [ "${state%% *}" != approved ] || return 0
-  tnx_manager_error "SCRIPT_NOT_APPROVED" "Script '$name' is ${state%% *}. Review it, then approve it with the digest from: tx manager schedule scripts" 1
+  tnx_manager_error "SCRIPT_NOT_APPROVED" "Script '$name' is ${state%% *}. Review it, then approve it with the digest from: tx schedule scripts" 1
 }
 
 # Copies one script to $2 and prints the digest of the copy. The script is
@@ -606,7 +606,7 @@ tnx_manager_schedule_scripts() {
     tnx_json_add_raw "scripts" "$list]"
     tnx_json_end
   elif [ "$any" -eq 0 ]; then echo "No scripts. Put a .sh file in that directory; only you may be able to write to it."
-  else echo "Read a script before you approve it: tx manager schedule scripts approve NAME sha256:DIGEST"; fi
+  else echo "Read a script before you approve it: tx schedule scripts approve NAME sha256:DIGEST"; fi
 }
 
 tnx_manager_schedule_script_approve() {
@@ -619,7 +619,7 @@ tnx_manager_schedule_script_approve() {
     tmp="$(umask 077; mktemp "$dir/.approval.XXXXXX")" || { tnx_manager_error "INTERNAL" "Could not store the approval."; return 1; }
   { printf '1\t%s\t%s\t%s\n' "$name" "$digest" "$(__tnx_ts)" > "$tmp" && mv -fT -- "$tmp" "$dir/$name"; } || { rm -f -- "$tmp"; tnx_manager_error "INTERNAL" "Could not store the approval."; return 1; }
   if [ "${TERNUX_JSON:-0}" = 1 ]; then tnx_json_object "manager.schedule.scripts.approve" "ok" "name" "$name" "digest" "sha256:$digest" "operation" "script:$name"
-  else tnx_ok "Script '$name' approved. Schedule it with: tx manager schedule create --operation script:$name ..."; fi
+  else tnx_ok "Script '$name' approved. Schedule it with: tx schedule create --operation script:$name ..."; fi
 }
 
 tnx_manager_schedule_script_revoke() {

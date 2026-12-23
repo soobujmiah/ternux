@@ -24,7 +24,7 @@ under `bin/` and `lib/` actually interact at runtime.
 | `lib/phases.sh` | The install phase sequence (`phase_preflight` through `phase_verify`) and resume logic. |
 | `lib/desktop.sh` | Desktop lifecycle: start/stop/restart/status, process-identity tracking (`tnx_process_is_live`, `tnx_signal_process_group`), X11 socket handling. |
 | `lib/manager.sh` + `lib/manager/{adb,backup,ssh,cron}.sh` + `lib/manager/backup_restore.py` | The native Manager: typed `manager.*` operations, display migration, service supervision. See [SERVICE-ARCHITECTURE.md](SERVICE-ARCHITECTURE.md). |
-| `lib/managerd.py` | Optional read-only Unix-socket status daemon, supervised by `tx manager start/stop`. |
+| `lib/managerd.py` | Optional read-only Unix-socket status daemon, supervised by `tx service start/stop`. |
 | `lib/control_center.py` + `lib/control-center/` | `tx control`'s loopback browser dashboard: Python HTTP backend + static `index.html`/`app.js`/`app.css`. |
 | `lib/ternux-gui.py` | `tx gui`'s native GTK3 Manager window (display `:0`). |
 | `lib/ternux-welcome.sh` + `lib/ternux-welcome-gui.py` | The native XFCE panel's "Welcome Center" entry point (shell wrapper + GTK window). |

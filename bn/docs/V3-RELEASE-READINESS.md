@@ -43,7 +43,7 @@ description সংশোধন করা হয়েছে এবং architectu
   - একই audit-এর recommendation অনুযায়ী `lib/manager.sh` ভাগ করে
     `lib/manager/{adb,backup,ssh,cron}.sh`-এ রাখা হয়েছে, যাচাই করা হয়েছে এটি
     behavior-এ কিছু পরিবর্তন করেনি (split-এর আগের ফাইলের সাথে diff করে), এবং এই
-    device-এর real `tx manager {adb,backup,ssh,cron}` output-এর বিরুদ্ধে
+    device-এর real `tx {adb,backup,ssh,cron}` output-এর বিরুদ্ধে
     end-to-end recheck করা হয়েছে, শুধু `tests/manager_api.sh`-এর mock না।
   - Manager GUI-এর hardcoded Green palette এখন active Green/Crimson colorway
     পড়ে, `lib/ternux-welcome-gui.py`-এর বিদ্যমান pattern-এর সাথে মিলিয়ে।
@@ -86,7 +86,7 @@ description সংশোধন করা হয়েছে এবং architectu
   নেই (একটি আগের চেষ্টা tool usage limit-এ fail করেছিল, SKB audit অনুযায়ী)। Real
   key-auth SSH login, real `cronie` execution, এবং একটি live multi-guest host-এর
   বিরুদ্ধে real-device backup-restore cycle — এই session-এর read-only
-  `tx manager ssh|cron|backup` spot check-এর বাইরে এখনো বাকি (দেখুন উপরের device
+  `tx ssh|cron|backup` spot check-এর বাইরে এখনো বাকি (দেখুন উপরের device
   verification)।
 - **এই session শুরুতে host-এর `alpine` guest `lifecycle: FAILED` রিপোর্ট
   করেছিল** (read-only root-cause করা হয়েছে এই session-এই — নিচে device

@@ -21,7 +21,7 @@ tx CLI (bin/ternux)  ←── always works, calls the manager core directly
   ├── tx gui         native GTK3 window, calls the CLI via subprocess
   ├── tx tui          curses terminal UI, calls the CLI via subprocess
   ├── tx web          loopback browser app, calls the CLI via subprocess
-  └── tx manager start   supervises managerd.py (a separate optional daemon)
+  └── tx service start   supervises managerd.py (a separate optional daemon)
 ```
 
 **None of them requires another to be running.** In particular,
@@ -34,20 +34,20 @@ poll, not as the GUI/browser surfaces' transport.
 
 ## `managerd.py` — the optional status daemon
 
-- Started only by explicit `tx manager start` (never implicitly).
+- Started only by explicit `tx service start` (never implicitly).
 - Supervised by a generated bash wrapper using the same
   `setsid`+identity-file pattern `lib/desktop.sh` uses for guest desktops —
   not a bespoke mechanism. Crash-restart is rate-limited (bounded restarts
   per rolling window) so a persistently-crashing daemon doesn't loop
   forever.
-- `tx manager boot enable` wires it into Termux:Boot (if that separate app
+- `tx boot enable` wires it into Termux:Boot (if that separate app
   is installed; a safe no-op otherwise) by writing a boot script that calls
-  `tx manager start` after reboot.
+  `tx service start` after reboot.
 - Protocol: one newline-terminated JSON request per connection, bounded
   request/response size, Linux peer-credential check on the Unix socket,
   exactly four read-only operations. Socket directory `0700`, socket and
   startup lock `0600`.
-- `tx manager stop`/`restart` kill both the supervisor and the daemon and
+- `tx service stop`/`restart` kill both the supervisor and the daemon and
   remove the socket — this was found, during this feature's own
   development, to have a real race (`stop` polling only the supervisor's
   liveness instead of the socket file, returning before the daemon's

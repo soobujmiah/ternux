@@ -32,7 +32,7 @@ power policy-র নিয়ন্ত্রণে থাকে; PRoot user-spac
 boundary নয়।
 
 CLI-ই সম্পূর্ণ operational interface। Native GTK Manager (`tx gui`), terminal UI
-(`tx tui`) ও loopback-only Browser Control Center (`tx web`) একই manager operation
+(`tx tui`) ও loopback-only Browser Control Center (`tx web`) একই `tx` command
 চালায় এবং পরিবর্তনের আগে সম্মতি চায়। **Debian, Ubuntu,
 Kali Linux ও Alpine** চারটা maintained desktop profile; আরও ১১টা recipe
 আছে কিন্তু same evidence-level না। সঠিক support boundary-র জন্য
@@ -47,9 +47,10 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 | Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, বাংলা input, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect |
 | Dev ও creative | ঐচ্ছিক dev toolchain, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | ৭৯টা typed `tx manager` operation, CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
+| Manager API/CLI | ৮৯টা operation, প্রতিটিই সরাসরি `tx COMMAND`; CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
 | Native GTK Manager | `tx gui`: guest lifecycle ও install wizard, backup, schedule, SSH, backend এবং বাকি সব manager operation |
 | Terminal UI | `tx tui`: X11 ছাড়াই একই operation, SSH দিয়েও চলে |
+| Termux desktop program | `tx app`: browser, Synaptic ও Termux-এর নিজস্ব repository-র আরও ৩৯টা program; installation-এর সময়ও বাছা যায় |
 | Browser Control Center | `tx web`: শুধু loopback; cancellable job-সহ guest start/stop এবং বাকি manager operation |
 | Backup / SSH / Cron | Config backup/restore, loopback SSH, scheduled backup, health check ও update check job, run history-সহ |
 | Android integration | Termux:API দিয়ে camera/mic capture, scoped shared-storage access |

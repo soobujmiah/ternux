@@ -64,7 +64,7 @@ def fetch_capabilities() -> dict | None:
     None if the catalog could not be fetched (fail-open below, not
     fail-closed, so a transient CLI error doesn't disable every button)."""
     try:
-        payload = run_cli_json("manager", "capabilities")
+        payload = run_cli_json("capabilities")
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
         return None
     operations = payload.get("operations")
@@ -96,7 +96,7 @@ def current_guest_plan_id(name: str) -> str | None:
     """Fetches a guest's current manager.guest.* plan_id fresh (never
     cached), since the typed CLI operation rejects a stale one."""
     try:
-        snapshot = run_cli_json("manager", "guests")
+        snapshot = run_cli_json("guests")
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
         return None
     for row in snapshot.get("guests") or []:
@@ -191,7 +191,7 @@ class GuestRow(Gtk.Box):
         def worker():
             plan_id = current_guest_plan_id(self.name)
             ok = plan_id is not None and run_cli_action(
-                "manager", "guest", operation, self.name, plan_id,
+                "guest", operation, self.name, plan_id,
                 "--idempotency-key", uuid.uuid4().hex, timeout=timeout
             )
             GLib.idle_add(self.window.on_action_done, self.name, operation, ok)
@@ -230,7 +230,7 @@ class GuestRow(Gtk.Box):
         def worker():
             plan_id = current_guest_plan_id(self.name)
             ok = plan_id is not None and run_cli_action(
-                "manager", "guest", "uninstall", self.name, plan_id,
+                "guest", "uninstall", self.name, plan_id,
                 "--idempotency-key", uuid.uuid4().hex, timeout=130
             )
             GLib.idle_add(self.window.on_action_done, self.name, "uninstall", ok)
@@ -245,7 +245,7 @@ class GuestRow(Gtk.Box):
 
 
 class ManagerServiceSection(Gtk.Box):
-    """Wraps `tx manager start/stop/boot` -- the optional, always-opt-in
+    """Wraps `tx service start|stop` and `tx boot` -- the optional, always-opt-in
     managerd.py supervisor and its Termux:Boot autostart toggle (MANAGER-003/004).
     """
 
@@ -267,10 +267,10 @@ class ManagerServiceSection(Gtk.Box):
 
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.start_button = Gtk.Button(label="Start")
-        self.start_button.connect("clicked", lambda *_: self._run(["manager", "start"], "start", 30))
+        self.start_button.connect("clicked", lambda *_: self._run(["service", "start"], "start", 30))
         row.pack_start(self.start_button, False, False, 0)
         self.stop_button = Gtk.Button(label="Stop")
-        self.stop_button.connect("clicked", lambda *_: self._run(["manager", "stop"], "stop", 30))
+        self.stop_button.connect("clicked", lambda *_: self._run(["service", "stop"], "stop", 30))
         row.pack_start(self.stop_button, False, False, 0)
         self.boot_button = Gtk.Button(label="Enable boot")
         self.boot_button.connect("clicked", self._on_boot_clicked)
@@ -281,7 +281,7 @@ class ManagerServiceSection(Gtk.Box):
 
     def _on_boot_clicked(self, _button):
         action = "disable" if self.boot_enabled else "enable"
-        self._run(["manager", "boot", action], f"boot {action}", 15)
+        self._run(["boot", action], f"boot {action}", 15)
 
     def _run(self, args: list, label: str, timeout: int):
         for button in (self.start_button, self.stop_button, self.boot_button):
@@ -297,14 +297,14 @@ class ManagerServiceSection(Gtk.Box):
         for button in (self.start_button, self.stop_button, self.boot_button):
             button.set_sensitive(True)
         if not ok:
-            self.window.status_label.set_text(f"Manager {label} failed; check `tx manager {label}` for details.")
+            self.window.status_label.set_text(f"Manager {label} failed; check `tx service status` and `tx doctor`.")
         self.refresh()
         return False
 
     def refresh(self):
         def worker():
             try:
-                boot = run_cli_json("manager", "boot", "status")
+                boot = run_cli_json("boot", "status")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 boot = None
             GLib.idle_add(self._apply_refresh, boot)
@@ -324,7 +324,7 @@ class ManagerServiceSection(Gtk.Box):
 
 
 class SSHSection(Gtk.Box):
-    """Wraps `tx manager ssh`/`.enroll`/`.start`/`.stop` (GUI-004) --
+    """Wraps `tx ssh`/`.enroll`/`.start`/`.stop` (GUI-004) --
     loopback-only SSH, the same CLI operations `lib/manager/ssh.sh`
     already exposes, modeled on ManagerServiceSection's pattern.
     """
@@ -374,7 +374,7 @@ class SSHSection(Gtk.Box):
             button.set_sensitive(False)
 
         def worker():
-            ok = run_cli_action("manager", "ssh", verb, timeout=15)
+            ok = run_cli_action("ssh", verb, timeout=15)
             GLib.idle_add(self._on_done, verb, ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -387,7 +387,7 @@ class SSHSection(Gtk.Box):
             button.set_sensitive(False)
 
         def worker():
-            ok = run_cli_action("manager", "ssh", "enroll", "--key", key, timeout=15)
+            ok = run_cli_action("ssh", "enroll", "--key", key, timeout=15)
             GLib.idle_add(self._on_done, "enroll", ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -396,14 +396,14 @@ class SSHSection(Gtk.Box):
         if ok and label == "enroll":
             self.key_entry.set_text("")
         if not ok:
-            self.window.status_label.set_text(f"SSH {label} failed; check `tx manager ssh {label}` for details.")
+            self.window.status_label.set_text(f"SSH {label} failed; check `tx ssh {label}` for details.")
         self.refresh()
         return False
 
     def refresh(self):
         def worker():
             try:
-                status = run_cli_json("manager", "ssh")
+                status = run_cli_json("ssh")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 status = {}
             GLib.idle_add(self._apply_refresh, status)
@@ -416,7 +416,7 @@ class SSHSection(Gtk.Box):
         port = status.get("port")
         keys = status.get("authorized_keys_entry_count")
         if installed is None:
-            self.status_label.set_text("SSH status unavailable; check `tx manager ssh`.")
+            self.status_label.set_text("SSH status unavailable; check `tx ssh`.")
         else:
             self.status_label.set_text(
                 f"sshd: {'installed' if installed else 'not installed'} · "
@@ -432,7 +432,7 @@ class SSHSection(Gtk.Box):
 
 
 class BackendSection(Gtk.Box):
-    """Wraps `tx manager backend show/set/update` -- the GPU route guests and the
+    """Wraps `tx backend show/set/update` -- the GPU route guests and the
     native :0 desktop (GUI-001) both read from the same stored state.
     """
 
@@ -462,7 +462,7 @@ class BackendSection(Gtk.Box):
         row.pack_start(self.set_button, False, False, 0)
         self.update_button = Gtk.Button(label="Update driver")
         self.update_button.connect(
-            "clicked", lambda *_: self._run(["manager", "backend", "update"], "update", 7200),
+            "clicked", lambda *_: self._run(["backend", "update"], "update", 7200),
         )
         row.pack_start(self.update_button, False, False, 0)
         self.pack_start(row, False, False, 0)
@@ -471,7 +471,7 @@ class BackendSection(Gtk.Box):
 
     def _on_set_clicked(self, _button):
         choice = self.combo.get_active_text() or "auto"
-        self._run(["manager", "backend", "set", choice], "set", 60)
+        self._run(["backend", "set", choice], "set", 60)
 
     def _run(self, args: list, label: str, timeout: int):
         for button in (self.set_button, self.update_button):
@@ -494,7 +494,7 @@ class BackendSection(Gtk.Box):
     def refresh(self):
         def worker():
             try:
-                info = run_cli_json("manager", "backend", "show")
+                info = run_cli_json("backend", "show")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 info = {}
             GLib.idle_add(self._apply_refresh, info)
@@ -510,7 +510,7 @@ class BackendSection(Gtk.Box):
 
 
 class DiagnosticsSection(Gtk.Box):
-    """Wraps `tx manager doctor` -- the same read-only checks as `tx
+    """Wraps `tx doctor` -- the same read-only checks as `tx
     doctor`, surfaced in the native GUI (GUI-002 Phase E). No category,
     guest, --quick or --strict filtering here; that stays CLI-only via
     `tx doctor` directly.
@@ -549,7 +549,7 @@ class DiagnosticsSection(Gtk.Box):
 
         def worker():
             try:
-                result = run_cli_json("manager", "doctor", timeout=60)
+                result = run_cli_json("doctor", timeout=60)
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 result = None
             GLib.idle_add(self._on_done, result)
@@ -616,7 +616,7 @@ class ScheduleRow(Gtk.Box):
         self._busy()
 
         def worker():
-            run_cli_action("manager", "schedule", verb, "--id", self.job_id, timeout=15)
+            run_cli_action("schedule", verb, "--id", self.job_id, timeout=15)
             GLib.idle_add(self.section.refresh)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -642,7 +642,7 @@ class ScheduleRow(Gtk.Box):
         self._busy()
 
         def worker():
-            run_cli_action("manager", "schedule", "remove", "--id", self.job_id, timeout=15)
+            run_cli_action("schedule", "remove", "--id", self.job_id, timeout=15)
             GLib.idle_add(self.section.refresh)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -695,7 +695,7 @@ class BackupRow(Gtk.Box):
         self.remove_button.set_sensitive(False)
 
         def worker():
-            ok = run_cli_action("manager", "backup", "remove", self.backup_id, timeout=15)
+            ok = run_cli_action("backup", "remove", self.backup_id, timeout=15)
             GLib.idle_add(self._on_remove_done, ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -703,7 +703,7 @@ class BackupRow(Gtk.Box):
     def _on_remove_done(self, ok: bool):
         if not ok:
             self.window.status_label.set_text(
-                "Backup removal failed; check `tx manager backup remove` for details."
+                "Backup removal failed; check `tx backup remove` for details."
             )
         self.section.refresh()
         return False
@@ -730,7 +730,7 @@ class BackupRow(Gtk.Box):
         self.restore_button.set_sensitive(False)
 
         def worker():
-            ok = run_cli_action("manager", "backup", "restore", "--apply", self.manifest_hash, timeout=30)
+            ok = run_cli_action("backup", "restore", "--apply", self.manifest_hash, timeout=30)
             GLib.idle_add(self._on_done, ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -738,14 +738,14 @@ class BackupRow(Gtk.Box):
     def _on_done(self, ok: bool):
         if not ok:
             self.window.status_label.set_text(
-                "Backup restore failed; check `tx manager backup restore` for details."
+                "Backup restore failed; check `tx backup restore` for details."
             )
         self.section.refresh()
         return False
 
 
 class BackupSection(Gtk.Box):
-    """Native GTK panel wrapping `tx manager backup`'s read-only inventory,
+    """Native GTK panel wrapping `tx backup`'s read-only inventory,
     `backup create`, `backup restore --apply`, and `backup recover`.
     Mirrors ScheduleSection's list-of-rows pattern. Restore is confirmed
     through a modal dialog since it overwrites ternux's own configuration
@@ -791,7 +791,7 @@ class BackupSection(Gtk.Box):
         self.create_button.set_label("Creating…")
 
         def worker():
-            ok = run_cli_action("manager", "backup", "create", timeout=30)
+            ok = run_cli_action("backup", "create", timeout=30)
             GLib.idle_add(self._on_action_done, "create", ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -801,7 +801,7 @@ class BackupSection(Gtk.Box):
             button.set_sensitive(False)
 
         def worker():
-            ok = run_cli_action("manager", "backup", "recover", timeout=30)
+            ok = run_cli_action("backup", "recover", timeout=30)
             GLib.idle_add(self._on_action_done, "recover", ok)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -810,7 +810,7 @@ class BackupSection(Gtk.Box):
         self.create_button.set_label("Create backup")
         if not ok:
             self.window.status_label.set_text(
-                f"Backup {label} failed; check `tx manager backup {label}` for details."
+                f"Backup {label} failed; check `tx backup {label}` for details."
             )
         self.refresh()
         return False
@@ -818,7 +818,7 @@ class BackupSection(Gtk.Box):
     def refresh(self):
         def worker():
             try:
-                result = run_cli_json("manager", "backup")
+                result = run_cli_json("backup")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 result = {}
             GLib.idle_add(self._apply_refresh, result)
@@ -831,7 +831,7 @@ class BackupSection(Gtk.Box):
         for child in list(self.backup_list.get_children()):
             self.backup_list.remove(child)
         if backups is None:
-            self.status_label.set_text("Backup status unavailable; check `tx manager backup`.")
+            self.status_label.set_text("Backup status unavailable; check `tx backup`.")
         elif not backups:
             self.status_label.set_text("No backups yet.")
         else:
@@ -890,7 +890,7 @@ class ScheduleSection(Gtk.Box):
     def refresh(self):
         def worker():
             try:
-                result = run_cli_json("manager", "schedule", "list")
+                result = run_cli_json("schedule", "list")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError):
                 result = {}
             GLib.idle_add(self._apply_refresh, result)
@@ -903,7 +903,7 @@ class ScheduleSection(Gtk.Box):
         for child in list(self.job_list.get_children()):
             self.job_list.remove(child)
         if jobs is None:
-            self.status_label.set_text("Scheduled-job status unavailable; check `tx manager schedule list`.")
+            self.status_label.set_text("Scheduled-job status unavailable; check `tx schedule list`.")
         elif not jobs:
             self.status_label.set_text("No scheduled jobs.")
         else:
@@ -1316,8 +1316,8 @@ class ManagerWindow(Gtk.Window):
         def worker():
             capabilities = fetch_capabilities()
             try:
-                status = run_cli_json("manager", "status")
-                displays = run_cli_json("manager", "displays")
+                status = run_cli_json("service", "status")
+                displays = run_cli_json("displays")
             except (OSError, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError) as exc:
                 GLib.idle_add(self._apply_refresh_error, capabilities, str(exc))
                 return
@@ -1384,7 +1384,7 @@ class ManagerWindow(Gtk.Window):
 
     def on_action_done(self, name: str, operation: str, ok: bool):
         if not ok:
-            self.status_label.set_text(f"Could not {operation} {name}; check `tx manager guest {operation} {name}` for details.")
+            self.status_label.set_text(f"Could not {operation} {name}; check `tx guest {operation} {name}` for details.")
         self.refresh()
         return False
 

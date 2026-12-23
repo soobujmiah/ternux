@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device-safe integration checks for `tx manager start|stop|restart|boot`
+"""Device-safe integration checks for `tx service start|stop|restart` and `tx boot`
 (MANAGER-003 service supervision, MANAGER-004 Termux:Boot autostart)."""
 import os
 import signal
@@ -136,7 +136,7 @@ class ManagerSupervisorTest(unittest.TestCase):
         self.assertTrue(script.is_file())
         self.assertEqual(script.stat().st_mode & 0o777, 0o700)
         content = script.read_text()
-        self.assertIn("manager start", content)
+        self.assertIn("service start", content)
         self.assertIn("[ -x ", content, "the boot script must check the CLI exists before exec'ing it")
 
         status = self.run_cli("manager", "boot", "status", "--json")

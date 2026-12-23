@@ -50,7 +50,7 @@ implementation:
   enforces the explicit client surface, declared argument count and the
   operation's bounded argument kind, returning a stable typed error otherwise.
 - `tnx_manager_capabilities` — enumerates the registry (this is what `tx
-  manager capabilities` and the capability-list assertions in
+  capabilities` and the capability-list assertions in
   `tests/manager_api.sh` both read).
 - `tnx_cmd_manager` — the compatibility parser for `tx manager <subcommand>`;
   it normalizes `migrate`/`backup`/`ssh`/`cron`/`boot`/`start`/`stop`/
@@ -93,7 +93,7 @@ and `tests/backup_restore_security.py` for its adversarial test coverage.
 
 - **`managerd.py`** speaks a tiny, intentionally read-only JSON-over-Unix-socket
   protocol (status, guests, displays, capabilities — four operations,
-  nothing that mutates). `tx manager start` supervises it with a generated
+  nothing that mutates). `tx service start` supervises it with a generated
   bash wrapper script (setsid + identity-file pattern, bounded restart rate).
 - **`lib/control_center.py`** is a full `http.server`-based app with its own
   job-tracking/durability layer (`_run_guest_action_tracked`, `do_DELETE`

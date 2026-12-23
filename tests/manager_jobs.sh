@@ -30,6 +30,7 @@ tnx_has_cmd() { case "\$1" in crontab|crond) return 0 ;; proot-distro) return 1 
 backup() { [ ! -e "\$HOME/slow" ] || sleep 60; }
 TNX_MANAGER_OPERATION_HANDLER[manager.backup.create]=backup
 manager() { tnx_cmd_manager "\$@"; }
+guest() { tnx_manager_command_line guest "\$@"; }
 "\$@"
 EOF_TX
 chmod +x "$TMP/tx"

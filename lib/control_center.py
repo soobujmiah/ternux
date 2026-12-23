@@ -58,7 +58,7 @@ def cli_path() -> Path:
 def _read_manager_command(cli: Path, command: str) -> dict:
     try:
         completed = subprocess.run(
-            [str(cli), "manager", command, "--json"],
+            [str(cli), *(("service", "status") if command == "status" else (command,)), "--json"],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -431,7 +431,7 @@ def _stop_started_guest(operation: str, guest: str):
         env.pop("LD_LIBRARY_PATH", None)
         env["TERNUX_JSON"] = "1"
         subprocess.run(
-            [str(cli), "manager", "guest", "stop", guest, plan_id], stdin=subprocess.DEVNULL,
+            [str(cli), "guest", "stop", guest, plan_id], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             timeout=30,
         )
@@ -463,7 +463,7 @@ def _request_cancel(jobs: Path, job_id: str) -> tuple[bool, dict]:
 
 def _cancel_runner(jobs: Path, job: dict) -> dict:
     """Ends a job whose process belongs to another program, such as a
-    `tx manager guest ... --background` run, and records the result."""
+    `tx guest ... --background` run, and records the result."""
     if _runner_alive(job) and job["runner"].get("leader"):
         _terminate_group(job["runner"]["pid"])
         _stop_started_guest(str(job.get("kind", "")).removeprefix("guest."), str(job.get("guest", "")))
@@ -570,7 +570,7 @@ def _plan_snapshot(operation: str, guest: str) -> dict:
     desired_running = operation != "stop"
     plan["desired_running"] = desired_running
     plan["already_satisfied"] = operation != "restart" and before == desired_running
-    # The underlying `tx manager guest start|stop` CLI operation now requires
+    # The underlying `tx guest start|stop` CLI operation now requires
     # its own plan_id (manager.guest.* in lib/manager.sh), independent of
     # this Control Center plan. Carry the one already present in the guest
     # snapshot through so the eventual CLI call can use it; it is not part
@@ -703,7 +703,7 @@ def _run_guest_action(server, job_id: str):
         env["TERNUX_JSON"] = "1"
         env["TERNUX_MANAGER_CLIENT"] = ACTION_CLIENT_ID
         process = subprocess.Popen(
-            [str(cli), "manager", "guest", operation, job["guest"], job["cli_plan_id"],
+            [str(cli), "guest", operation, job["guest"], job["cli_plan_id"],
              "--idempotency-key", job["idempotency_key"]], stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
             start_new_session=True,

@@ -26,7 +26,7 @@ release package.
 
 The manager CLI remains usable when the optional UI or socket service is
 stopped. Python 3 is optional and required only to run `tx control` or
-`tx manager serve`.
+`tx service serve`.
 The native workspace reserves display `:0`; guest desktop displays begin at
 `:1` and are allocated independently. See
 [display allocation ADR](ADR/0005-native-display-allocation.md).
@@ -34,7 +34,7 @@ The native workspace reserves display `:0`; guest desktop displays begin at
 ## Process model
 
 - The manager socket runs in the foreground only when explicitly invoked by
-  `tx manager serve`. It binds under the private
+  `tx service serve`. It binds under the private
   `$PREFIX/var/lib/ternux/control/` directory and never opens a TCP port.
 - `tx control` separately starts a temporary HTTP server on `127.0.0.1` and a
   random port. Its session key is held in memory for at most one hour and sent

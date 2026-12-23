@@ -25,6 +25,9 @@ declare -ag TNX_MANAGER_BACKUP_LINES=()
 
 declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.adb]=tnx_manager_adb
+  [manager.app.install]=tnx_manager_op_app_install
+  [manager.app.list]=tnx_manager_op_app_list
+  [manager.app.remove]=tnx_manager_op_app_remove
   [manager.backend.detect]=tnx_manager_op_backend_detect
   [manager.backend.set]=tnx_manager_op_backend_set
   [manager.backend.show]=tnx_manager_op_backend_show
@@ -113,6 +116,9 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
 )
 declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.adb]="Read-only, loopback-only ADB server diagnostic; never invokes adb or changes server state."
+  [manager.app.install]="Install programs for the Termux desktop from Termux's own repositories; downloads files."
+  [manager.app.list]="List the programs offered for the Termux desktop and which of them are installed."
+  [manager.app.remove]="Remove one program of the Termux desktop; its settings are kept."
   [manager.backend.detect]="Detect the GPU backend for this device and select it."
   [manager.backend.set]="Select the GPU backend used by guest desktops."
   [manager.backend.show]="Read the selected GPU backend, renderer and Vulkan state."
@@ -209,6 +215,9 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
 # manager daemon's own start/stop/restart, which a browser tab must not reach.
 declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.adb]="cli,control_center,gtk,tui"
+  [manager.app.install]="cli,control_center,gtk,tui"
+  [manager.app.list]="cli,control_center,gtk,tui"
+  [manager.app.remove]="cli,control_center,gtk,tui"
   [manager.backend.detect]="cli,control_center,gtk,tui"
   [manager.backend.set]="cli,control_center,gtk,tui"
   [manager.backend.show]="cli,control_center,gtk,tui"
@@ -296,6 +305,8 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.workload.list]="cli,control_center,gtk,tui"
 )
 declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
+  [manager.app.install]="mutating"
+  [manager.app.remove]="mutating"
   [manager.backend.detect]="mutating"
   [manager.backend.set]="mutating"
   [manager.backend.update]="mutating"
@@ -346,6 +357,8 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.wallpaper.set]="mutating"
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
+  [manager.app.install]=1
+  [manager.app.remove]=1
   [manager.backend.set]=1
   [manager.backup.remove]=1
   [manager.backup.restore]=1
@@ -386,6 +399,8 @@ declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_COUNT=(
   [manager.wallpaper.set]=1
 )
 declare -Ag TNX_MANAGER_OPERATION_ARGUMENT_KIND=(
+  [manager.app.install]="app-list"
+  [manager.app.remove]="app-name"
   [manager.backend.set]="backend-name"
   [manager.backup.remove]="backup-id"
   [manager.backup.restore]="sha256-manifest"
@@ -451,7 +466,7 @@ tnx_manager_op_cron_enable() { tnx_manager_cron_enable "$1"; }
 #
 # Each handler delegates to the exact same tnx_cmd_* function `tx <command>`
 # runs, so there is one implementation and one JSON shape per command, not a
-# manager-specific fork of it. `tx manager ...` only sources lib/manager.sh
+# manager-specific fork of it. `tx ...` only sources lib/manager.sh
 # (bin/ternux maps the whole manager/web/gui/tui family to it), so each
 # handler loads its own library on demand rather than making every manager
 # invocation pay for every library up front.
@@ -620,14 +635,14 @@ _tnx_manager_guest_install_check() {
   local name="$1" workloads="$2" unattended="${3:-}" item seen=","
   local -a items=()
   tnx_distro_known "$name" && tnx_distro_profile "$name" || {
-    tnx_manager_error "INVALID_ARGUMENTS" "No desktop profile named '$name'. See 'tx manager distro list'."
+    tnx_manager_error "INVALID_ARGUMENTS" "No desktop profile named '$name'. See 'tx distro list'."
     return 2
   }
   if [ -n "$workloads" ] && [ "$workloads" != none ]; then
     IFS=, read -r -a items <<< "$workloads"
     for item in "${items[@]}"; do
       [[ " ${TNX_OPTIONAL_ITEMS[*]} " == *" $item "* && "$seen" != *",$item,"* ]] || {
-        tnx_manager_error "INVALID_ARGUMENTS" "Unknown or repeated optional software '$item'. See 'tx manager workload list'."
+        tnx_manager_error "INVALID_ARGUMENTS" "Unknown or repeated optional software '$item'. See 'tx workload list'."
         return 2
       }
       _tnx_manager_workload_fits "$item" "$TNX_DP_FAMILY" || {
@@ -673,6 +688,17 @@ tnx_manager_op_workload_list() {
   tnx_json_add "timestamp" "$( __tnx_ts )"
   tnx_json_add_raw "workloads" "$list]"
   tnx_json_end
+}
+tnx_manager_op_app_list() { _tnx_manager_need tnx_app_list apps && tnx_app_list; }
+tnx_manager_op_app_install() { _tnx_manager_app_change install "$1"; }
+tnx_manager_op_app_remove() { _tnx_manager_app_change remove "$1"; }
+_tnx_manager_app_change() {
+  _tnx_manager_need tnx_app_list apps || return
+  # A wrong name is the caller's mistake, not a failed installation.
+  [ "$1" != remove ] || [[ "$2" != *,* ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Remove one program at a time."; return 2; }
+  TERNUX_JSON=0 tnx_app_check "$2" >/dev/null 2>&1 || { tnx_manager_error "INVALID_ARGUMENTS" "Not a list of different programs that Ternux offers: '$2'. See 'tx app list'."; return 2; }
+  _tnx_manager_idempotent_call "manager.app.$1" "$2" -- \
+    _tnx_manager_captured "manager.app.$1" apps "$2" -- "tnx_app_$1" "$2"
 }
 tnx_manager_op_migrate_apply() { _tnx_manager_idempotent_call manager.migrate.apply "$1" -- tnx_manager_migration_apply "$1"; }
 tnx_manager_op_migrate_recover() { tnx_manager_migration_recover_locked; }
@@ -885,9 +911,9 @@ tnx_manager_running_json() {
 
 _tnx_manager_action() {
   local action="${1:-}" name guests_json="[" first=1 rc count guest_manager=true running_json
-  [ "$#" -ge 1 ] || { tnx_fail "Usage: tx manager status|guests|displays|capabilities [--json]"; return 2; }
+  [ "$#" -ge 1 ] || { tnx_fail "Usage: tx service status | guests | displays | capabilities [--json]"; return 2; }
   shift
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager status|guests|displays|capabilities [--json]"; return 2; }
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx service status | guests | displays | capabilities [--json]"; return 2; }
   case "$action" in
     status)
       rc=0
@@ -974,7 +1000,7 @@ _tnx_manager_action() {
         if [ "${#TNX_MANAGER_GUESTS[@]}" -eq 0 ]; then printf '  No PRoot guests installed.\n'
         else
           for name in "${TNX_MANAGER_GUESTS[@]}"; do
-            if tnx_distro_known "$name"; then tnx_print_two_col "$name" "desktop profile · display :$(tnx_distro_display "$name")" "$TNX_CC"
+            if tnx_distro_known "$name"; then tnx_print_two_col "$name" "$([ "${running_map[$name]:-0}" = 1 ] && printf running || printf stopped) · desktop profile · display :$(tnx_distro_display "$name")" "$TNX_CC"
             else tnx_print_two_col "$name" 'shell guest' "$TNX_CC"; fi
           done
         fi
@@ -1018,7 +1044,7 @@ _tnx_manager_action() {
         done
       fi
       ;;
-    *) tnx_fail "Usage: tx manager status|guests|displays|capabilities [--json]"; return 2 ;;
+    *) tnx_fail "Usage: tx service status | guests | displays | capabilities [--json]"; return 2 ;;
   esac
 }
 
@@ -1232,7 +1258,7 @@ tnx_manager_dispatch() {
       }
       ;;
     backup-id)
-      [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Backup ID must be the exact ID from 'tx manager backup'."; return 2; }
+      [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Backup ID must be the exact ID from 'tx backup'."; return 2; }
       ;;
     extension-name)
       [[ "$1" =~ ^[a-z0-9][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Extension name must be a registered extension ID."; return 2; }
@@ -1265,7 +1291,7 @@ tnx_manager_dispatch() {
       ;;
     script-name|script-digest)
       _tnx_schedule_validate_script_name "$1" || { tnx_manager_error "INVALID_ARGUMENTS" "Script name must be a plain file name ending in .sh."; return 2; }
-      [ "$kind" = script-name ] || [[ "$2" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Script digest must be the lowercase SHA-256 digest from 'tx manager schedule scripts'."; return 2; }
+      [ "$kind" = script-name ] || [[ "$2" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Script digest must be the lowercase SHA-256 digest from 'tx schedule scripts'."; return 2; }
       ;;
     guest-name)
       [[ "$1" =~ ^[a-z][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest name must be a lowercase Ternux distro identifier."; return 2; }
@@ -1358,7 +1384,7 @@ tnx_manager_supervisor_running() {
 }
 
 tnx_cmd_manager_start() {
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager start"; return 2; }
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx service start"; return 2; }
   local control_dir; control_dir="$(_tnx_manager_control_dir)"
   local pid_file="$control_dir/managerd-supervisor.pid"
   local supervisor_script="$control_dir/managerd-supervisor.sh"
@@ -1379,16 +1405,16 @@ tnx_cmd_manager_start() {
   rm -f "$pid_file" "$pid_file.identity"
   cat > "$supervisor_script.tmp" <<'TNXMANAGERDSUPERVISOR'
 #!/data/data/com.termux/files/usr/bin/bash
-# Generated by `tx manager start`. Respawns managerd.py on crash with a
+# Generated by `tx service start`. Respawns managerd.py on crash with a
 # bounded restart window; stops cleanly (no respawn) once managerd.py exits
-# 0, which it only does after a deliberate SIGTERM/SIGINT (tx manager stop).
+# 0, which it only does after a deliberate SIGTERM/SIGINT (tx service stop).
 #
 # TERM/INT are trapped rather than left at their default disposition: a
 # raw process-group signal would hit this script and managerd.py at the
 # same instant, and a plain bash with no trap dies from the default
 # disposition immediately, possibly before it has reaped the child it
 # just signalled -- in a container without a reaping init, that leaves a
-# zombie `tx manager stop` cannot distinguish from "still running" for an
+# zombie `tx service stop` cannot distinguish from "still running" for an
 # indeterminate time. Trapping and explicitly `wait`-ing makes this
 # script the one that reaps its own child before it exits, every time.
 proc_start_identity() { awk '{ sub(/^.*\) /, ""); print $20 }' "/proc/$1/stat" 2>/dev/null; }
@@ -1462,7 +1488,7 @@ TNXMANAGERDSUPERVISOR
 }
 
 tnx_cmd_manager_stop() {
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager stop"; return 2; }
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx service stop"; return 2; }
   local control_dir; control_dir="$(_tnx_manager_control_dir)"
   local pid_file="$control_dir/managerd-supervisor.pid"
   local identity_file="$pid_file.identity"
@@ -1504,7 +1530,7 @@ tnx_cmd_manager_stop() {
 }
 
 tnx_cmd_manager_restart() {
-  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager restart"; return 2; }
+  [ "$#" -eq 0 ] || { tnx_fail "Usage: tx service restart"; return 2; }
   tnx_cmd_manager_stop
   sleep 1
   tnx_cmd_manager_start
@@ -1515,7 +1541,7 @@ _tnx_manager_boot_script_path() { printf '%s\n' "$HOME/.termux/boot/10-ternux-ma
 tnx_cmd_manager_boot() {
   local action="${1:-}"
   [ "$#" -eq 1 ] && [[ "$action" =~ ^(enable|disable|status)$ ]] || {
-    tnx_fail "Usage: tx manager boot enable|disable|status"
+    tnx_fail "Usage: tx boot enable|disable|status"
     return 2
   }
   local script; script="$(_tnx_manager_boot_script_path)"
@@ -1525,7 +1551,7 @@ tnx_cmd_manager_boot() {
       cat > "$script.tmp" <<'TNXMANAGERBOOT'
 #!/data/data/com.termux/files/usr/bin/bash
 # Ternux: optional Termux:Boot autostart for the manager service.
-# Generated by `tx manager boot enable`; removed by `tx manager boot disable`.
+# Generated by `tx boot enable`; removed by `tx boot disable`.
 # A safe no-op if the Termux:Boot app is not installed (nothing calls this
 # file in that case) or if Ternux is missing/broken (checked explicitly
 # below rather than only relying on exec's own failure).
@@ -1535,7 +1561,7 @@ export PATH="$PREFIX/bin:$PATH"
 log_dir="$PREFIX/tmp/ternux"
 mkdir -p "$log_dir" 2>/dev/null
 # Also start cronie's crond if it is already installed (SCHED-001): any
-# scheduled job enabled through `tx manager cron`/`schedule enable` only
+# scheduled job enabled through `tx cron`/`schedule enable` only
 # fires after a reboot if crond itself is running again, and Termux:Boot
 # does not restart it on its own. This never installs cronie -- only
 # starts the daemon when it is already present, matching
@@ -1547,7 +1573,7 @@ if command -v crond >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1; then
   crond >/dev/null 2>&1
 fi
 [ -x "$PREFIX/bin/ternux" ] || exit 0
-exec "$PREFIX/bin/ternux" manager start >>"$log_dir/managerd-boot.log" 2>&1
+exec "$PREFIX/bin/ternux" service start >>"$log_dir/managerd-boot.log" 2>&1
 TNXMANAGERBOOT
       chmod 0700 "$script.tmp" && mv -f "$script.tmp" "$script" || {
         tnx_fail "Could not write boot script."
@@ -1646,10 +1672,20 @@ tnx_cmd_gui() {
   # for users who never run `tx gui`.
   local -a _tnx_gui_missing_pkgs=()
   mapfile -t _tnx_gui_missing_pkgs < <(tnx_native_gui_missing_packages)
+  # A first launch gets the same browser and package manager as the installer
+  # sets up. Once the desktop is there, what else is on it is the user's choice.
+  local -a _tnx_gui_apps=()
+  if [ "${#_tnx_gui_missing_pkgs[@]}" -gt 0 ] && _tnx_manager_need tnx_app_base_missing apps; then
+    mapfile -t _tnx_gui_apps < <(tnx_app_base_missing)
+  fi
   if [ "${#_tnx_gui_missing_pkgs[@]}" -gt 0 ] &&
-     tnx_confirm "tx gui needs ${_tnx_gui_missing_pkgs[*]}. Install now?" yes; then
+     tnx_confirm "tx gui needs ${_tnx_gui_missing_pkgs[*]}.${_tnx_gui_apps[*]:+ It comes with ${_tnx_gui_apps[*]}.} Install now?" yes; then
     # The checks below name whatever is still missing.
     tnx_native_gui_install_packages "${_tnx_gui_missing_pkgs[@]}" || true
+    local _tnx_gui_app
+    for _tnx_gui_app in "${_tnx_gui_apps[@]}"; do
+      tnx_termux_pkg install -y "$_tnx_gui_app" || tnx_warn "Could not install $_tnx_gui_app. Try again later with: tx app install $_tnx_gui_app"
+    done
   fi
   if ! command -v python3 >/dev/null 2>&1; then
     tnx_fail "The native GUI needs Python 3. Install it with: pkg install python"
@@ -1880,6 +1916,39 @@ _tnx_manager_command_failed() {
   tnx_manager_error "$code" "$1" "$2"
 }
 
+# How `tx COMMAND` reaches the typed operations (bin/ternux). The `tx manager`
+# spelling of earlier releases goes straight to tnx_cmd_manager and stays valid:
+# boot scripts and crontabs written by those releases contain it.
+tnx_manager_command_line() {
+  local command="$1"; shift
+  case "$command:$#:${1:-}" in
+    # tx start|stop|restart|status are the desktops; the optional background
+    # service of the manager has a name of its own.
+    service:0:) set -- status ;;&
+    service:*)
+      case "${1:-}" in
+        status|start|stop|restart|serve) command="$1"; shift ;;
+        *) tnx_fail "Usage: tx service [status|start|stop|restart|serve]"; return 2 ;;
+      esac
+      ;;
+    guest:0:|guest:1:list) command=guests; set -- ;;
+    workload:0:|schedule:0:) set -- list ;;
+    boot:0:) set -- status ;;
+    backup:1:list|ssh:1:status|cron:1:list|cron:1:status) set -- ;;
+    # Without a plan ID this is a person at a prompt, who gets the ordinary
+    # commands with their own questions. A program always has to send the plan.
+    guest:2:start|guest:2:stop|guest:2:restart|guest:2:uninstall)
+      if [ -z "${TERNUX_MANAGER_CLIENT:-}" ]; then
+        if [ "$1" = uninstall ]; then
+          _tnx_manager_need tnx_cmd_distro distro && tnx_json_guard _tnx_manager_command_failed tnx_cmd_distro uninstall "$2"
+        else tnx_json_guard _tnx_manager_command_failed "tnx_cmd_$1" "$2"; fi
+        return
+      fi
+      ;;
+  esac
+  tnx_cmd_manager "$command" "$@"
+}
+
 tnx_cmd_manager() {
   # `serve` replaces this process, so nothing would run after it.
   if [ "${1:-}" = serve ]; then _tnx_manager_command "$@"; return $?; fi
@@ -1893,7 +1962,7 @@ _tnx_manager_command() {
   # is the Termux user. Unset, so a process started from here is the CLI again.
   local action="${1:-}" operation="" client="${TERNUX_MANAGER_CLIENT:-cli}"
   unset TERNUX_MANAGER_CLIENT
-  [ -n "$action" ] || { tnx_fail "Usage: tx manager status|guests|displays|capabilities [--json]"; return 2; }
+  [ -n "$action" ] || { tnx_fail "Usage: tx service status | guests | displays | capabilities [--json]"; return 2; }
   shift || true
   case "$action" in
     migrate)
@@ -1904,7 +1973,7 @@ _tnx_manager_command() {
         operation=manager.migrate.apply
         shift
       else
-        tnx_fail "Usage: tx manager migrate --apply sha256:PLAN_ID [--idempotency-key KEY] | --recover"
+        tnx_fail "Usage: tx migrate --apply sha256:PLAN_ID [--idempotency-key KEY] | --recover"
         return 2
       fi
       ;;
@@ -1913,24 +1982,24 @@ _tnx_manager_command() {
       else
         case "$1" in
           recover|create)
-            [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager backup [create|recover|restore --apply sha256:MANIFEST_HASH]"; return 2; }
+            [ "$#" -eq 1 ] || { tnx_fail "Usage: tx backup [create|recover|restore --apply sha256:MANIFEST_HASH]"; return 2; }
             operation="manager.backup.$1"
             shift
             ;;
           restore)
             { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [ "$2" = --apply ] || {
-              tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]"
+              tnx_fail "Usage: tx backup restore --apply sha256:MANIFEST_HASH [--idempotency-key KEY]"
               return 2
             }
             operation=manager.backup.restore
             shift 2
             ;;
           remove)
-            [ "$#" -eq 2 ] || { tnx_fail "Usage: tx manager backup remove BACKUP_ID"; return 2; }
+            [ "$#" -eq 2 ] || { tnx_fail "Usage: tx backup remove BACKUP_ID"; return 2; }
             operation=manager.backup.remove
             shift
             ;;
-          *) tnx_fail "Usage: tx manager backup [create|recover|restore --apply sha256:MANIFEST_HASH|remove BACKUP_ID]"; return 2 ;;
+          *) tnx_fail "Usage: tx backup [create|recover|restore --apply sha256:MANIFEST_HASH|remove BACKUP_ID]"; return 2 ;;
         esac
       fi
       ;;
@@ -1939,16 +2008,16 @@ _tnx_manager_command() {
       else
         case "$1" in
           start|stop)
-            [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager ssh [start|stop|enroll --key PUBLIC_KEY]"; return 2; }
+            [ "$#" -eq 1 ] || { tnx_fail "Usage: tx ssh [start|stop|enroll --key PUBLIC_KEY]"; return 2; }
             operation="manager.ssh.$1"
             shift
             ;;
           enroll)
-            [ "$#" -eq 3 ] && [ "$2" = --key ] || { tnx_fail 'Usage: tx manager ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
+            [ "$#" -eq 3 ] && [ "$2" = --key ] || { tnx_fail 'Usage: tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"'; return 2; }
             operation=manager.ssh.enroll
             shift 2
             ;;
-          *) tnx_fail 'Usage: tx manager ssh [start|stop|enroll --key "ssh-ed25519 AAAA... [comment]"]'; return 2 ;;
+          *) tnx_fail 'Usage: tx ssh [start|stop|enroll --key "ssh-ed25519 AAAA... [comment]"]'; return 2 ;;
         esac
       fi
       ;;
@@ -1957,16 +2026,16 @@ _tnx_manager_command() {
       else
         case "$1" in
           enable|disable)
-            [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx manager cron enable|disable --job backup-create"; return 2; }
+            [ "$#" -eq 3 ] && [ "$2" = --job ] || { tnx_fail "Usage: tx cron enable|disable --job backup-create"; return 2; }
             operation="manager.cron.$1"
             shift 2
             ;;
-          *) tnx_fail "Usage: tx manager cron [enable|disable --job backup-create]"; return 2 ;;
+          *) tnx_fail "Usage: tx cron [enable|disable --job backup-create]"; return 2 ;;
         esac
       fi
       ;;
     boot)
-      [ "$#" -eq 1 ] && [[ "$1" =~ ^(enable|disable|status)$ ]] || { tnx_fail "Usage: tx manager boot enable|disable|status"; return 2; }
+      [ "$#" -eq 1 ] && [[ "$1" =~ ^(enable|disable|status)$ ]] || { tnx_fail "Usage: tx boot enable|disable|status"; return 2; }
       operation="manager.boot.$1"
       shift
       ;;
@@ -1977,7 +2046,7 @@ _tnx_manager_command() {
         set -- "${@:1:$#-1}"
       fi
       if [ "${1:-}" = install ]; then
-        local _in_usage="Usage: tx manager guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]"
+        local _in_usage="Usage: tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]"
         local _in_name="${2:-}" _in_workloads="" _in_key="" _in_stdin=0
         [ "$#" -ge 2 ] || { tnx_fail "$_in_usage"; return 2; }
         shift 2
@@ -2002,16 +2071,16 @@ _tnx_manager_command() {
         set -- install "$_in_name" "$_in_workloads" ${_in_key:+--idempotency-key "$_in_key"} "$@"
       else
         { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart|uninstall)$ ]] || {
-          tnx_fail "Usage: tx manager guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx manager guests --json')"
+          tnx_fail "Usage: tx guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx guests --json')"
           return 2
         }
       fi
-      # --background creates a durable job polled via 'tx manager job
+      # --background creates a durable job polled via 'tx job
       # status', reserved for start/stop/restart/install (tnx_manager_dispatch's
       # own --job-id allowlist agrees); uninstall is a single bounded call,
       # not multi-minute, so it only ever uses the plain idempotency-key path.
       if [ "$_tnx_background" -eq 1 ] && [ "$1" = uninstall ]; then
-        tnx_fail "Usage: tx manager guest uninstall NAME PLAN_ID [--idempotency-key KEY] (no --background)"
+        tnx_fail "Usage: tx guest uninstall NAME PLAN_ID [--idempotency-key KEY] (no --background)"
         return 2
       fi
       if [ "$_tnx_background" -eq 1 ]; then
@@ -2033,10 +2102,10 @@ _tnx_manager_command() {
         # Text output, whatever the caller asked for: this is the job's log.
         # The passwords travel over the pipe on standard input.
         if [ "$_bg_verb" = install ]; then
-          setsid env LD_LIBRARY_PATH= TERNUX_JSON=0 nohup "$0" manager guest install "$_bg_name" "${_bg_args[@]}" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 \
+          setsid env LD_LIBRARY_PATH= TERNUX_JSON=0 nohup "$0" guest install "$_bg_name" "${_bg_args[@]}" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 \
             < <(printf '%s\n%s\n' "${TERNUX_STARTUP_PASSWORD:-}" "${TERNUX_USER_PASSWORD:-}") 9>&- &
         else
-          setsid env LD_LIBRARY_PATH= TERNUX_JSON=0 nohup "$0" manager guest "$_bg_verb" "$_bg_name" "${_bg_args[@]}" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
+          setsid env LD_LIBRARY_PATH= TERNUX_JSON=0 nohup "$0" guest "$_bg_verb" "$_bg_name" "${_bg_args[@]}" --job-id "$_bg_job" >>"$TERNUX_LOG_DIR/manager-job-$_bg_job.log" 2>&1 </dev/null 9>&- &
         fi
         disown 2>/dev/null || true
         if [ "${TERNUX_JSON:-0}" = 1 ]; then
@@ -2048,7 +2117,7 @@ _tnx_manager_command() {
           tnx_json_add "job_id" "$_bg_job"
           tnx_json_end
         else
-          tnx_ok "Job $_bg_job accepted; check 'tx manager job status $_bg_job'."
+          tnx_ok "Job $_bg_job accepted; check 'tx job status $_bg_job'."
         fi
         return 0
       fi
@@ -2056,19 +2125,19 @@ _tnx_manager_command() {
       shift
       ;;
     job)
-      [ "$#" -eq 2 ] && [[ "$1" =~ ^(status|cancel)$ ]] || { tnx_fail "Usage: tx manager job status|cancel JOB_ID"; return 2; }
+      [ "$#" -eq 2 ] && [[ "$1" =~ ^(status|cancel)$ ]] || { tnx_fail "Usage: tx job status|cancel JOB_ID"; return 2; }
       operation="manager.job.$1"
       shift
       ;;
     workload)
-      [ "$#" -eq 1 ] && [ "$1" = list ] || { tnx_fail "Usage: tx manager workload list"; return 2; }
+      [ "$#" -eq 1 ] && [ "$1" = list ] || { tnx_fail "Usage: tx workload list"; return 2; }
       operation=manager.workload.list
       shift
       ;;
     schedule)
       case "${1:-}" in
         preview)
-          [ "$#" -eq 3 ] && [ "$2" = --schedule ] || { tnx_fail 'Usage: tx manager schedule preview --schedule "CRON"'; return 2; }
+          [ "$#" -eq 3 ] && [ "$2" = --schedule ] || { tnx_fail 'Usage: tx schedule preview --schedule "CRON"'; return 2; }
           operation=manager.schedule.preview
           shift 2
           ;;
@@ -2076,11 +2145,11 @@ _tnx_manager_command() {
           case "${2:-}:$#" in
             :1) operation=manager.schedule.scripts; shift ;;
             approve:4|revoke:3) operation="manager.schedule.scripts.$2"; shift 2 ;;
-            *) tnx_fail "Usage: tx manager schedule scripts [approve NAME sha256:DIGEST | revoke NAME]"; return 2 ;;
+            *) tnx_fail "Usage: tx schedule scripts [approve NAME sha256:DIGEST | revoke NAME]"; return 2 ;;
           esac
           ;;
         list)
-          [ "$#" -eq 1 ] || { tnx_fail "Usage: tx manager schedule list"; return 2; }
+          [ "$#" -eq 1 ] || { tnx_fail "Usage: tx schedule list"; return 2; }
           operation=manager.schedule.list
           shift
           ;;
@@ -2095,11 +2164,11 @@ _tnx_manager_command() {
               --schedule) _scron="${2:-}"; shift; [ "$#" -eq 0 ] || shift ;;
               --timezone) _stz="${2:-}"; shift; [ "$#" -eq 0 ] || shift ;;
               --enabled) _senabled=true; shift ;;
-              *) tnx_fail 'Usage: tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]'; return 2 ;;
+              *) tnx_fail 'Usage: tx schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]'; return 2 ;;
             esac
           done
           [ -n "$_sid" ] && [ -n "$_sname" ] && [ -n "$_sop" ] && [ -n "$_scron" ] || {
-            tnx_fail 'Usage: tx manager schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]'
+            tnx_fail 'Usage: tx schedule create --id ID --name NAME --operation OPERATION_ID --schedule "CRON" [--timezone TZ] [--enabled]'
             return 2
           }
           operation=manager.schedule.create
@@ -2114,23 +2183,23 @@ _tnx_manager_command() {
               --name) _uname="${2:-}"; shift; [ "$#" -eq 0 ] || shift ;;
               --schedule) _ucron="${2:-}"; shift; [ "$#" -eq 0 ] || shift ;;
               --timezone) _utz="${2:-}"; shift; [ "$#" -eq 0 ] || shift ;;
-              *) tnx_fail 'Usage: tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]'; return 2 ;;
+              *) tnx_fail 'Usage: tx schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]'; return 2 ;;
             esac
           done
           [ -n "$_uid" ] && [ -n "$_uname" ] && [ -n "$_ucron" ] || {
-            tnx_fail 'Usage: tx manager schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]'
+            tnx_fail 'Usage: tx schedule update --id ID --name NAME --schedule "CRON" [--timezone TZ]'
             return 2
           }
           operation=manager.schedule.update
           set -- "$_uid" "$_uname" "$_ucron" "$_utz"
           ;;
         enable|disable)
-          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx manager schedule enable|disable --id ID"; return 2; }
+          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx schedule enable|disable --id ID"; return 2; }
           operation="manager.schedule.$1"
           shift 2
           ;;
         remove|history|cancel)
-          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx manager schedule $1 --id ID"; return 2; }
+          [ "$#" -eq 3 ] && [ "$2" = --id ] || { tnx_fail "Usage: tx schedule $1 --id ID"; return 2; }
           operation="manager.schedule.$1"
           shift 2
           ;;
@@ -2140,15 +2209,15 @@ _tnx_manager_command() {
           local _rtrigger=manual
           if [ "$#" -ge 4 ] && [ "$4" = --scheduled ]; then _rtrigger=scheduled; set -- "${@:1:3}" "${@:5}"; fi
           { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = --idempotency-key ]; }; } && [ "$2" = --id ] ||
-            { tnx_fail "Usage: tx manager schedule run --id ID [--idempotency-key KEY]"; return 2; }
+            { tnx_fail "Usage: tx schedule run --id ID [--idempotency-key KEY]"; return 2; }
           operation=manager.schedule.run
           set -- "$3" "$_rtrigger" "${@:4}"
           ;;
-        *) tnx_fail "Usage: tx manager schedule list|preview|create|update|enable|disable|run|cancel|history|remove|scripts"; return 2 ;;
+        *) tnx_fail "Usage: tx schedule list|preview|create|update|enable|disable|run|cancel|history|remove|scripts"; return 2 ;;
       esac
       ;;
     serve)
-      [ "$#" -eq 0 ] || { tnx_fail "Usage: tx manager serve"; return 2; }
+      [ "$#" -eq 0 ] || { tnx_fail "Usage: tx service serve"; return 2; }
       local daemon="${_TNX_LIB_DIR}/managerd.py"
       [ -f "$daemon" ] || { tnx_fail "Manager service is missing: $daemon"; return 69; }
       if ! command -v python3 >/dev/null 2>&1; then
@@ -2157,18 +2226,35 @@ _tnx_manager_command() {
       fi
       exec python3 "$daemon" serve
       ;;
+    app)
+      case "${1:-list}" in
+        list) [ "$#" -le 1 ] || { tnx_fail "Usage: tx app list"; return 2; }; set -- ;;
+        install|remove)
+          local _app_verb="$1" _app_names="" _app_key=""
+          shift
+          if [ "$#" -ge 2 ] && [ "${@: -2:1}" = --idempotency-key ]; then _app_key="${@: -1}"; set -- "${@:1:$#-2}"; fi
+          { [ "$#" -ge 1 ] && { [ "$_app_verb" = install ] || [ "$#" -eq 1 ]; }; } ||
+            { tnx_fail "Usage: tx app install NAME ... | remove NAME [--idempotency-key KEY]"; return 2; }
+          _app_names="$(IFS=,; printf '%s' "$*")"
+          operation="manager.app.$_app_verb"
+          set -- "$_app_names" ${_app_key:+--idempotency-key "$_app_key"}
+          ;;
+        *) tnx_fail "Usage: tx app [list|install NAME ...|remove NAME]"; return 2 ;;
+      esac
+      [ -n "$operation" ] || operation=manager.app.list
+      ;;
     start|stop|restart|status|guests|displays|capabilities|adb|doctor)
       operation="manager.$action"
       ;;
     info|state|benchmark|verify|repair)
       # `repair` changes the installation, so it also takes the optional key.
       [ "$#" -eq 0 ] || { [ "$action" = repair ] && [ "$#" -eq 2 ] && [ "$1" = --idempotency-key ]; } ||
-        { tnx_fail "Usage: tx manager $action"; return 2; }
+        { tnx_fail "Usage: tx $action"; return 2; }
       operation="manager.$action"
       ;;
     backend|distro|extension|gpu|theme|update|wallpaper|profile|logs|storage)
       # Commands that also have their own top-level spelling -- `tx
-      # backend show` and `tx manager backend show` run the same
+      # backend show` and `tx backend show` run the same
       # function, so there is one implementation per command rather than
       # a manager-specific fork. Interactive verbs (`logs tail|view`, `distro
       # shell|root|exec`) have no typed form: they need a terminal.
@@ -2189,12 +2275,12 @@ _tnx_manager_command() {
           if [ "$_count" -eq 1 ]; then set -- "$1" "$2" "" "${@:3}"; _count=2; fi
           ;;
         *)
-          tnx_fail "Usage: tx manager backend show|detect|update|set NAME | distro list|search TEXT|image-install IMAGE [NAME] | extension list|install NAME|repair NAME|remove NAME | gpu show | theme show|list|set NAME | update check|run | wallpaper list|current|refresh|set NAME | profile show|list|load NAME|save NAME|compare NAME | logs list|show|clear | storage status|list|grant DIR|revoke DIR|policy MODE"
+          tnx_fail "Usage: tx backend show|detect|update|set NAME | distro list|search TEXT|image-install IMAGE [NAME] | extension list|install NAME|repair NAME|remove NAME | gpu show | theme show|list|set NAME | update check|run | wallpaper list|current|refresh|set NAME | profile show|list|load NAME|save NAME|compare NAME | logs list|show|clear | storage status|list|grant DIR|revoke DIR|policy MODE"
           return 2
           ;;
       esac
       [ "$_count" -eq "$_want" ] && { [ "$_keyed" -eq 0 ] || [[ "$_hint" == *--idempotency-key* ]]; } ||
-        { tnx_fail "Usage: tx manager $action $_verb$_hint"; return 2; }
+        { tnx_fail "Usage: tx $action $_verb$_hint"; return 2; }
       operation="manager.$action.${_verb//-/_}"
       shift
       ;;
@@ -2270,7 +2356,7 @@ tnx_manager_migration_recover_locked() {
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
     tnx_json_object "manager.migrate.recover" "ok" "recovered" "$had_pending"
   else
-    tnx_ok "Interrupted display migration journals recovered. Review 'tx manager displays --json'."
+    tnx_ok "Interrupted display migration journals recovered. Review 'tx displays --json'."
   fi
 }
 
@@ -2297,7 +2383,7 @@ tnx_manager_migration_pending() {
 tnx_manager_migration_apply() {
   local expected="$1" lock_fd journal registry name state_dir rc=0 current_lifecycle
   local -a names=()
-  [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx manager migrate --apply sha256:PLAN_ID"; return 2; }
+  [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx migrate --apply sha256:PLAN_ID"; return 2; }
   tnx_has_cmd flock || { tnx_fail "Display migration needs flock; install util-linux."; return 69; }
   [ ! -L "$TERNUX_STATE_DIR/migrations" ] || { tnx_fail "Migration journal path must not be a symlink."; return 1; }
   mkdir -p "$TERNUX_STATE_DIR/migrations" || return 1
@@ -2306,7 +2392,7 @@ tnx_manager_migration_apply() {
   tnx_manager_migration_recover || { exec {lock_fd}>&-; tnx_fail "Interrupted migration recovery failed; no new migration was started."; return 1; }
   tnx_manager_load_guests || { rc=$?; exec {lock_fd}>&-; tnx_fail "Could not read installed guests (code $rc)."; return 1; }
   TERNUX_DISPLAY_MIGRATION_LOCK_HELD=1 tnx_manager_displays_json >/dev/null || { exec {lock_fd}>&-; tnx_fail "Could not compute the current migration plan."; return 1; }
-  [ "sha256:$TNX_MANAGER_PLAN_ID" = "$expected" ] || { exec {lock_fd}>&-; tnx_fail "Migration plan is stale. Re-run 'tx manager displays --json' and review the new plan_id."; return 1; }
+  [ "sha256:$TNX_MANAGER_PLAN_ID" = "$expected" ] || { exec {lock_fd}>&-; tnx_fail "Migration plan is stale. Re-run 'tx displays --json' and review the new plan_id."; return 1; }
   [ "${#TNX_MANAGER_MOVE_NAMES[@]}" -gt 0 ] || { exec {lock_fd}>&-; tnx_fail "No saved display assignments need migration."; return 1; }
   [ "${#TNX_MANAGER_BLOCKED_NAMES[@]}" -eq 0 ] || { exec {lock_fd}>&-; tnx_fail "Migration is blocked for: ${TNX_MANAGER_BLOCKED_NAMES[*]}. Stop managed sessions and clear blockers before retrying."; return 1; }
   names=("${TNX_MANAGER_MOVE_NAMES[@]}")
@@ -2358,6 +2444,6 @@ tnx_manager_migration_apply() {
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
     tnx_json_object "manager.migrate.apply" "ok" "plan_id" "$expected" "migrated_guest_count" "${#names[@]}"
   else
-    tnx_ok "Migrated ${#names[@]} stopped guest assignment(s). Review with 'tx manager displays --json'."
+    tnx_ok "Migrated ${#names[@]} stopped guest assignment(s). Review with 'tx displays --json'."
   fi
 }

@@ -101,7 +101,7 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backend.detect','manager.backend.set','manager.backend.show','manager.backend.update','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.distro.image_install','manager.distro.list','manager.distro.search','manager.doctor','manager.extension.install','manager.extension.list','manager.extension.remove','manager.extension.repair','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.cancel','manager.job.status','manager.logs.clear','manager.logs.list','manager.logs.show','manager.migrate.apply','manager.migrate.recover','manager.profile.compare','manager.profile.list','manager.profile.load','manager.profile.save','manager.profile.show','manager.repair','manager.restart','manager.schedule.cancel','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.history','manager.schedule.list','manager.schedule.preview','manager.schedule.remove','manager.schedule.run','manager.schedule.scripts','manager.schedule.scripts.approve','manager.schedule.scripts.revoke','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.grant','manager.storage.list','manager.storage.policy','manager.storage.revoke','manager.storage.status','manager.theme.list','manager.theme.set','manager.theme.show','manager.update.check','manager.update.run','manager.verify','manager.wallpaper.current','manager.wallpaper.list','manager.wallpaper.refresh','manager.wallpaper.set','manager.workload.list']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.app.install','manager.app.list','manager.app.remove','manager.backend.detect','manager.backend.set','manager.backend.show','manager.backend.update','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.remove','manager.backup.restore','manager.benchmark','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.distro.image_install','manager.distro.list','manager.distro.search','manager.doctor','manager.extension.install','manager.extension.list','manager.extension.remove','manager.extension.repair','manager.gpu.show','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.info','manager.job.cancel','manager.job.status','manager.logs.clear','manager.logs.list','manager.logs.show','manager.migrate.apply','manager.migrate.recover','manager.profile.compare','manager.profile.list','manager.profile.load','manager.profile.save','manager.profile.show','manager.repair','manager.restart','manager.schedule.cancel','manager.schedule.create','manager.schedule.disable','manager.schedule.enable','manager.schedule.history','manager.schedule.list','manager.schedule.preview','manager.schedule.remove','manager.schedule.run','manager.schedule.scripts','manager.schedule.scripts.approve','manager.schedule.scripts.revoke','manager.schedule.update','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.state','manager.status','manager.stop','manager.storage.grant','manager.storage.list','manager.storage.policy','manager.storage.revoke','manager.storage.status','manager.theme.list','manager.theme.set','manager.theme.show','manager.update.check','manager.update.run','manager.verify','manager.wallpaper.current','manager.wallpaper.list','manager.wallpaper.refresh','manager.wallpaper.set','manager.workload.list']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
@@ -736,7 +736,7 @@ if env TERNUX_STATE_DIR="$TMP/state-migration-start-guard" HOME="$TMP/home-migra
   mkdir -p "$TERNUX_STATE_DIR/migrations/test"
   printf applying > "$TERNUX_STATE_DIR/migrations/test/status"
   if output="$(tnx_cmd_start debian 2>&1)"; then exit 1; fi
-  [[ "$output" == *"tx manager migrate --recover"* ]]
+  [[ "$output" == *"tx migrate --recover"* ]]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'guest start is blocked while an interrupted migration journal needs recovery'; else not_ok 'guest start is blocked while an interrupted migration journal needs recovery'; fi
 
@@ -1372,7 +1372,7 @@ if env TERNUX_STATE_DIR="$TMP/state-boot-crond" HOME="$TMP/home-boot-crond" bash
   grep -q "pgrep -x crond" "$script" || exit 1
   grep -n "crond >/dev/null 2>&1\$" "$script" | grep -q "." || exit 1
   grep -n "crond >/dev/null 2>&1\$" "$script" | cut -d: -f1 > "$2/crond-line"
-  grep -n "exec .*manager start" "$script" | cut -d: -f1 > "$2/exec-line"
+  grep -n "exec .*service start" "$script" | cut -d: -f1 > "$2/exec-line"
   [ "$(cat "$2/crond-line")" -lt "$(cat "$2/exec-line")" ] || exit 1
 ' _ "$ROOT" "$TMP"; then ok 'tx manager boot enable also starts crond on reboot if cronie is already installed, before starting the manager service'; else not_ok 'tx manager boot enable also starts crond on reboot if cronie is already installed, before starting the manager service'; fi
 
@@ -1523,7 +1523,7 @@ if env TERNUX_STATE_DIR="$TMP/state-runs" HOME="$TMP/home-runs" PREFIX="$TMP/pre
   crontab() { if [ "$1" = -l ]; then cat "$store" 2>/dev/null; else cat > "$store"; fi; }
   states() { tnx_cmd_manager schedule history --id job | python3 -c "import json,sys; print(*[r[\"trigger\"]+\":\"+r[\"state\"] for r in json.load(sys.stdin)[\"runs\"]])"; }
   tnx_cmd_manager schedule create --id job --name N --operation manager.backup.create --schedule "0 4 * * *" --timezone Etc/GMT+5 --enabled >/dev/null || exit 1
-  grep -q "/bin/ternux manager schedule run --id job --scheduled >>" "$store" || exit 1
+  grep -q "/bin/ternux schedule run --id job --scheduled >>" "$store" || exit 1
   [ -z "$(states)" ] || exit 1
   handler() { [ ! -e "$HOME/fail" ]; }
   TNX_MANAGER_OPERATION_HANDLER[manager.backup.create]=handler

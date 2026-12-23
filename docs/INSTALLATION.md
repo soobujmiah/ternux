@@ -126,6 +126,19 @@ guarantee that every device supports GPU rendering. The chooser also reports
 detected RAM and free storage; the full profile targets about 14 GB free for
 packages, downloads and build cache.
 
+### The native Termux desktop
+
+The installer also asks whether to set up the native Termux desktop (`tx gui`).
+It runs beside the guests, straight in Termux, and comes with a web browser and
+the Synaptic package manager. If you say yes, a second checklist offers more
+programs from Termux's own repositories: office, graphics, media, mail, editors
+and command-line tools. Choosing Chromium there replaces Firefox. With several
+guests the question comes once.
+
+Nothing here is needed for the guest desktops, and a program that cannot be
+installed does not stop them. Add or remove programs at any time with `tx app
+list`, `tx app install NAME` and `tx app remove NAME`.
+
 ### Method 2 — download, review, then run
 
 Piping `curl` into `bash` is convenient, but for a script that changes your
@@ -389,6 +402,8 @@ bash install.sh --with-llm          # llama.cpp + Vulkan (local AI)
 bash install.sh --with-network      # nmap, tmux (authorised testing only)
 bash install.sh --with-media        # ffmpeg, GIMP, Audacity, ImageMagick
 bash install.sh --with-blender      # Blender + Xvfb for headless EEVEE rendering
+bash install.sh --with-native-gui   # Termux desktop: tx gui, a browser and Synaptic
+bash install.sh --native-apps gimp,vlc-qt  # the same with more Termux programs
 bash install.sh --all               # every optional profile
 bash install.sh --resume            # continue after an interruption
 bash install.sh --version           # show version

@@ -55,11 +55,11 @@ live-check will downgrade a stale `READY` to `FAILED` if the process isn't
 actually running (see the [2026-12-10 device verification entry](../audit/DEVICE-VERIFICATION.md)
 for a real example of this working as designed).
 
-Changing an existing assignment goes through `tx manager migrate --apply
+Changing an existing assignment goes through `tx migrate --apply
 sha256:PLAN_ID`, which previews an exact plan, requires its hash to match
 the *current* registry state (a stale plan is refused), journals the
 pre-migration profile and registry state before writing, and restores that
-journal automatically on failure or (via `tx manager migrate --recover`) on
+journal automatically on failure or (via `tx migrate --recover`) on
 an interrupted write. It never starts or stops a guest itself and refuses to
 touch an active session.
 
@@ -99,7 +99,7 @@ none of them require the others to be running (see
 - **`tx control`** — a loopback-only (`127.0.0.1`, random port, one-hour
   bearer token) browser dashboard, for users who want the Manager from a
   phone browser tab.
-- **`managerd.py`** (optional, via `tx manager start`) — a Unix-socket
+- **`managerd.py`** (optional, via `tx service start`) — a Unix-socket
   status daemon with a strictly read-only protocol (4 operations); supervised
   with crash-restart and optional Termux:Boot autostart. Nothing requires it
   to be running; the CLI always works by calling the core directly.
@@ -109,7 +109,7 @@ none of them require the others to be running (see
 `lib/manager.sh` and its `lib/manager/{adb,backup,ssh,cron}.sh` siblings
 implement a single typed operation registry (`manager.*`): each operation
 has a declared access level (`read-only`/`mutating`) and argument shape,
-enumerable via `tx manager capabilities`. This is the mechanism ADR-0004
+enumerable via `tx capabilities`. This is the mechanism ADR-0004
 generalizes beyond display migration — adding a new read-only domain (e.g.
 `manager.adb`) required zero changes to dispatch or capability-listing code,
 only a registry-table entry. Mutating operations that can destroy state

@@ -24,13 +24,14 @@ SAMPLE = {
     "backup": "20260101T000000Z-1", "id": "nightly", "operation": "manager.doctor", "schedule": "0 3 * * *",
     "timezone": "UTC", "profile": "sample", "key": "ssh-ed25519 AAAA x", "job": "00000000-0000-4000-8000-000000000000",
     "workloads": "git,python", "startup_password": "", "sudo_password": "Secret-1", "enabled": "yes", "script": "job.sh",
+    "apps": "gimp,vlc-qt", "app": "gimp",
 }
 # Only the dispatcher is replaced, so the real command parser runs.
 HARNESS = r'''
 . "$1/lib/manager.sh"
 [ "$2" = catalog ] && { TERNUX_JSON=1 tnx_manager_capabilities; exit; }
 tnx_manager_dispatch() { printf '%s %s\n' "$2" "$1"; }
-shift; _tnx_manager_command "$@"
+shift; tnx_manager_command_line "$@"
 '''
 errors = []
 
@@ -126,8 +127,8 @@ else: print(json.dumps({{"status": "error", "code": "CLIENT_NOT_ALLOWED", "messa
         expect(actions.run("manager.doctor", {}, "tui", cli=cli)["ok"], "a diagnostic with findings was reported as a failed read")
         expect(not actions.run("manager.info", {}, "tui", cli=cli)["ok"], "a refused read was reported as done")
         calls = log.read_text().splitlines()
-        expect(calls[0] == f"gtk manager guest install debian --passwords-stdin --idempotency-key {'k' * 20} --background --json", f"install call: {calls[0]}")
-        expect(calls[1] == "gtk manager job status j1 --json", f"job call: {calls[1]}")
+        expect(calls[0] == f"gtk guest install debian --passwords-stdin --idempotency-key {'k' * 20} --background --json", f"install call: {calls[0]}")
+        expect(calls[1] == "gtk job status j1 --json", f"job call: {calls[1]}")
         expect(Path(f"{log}.in").read_text() == "\n Secret 1 \n", "the two password lines were not sent as typed")
 
 

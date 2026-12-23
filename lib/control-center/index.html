@@ -52,12 +52,12 @@
         <section id="guest-list" class="guest-grid" aria-label="Installed guest workspaces"></section>
         <section class="panel migration-panel" aria-labelledby="migration-title">
           <div class="panel-title"><span class="panel-icon">⇢</span><div><p class="eyebrow">DISPLAY MIGRATION</p><h2 id="migration-title">Read-only preview</h2></div></div>
-          <p class="panel-copy">This preview is read-only. Apply a reviewed plan with “Apply the display migration” below or <code>tx manager migrate --apply</code> in Termux; the manager rechecks current state and records the change.</p>
+          <p class="panel-copy">This preview is read-only. Apply a reviewed plan with “Apply the display migration” below or <code>tx migrate --apply</code> in Termux; the manager rechecks current state and records the change.</p>
           <div id="migration-list" class="migration-list" aria-live="polite"><span>Waiting for display status…</span></div>
         </section>
 
         <section class="section-head">
-          <div><p class="eyebrow">SAME OPERATIONS AS <code>tx manager</code></p><h2>Operations</h2></div>
+          <div><p class="eyebrow">SAME OPERATIONS AS <code>tx</code></p><h2>Operations</h2></div>
           <input id="operation-filter" class="operation-filter" type="search" placeholder="Filter operations" aria-label="Filter operations" />
         </section>
         <div id="operation-notice" class="notice" role="status" aria-live="polite">Loading operations…</div>
@@ -67,13 +67,13 @@
           <article class="panel">
             <div class="panel-title"><span class="panel-icon">⌘</span><div><p class="eyebrow">QUICK COMMANDS</p><h2>Manage from Termux</h2></div></div>
             <p class="panel-copy">Start or stop a desktop guest from its card. Ternux shows the current state and asks you to confirm the exact action first.</p>
-            <div class="command-row"><code>tx manager status --json</code><button data-copy="tx manager status --json" aria-label="Copy status command">COPY</button></div>
-            <div class="command-row"><code>tx manager displays --json</code><button data-copy="tx manager displays --json" aria-label="Copy display command">COPY</button></div>
+            <div class="command-row"><code>tx service status --json</code><button data-copy="tx service status --json" aria-label="Copy status command">COPY</button></div>
+            <div class="command-row"><code>tx displays --json</code><button data-copy="tx displays --json" aria-label="Copy display command">COPY</button></div>
             <div class="command-row"><code>tx doctor --json</code><button data-copy="tx doctor --json" aria-label="Copy diagnostics command">COPY</button></div>
           </article>
           <article class="panel info-panel">
             <div class="panel-title"><span class="panel-icon">i</span><div><p class="eyebrow">ABOUT THIS VIEW</p><h2>One manager, four clients</h2></div></div>
-            <p>Everything here runs the same <code>tx manager</code> operation as the CLI, the terminal UI and the native window. Anything that changes the device asks you first. Passwords, Android permission prompts, removing Ternux itself and the manager service switch stay in Termux.</p>
+            <p>Everything here runs the same <code>tx</code> command as the CLI, the terminal UI and the native window. Anything that changes the device asks you first. Passwords, Android permission prompts, removing Ternux itself and the manager service switch stay in Termux.</p>
             <div class="security-note"><span class="secure-icon">⌑</span><span><b>On-device connection</b><small>Loopback only · no cloud · no LAN listener</small></span></div>
             <a class="text-link" href="https://soobujmiah.github.io/ternux/docs/USAGE.html">Open the Ternux guide <span aria-hidden="true">↗</span></a>
           </article>

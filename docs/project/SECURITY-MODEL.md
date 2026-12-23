@@ -48,7 +48,7 @@ ones, and both are opt-in:
   `Origin` header, a custom CSRF header, and a one-use confirmation token.
   See [SERVICE-ARCHITECTURE.md](SERVICE-ARCHITECTURE.md) for the full
   breakdown.
-- **`tx manager ssh start`**: Termux's own `sshd` defaults to listening on
+- **`tx ssh start`**: Termux's own `sshd` defaults to listening on
   **all** interfaces, not loopback — found and documented by `manager.ssh`'s
   own read-only diagnostic. `ssh start` unconditionally overrides this with
   `-o ListenAddress=127.0.0.1`, regardless of what `sshd_config` says, and
@@ -118,7 +118,7 @@ hardware device access the selected backend already requires.)
 guard above actually fires (see the "PRoot login bind adversarial checks"
 section); `tx doctor` reports the current shared-storage mode and grant
 count so exposure is visible to the user, not just inferable from `tx
-manager storage status`.
+storage status`.
 
 A feature must not silently add a HOME, storage, device, socket, or credential
 bind outside this one function. Shared storage defaults and existing

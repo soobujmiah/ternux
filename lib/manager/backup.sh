@@ -180,14 +180,14 @@ tnx_manager_backup_create() {
     tnx_json_add "manifest_hash" "sha256:$manifest_hash"
     tnx_json_end
   else
-    tnx_ok "Created configuration backup '$backup_id' (manifest sha256:$manifest_hash). Restore with: tx manager backup restore --apply sha256:$manifest_hash"
+    tnx_ok "Created configuration backup '$backup_id' (manifest sha256:$manifest_hash). Restore with: tx backup restore --apply sha256:$manifest_hash"
   fi
 }
 
 # ---------------------------------------------------------------------------
 # manager.backup restore (CONSOL-302 mutation, part 2). Mirrors
 # tnx_manager_migration_apply's exact discipline: the caller must pass the
-# manifest hash shown by `tx manager backup --json` for the specific backup
+# manifest hash shown by `tx backup --json` for the specific backup
 # being restored (a stale or wrong hash is refused, same as a stale display
 # migration plan_id), every file about to be overwritten is journaled first
 # so a failure partway can roll back, and any guest whose distros/NAME/profile
@@ -247,7 +247,7 @@ tnx_manager_backup_recover_pending() {
 
 tnx_manager_backup_restore() {
   local expected="${1:-}" helper="$(dirname "${BASH_SOURCE[0]}")/backup_restore.py" result
-  [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx manager backup restore --apply sha256:MANIFEST_HASH"; return 2; }
+  [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]] || { tnx_fail "Usage: tx backup restore --apply sha256:MANIFEST_HASH"; return 2; }
   tnx_has_cmd python3 || { tnx_fail "Python 3 is required for secure backup restore."; return 69; }
   [ -f "$helper" ] && [ ! -L "$helper" ] || { tnx_fail "Secure backup restore helper is unavailable."; return 69; }
   result="$(python3 "$helper" "$TERNUX_STATE_DIR" "$expected" 2>&1)" || { tnx_fail "$result"; return 1; }
@@ -264,7 +264,7 @@ tnx_manager_backup_restore() {
 # ---------------------------------------------------------------------------
 # manager.backup remove (mutation). Permanently deletes one backup archive
 # by its exact ID (the directory name under config-backups/, the same
-# identifier `tx manager backup --json`'s `backups[].id` reports -- this is
+# identifier `tx backup --json`'s `backups[].id` reports -- this is
 # NOT the manifest hash `restore --apply` takes). Does not touch any other
 # backup or any guest's live configuration; it only ever removes the one
 # named archive directory, under the same flock discipline `backup create`
@@ -273,7 +273,7 @@ tnx_manager_backup_restore() {
 tnx_manager_backup_remove() {
   local id="$1" backup_root="$TERNUX_STATE_DIR/config-backups" target lock_fd
   [[ "$id" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]] || {
-    tnx_fail "Usage: tx manager backup remove BACKUP_ID (an id from 'tx manager backup --json')"
+    tnx_fail "Usage: tx backup remove BACKUP_ID (an id from 'tx backup --json')"
     return 2
   }
   [ ! -L "$backup_root" ] && [ -d "$backup_root" ] || {

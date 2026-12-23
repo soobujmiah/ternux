@@ -65,11 +65,10 @@ found = [name for name in forbidden if name in source]
 if found:
     print(f"FAIL: the terminal UI reaches past the manager API: {', '.join(found)}")
     sys.exit(1)
-# Every subprocess invocation must go through the ternux CLI helpers.
-for call in re.findall(r"subprocess\.run\(\s*\[([^\]]*)\]", source, re.S):
-    if "cli_path()" not in call:
-        print(f"FAIL: a subprocess call does not go through cli_path(): {call.strip()[:80]}")
-        sys.exit(1)
+# Every command runs through the runner the other clients use as well.
+if "subprocess" in source or "os.system" in source or "manager_actions.run(" not in source:
+    print("FAIL: the terminal UI starts commands by itself")
+    sys.exit(1)
 PY
 [ $? -eq 0 ] || fail "the terminal UI bypasses the manager API" ""
 
@@ -118,7 +117,9 @@ if pid == 0:
     os.execvp("bash", ["bash", f"{root}/bin/ternux", "tui"])
 
 os.set_blocking(fd, False)
-chunks, deadline, quit_sent = [], time.time() + 20, False
+# One tab after another, then out.
+chunks, deadline, keys = [], time.time() + 20, [(3, b"5"), (6, b"8"), (7, b"q")]
+start = time.time()
 while time.time() < deadline:
     ready, _, _ = select.select([fd], [], [], 0.5)
     if ready:
@@ -129,10 +130,9 @@ while time.time() < deadline:
         if not data:
             break
         chunks.append(data)
-    if not quit_sent and time.time() > deadline - 13:
+    if keys and time.time() > start + keys[0][0]:
         try:
-            os.write(fd, b"q")
-            quit_sent = True
+            os.write(fd, keys.pop(0)[1])
         except OSError:
             break
 os.close(fd)
@@ -144,10 +144,16 @@ text = b"".join(chunks).decode("utf-8", "replace")
 print(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][B0]", "", text))
 PY
 )"
-for needle in 'WORKSTATION IN YOUR POCKET' 'GUESTS' 'MANAGER SERVICE' 'SSH' 'BACKUP' 'SCHEDULED JOBS' 'ALL OPERATIONS' '▸ Overview'; do
+for needle in 'WORKSTATION IN YOUR POCKET' '1 Desktops' 'GUESTS' '5 Services' 'LOCAL SERVICE' 'SSH server' 'ALL OPERATIONS' '▸ Overview'; do
   printf '%s' "$frame" | grep -q "$needle" ||
     fail "the terminal UI did not render '$needle'" "$(printf '%s' "$frame" | tail -c 600)"
 done
+
+# Without a terminal it says what to use instead of failing in curses.
+out="$(python3 "$ROOT/lib/ternux-tui.py" 2>&1 </dev/null)" && fail "tx tui without a terminal reported success"
+[[ "$out" == *"needs a terminal"* ]] || fail "tx tui without a terminal did not say so" "$out"
+
+python3 "$ROOT/tests/tui_screen.py" || fail "the terminal UI's own behaviour tests failed"
 
 echo "tx tui dependency checks, usage validation and help entry passed"
 echo "tx tui reaches guest state only through the typed manager API"

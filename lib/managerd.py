@@ -86,7 +86,7 @@ def load_operation_catalog() -> dict[str, str]:
     env["TERNUX_JSON"] = "1"
     try:
         completed = subprocess.run(
-            [cli_path(), "manager", "capabilities", "--json"],
+            [cli_path(), "capabilities", "--json"],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -138,7 +138,7 @@ def handle_payload(payload: bytes) -> bytes:
             raise ValueError("INVALID_FRAMING")
         request = json.loads(payload[:-1].decode("utf-8"), object_pairs_hook=strict_json_object)
         request_id, operation = validate_request(request)
-        command = [cli_path(), "manager", OPERATIONS[operation], "--json"]
+        command = [cli_path(), *(["service", "status"] if operation == "manager.status" else [OPERATIONS[operation]]), "--json"]
         completed = subprocess.run(
             command,
             stdin=subprocess.DEVNULL,
