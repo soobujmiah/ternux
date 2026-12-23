@@ -8,6 +8,7 @@ mkdir -p "$TMP/bin"
 
 cat > "$TMP/payload.sh" <<'PAYLOAD'
 printf 'CODEX_NON_INTERACTIVE=%s\n' "${CODEX_NON_INTERACTIVE:-unset}" > "$CAPTURE"
+if ( : </dev/tty ) 2>/dev/null; then echo 'can ask on the terminal' >> "$CAPTURE"; fi
 printf '%s\n' "$@" >> "$CAPTURE"
 PAYLOAD
 cat > "$TMP/bin/curl" <<'CURL'
@@ -49,7 +50,6 @@ grep -Fq '5a8eea5c3716b555fd8e539db7e5b0e7470bcee5693191b4758a0de373624a70' "$RO
 grep -Fq 'tnx_ok "Hermes Agent latest stable release installed' "$ROOT/lib/phases.sh"
 grep -Fq -- '--version v2026.11.2 --no-onboard --verify' "$ROOT/lib/phases.sh"
 grep -Fq -- '--release latest' "$ROOT/lib/phases.sh"
-grep -Fq 'CODEX_NON_INTERACTIVE=1 sh "$installer"' "$ROOT/lib/phases.sh"
 if grep -nE 'curl[^|]*\|[[:space:]]*(bash|sh)' "$ROOT/lib/phases.sh"; then
   echo 'directly executing a remote shell pipeline is forbidden' >&2
   exit 1

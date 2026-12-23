@@ -8,6 +8,8 @@ alt_url: "/bn/docs/release/README.html"
 Every Ternux release has instructions for its exact version. Never substitute
 the current `main` branch or a later installer for a historical release.
 
+- [Ternux v3.6.0 — current release](https://github.com/soobujmiah/ternux/releases/tag/v3.6.0)
+  — its release page has the install command for exactly this version.
 - [Ternux v1.4.0 — historical installation guide](pages/v1.4.0-INSTALLATION.md)
   — source tag `v1.4.0`, commit
   `3e6c07e2afcb5f1e65ecd57af19b0382a948835a`.

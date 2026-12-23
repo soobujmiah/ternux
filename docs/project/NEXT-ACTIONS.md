@@ -29,7 +29,7 @@ alt_url: "/bn/docs/project/NEXT-ACTIONS.html"
    - Sustained-use device testing: desktop lifecycle (start/stop/crash
      recovery), audio, storage under real multi-hour use — **done**, owner
      self-report (DEVICE-002).
-   - APT-channel republication for v3.0.0 — **owner decided 2026-12-16 to
+   - APT-channel republication — **owner decided 2026-12-16 to
      republish**; the channel itself is not live yet (RELEASE-001,
      `IN_PROGRESS`). Do not advertise `pkg install ternux` until it is.
    - ~~`tests/update_transaction.sh`-style update-transaction verification
@@ -37,9 +37,6 @@ alt_url: "/bn/docs/project/NEXT-ACTIONS.html"
      this is not needed**; new installs go straight to v3 (DEVICE-003,
      `DEFERRED`). The local fixture test itself remains as mechanism
      coverage.
-   - A full bn/en documentation A-Z pass, including the long-deferred
-     `docs/audit/` and `docs/project/` Bengali-mirror scope question (ask
-     the owner, don't invent) — still open (DOC-005).
 
 For current state see [release status](RELEASE-STATUS.md),
 [implementation status](IMPLEMENTATION-STATUS.md), and

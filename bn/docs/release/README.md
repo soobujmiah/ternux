@@ -9,6 +9,8 @@ alt_url: "/docs/release/README.html"
 করুন। পুরোনো release বসাতে বর্তমান `main` branch বা পরের installer ব্যবহার
 করবেন না।
 
+- [Ternux v3.6.0 — বর্তমান release](https://github.com/soobujmiah/ternux/releases/tag/v3.6.0)
+  — ঠিক এই version ইনস্টলের কমান্ড release পাতাতেই আছে।
 - [Ternux v1.4.0 — ঐতিহাসিক install guide](pages/v1.4.0-INSTALLATION.md):
   source tag `v1.4.0`, commit
   `3e6c07e2afcb5f1e65ecd57af19b0382a948835a`।

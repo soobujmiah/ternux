@@ -12,8 +12,6 @@ export HOME="$TMP/home" PREFIX="$TMP/prefix" TERNUX_STATE_DIR="$TMP/state" TERNU
 . "$ROOT/lib/phases.sh"
 tnx_distro() { printf '%s\n' debian; }
 tnx_distro_profile() { TNX_DP_FAMILY=apt; }
-tnx_request_microphone_permission() { return 0; }
-tnx_request_camera_permission() { return 0; }
 _tnx_configure_pulse_bridge() { _TNX_PULSE_CHANGED=0; return 0; }
 _tnx_configure_guest_codex_installer_default() { return 0; }
 script_index=0

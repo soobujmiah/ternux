@@ -10,7 +10,6 @@ mkdir -p "$HOME" "$TERNUX_STATE_DIR" "$PREFIX/bin"
 
 tnx_debian_installed() { return 0; }
 tnx_install_guest_cli() { return 0; }
-tnx_request_microphone_permission() { return 0; }
 _tnx_configure_pulse_bridge() { _TNX_PULSE_CHANGED=0; return 0; }
 
 script_num=0

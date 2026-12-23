@@ -5,12 +5,19 @@ lang: "en"
 alt_url: "/bn/docs/project/RELEASE-STATUS.html"
 ---
 
-## Current distribution status
+## Current release
+
+The current release is [v3.6.0](https://github.com/soobujmiah/ternux/releases/tag/v3.6.0).
+Its page has the install command for exactly that version, and `tx update`
+brings an existing installation to it. It replaces v1.4.0 as the latest
+published GitHub release.
+
+## Package channel
 
 The stable Termux APT channel is not yet available. The owner has approved
-republishing for v3.1.0, and the release workflow now has an owner-gated
-stable publication mode. That workflow has not been run to publish the stable
-channel. Until the signed v3.1.0 repository is deployed and independently
+republishing it, and the release workflow has an owner-gated stable
+publication mode, now set to v3.6.0. That workflow has not been run to publish the stable
+channel. Until the signed v3.6.0 repository is deployed and independently
 verified, the pinned source installer remains the supported installation
 route; see the [installation guide](../INSTALLATION.html).
 

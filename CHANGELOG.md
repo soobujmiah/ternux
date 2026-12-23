@@ -12,6 +12,11 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.0] — 2026-12-23
+
+- An installation asks everything before it starts and nothing afterwards. The microphone and camera permission questions came near the end and waited there for an answer; they now come right after "Plan ready", wait at most two minutes each and never stop the installation. `--yes` and runs without a terminal are not asked.
+- `tx mic` and `tx cam` only ask Termux:API for a status: nothing is recorded and no photo is taken. They also no longer report a refused permission as granted.
+- Optional software no longer stops for the guest's sudo password. Celestia and the Stable Diffusion libraries are installed as the guest's root, OpenClaw and Hermes get the packages they need first, and third-party installers run without a terminal to ask on. A Termux package with a changed configuration file keeps the existing one instead of asking.
 - Every operation is now `tx COMMAND`, without `manager` in between: `tx guests`, `tx backup create`, `tx schedule list`, `tx app list`. The native window, the terminal UI and the browser run and show the same commands. `tx start`, `tx stop` and `tx status` stay your desktops; the optional background service is `tx service`. `tx manager COMMAND` still works for existing scripts, crontabs and boot files.
 - `tx tui` is rebuilt. It opens at once, reads only the open tab in the background, and keeps answering while a command runs. Seven tabs for desktops, programs, backups, jobs, services, setup and health, an eighth with every operation and a search, and the `tx` command behind each line.
 - `tx info` is faster: its checks run side by side, and the two graphics probes are remembered for a day unless something they depend on changed (`--refresh` repeats them).

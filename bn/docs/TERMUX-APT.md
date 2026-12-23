@@ -1,6 +1,6 @@
 ---
 title: "টার্নাক্স টার্মাক্স এপিটি সংগ্রহস্থলের বর্তমান অবস্থা"
-description: "টার্নাক্স প্যাকেজ বিতরণ ও v3.1.0 প্রকাশের মালিক-নিয়ন্ত্রিত প্রক্রিয়া।"
+description: "টার্নাক্স প্যাকেজ বিতরণ ও v3.6.0 প্রকাশের মালিক-নিয়ন্ত্রিত প্রক্রিয়া।"
 lang: "bn"
 alt_url: "/docs/TERMUX-APT.html"
 ---
@@ -9,19 +9,19 @@ alt_url: "/docs/TERMUX-APT.html"
 প্রমাণ হিসেবে source tag রাখা হয়েছে। প্রকাশ্য /apt bootstrap, key, index ও
 package path এখনো কার্যকর install পথ নয়; আগে থেকে ইনস্টল করা Ternux অক্ষত।
 
-মালিক ২০২৬-১২-১৬ তারিখে APT পুনঃপ্রকাশের সিদ্ধান্ত দেন এবং Ternux v3.1.0-এর
-জন্য তা পুনরায় নিশ্চিত করেন। Release workflow এখন v3.1.0-এর signed candidate
+মালিক ২০২৬-১২-১৬ তারিখে APT পুনঃপ্রকাশের সিদ্ধান্ত দেন এবং পরে তা
+পুনরায় নিশ্চিত করেন। Release workflow এখন v3.6.0-এর signed candidate
 তৈরি ও যাচাই করতে এবং তিনটি manual mode সমর্থন করে:
 
 - verify-signing: signed candidate তৈরি ও যাচাই করে, কিন্তু প্রকাশ করে না।
 - publish-rc: stable repository অক্ষত রেখে candidate-কে আলাদা /apt-rc পথে প্রকাশ করে।
-- publish-stable: RC channel অক্ষত রেখে signed v3.1.0 repository-কে /apt-এ প্রকাশ করে।
+- publish-stable: RC channel অক্ষত রেখে signed v3.6.0 repository-কে /apt-এ প্রকাশ করে।
   এই mode শুধু repository owner চালাতে পারবেন; আলাদা confirmation input এবং
   সুরক্ষিত apt-release ও github-pages environment approval প্রয়োজন।
 
 এই workflow পরিবর্তন প্রকাশের পথ প্রস্তুত করে; নিজে থেকে কিছু প্রকাশ করে না।
 RC candidate main branch থেকে প্রকাশ করা যায়। Stable publication কেবল
-অপরিবর্তনীয় v3.1.0 tag থেকে repository owner-এর explicit confirmation ও
+অপরিবর্তনীয় v3.6.0 tag থেকে repository owner-এর explicit confirmation ও
 protected environment approval নিয়ে চালানো যাবে। এই পরিবর্তনের অংশ হিসেবে
 stable publication চালানো হয়নি। মালিক স্পষ্টভাবে
 workflow চালিয়ে অনুমোদন না দেওয়া এবং প্রকাশিত key, signed index, package

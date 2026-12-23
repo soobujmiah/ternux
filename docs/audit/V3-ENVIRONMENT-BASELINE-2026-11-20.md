@@ -11,8 +11,8 @@
 - `origin`: `https://github.com/soobujmiah/ternux.git`.
 - `git status --short --branch`: `## main...origin/main`; clean, no untracked non-ignored files.
 - Git history begins with current main and recent commits; local branch is not ahead/behind origin at capture.
-- Tracked paths: 1,791. See [`FILE-INVENTORY.md`](FILE-INVENTORY.md) for path, mode, byte size, and SHA-256 checklist.
-- Ignored local artifacts observed: `.astro/`, `dist/`, `node_modules/`, Python `__pycache__/` directories, and `distro-test-retest.log`. These are not tracked source. Their complete 9,879-path ignored inventory, hashes, and limits is in [`IGNORED-ARTIFACT-INVENTORY.md`](IGNORED-ARTIFACT-INVENTORY.md). No cleanup was performed.
+- Tracked paths: 1,791. See [`FILE-INVENTORY.md`](https://github.com/soobujmiah/ternux/blob/658c8b4f77b4a67f2d2e2a99bb229e2b76999052/docs/audit/FILE-INVENTORY.md) for path, mode, byte size, and SHA-256 checklist.
+- Ignored local artifacts observed: `.astro/`, `dist/`, `node_modules/`, Python `__pycache__/` directories, and `distro-test-retest.log`. These are not tracked source. Their complete 9,879-path ignored inventory, hashes, and limits is in [`IGNORED-ARTIFACT-INVENTORY.md`](https://github.com/soobujmiah/ternux/blob/658c8b4f77b4a67f2d2e2a99bb229e2b76999052/docs/audit/IGNORED-ARTIFACT-INVENTORY.md). No cleanup was performed.
 - Repo contract: [`AI_ASSISTANT.md`](../../AI_ASSISTANT.md). It requests `AGENT_NAVIGATION.md`, but no such file exists in this checkout; this absence is recorded and not silently replaced.
 
 ## Host and available tooling

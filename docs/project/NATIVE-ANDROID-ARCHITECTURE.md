@@ -69,9 +69,9 @@ Mesa" — and fall back to VirGL only in the former case.
 
 ## Camera, microphone, and other Android-bridged features
 
-`tx mic`/`tx cam` (`lib/permissions.sh`) request the corresponding
-Termux:API permission and, where applicable, stream a device's camera/mic
-into the active session. These are Android-API-bridge features, not PRoot
+`tx mic`/`tx cam` (`lib/permissions.sh`) check and request the corresponding
+Termux:API permission; an installation does so once, before its first phase.
+They record nothing and take no photo. These are Android-API-bridge features, not PRoot
 guest features — a guest has no direct hardware access. A direct check
 during this session's related research work (see
 [NATIVE-TERMUX-RESEARCH-ARCHIVE.md](../NATIVE-TERMUX-RESEARCH-ARCHIVE.md))

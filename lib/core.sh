@@ -8,7 +8,7 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.5.0"
+TERNUX_VERSION="3.6.0"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
@@ -603,7 +603,7 @@ _tnx_termux_install_tracked() {
   # both managers — but only when the host is actually apt-based (the
   # option would be meaningless, possibly rejected, on a non-apt backend).
   if _tnx_apt_available; then
-    LD_LIBRARY_PATH= "$manager" install -o APT::Status-Fd=3 "$@" \
+    LD_LIBRARY_PATH= APT_CONFIG="${_TNX_APT_CONFIG:-${APT_CONFIG:-}}" "$manager" install -o APT::Status-Fd=3 "$@" \
       3> >(_tnx_progress_consume_apt_status_fd "$manager install"); rc=$?
   else
     LD_LIBRARY_PATH= "$manager" install "$@"; rc=$?
@@ -623,7 +623,7 @@ tnx_termux_pkg() {
   if [ "$command" = install ]; then
     _tnx_termux_install_tracked pkg "$@"
   else
-    LD_LIBRARY_PATH= pkg "$command" "$@"
+    LD_LIBRARY_PATH= APT_CONFIG="${_TNX_APT_CONFIG:-${APT_CONFIG:-}}" pkg "$command" "$@"
   fi
 }
 
@@ -633,7 +633,7 @@ tnx_termux_apt_get() {
   if [ "$command" = install ]; then
     _tnx_termux_install_tracked apt-get "$@"
   else
-    LD_LIBRARY_PATH= apt-get "$command" "$@"
+    LD_LIBRARY_PATH= APT_CONFIG="${_TNX_APT_CONFIG:-${APT_CONFIG:-}}" apt-get "$command" "$@"
   fi
 }
 tnx_termux_apt_cache() { LD_LIBRARY_PATH= apt-cache "$@"; }

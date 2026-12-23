@@ -5,12 +5,18 @@ lang: "bn"
 alt_url: "/docs/project/RELEASE-STATUS.html"
 ---
 
-## বর্তমান বিতরণ অবস্থা
+## বর্তমান release
 
-Stable Termux APT channel এখনো উপলভ্য নয়। মালিক v3.1.0-এর জন্য পুনঃপ্রকাশ
-অনুমোদন করেছেন এবং release workflow-এ owner-gated stable publication mode
-যোগ করা হয়েছে। তবে stable channel প্রকাশ করতে workflow এখনো চালানো হয়নি।
-Signed v3.1.0 repository deploy ও স্বাধীনভাবে যাচাই না হওয়া পর্যন্ত pinned
+বর্তমান release [v3.6.0](https://github.com/soobujmiah/ternux/releases/tag/v3.6.0)।
+ঠিক ওই version ইনস্টলের কমান্ড সেই পাতাতেই আছে; আগে থেকে ইনস্টল থাকলে
+`tx update` চালালেই এই version আসে। GitHub-এ এর আগের সর্বশেষ release ছিল v1.4.0।
+
+## Package channel
+
+Stable Termux APT channel এখনো উপলভ্য নয়। মালিক পুনঃপ্রকাশ অনুমোদন
+করেছেন এবং release workflow-এ owner-gated stable publication mode আছে, যা এখন
+v3.6.0-এর জন্য ঠিক করা। তবে stable channel প্রকাশ করতে workflow এখনো চালানো হয়নি।
+Signed v3.6.0 repository deploy ও স্বাধীনভাবে যাচাই না হওয়া পর্যন্ত pinned
 source installer-ই সমর্থিত installation পথ; [installation guide](../../docs/INSTALLATION.html) দেখুন।
 
 ## ঐতিহাসিক record

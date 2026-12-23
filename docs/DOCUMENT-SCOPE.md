@@ -171,7 +171,6 @@ refresh it only through its supported synchronization workflow.
 | `docs/project/SCHEDULER-DESIGN.md` | SHARED_REFERENCE | English-only scheduler engineering design — no Bengali mirror by owner policy |
 | `docs/project/SERVICE-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SERVICE-ARCHITECTURE.md` |
 | `docs/project/SYSTEM-ARCHITECTURE.md` | SHARED_REFERENCE | `bn/docs/project/SYSTEM-ARCHITECTURE.md` |
-| `docs/project/V3.1.0-EXECUTION-PLAN.md` | SHARED_REFERENCE | English-only engineering/release plan — no Bengali mirror by owner policy |
 | `docs/project/THEME-ARCHITECTURE.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |
 | `docs/project/ARCHITECTURE-DECISIONS.md` | SHARED_REFERENCE | Missing BN mirror |
 | `docs/project/DEVICE-VERIFICATION.md` | HISTORICAL_RELEASE | Missing BN mirror |
@@ -290,10 +289,6 @@ refresh it only through its supported synchronization workflow.
 | `docs/audit/BINARY-ASSET-AUDIT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/CLI-INSTALLER-THEME-RECONCILIATION-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/DOCS-GOVERNANCE-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
-| `docs/audit/FILE-INVENTORY-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
-| `docs/audit/FILE-INVENTORY.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
-| `docs/audit/FILE-REVIEW-STATUS-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
-| `docs/audit/IGNORED-ARTIFACT-INVENTORY.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/IMPLEMENTATION-DOCUMENTATION-MATRIX.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/NATIVE-MANAGER-AUDIT-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/PHASE-0-AUDIT-SUMMARY-2026-12-02.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |

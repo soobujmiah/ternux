@@ -13,6 +13,8 @@
 . "$(dirname "${BASH_SOURCE[0]}")/detect.sh"
 # shellcheck source=lib/apps.sh
 . "$(dirname "${BASH_SOURCE[0]}")/apps.sh"
+# shellcheck source=lib/permissions.sh
+. "$(dirname "${BASH_SOURCE[0]}")/permissions.sh"
 
 # ---------------------------------------------------------------------------
 # UI fallback stubs (overridden by lib/ui.sh when available)
@@ -1583,152 +1585,11 @@ _tnx_configure_pulse_bridge() {
   return 0
 }
 
-tnx_termux_api_app_installed() { tnx_detect_android_app_installed com.termux.api; }
-
-tnx_request_microphone_permission() {
-  local recorder="termux-microphone-record"
-  local tmpdir="${TMPDIR:-/data/data/com.termux/files/usr/tmp}"
-  local probe_dir probe info="" active=0 attempt output_file record_rc=1
-  _TNX_MIC_PERMISSION_RESULT=unavailable
-
-  if ! tnx_termux_api_app_installed; then
-    tnx_info "Termux:API companion app could not be detected; skipping its optional microphone permission probe. Verify the companion app and Termux API package if microphone capture is needed. Desktop audio remains available through the PulseAudio bridge."
-    return 0
-  fi
-  if ! tnx_has_cmd "$recorder"; then
-    tnx_warn "Termux:API microphone recorder is unavailable; Android microphone permission was not requested."
-    return 0
-  fi
-  if ! tnx_has_cmd timeout; then
-    tnx_warn "The timeout utility is unavailable; skipping the optional microphone permission request."
-    return 0
-  fi
-
-  tnx_info "Checking whether Termux:API microphone permission is already available..."
-  if ! info="$(timeout 3 "$recorder" -i 2>/dev/null)"; then
-    tnx_warn "Termux:API did not answer the microphone status check; skipping the optional permission probe."
-    return 0
-  fi
-  if printf '%s' "$info" | grep -Eq '"isRecording"[[:space:]]*:[[:space:]]*true'; then
-    _TNX_MIC_PERMISSION_RESULT=busy
-    tnx_info "Termux:API is already recording; leaving the existing recording untouched."
-    return 0
-  fi
-
-  probe_dir="$(mktemp -d "$tmpdir/ternux-mic-permission.XXXXXX" 2>/dev/null)" || {
-    tnx_warn "Could not create a private microphone permission probe directory."
-    return 0
-  }
-  probe="$probe_dir/permission.m4a"
-
-  # Termux:API requests RECORD_AUDIO by starting its recorder service. Keep
-  # this permission-only probe private and bounded; never stop a recording
-  # unless the API confirms that its output path is this probe's unique file.
-  timeout 10 "$recorder" -f "$probe" -l 1 >/dev/null 2>&1 && record_rc=0 || true
-  for ((attempt=0; attempt<10; attempt++)); do
-    info="$(timeout 2 "$recorder" -i 2>/dev/null || true)"
-    output_file="$(printf '%s\n' "$info" | sed -n 's/.*"outputFile"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
-    if printf '%s' "$info" | grep -Eq '"isRecording"[[:space:]]*:[[:space:]]*true' &&
-       [ "$output_file" = "$probe" ]; then
-      active=1
-      break
-    fi
-    sleep 0.2
-  done
-
-  if [ "$active" -eq 1 ]; then
-    if "$recorder" -q >/dev/null 2>&1; then
-      _TNX_MIC_PERMISSION_RESULT=granted
-      tnx_ok "Termux:API microphone permission is available; the permission probe was stopped."
-    else
-      _TNX_MIC_PERMISSION_RESULT=granted
-      tnx_warn "Microphone permission was confirmed, but the temporary API recording did not stop cleanly."
-    fi
-  else
-    # A one-second API recording may complete before the first status poll.
-    # If it is still active, stop it only after matching our unique output path.
-    info="$(timeout 2 "$recorder" -i 2>/dev/null || true)"
-    output_file="$(printf '%s\n' "$info" | sed -n 's/.*"outputFile"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
-    if printf '%s' "$info" | grep -Eq '"isRecording"[[:space:]]*:[[:space:]]*true' &&
-       [ "$output_file" = "$probe" ]; then
-      timeout 2 "$recorder" -q >/dev/null 2>&1 || true
-      active=1
-    fi
-    if [ "$active" -eq 1 ]; then
-      _TNX_MIC_PERMISSION_RESULT=granted
-      tnx_ok "Termux:API microphone permission is available; the permission probe was stopped."
-    elif [ "$record_rc" -eq 0 ] && [ -s "$probe" ]; then
-      _TNX_MIC_PERMISSION_RESULT=granted
-      # A one-second capture can finish before the first status poll. A non-empty
-      # file at this unique path confirms our bounded probe completed.
-      tnx_ok "Termux:API microphone permission is available; the bounded probe completed."
-    else
-      _TNX_MIC_PERMISSION_RESULT=denied
-      tnx_warn "Termux:API microphone permission was not confirmed; installation continues without API microphone access."
-    fi
-  fi
-
-  rm -f -- "$probe" 2>/dev/null || true
-  rmdir -- "$probe_dir" 2>/dev/null || true
-  return 0
-}
-
-tnx_request_camera_permission() {
-  local camera="termux-camera-photo" tmpdir="${TMPDIR:-/data/data/com.termux/files/usr/tmp}" explicit="${1:-0}"
-  local probe_dir probe capture_rc=1
-  _TNX_CAMERA_PERMISSION_RESULT=unavailable
-
-  if ! tnx_termux_api_app_installed; then
-    tnx_info "Termux:API companion app could not be detected; skipping the camera permission prompt. Verify the companion app and Termux API package before using Ternux Camera."
-    return 0
-  fi
-  # Camera permission can only be requested by Termux:API while opening the
-  # camera. Be explicit because Android permission flow captures one photo.
-  # Batch installs and redirected stdin never capture without a person's opt-in.
-  if [ "$explicit" != 1 ] && { [ "${TERNUX_YES:-0}" = "1" ] || [ ! -t 0 ]; }; then
-    tnx_info "Camera permission prompt skipped for unattended install; it will be requested on first camera use."
-    return 0
-  fi
-  if [ "$explicit" = 1 ] && [ ! -t 0 ]; then
-    tnx_warn "Camera permission needs an interactive Termux session so Android's prompt can be handled."
-    _TNX_CAMERA_PERMISSION_RESULT=interactive_required
-    return 0
-  fi
-  if ! tnx_has_cmd "$camera" || ! tnx_has_cmd timeout; then
-    tnx_warn "Termux:API camera or timeout is unavailable; camera permission will be requested on first camera use."
-    return 0
-  fi
-  if [ "$explicit" != 1 ] && ! tnx_confirm "Take one temporary photo to show Android's camera permission prompt? The photo will be deleted immediately." no; then
-    tnx_info "Camera permission prompt deferred; installation continues."
-    return 0
-  fi
-
-  probe_dir="$(mktemp -d "$tmpdir/ternux-camera-permission.XXXXXX" 2>/dev/null)" || {
-    tnx_warn "Could not create a private camera permission probe directory."
-    return 0
-  }
-  chmod 700 "$probe_dir" 2>/dev/null || true
-  probe="$probe_dir/permission.jpg"
-  timeout 20 "$camera" -c 0 "$probe" >/dev/null 2>&1 && capture_rc=0 || true
-  rm -f -- "$probe" 2>/dev/null || true
-  rmdir -- "$probe_dir" 2>/dev/null || true
-  if [ "$capture_rc" -eq 0 ]; then
-    _TNX_CAMERA_PERMISSION_RESULT=granted
-    tnx_ok "Camera permission is available; the temporary photo was deleted."
-  else
-    _TNX_CAMERA_PERMISSION_RESULT=denied
-    tnx_warn "Camera permission was not confirmed; installation continues and the prompt can appear on first camera use."
-  fi
-  return 0
-}
-
 tnx_phase_audio_fonts() {
   local user_name="${1:-ternux}" locale="${2:-C.UTF-8}" family=""
 
   tnx_distro_profile || return 2
   family="$TNX_DP_FAMILY"
-  tnx_request_microphone_permission
-  tnx_request_camera_permission
   local PA_CONF="${PREFIX:-/data/data/com.termux/files/usr}/etc/pulse/default.pa"
   _tnx_configure_pulse_bridge "$PA_CONF" || return 1
   [ "$_TNX_PULSE_CHANGED" = "1" ] && tnx_ok "PulseAudio TCP bridge bound to loopback."
@@ -2808,10 +2669,14 @@ tnx_run_pinned_optional_installer() {
       exit 1
     fi
     bash -n "$installer"
+    # Without a controlling terminal the installer, and any sudo it starts,
+    # fails instead of waiting for an answer in the middle of the installation.
+    no_terminal=()
+    if command -v setsid >/dev/null 2>&1; then no_terminal=(setsid -w); fi
     if [ "$url" = https://chatgpt.com/codex/install.sh ]; then
-      CODEX_NON_INTERACTIVE=1 sh "$installer" "$@"
+      CODEX_NON_INTERACTIVE=1 "${no_terminal[@]}" sh "$installer" "$@" </dev/null
     else
-      bash "$installer" "$@"
+      "${no_terminal[@]}" bash "$installer" "$@" </dev/null
     fi
   ' _ "$url" "$sha256" "$@"
 }
@@ -2820,7 +2685,6 @@ tnx_phase_extras() {
   local user_name="${1:-ternux}"; shift
   local rc=0 opt selected node_selected=0 go_version="" cores jobs htp_selected=0 adt_selected=0 celestia_selected=0
   local -a apt_packages=() apk_packages=() unique_packages=() install_opts=()
-  local APT="sudo apt update -o APT::Color=1 && sudo DEBIAN_FRONTEND=noninteractive apt install -y -o APT::Color=1 -o Dpkg::Progress-Fancy=1"
 
   tnx_distro_profile || { tnx_warn "No package recipe for guest '$(tnx_distro)'."; return 2; }
   if [ "$TNX_DP_FAMILY" != apt ] && [ "$#" -gt 0 ]; then
@@ -2847,6 +2711,9 @@ tnx_phase_extras() {
       python) apt_packages+=(python3 python3-venv python3-pip) ;;
       node|claude) apt_packages+=(nodejs npm); node_selected=1 ;;
       codex) apt_packages+=(curl ca-certificates) ;;
+      # Their installers would ask for the sudo password to add these.
+      hermes) apt_packages+=(git curl ca-certificates libatomic1) ;;
+      openclaw) apt_packages+=(git curl ca-certificates nodejs npm); node_selected=1 ;;
       build) apt_packages+=(build-essential cmake ninja-build pkg-config) ;;
       rust) apt_packages+=(rustc cargo) ;;
       java) apt_packages+=(default-jdk-headless) ;;
@@ -2975,7 +2842,7 @@ apt_with_fallback() {
   timeout --signal=TERM --kill-after=10 900 apt "$@" $APT_NETWORK $retry_option || return 1
   APT_ADDRESS_OPTION="$retry_option"
 }
-apt_run() { apt_with_fallback install -y -o APT::Color=1 -o Dpkg::Progress-Fancy=1 "$@"; }
+apt_run() { apt_with_fallback install -y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef -o APT::Color=1 -o Dpkg::Progress-Fancy=1 "$@"; }
 apt_with_fallback update -o APT::Color=1 || exit 1
 failed=0
 for package in "$@"; do
@@ -2998,7 +2865,7 @@ TNX_APT_OPTIONAL_INSTALL
     if [ "$(tnx_distro)" != debian ]; then
       tnx_warn "Celestia optional install currently supports the Debian guest only."
       rc=1
-    elif ! tnx_guest_login --shared-tmp --user "$user_name" -- bash -lc 'sudo /usr/local/bin/ternux-install-celestia'; then
+    elif ! tnx_guest_login --shared-tmp --user root -- /usr/local/bin/ternux-install-celestia; then
       tnx_warn "Celestia could not be installed; its repository signature/package checks failed, or a dependency failed."
       rc=1
     fi
@@ -3048,6 +2915,11 @@ TNX_APT_OPTIONAL_INSTALL
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           mkdir -p "$ANDROID_HOME"
           repo="$HOME/.local/share/ternux/adt"
+          # Like every optional installer: fail instead of asking.
+          run_adt() {
+            if command -v setsid >/dev/null 2>&1; then setsid -w bash "$repo/setup.sh" "$@" </dev/null
+            else bash "$repo/setup.sh" "$@" </dev/null; fi
+          }
           mkdir -p "$(dirname "$repo")"
           if [ -e "$repo" ]; then
             [ -d "$repo/.git" ] || { echo "Refusing to overwrite unexpected ADT path: $repo" >&2; exit 2; }
@@ -3065,19 +2937,19 @@ TNX_APT_OPTIONAL_INSTALL
             adt-platform) component=platform; command=install-platforms ;;
           esac
           case "$component" in
-            platform) bash "$repo/setup.sh" "$command" android-36 ;;
-            cmdline-tools) bash "$repo/setup.sh" "$command" ;;
-            cmake) bash "$repo/setup.sh" "$command" ;;
-            ndk) version="$(bash -c '\''cd "$(dirname "$1")"; ADT_SOURCE_ONLY=1 source "$1"; get_bootstrap_ndk'\'' _ "$repo/setup.sh")"; bash "$repo/setup.sh" "$command" "$version" ;;
-            *) version="$(bash -c '\''cd "$(dirname "$1")"; ADT_SOURCE_ONLY=1 source "$1"; get_bootstrap_version "$2"'\'' _ "$repo/setup.sh" "$component")"; [ -n "$version" ] || { echo "ADT has no verified $component version." >&2; exit 1; }; bash "$repo/setup.sh" "$command" "$version" ;;
+            platform) run_adt "$command" android-36 ;;
+            cmdline-tools) run_adt "$command" ;;
+            cmake) run_adt "$command" ;;
+            ndk) version="$(bash -c '\''cd "$(dirname "$1")"; ADT_SOURCE_ONLY=1 source "$1"; get_bootstrap_ndk'\'' _ "$repo/setup.sh")"; run_adt "$command" "$version" ;;
+            *) version="$(bash -c '\''cd "$(dirname "$1")"; ADT_SOURCE_ONLY=1 source "$1"; get_bootstrap_version "$2"'\'' _ "$repo/setup.sh" "$component")"; [ -n "$version" ] || { echo "ADT has no verified $component version." >&2; exit 1; }; run_adt "$command" "$version" ;;
           esac
         ' _ "$opt"; then
           tnx_ok "$opt installed through the ADT repository"
         else tnx_warn "$opt could not be installed through ADT; check the ADT output."; rc=1; fi
         ;;
       stable-diffusion)
-        if ! tnx_guest_login --shared-tmp --user "$user_name" -- bash -lc \
-          'timeout --signal=TERM --kill-after=10 300 sudo apt update -o APT::Color=1 -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 && timeout --signal=TERM --kill-after=10 900 sudo DEBIAN_FRONTEND=noninteractive apt install -y -o Dpkg::Progress-Fancy=1 -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 libgomp1 libvulkan1'; then
+        if ! tnx_guest_login --shared-tmp --user root -- bash -c \
+          'timeout --signal=TERM --kill-after=10 300 apt update -o APT::Color=1 -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 && timeout --signal=TERM --kill-after=10 900 env DEBIAN_FRONTEND=noninteractive apt install -y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef -o Dpkg::Progress-Fancy=1 -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 libgomp1 libvulkan1'; then
           tnx_warn "Stable Diffusion runtime dependencies could not be installed."; rc=1
         elif [ -f "${_TNX_SRC:-}/lib/extension.sh" ] && ( . "${_TNX_SRC}/lib/extension.sh"; tnx_cmd_extension install "$opt" ); then
           tnx_ok "stable-diffusion release installed and validated"
@@ -3140,6 +3012,12 @@ TNX_APT_OPTIONAL_INSTALL
         ;;
       celestia) tnx_ok "Celestia installed as an optional astronomy app" ;;
       openclaw)
+        # It needs Node.js 24.16 or newer. Provide it in the user's own npm
+        # prefix, or its installer adds a system package source through sudo.
+        tnx_guest_login --shared-tmp --user "$user_name" -- bash -lc '
+          node_major="$(node --version 2>/dev/null | cut -d. -f1 | tr -d v || true)"
+          if ! [[ "$node_major" =~ ^[0-9]+$ ]] || [ "$node_major" -lt 24 ]; then npm install --global node@24; fi
+        ' || tnx_warn "Node.js 24 could not be prepared for OpenClaw."
         if tnx_run_pinned_optional_installer "$user_name" \
           https://openclaw.ai/install.sh \
           5b46a876404005229ee62fc2615ddeb1c3f510a434ced47dbbed06b93849c704 \
@@ -4711,6 +4589,13 @@ tnx_install_single() {
     tnx_info "Installation cancelled; no phase was started."
     return 0
   fi
+  _tnx_install_unattended_apt
+  if [ "$batch_confirmed" -eq 0 ]; then
+    if [ "$resume" -eq 0 ] || [ "$(tnx_state_get android_permissions_asked 2>/dev/null || true)" != 1 ]; then
+      tnx_install_android_permissions
+    fi
+    [ "$yes" -eq 1 ] || tnx_ok "Nothing more will be asked. The installation now runs on its own."
+  fi
 
   local phases="preflight packages cli native_gui debian root_password user_password startup_password gpu audio_fonts launcher aliases extras phantom verify"
   local -a phase_names=($phases)
@@ -4911,6 +4796,15 @@ tnx_phase_title() {
 }
 
 
+# A package that changed its own configuration file makes dpkg ask which copy to
+# keep. During an installation the existing one is kept without a question, for
+# every Termux package command (tnx_termux_pkg and tnx_termux_apt_get).
+_tnx_install_unattended_apt() {
+  local conf="$TERNUX_STATE_DIR/apt-unattended.conf"
+  if printf 'Dpkg::Options { "--force-confold"; "--force-confdef"; };\n' > "$conf" 2>/dev/null; then _TNX_APT_CONFIG="$conf"; fi
+  export TERMUX_PKG_NO_MIRROR_SELECT=1
+}
+
 # Install more than one independently named guest profile in sequence.
 # Each pass runs the same base profile and writes a distro-specific launcher;
 # the single Termux:X11 display still runs one guest desktop at a time.
@@ -5065,6 +4959,9 @@ tnx_install() {
       tnx_info "Installation cancelled; no guest installation was started."
       return 0
     fi
+    _tnx_install_unattended_apt
+    tnx_install_android_permissions
+    tnx_ok "Nothing more will be asked. The installation now runs on its own."
   else
     [ -n "${TERNUX_USER_PASSWORD:-}" ] || { tnx_fail "Set TERNUX_USER_PASSWORD before using --yes; it will be used for each selected guest's sudo and root accounts."; return 2; }
     [ -n "${TERNUX_STARTUP_PASSWORD:-}" ] || { tnx_fail "Set TERNUX_STARTUP_PASSWORD before using --yes; it will be shared by the selected guests."; return 2; }

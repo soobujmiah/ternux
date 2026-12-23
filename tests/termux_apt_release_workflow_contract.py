@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contract tests for owner-gated v3.5.0 stable APT publication."""
+"""Contract tests for owner-gated v3.6.0 stable APT publication."""
 from pathlib import Path
 
 workflow = Path(".github/workflows/termux-apt-release.yml").read_text()
@@ -13,9 +13,9 @@ assert "github.actor == 'soobujmiah'" in workflow
 # triggering actor, so both build and deploy gates must check it.
 assert workflow.count("github.triggering_actor == 'soobujmiah'") == 2
 assert 'test "${GITHUB_TRIGGERING_ACTOR}" = soobujmiah' in workflow
-assert "github.ref == 'refs/tags/v3.5.0'" in workflow
+assert "github.ref == 'refs/tags/v3.6.0'" in workflow
 assert "github.ref == 'refs/heads/main'" in workflow
-assert "test \"$version\" = 3.5.0" in workflow
+assert "test \"$version\" = 3.6.0" in workflow
 assert 'ternux_${version}_all.deb' in workflow
 assert 'test "$(dpkg-deb --field "$deb" Version)" = "$version"' in workflow
 assert "printf 'package_version=%s\\n' \"$version\"" in workflow
@@ -33,4 +33,4 @@ assert "name: github-pages" in workflow
 assert "pages: write" in workflow
 assert "workflow_dispatch:" in workflow
 assert "publish-stable" not in Path(".github/workflows/termux-apt-package.yml").read_text()
-print("Termux APT v3.5.0 workflow contract passed")
+print("Termux APT v3.6.0 workflow contract passed")
