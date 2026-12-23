@@ -23,6 +23,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 - Native Manager window-এ একটি GTK SSH management panel যোগ হলো (GUI-004): status (installed/running/port/enrolled-key count), Start/Stop, এবং নতুন public key enroll করার জন্য একটা entry field — বিদ্যমান `tx manager ssh`/`.enroll`/`.start`/`.stop` CLI operation-ই wrap করে, যেগুলো এখন GTK-এর জন্যও tagged।
 - Native GTK Welcome Center পরিমার্জন করা হলো (WELCOME-001): এর subtitle এখন hardcoded line-এর বদলে real live backend/renderer ও installed-guest-count তথ্য দেখায়, এবং section separator visual layout আরও পরিষ্কার করে।
 - Camera/mic permission UX পরিমার্জন (PERM-001): Ternux Camera-র permission-error message-এর সাথে এখন শুধু static instruction-এর বদলে একটা one-click "Retry after granting permission" button আসে; Ternux Sound Recorder-এর বিদ্যমান retry path (main action button) এখন নিজের hint text-এ explicit ভাবে বলা আছে।
+- GUI-002 Phase D-র বাকি অংশ, গেস্ট install wizard, সম্পূর্ণ করা হলো: নতুন typed `manager.guest.install` operation (কোনো `plan_id` লাগে না, যেহেতু গেস্ট তো এখনো তৈরিই হয়নি) `tx install --distro NAME --resume --yes` wrap করে, start/stop/restart-এর `--background`-এ ব্যবহৃত একই durable-job যন্ত্রপাতির মধ্য দিয়ে threaded, `tnx_install`-এর নিজস্ব resumable phase loop চলার সাথে সাথে প্রতিটি real install phase রিপোর্ট করে। Native GTK Manager-এ একটা "Install guest…" button ও wizard dialog যোগ হলো (v1: ৪টা maintained profile, workload picker এখনো নেই)।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 

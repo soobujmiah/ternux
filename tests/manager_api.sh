@@ -101,7 +101,7 @@ assert all(x['registry_display'] is None and x['registry_lifecycle']=='unregiste
 assert s['management_mode']=='direct-cli' and s['guest_manager_available'] is True
 assert s['installed_guest_count']==4 and s['running_desktops']==['debian','alpine']
 assert c['command']=='manager.capabilities'
-assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.list','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
+assert [x['id'] for x in c['operations']]==['manager.adb','manager.backup','manager.backup.create','manager.backup.recover','manager.backup.restore','manager.boot.disable','manager.boot.enable','manager.boot.status','manager.capabilities','manager.cron','manager.cron.disable','manager.cron.enable','manager.displays','manager.doctor','manager.guest.install','manager.guest.restart','manager.guest.start','manager.guest.stop','manager.guest.uninstall','manager.guests','manager.job.status','manager.migrate.apply','manager.migrate.recover','manager.restart','manager.schedule.list','manager.ssh','manager.ssh.enroll','manager.ssh.start','manager.ssh.stop','manager.start','manager.status','manager.stop']
 assert c['count']==len(c['operations']) and len({x['id'] for x in c['operations']})==c['count']
 by_id={x['id']:x for x in c['operations']}
 assert all(by_id[op]['access']=='read-only' and by_id[op]['argument_count']==0 for op in ('manager.adb','manager.capabilities','manager.displays','manager.guests','manager.status'))
@@ -124,6 +124,7 @@ assert by_id['manager.guest.stop']['access']=='mutating' and by_id['manager.gues
 assert by_id['manager.guest.restart']['clients']==['cli','gtk','control_center']
 assert by_id['manager.guest.start']['clients']==['cli','gtk','control_center'] and by_id['manager.guest.stop']['clients']==['cli','gtk','control_center']
 assert by_id['manager.guest.uninstall']['access']=='mutating' and by_id['manager.guest.uninstall']['argument_count']==2 and by_id['manager.guest.uninstall']['clients']==['cli','gtk']
+assert by_id['manager.guest.install']['access']=='mutating' and by_id['manager.guest.install']['argument_count']==1 and by_id['manager.guest.install']['clients']==['cli','gtk']
 assert by_id['manager.ssh.enroll']['access']=='mutating' and by_id['manager.ssh.enroll']['argument_count']==1
 assert by_id['manager.ssh.start']['access']=='mutating' and by_id['manager.ssh.stop']['access']=='mutating'
 assert by_id['manager.boot.enable']['access']=='mutating' and by_id['manager.boot.disable']['access']=='mutating'
@@ -308,6 +309,47 @@ if env TERNUX_STATE_DIR="$TMP/state-guest-uninstall-replay" HOME="$TMP/home-gues
   [ "$(wc -c < "$calls")" -eq 1 ]
 ' _ "$ROOT" >/dev/null 2>&1
 then ok 'replaying a guest-uninstall idempotency key after the guest is gone still returns the cached result without removing twice'; else not_ok 'replaying a guest-uninstall idempotency key after the guest is gone still returns the cached result without removing twice'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-install" HOME="$TMP/home-guest-install" TMPDIR="$TMP/tmp-guest-install" bash -c '
+  . "$1/lib/manager.sh"
+  calls="$TERNUX_STATE_DIR/install-calls"
+  tnx_install(){ printf "%s\n" "$*" >> "$calls"; return 0; }
+  tnx_cmd_manager guest install alpine >/dev/null || exit 1
+  [ "$(cat "$calls")" = "--distro alpine --resume --yes" ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'guest install wraps tx install --distro NAME --resume --yes'; else not_ok 'guest install wraps tx install --distro NAME --resume --yes'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-install-invalid" HOME="$TMP/home-guest-install-invalid" TMPDIR="$TMP/tmp-guest-install-invalid" bash -c '
+  . "$1/lib/manager.sh"
+  tnx_install(){ printf "should not run\n" >> "$TERNUX_STATE_DIR/install-calls"; return 0; }
+  if tnx_cmd_manager guest install "Not-Valid" >/dev/null 2>&1; then exit 1; fi
+  [ ! -e "$TERNUX_STATE_DIR/install-calls" ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'guest install rejects a malformed distro name before tnx_install ever runs'; else not_ok 'guest install rejects a malformed distro name before tnx_install ever runs'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-guest-install-replay" HOME="$TMP/home-guest-install-replay" TMPDIR="$TMP/tmp-guest-install-replay" bash -c '
+  . "$1/lib/manager.sh"
+  calls="$TERNUX_STATE_DIR/install-calls"
+  tnx_install(){ printf x >> "$calls"; return 0; }
+  key="bbbbbbbbbbbbbbbbbbbbbbbb"
+  first="$(tnx_cmd_manager guest install alpine --idempotency-key "$key")" || exit 1
+  second="$(tnx_cmd_manager guest install alpine --idempotency-key "$key")" || exit 1
+  [ "$first" = "$second" ] || exit 1
+  [ "$(wc -c < "$calls")" -eq 1 ]
+' _ "$ROOT" >/dev/null 2>&1
+then ok 'replaying a guest-install idempotency key returns the cached result without installing twice'; else not_ok 'replaying a guest-install idempotency key returns the cached result without installing twice'; fi
+
+if env TERNUX_STATE_DIR="$TMP/state-install-job-kind" HOME="$TMP/home-install-job-kind" TMPDIR="$TMP/tmp-install-job-kind" bash -c '
+  job="$(python3 "$1/lib/control_center.py" job-create --kind guest.install --guest alpine | python3 -c "import json,sys; print(json.load(sys.stdin)[\"id\"])")" || exit 1
+  status="$(python3 "$1/lib/control_center.py" job-status "$job")" || exit 1
+  printf "%s" "$status" | python3 -c "import json,sys; v=json.load(sys.stdin); assert v[\"found\"] and v[\"job\"][\"state\"]==\"QUEUED\" and v[\"job\"][\"kind\"]==\"guest.install\" and v[\"job\"][\"guest\"]==\"alpine\""
+' _ "$ROOT"; then ok "the durable job store accepts guest.install as a valid kind"; else not_ok "the durable job store accepts guest.install as a valid kind"; fi
+# Note: unlike guest start/stop/restart --background (which relaunches a
+# fast, safe-to-fail action), exercising tx manager guest install --background
+# end-to-end here would relaunch a real, detached `tx install` subprocess
+# that could actually start downloading packages in this test sandbox --
+# the job-store/kind-acceptance path above and the direct-wrap test earlier
+# already cover what this slice owns without that real-world side effect.
 
 if env TERNUX_STATE_DIR="$TMP/state-guest-idempotent-race" HOME="$TMP/home-guest-idempotent-race" TMPDIR="$TMP/tmp-guest-idempotent-race" bash -c '
   . "$1/lib/manager.sh"

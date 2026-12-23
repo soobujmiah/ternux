@@ -46,7 +46,7 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 | Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, বাংলা input, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect |
 | Dev ও creative | ঐচ্ছিক dev toolchain, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | ৩১টা typed `tx manager` operation; CLI সম্পূর্ণ independent থাকে |
+| Manager API/CLI | ৩২টা typed `tx manager` operation; CLI সম্পূর্ণ independent থাকে |
 | Native GTK Manager | Guest start/stop/restart/uninstall, diagnostics, boot ও backend control |
 | Browser Control Center | Loopback-only guest start/stop, durable ও cancellable job-সহ |
 | Backup / SSH / Cron | Config backup/restore, loopback SSH, একটা scheduled backup job |

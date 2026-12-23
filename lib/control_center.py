@@ -269,7 +269,11 @@ def _cli_job_create(kind: str, guest: str) -> dict:
     # uses (minus request_digest/client_digest, which only make sense for
     # Control Center's own idempotency-key dedup -- a CLI-originated job has
     # no idempotency key in that sense).
-    if kind not in {"guest.start", "guest.stop", "guest.restart"} or not GUEST_NAME.fullmatch(guest):
+    # guest.install is CLI/GTK-only (not control_center), so it's never
+    # created or executed through _run_guest_action below -- that function
+    # stays guest.start/.stop/.restart-only, matching Control Center's own
+    # client allowlist for the underlying manager.guest.* operations.
+    if kind not in {"guest.start", "guest.stop", "guest.restart", "guest.install"} or not GUEST_NAME.fullmatch(guest):
         raise ValueError("Unsupported job kind or guest name.")
     jobs = _control_jobs_dir(create=True)
     fd = _job_lock(jobs)

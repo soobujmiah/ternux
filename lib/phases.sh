@@ -4706,6 +4706,19 @@ tnx_install_single() {
     tnx_frame_phase "$current" "$total" "$title"
     export _TNX_PHASE_CUR=$current _TNX_PHASE_TOT=$total
 
+    # GUI-002 Phase D (install wizard): when manager.guest.install threaded
+    # a durable job id through (TNX_INSTALL_JOB_ID, set by
+    # tnx_manager_op_guest_install in lib/manager.sh), report each real
+    # install phase name as it starts, giving a GTK/CLI --background caller
+    # genuine per-phase progress via 'tx manager job status' instead of a
+    # single flat RUNNING. Cancellation is not supported for install jobs
+    # in this slice -- a future slice can add it the same way Control
+    # Center's browser-only job cancellation already works for guest
+    # start/stop/restart.
+    if [ -n "${TNX_INSTALL_JOB_ID:-}" ] && declare -F _tnx_manager_job_set_state >/dev/null 2>&1; then
+      _tnx_manager_job_set_state "$TNX_INSTALL_JOB_ID" RUNNING "$phase"
+    fi
+
     if [ "$resume" -eq 1 ] && tnx_install_phase_done "$phase" "$distro_choice"; then
       if [ "${_TNX_FRAME_ACTIVE:-0}" = "1" ]; then
         printf '[SKIP]  %s already completed\n' "$title" | tnx_frame_stream

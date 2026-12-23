@@ -47,7 +47,7 @@ for the complete status index.
 | Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | 31 typed `tx manager` operations; CLI remains fully independent |
+| Manager API/CLI | 32 typed `tx manager` operations; CLI remains fully independent |
 | Native GTK Manager | Guest start/stop/restart/uninstall, diagnostics, boot and backend controls |
 | Browser Control Center | Loopback-only guest start/stop with durable, cancellable jobs |
 | Backup / SSH / Cron | Config backup/restore, loopback SSH, one scheduled backup job |

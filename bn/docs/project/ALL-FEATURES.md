@@ -60,8 +60,8 @@ initiative — এই release-কে block করে না।
 ## Manager API / CLI
 | ফিচার | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (৩১টা operation) | IMPLEMENTED | MANAGER-013 |
-| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IMPLEMENTED — ৩১টা registered operation-ই documented, regression-guarded | HELP-001 |
+| Typed manager operation catalog (৩২টা operation) | IMPLEMENTED | MANAGER-013 |
+| `tx -h`/`tx manager -h` help text সম্পূর্ণতা | IMPLEMENTED — ৩২টা registered operation-ই documented, regression-guarded | HELP-001 |
 | MANAGER-013 unified API (CLI/browser/GTK) | IN_PROGRESS — শুধু Native Android adapter বাকি | MANAGER-013 |
 | MANAGER-013 Native Android adapter | DEFERRED_POST_RELEASE | MANAGER-013 |
 
@@ -72,7 +72,7 @@ initiative — এই release-কে block করে না।
 | Diagnostics | IMPLEMENTED | GUI-002 |
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend control | IMPLEMENTED | GUI-002 |
-| Guest install wizard | PLANNED | GUI-002 |
+| Guest install wizard | IMPLEMENTED (v1: ৪টা maintained profile, workload picker এখনো নেই) | GUI-002 |
 | SSH management panel | IMPLEMENTED | GUI-004 |
 | `tx gui` default fresh install-এ কাজ করা | IMPLEMENTED — fail করার বদলে এখন on-the-spot dependency install offer করে | GUI-003 |
 
