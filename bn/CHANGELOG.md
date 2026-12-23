@@ -17,6 +17,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 - Termux:API companion-app শনাক্তকরণ শক্তিশালী করা হলো — `pm`/`cmd list packages` fallback ও দীর্ঘ timeout যোগ হলো, যেসব ডিভাইসে `path` subcommand-এর binder call fail/timeout হচ্ছিল তাদের জন্য।
 - `tx info`-এর CPU core সংখ্যা ঠিক করা হলো — `nproc`/`/proc/cpuinfo`-এর online-only count-এর বদলে `/sys/devices/system/cpu/possible` (kernel-এর জানা প্রতিটি core) পড়া হয়, যা power-gated big.LITTLE cluster-যুক্ত ডিভাইসে কম সংখ্যা দেখাচ্ছিল।
 - ৩০টা wallpaper (১৫ concept × Green/Crimson) গ্যালারি বদলে ৫টা নতুন Green-only concept যোগ হলো (WALLPAPER-002): Infinite Computing, Cosmic Perspective, Digital Nature, Workstation in Your Pocket, Connected World।
+- Green theme-এর চারটা CSS file ও দুটো native GTK app-এর inline stylesheet-এ consistent keyboard-focus outline যোগ হলো (THEME-002 polish pass) — ইতিমধ্যে thorough theme-এ পাওয়া একমাত্র real gap।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 

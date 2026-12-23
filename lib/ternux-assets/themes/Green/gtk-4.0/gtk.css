@@ -43,3 +43,9 @@ headerbar button.titlebutton:hover, .titlebar button.titlebutton:hover {
 headerbar button.titlebutton.close:hover, .titlebar button.titlebutton.close:hover {
   color: #ffffff; background: #b42336;
 }
+
+/* Keyboard-focus visibility, matching the GTK3 theme. */
+button:focus, entry:focus, .card:focus, row:focus {
+  outline: 2px solid #39e68c;
+  outline-offset: 1px;
+}

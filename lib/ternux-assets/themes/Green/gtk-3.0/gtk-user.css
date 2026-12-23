@@ -18,3 +18,5 @@ headerbar button.titlebutton.close image, .titlebar button.titlebutton.close ima
   -gtk-icon-source: -gtk-icontheme('window-close-symbolic');
   min-width: 16px; min-height: 16px; opacity: 1; color: #e4f3eb;
 }
+button:focus, togglebutton:focus, entry:focus, combobox:focus,
+spinbutton:focus, treeview.view:focus, row:focus { outline: 2px solid #39e68c; outline-offset: 1px; }
