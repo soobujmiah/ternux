@@ -3,7 +3,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import { baseUrl } from "../../lib/content";
 
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "ইনস্টলেশন" }];
-const installCommand = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/258bf1c4e708788777b3d05ee1561ceec2ed58fa/install.sh -o \"$s\" ||\n   wget -qO \"$s\" https://raw.githubusercontent.com/soobujmiah/ternux/258bf1c4e708788777b3d05ee1561ceec2ed58fa/install.sh) &&\n  bash \"$s\"; r=$?; rm -f \"$s\"; exit \"$r\"\n'";
+const installCommand = "pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/85879fff483f9a24aa5016e0e39a3bafc7ebdcb0/install.sh -o \"$s\" ||\n   wget -qO \"$s\" https://raw.githubusercontent.com/soobujmiah/ternux/85879fff483f9a24aa5016e0e39a3bafc7ebdcb0/install.sh) &&\n  bash \"$s\"; r=$?; rm -f \"$s\"; exit \"$r\"\n'";
 const preflight = "uname -m\ngetprop ro.build.version.release\ndf -h \"$HOME\"\nls -l /dev/kgsl-3d0 2>&1";
 const verify = "source ~/.bashrc\ntx start\nternux doctor\nglxinfo -B  # desktop-এর ভেতরের terminal-এ";
 const distroCommands = "tx distro install ubuntu\ntx distro install kali\ntx distro install alpine\ntx distro list";
