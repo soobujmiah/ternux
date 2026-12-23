@@ -75,7 +75,7 @@ are a separate, later initiative and do not block this release.
 | GPU backend controls | IMPLEMENTED | GUI-002 |
 | Guest install wizard | PLANNED | GUI-002 |
 | SSH management panel | PLANNED | GUI-004 |
-| `tx gui` works on a default fresh install | IN_PROGRESS — currently fails without `--with-native-gui` | GUI-003 |
+| `tx gui` works on a default fresh install | IMPLEMENTED — offers an on-the-spot dependency install instead of only failing | GUI-003 |
 
 ## Browser Control Center
 | Feature | Status | Tracker ID |

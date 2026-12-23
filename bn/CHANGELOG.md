@@ -19,6 +19,7 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 - ৩০টা wallpaper (১৫ concept × Green/Crimson) গ্যালারি বদলে ৫টা নতুন Green-only concept যোগ হলো (WALLPAPER-002): Infinite Computing, Cosmic Perspective, Digital Nature, Workstation in Your Pocket, Connected World।
 - Green theme-এর চারটা CSS file ও দুটো native GTK app-এর inline stylesheet-এ consistent keyboard-focus outline যোগ হলো (THEME-002 polish pass) — ইতিমধ্যে thorough theme-এ পাওয়া একমাত্র real gap।
 - `tx -h`/`tx manager -h`-এ ৩১টা registered `tx manager` operation-ই document করা হলো (HELP-001) — আগে ১৩টা missing ছিল (`boot`, `doctor`, `guest start/stop/restart/uninstall`, `job status`, `schedule list`, `start/stop/restart` daemon trio), যদিও সবগুলো কাজ করত। `tests/manager_help.sh` এখন `lib/manager.sh`-এ registered প্রতিটি operation help text-এর বিরুদ্ধে regression-guard করে।
+- Default fresh install-এ `tx gui` fail করার সমস্যা ঠিক করা হলো (GUI-003): এখন শুধু `pkg install` hint দেখিয়ে exit করার বদলে একটা confirm (default yes) দিয়ে missing native-GUI dependency সাথে সাথে install করার option দেয়। Base install phase ঐচ্ছিক-ই থাকে, তাই যারা কখনো `tx gui` চালায় না তাদের install size অপরিবর্তিত থাকে।
 
 ## [৩.৫.০] — ২০২৬-১২-২১
 
