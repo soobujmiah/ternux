@@ -8,11 +8,16 @@
 
 ### এআরএম৬৪ অ্যান্ড্রয়েড ফোনে লিনাক্স ডেস্কটপ — রুট লাগে না
 
-[![Debian · Ubuntu · Kali · Alpine](https://img.shields.io/badge/desktop%20setups-Debian%20%7C%20Ubuntu%20%7C%20Kali%20%7C%20Alpine-77e3ad?style=flat-square)](../docs/INSTALLATION.md#choosing-a-guest-distribution)
-[![Android ARM64](https://img.shields.io/badge/Android-ARM64-38bdf8?style=flat-square)](../docs/INSTALLATION.md)
-[![Root](https://img.shields.io/badge/root-lage%20na-22c55e?style=flat-square)](../docs/FAQ.md)
-[![Adreno evidence](https://img.shields.io/badge/GPU-Adreno%20825%20measured-8bf5a6?style=flat-square)](../docs/BENCHMARKS.md)
-[![লাইসেন্স](https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e?style=flat-square)](../LICENSE)
+[![Debian · Ubuntu · Kali · Alpine](https://img.shields.io/badge/Guests-Debian%20%7C%20Ubuntu%20%7C%20Kali%20%7C%20Alpine-77e3ad?style=for-the-badge&logo=linux&logoColor=white&labelColor=101816)](../docs/INSTALLATION.md#choosing-a-guest-distribution)
+[![Android ARM64](https://img.shields.io/badge/Android-ARM64-38bdf8?style=for-the-badge&logo=android&logoColor=white&labelColor=101816)](../docs/INSTALLATION.md)
+[![Root](https://img.shields.io/badge/Root-lage%20na-22c55e?style=for-the-badge&logo=shieldsdotio&logoColor=white&labelColor=101816)](../docs/FAQ.md)
+[![লাইসেন্স](https://img.shields.io/badge/License-GPL--3.0--or--later-22c55e?style=for-the-badge&logo=gnu&logoColor=white&labelColor=101816)](../LICENSE)
+
+[![Native GTK Manager](https://img.shields.io/badge/Native%20GTK%20Manager-implemented-55c2ff?style=for-the-badge&logo=gtk&logoColor=white&labelColor=101816)](../docs/project/ALL-FEATURES.md)
+[![Typed Manager API](https://img.shields.io/badge/Manager%20API-31%20typed%20ops-c084fc?style=for-the-badge&logo=json&logoColor=white&labelColor=101816)](../docs/project/MANAGER-API-DESIGN.md)
+[![Browser Control Center](https://img.shields.io/badge/Control%20Center-loopback%20only-8b9dff?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=101816)](../docs/project/ALL-FEATURES.md)
+[![Argon2id](https://img.shields.io/badge/Password%20KDF-Argon2id-39e68c?style=for-the-badge&logo=letsencrypt&logoColor=white&labelColor=101816)](../docs/project/KDF-MIGRATION-ADR.md)
+[![Adreno evidence](https://img.shields.io/badge/GPU-Adreno%20825%20measured-8bf5a6?style=for-the-badge&logo=vulkan&logoColor=white&labelColor=101816)](../docs/BENCHMARKS.md)
 
 [ওয়েবসাইট](https://soobujmiah.github.io/ternux/) · [দ্রুত শুরু](../docs/QUICK-START.md) · [সব নথি](../docs/README.md) · [কমান্ড-লাইন নির্দেশিকা](../docs/CLI.md) · [সব ফিচার](../docs/project/ALL-FEATURES.md) · [English](../README.md) · [উৎস](https://github.com/soobujmiah/ternux)
 
@@ -65,8 +70,8 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/fadbfdfebffa3e6fa69cb43e4c4d6d02832803a1/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/fadbfdfebffa3e6fa69cb43e4c4d6d02832803a1/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/bc073ccc271791784b6b5acf4828b3544a1498c1/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/bc073ccc271791784b6b5acf4828b3544a1498c1/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
