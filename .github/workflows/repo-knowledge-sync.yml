@@ -53,14 +53,14 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet pyyaml
 
-      - name: Install Bats
+      - name: Install test tools
         id: bats
         timeout-minutes: 5
         run: |
           set -u
           for attempt in 1 2 3; do
             if sudo apt-get update -o Acquire::Retries=3 &&
-               sudo apt-get install --yes --no-install-recommends bats lua5.4; then
+               sudo apt-get install --yes --no-install-recommends argon2 bats lua5.4; then
               exit 0
             fi
             echo "apt attempt ${attempt} failed; retrying..."
