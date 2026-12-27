@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="6954a6447a7a9bcc22750043a8c71795d4ed5b08"
-TERNUX_SOURCE_SHA256="d4f73e17e362a0c9e7a46d535db1011aadeb02f258bdd2c4db8ca8c188ce879a"
+TERNUX_SOURCE_COMMIT="af45227e867a6b401ddafb533ec749a079f2f0c9"
+TERNUX_SOURCE_SHA256="831997e6aa174c5f6fbe3eaf2a78f5430a201e7d6ea809a43b6090a3fe7ea1ca"
 TERNUX_GUEST_CLI_SHA256="237312737d4bf22b2f211463b37164f16d2664c6975bb71746fed000aa216ae1"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -449,8 +449,17 @@ tnx_guest_login() {
   fi
   # Isolated managed logins do not bind Termux HOME. Expose only the salted
   # startup verifier needed by interactive guest shell hooks, never all of HOME.
-  if [ -f "$startup_hash" ] && [ ! -L "$startup_hash" ]; then
-    login_args+=(--bind "$startup_hash:/run/ternux/startup-password")
+  # An absent verifier means password mode "none" (the guest authenticate
+  # helper then lets the shell through), but a verifier that exists in an
+  # unsafe shape must refuse the login instead of silently skipping the bind
+  # and letting the shell through unauthenticated.
+  if [ -e "$startup_hash" ] || [ -L "$startup_hash" ]; then
+    if [ ! -L "$startup_hash" ] && [ -f "$startup_hash" ] && [ -r "$startup_hash" ]; then
+      login_args+=(--bind "$startup_hash:/run/ternux/startup-password")
+    else
+      echo "Unsafe or unreadable Ternux startup password file; refusing guest login." >&2
+      return 1
+    fi
   fi
   if [ -n "$timeout_seconds" ]; then
     tnx_has_cmd timeout || return 127
@@ -851,6 +860,22 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfce4-panel || echo xfce4-panel
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
+  # The native desktop prefers Zink/Turnip on Adreno, exactly like a guest
+  # desktop. That needs the host Freedreno Vulkan ICD and a vulkaninfo to
+  # verify it; neither is guaranteed by the packages phase (it only installs
+  # the ICD for some guest/backend combinations), so name them here at first
+  # launch instead of silently falling back to the VirGL server. An explicit
+  # `tx backend set virgl` is still respected and adds nothing.
+  if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ] &&
+     [ "$(tnx_state_get backend 2>/dev/null || true)" != virgl ]; then
+    local _tnx_icd_dir _tnx_icd_found=0
+    for _tnx_icd_dir in "${PREFIX:-/data/data/com.termux/files/usr}/share/vulkan/icd.d" \
+                         "${PREFIX:-/data/data/com.termux/files/usr}/lib/vulkan/icd.d"; do
+      compgen -G "$_tnx_icd_dir/*freedreno*.json" >/dev/null 2>&1 && _tnx_icd_found=1
+    done
+    [ "$_tnx_icd_found" -eq 1 ] || echo mesa-vulkan-icd-freedreno
+    tnx_has_cmd vulkaninfo || echo vulkan-tools
+  fi
 }
 
 # x11-repo carries everything above except python and pygobject; a clean Termux
@@ -916,6 +941,35 @@ tnx_canonical_backend() {
   case "${1:-}" in
     zink-turnip) printf '%s' "zink" ;;
     *) printf '%s' "${1:-}" ;;
+  esac
+}
+
+# Whether this device installs/runs with passwords, as one switch covering
+# both password kinds Ternux manages:
+#   required -- a shared startup password (native + guest shells) and a guest
+#               sudo/root password (the historical default)
+#   none     -- no startup verifier is created and guest sudo is passwordless
+# Resolution: TERNUX_PASSWORD_MODE, then the saved device mode, then the
+# historical default. `tx password on|off` and the installer both save the
+# choice with tnx_state_set password_mode.
+tnx_password_mode() {
+  case "${TERNUX_PASSWORD_MODE:-}" in
+    required|none) printf '%s' "$TERNUX_PASSWORD_MODE"; return 0 ;;
+  esac
+  case "$(tnx_state_get password_mode 2>/dev/null || true)" in
+    required|none) printf '%s' "$(tnx_state_get password_mode 2>/dev/null)" ;;
+    *) printf 'required' ;;
+  esac
+}
+
+# The one canonical /etc/sudoers.d/ternux line for a guest user in each mode.
+# Install, repair, doctor and `tx password on|off` must never disagree about
+# this spelling, or one of them would flag (or undo) another's work.
+tnx_sudoers_rule() {
+  local user_name="${1:-ternux}" mode="${2:-$(tnx_password_mode)}"
+  case "$mode" in
+    none) printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$user_name" ;;
+    *) printf '%s ALL=(ALL:ALL) ALL\n' "$user_name" ;;
   esac
 }
 

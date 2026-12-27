@@ -96,7 +96,7 @@ _tnx_repair_run_all() {
   _tnx_repair_pulseaudio || rc=1
   [ "$_TNX_REPAIR_CHANGED" = "1" ] && repairs_done+=("pulseaudio_fixed")
 
-  tnx_header "7/7  Password-required sudo"
+  tnx_header "7/7  Sudo policy"
   _TNX_REPAIR_CHANGED=0
   _tnx_repair_sudo || rc=1
   [ "$_TNX_REPAIR_CHANGED" = "1" ] && repairs_done+=("sudo_policy_repaired")
@@ -251,14 +251,23 @@ _tnx_repair_sudo() {
   distro="$(tnx_distro)"
   user_name="$(tnx_distro_user "$distro")"
   tnx_proot_container_installed "$distro" || { tnx_info "No installed managed guest; sudo repair skipped."; return 0; }
-  result="$(tnx_guest_login --user root -- sh -s -- "$user_name" 2>&1 <<'TNX_SUDO_REPAIR'
+  local mode; mode="$(tnx_password_mode)"
+  result="$(tnx_guest_login --user root -- sh -s -- "$user_name" "$mode" 2>&1 <<'TNX_SUDO_REPAIR'
 set -eu
 user="$1"
-shadow_hash="$(awk -F: -v name="$user" '$1 == name { print $2; exit }' /etc/shadow)"
-case "$shadow_hash" in
-  ""|"!"|"!!"|"*"|\!*) echo PASSWORD_MISSING; exit 3 ;;
-esac
-rule="$user ALL=(ALL:ALL) ALL"
+mode="${2:-required}"
+if [ "$mode" = none ]; then
+  # No-password installs intentionally have an empty/locked password; the
+  # NOPASSWD rule below is the whole policy. Repair must not force a
+  # password-required rule (or demand a password) on them.
+  rule="$user ALL=(ALL:ALL) NOPASSWD: ALL"
+else
+  shadow_hash="$(awk -F: -v name="$user" '$1 == name { print $2; exit }' /etc/shadow)"
+  case "$shadow_hash" in
+    ""|"!"|"!!"|"*"|\!*) echo PASSWORD_MISSING; exit 3 ;;
+  esac
+  rule="$user ALL=(ALL:ALL) ALL"
+fi
 file=/etc/sudoers.d/ternux
 changed=0
 install -d -m 0750 /etc/sudoers.d
@@ -271,7 +280,7 @@ if [ -f /etc/sudoers.d/README ] && [ ! -L /etc/sudoers.d/README ]; then
     changed=1
   fi
 fi
-if [ -r "$file" ] && grep -Fqx -- "$rule" "$file" && ! grep -Fq 'NOPASSWD:' "$file"; then
+if [ -r "$file" ] && grep -Fqx -- "$rule" "$file" && { [ "$mode" = none ] || ! grep -Fq 'NOPASSWD:' "$file"; }; then
   if [ "$changed" -eq 1 ]; then echo SUDO_POLICY_REPAIRED; else echo SUDO_POLICY_OK; fi
   exit 0
 fi
@@ -288,13 +297,15 @@ TNX_SUDO_REPAIR
 )" || {
     case "$result" in
       *PASSWORD_MISSING*) tnx_fail "Guest user '$user_name' has no usable password. Set it with: tx password sudo" ;;
-      *) tnx_fail "Could not inspect or repair password-required sudo for '$user_name': $result" ;;
+      *) tnx_fail "Could not inspect or repair the sudo policy for '$user_name': $result" ;;
     esac
     return 1
   }
   case "$result" in
-    *SUDO_POLICY_REPAIRED*) tnx_ok "Password-required sudo policy repaired for '$user_name'."; _TNX_REPAIR_CHANGED=1 ;;
-    *SUDO_POLICY_OK*) tnx_ok "Password-required sudo is configured for '$user_name'." ;;
+    *SUDO_POLICY_REPAIRED*) tnx_ok "Sudo policy repaired for '$user_name'."; _TNX_REPAIR_CHANGED=1 ;;
+    *SUDO_POLICY_OK*)
+      if [ "$mode" = none ]; then tnx_ok "Passwordless sudo is configured for '$user_name'."
+      else tnx_ok "Password-required sudo is configured for '$user_name'."; fi ;;
     *) tnx_fail "Sudo repair returned an unexpected response."; return 1 ;;
   esac
 }

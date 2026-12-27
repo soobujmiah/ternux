@@ -15,9 +15,9 @@ alt_url: "/docs/next/README.html"
 - [বিস্তারিত স্থাপত্য সূচি](architecture/README.html): manager, workspace,
   device bridge, security ও acceptance নকশা।
 - [সুবিধার প্রস্তাব](../NEXT-PROPOSALS.html): feasibility ও owner review দরকার এমন ধারণা।
-- [বিতরণ-যোগ্যতা](APT-DISTRIBUTION-FEASIBILITY.html): package channel নিয়ে
+- [বিতরণ-যোগ্যতা](architecture/APT-DISTRIBUTION-FEASIBILITY.html): package channel নিয়ে
   বিবেচনা; ব্যবহারযোগ্য channel-এর দাবি নয়।
-- [Manager API schema](https://github.com/soobujmiah/ternux/tree/main/docs/next/schemas):
+- [Manager API schema](https://github.com/soobujmiah/ternux/tree/main/docs/next/architecture/schemas):
   source test-এ ব্যবহৃত machine-readable contract।
 
 পুরোনো release record-গুলো provenance ও তারিখযুক্ত প্রমাণের জন্য রাখা হয়েছে;

@@ -370,7 +370,10 @@ tnx_phase_packages() {
   fi
 
   local backend="${1:-auto}"
-  if [ "$backend" = "zink" ] || { [ "$backend" = "auto" ] && [ "$(tnx_distro)" = debian ] && [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; }; then
+  # The host Freedreno ICD serves the native desktop (`tx gui`) Zink route,
+  # which is independent of which guest distro was picked: install it for
+  # every non-VirGL backend on an Adreno device, not only for Debian guests.
+  if [ "$backend" != "virgl" ] && [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
     tnx_spin_run "Install the Freedreno Vulkan ICD" tnx_termux_pkg install -y $APT_FORCE mesa-vulkan-icd-freedreno || \
       tnx_warn "Freedreno ICD unavailable"
   fi
@@ -1094,10 +1097,15 @@ DESKTOP
     sh -n /usr/local/bin/ternux-welcome
   " || { tnx_fail "User setup failed."; return 1; }
 
-  if tnx_guest_login --user root -- grep -Fqx "$user_name ALL=(ALL:ALL) ALL" /etc/sudoers.d/ternux 2>/dev/null; then
-    tnx_ok "Guest '$(tnx_distro)' + Xfce4 + user '$user_name' ready (password-required sudo)."
+  if tnx_guest_login --user root -- grep -Fqx "$user_name ALL=(ALL:ALL) ALL" /etc/sudoers.d/ternux 2>/dev/null ||
+     tnx_guest_login --user root -- grep -Fqx "$user_name ALL=(ALL:ALL) NOPASSWD: ALL" /etc/sudoers.d/ternux 2>/dev/null; then
+    if [ "$(tnx_password_mode)" = none ]; then
+      tnx_ok "Guest '$(tnx_distro)' + Xfce4 + user '$user_name' ready (passwordless sudo)."
+    else
+      tnx_ok "Guest '$(tnx_distro)' + Xfce4 + user '$user_name' ready (password-required sudo)."
+    fi
   else
-    tnx_fail "Password-required sudo rule missing for '$user_name'."
+    tnx_fail "Sudo rule missing for '$user_name'."
     return 1
   fi
 
@@ -1110,6 +1118,17 @@ DESKTOP
 tnx_phase_root_password() {
   local password="${TERNUX_USER_PASSWORD:-}"
   export -n TERNUX_USER_PASSWORD 2>/dev/null || true
+  if [ "$(tnx_password_mode)" = none ]; then
+    # No-password install: root gets an empty password (PRoot logins never
+    # authenticate anyway) and sudo, configured by the user phase, is
+    # passwordless. `tx password on` sets a real password later.
+    if ! (builtin printf 'root:\n' | tnx_guest_login --user root -- chpasswd); then
+      tnx_fail "Could not clear the guest root password for '$(tnx_distro)' in no-password mode."
+      return 1
+    fi
+    tnx_ok "No guest root password (no-password install) for '$(tnx_distro)'."
+    return 0
+  fi
   [ -n "$password" ] || { tnx_fail "A guest sudo password is required to configure the guest root password."; return 1; }
   if ! (builtin printf 'root:%s\n' "$password" | tnx_guest_login --user root -- chpasswd); then
     tnx_fail "Could not set the guest root password for '$(tnx_distro)' from its sudo password. Retry with tx install --resume and enter the sudo password again."
@@ -1120,12 +1139,25 @@ tnx_phase_root_password() {
 
 # Set the unprivileged account password used by password-authenticated sudo.
 tnx_phase_user_password() {
-  local password="${TERNUX_USER_PASSWORD:-}" user_name="${1:-ternux}"
+  local password="${TERNUX_USER_PASSWORD:-}" user_name="${1:-ternux}" mode rule
   export -n TERNUX_USER_PASSWORD 2>/dev/null || true
-  [ -n "$password" ] || { tnx_fail "A guest sudo password is required. Re-run tx install and enter one."; return 1; }
-  if ! tnx_guest_login --user root -- bash -c 'set -eu; user="$1"; tmp="$(mktemp /tmp/ternux-sudoers.XXXXXX)"; trap "rm -f \"$tmp\"" EXIT; printf "%s ALL=(ALL:ALL) ALL\\n" "$user" > "$tmp"; chmod 0440 "$tmp"; chown root:root "$tmp"; visudo -cf "$tmp" >/dev/null; install -o root -g root -m 0440 "$tmp" /etc/sudoers.d/ternux' _ "$user_name"; then
-    tnx_fail "Could not configure password-required sudo for '$user_name'."
+  mode="$(tnx_password_mode)"
+  rule="$(tnx_sudoers_rule "$user_name" "$mode")"
+  if [ "$mode" != none ] && [ -z "$password" ]; then
+    tnx_fail "A guest sudo password is required. Re-run tx install and enter one."
     return 1
+  fi
+  if ! tnx_guest_login --user root -- bash -c 'set -eu; rule="$1"; tmp="$(mktemp /tmp/ternux-sudoers.XXXXXX)"; trap "rm -f \"$tmp\"" EXIT; printf "%s\n" "$rule" > "$tmp"; chmod 0440 "$tmp"; chown root:root "$tmp"; visudo -cf "$tmp" >/dev/null; install -o root -g root -m 0440 "$tmp" /etc/sudoers.d/ternux' _ "$rule"; then
+    tnx_fail "Could not configure the sudo policy for '$user_name' ($rule)."
+    return 1
+  fi
+  if [ "$mode" = none ]; then
+    if ! (builtin printf '%s:\n' "$user_name" | tnx_guest_login --user root -- chpasswd); then
+      tnx_fail "Could not clear the sudo password for '$user_name' in no-password mode."
+      return 1
+    fi
+    tnx_ok "Passwordless sudo configured for '$user_name' (no-password install)."
+    return 0
   fi
   if ! (builtin printf '%s:%s\n' "$user_name" "$password" | tnx_guest_login --user root -- chpasswd); then
     tnx_fail "Could not set the sudo password for '$user_name'. Retry with tx install --resume and enter it again."
@@ -1146,6 +1178,18 @@ _tnx_startup_password_fits() {
 tnx_phase_startup_password() {
   local password="${TERNUX_STARTUP_PASSWORD:-}" config="$HOME/.config/ternux" file tmp salt digest auth_dir
   export -n TERNUX_STARTUP_PASSWORD 2>/dev/null || true
+  if [ "$(tnx_password_mode)" = none ]; then
+    # No-password install creates no startup verifier, so the native and
+    # guest shell hooks let shells through (see lib/auth.sh and the guest
+    # ternux-authenticate helper). An existing verifier from an earlier
+    # password install of another guest is kept, not deleted, here.
+    if tnx_startup_password_exists; then
+      tnx_ok "The existing shared startup password was kept."
+    else
+      tnx_ok "No startup password configured (no-password install). Turn one on later with: tx password on"
+    fi
+    return 0
+  fi
   if [ -z "$password" ] && tnx_startup_password_exists; then
     tnx_ok "The existing shared startup password was kept."
     return 0
@@ -3127,7 +3171,7 @@ tnx_phase_verify() {
     *) tnx_fail "Guest/Xfce terminal companion is missing, cannot execute, or returned an unexpected version"; rc=1 ;;
   esac
 
-  if tnx_guest_login --user "$user_name" -- bash -c 'command -v startxfce4 && command -v glxinfo && command -v pactl && grep -Fqx "$(id -un) ALL=(ALL:ALL) ALL" /etc/sudoers.d/ternux' >/dev/null 2>&1; then
+  if tnx_guest_login --user "$user_name" -- bash -c 'command -v startxfce4 && command -v glxinfo && command -v pactl && { grep -Fqx "$(id -un) ALL=(ALL:ALL) ALL" /etc/sudoers.d/ternux || grep -Fqx "$(id -un) ALL=(ALL:ALL) NOPASSWD: ALL" /etc/sudoers.d/ternux; }' >/dev/null 2>&1; then
     tnx_ok "Guest desktop core OK"
   else tnx_fail "Guest desktop core failed"; rc=1; fi
 
@@ -3843,6 +3887,22 @@ tnx_prompt_shell() {
   esac
 }
 
+# Ask, at the very start of an interactive install, whether this install
+# uses passwords at all. "Yes" keeps the historical behaviour (a shared
+# startup password plus a guest sudo/root password); "no" installs without
+# either, and `tx password on` can turn them on later. The default follows
+# the device's saved mode, so a device already switched to no-password is
+# not asked to opt in all over again. Prints exactly: required | none.
+tnx_prompt_password_mode() {
+  local default=yes
+  [ "$(tnx_password_mode)" = none ] && default=no
+  if tnx_confirm "Install with passwords (one shared startup password for the native and guest shells, plus a guest sudo/root password)? Answer no to install without passwords" "$default"; then
+    printf 'required\n'
+  else
+    printf 'none\n'
+  fi
+}
+
 # Prompt to install the native management GUI's host-side dependencies
 # (see tnx_native_gui_missing_packages). Optional and host-wide
 # regardless of how many guests are selected, so it defaults to "no" on
@@ -4326,6 +4386,7 @@ tnx_install_single() {
   local user_explicit=0 locale_explicit=0 backend_explicit=0 shell_explicit=0
   local workloads_explicit=0 batch_confirmed=0 workload_csv=""
   local native_gui_choice=0 native_gui_explicit=0 native_apps="" native_apps_explicit=0
+  local password_mode="" password_mode_explicit=0
 
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -4352,6 +4413,16 @@ tnx_install_single() {
         [ $# -ge 2 ] || { tnx_fail "--workloads needs a comma-separated list or 'none'."; return 2; }
         workload_csv="$2"; workloads_explicit=1; shift ;;
       --batch-confirmed) batch_confirmed=1 ;;
+      --with-password) password_mode=required; password_mode_explicit=1 ;;
+      --no-password) password_mode=none; password_mode_explicit=1 ;;
+      --password-mode)
+        [ $# -ge 2 ] || { tnx_fail "--password-mode needs required or none."; return 2; }
+        case "$2" in
+          required|none) password_mode="$2"; password_mode_explicit=1 ;;
+          *) tnx_fail "--password-mode must be required or none."; return 2 ;;
+        esac
+        shift
+        ;;
       --no-theme) export TERNUX_THEME=none ;;
       --distro)
         [ $# -ge 2 ] || { tnx_fail "--distro needs a value."; return 2; }
@@ -4422,6 +4493,11 @@ tnx_install_single() {
     saved_backend="$(tnx_state_get install_backend 2>/dev/null || true)"
     saved_shell="$(tnx_state_get install_shell 2>/dev/null || true)"
     saved_native_gui="$(tnx_state_get install_native_gui 2>/dev/null || true)"
+    if [ "$password_mode_explicit" -eq 0 ]; then
+      case "$(tnx_state_get install_password_mode 2>/dev/null || true)" in
+        required|none) password_mode="$(tnx_state_get install_password_mode 2>/dev/null)" ;;
+      esac
+    fi
     [ "$user_explicit" -eq 1 ] || [ -z "$saved_user" ] || user_name="$saved_user"
     [ "$locale_explicit" -eq 1 ] || [ -z "$saved_locale" ] || locale="$saved_locale"
     [ "$backend_explicit" -eq 1 ] || [ -z "$saved_backend" ] || backend="$saved_backend"
@@ -4445,6 +4521,12 @@ tnx_install_single() {
     fi
   else
     if [ "$yes" -eq 0 ]; then
+      # The very first question of a fresh install: passwords or none. Asked
+      # before anything else can prompt, and only here -- a resumed install
+      # keeps the choice it started with, and --yes never asks.
+      if [ "$password_mode_explicit" -eq 0 ]; then
+        password_mode="$(tnx_prompt_password_mode)"
+      fi
       if [ "$user_explicit" -eq 0 ]; then
         user_name="$(tnx_prompt_username "$user_name" 300)"
       fi
@@ -4461,6 +4543,18 @@ tnx_install_single() {
     fi
   fi
 
+  # Resolve the password mode once, before any password prompt: an explicit
+  # flag (--with-password/--no-password/--password-mode) wins, then the
+  # resumed install's saved choice, then the interactive answer above, then
+  # the device mode (TERNUX_PASSWORD_MODE / saved state), then "required".
+  # Exported so every password phase below resolves the same answer.
+  case "$password_mode" in
+    required|none) ;;
+    *) password_mode="$(tnx_password_mode)" ;;
+  esac
+  export TERNUX_PASSWORD_MODE="$password_mode"
+
+  if [ "$password_mode" = required ]; then
   if ! tnx_install_phase_done startup_password "$distro_choice"; then
     if [ -z "${TERNUX_STARTUP_PASSWORD:-}" ] && { [ "$yes" -eq 0 ] || ! tnx_startup_password_exists; }; then
       tnx_prompt_startup_password 300 || { tnx_fail "Interactive terminal required to set the shared startup password."; return 2; }
@@ -4469,6 +4563,7 @@ tnx_install_single() {
   if { ! tnx_install_phase_done user_password "$distro_choice" || ! tnx_install_phase_done root_password "$distro_choice"; } && [ -z "${TERNUX_USER_PASSWORD:-}" ]; then
     tnx_prompt_user_password 300 "$distro_choice" || { tnx_fail "Interactive terminal required to set the guest sudo/root password."; return 2; }
   fi
+  fi
 
   [[ "$user_name" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || {
     tnx_fail "--user must start with a-z or _, use only a-z, 0-9, _ or -, and be at most 32 characters."
@@ -4476,6 +4571,7 @@ tnx_install_single() {
   }
   [[ "$locale" =~ ^[A-Za-z0-9_.@-]+$ ]] || { tnx_fail "--locale contains unsupported characters."; return 2; }
   case "$backend" in auto|zink|virgl) ;; *) tnx_fail "--backend must be auto, zink or virgl."; return 2 ;; esac
+  case "$password_mode" in required|none) ;; *) tnx_fail "--password-mode must be required or none."; return 2 ;; esac
   case "$shell_choice" in bash|zsh) ;; *) tnx_fail "Saved shell choice must be bash or zsh."; return 2 ;; esac
   tnx_distro_known "$distro_choice" && tnx_distro_profile "$distro_choice" || {
     tnx_fail "--distro must be one of: $TERNUX_DISTRO_KNOWN."
@@ -4534,7 +4630,9 @@ tnx_install_single() {
 
   tnx_banner
 
-  local -a plan_summary=("Guest" "$distro_choice + Xfce4" "GPU route" "$backend" "User" "$user_name" "Profile" "$profile")
+  local password_plan_label="Startup + sudo/root passwords"
+  [ "$password_mode" = none ] && password_plan_label="None (no-password install)"
+  local -a plan_summary=("Guest" "$distro_choice + Xfce4" "GPU route" "$backend" "User" "$user_name" "Profile" "$profile" "Passwords" "$password_plan_label")
   local workload workload_label workload_number=0
   if [ "${#extras[@]}" -eq 0 ]; then
     plan_summary+=("Optional" "Base desktop only")
@@ -4630,6 +4728,8 @@ tnx_install_single() {
   tnx_state_set "user" "$user_name"
   tnx_state_set "locale" "$locale"
   tnx_state_set "install_backend" "$backend"
+  tnx_state_set "install_password_mode" "$password_mode"
+  tnx_state_set "password_mode" "$password_mode"
   tnx_state_set "install_shell" "$shell_choice"
   tnx_state_set "install_native_gui" "$native_gui_choice"
   tnx_state_set "install_native_apps" "${native_apps:-none}"
@@ -4867,6 +4967,7 @@ tnx_install() {
   # guest transaction. A selected incomplete profile keeps its saved account.
   local requested_user="" requested_shell="" requested_backend="auto" batch_shell="bash" saved_user="" status="" workload_csv=""
   local forwarded_index=0 forwarded_arg="" workload_flags=0 native_gui_asked=0 native_apps=""
+  local batch_password_mode="" batch_password_mode_explicit=0
   local -a batch_users=() batch_workloads=() batch_passwords=() batch_summary=() batch_args=()
   for ((forwarded_index=0; forwarded_index<${#forwarded[@]}; forwarded_index++)); do
     forwarded_arg="${forwarded[forwarded_index]}"
@@ -4875,6 +4976,9 @@ tnx_install() {
       --shell) (( forwarded_index + 1 < ${#forwarded[@]} )) && requested_shell="${forwarded[forwarded_index+1]}" ;;
       --backend) (( forwarded_index + 1 < ${#forwarded[@]} )) && requested_backend="${forwarded[forwarded_index+1]}" ;;
       --zsh) requested_shell=zsh ;;
+      --no-password) batch_password_mode=none; batch_password_mode_explicit=1 ;;
+      --with-password) batch_password_mode=required; batch_password_mode_explicit=1 ;;
+      --password-mode) (( forwarded_index + 1 < ${#forwarded[@]} )) && batch_password_mode="${forwarded[forwarded_index+1]}" && batch_password_mode_explicit=1 ;;
       --with-native-gui|--no-native-gui|--native-apps) native_gui_asked=1 ;;
       --with-*|--all) workload_flags=1 ;;
     esac
@@ -4884,6 +4988,22 @@ tnx_install() {
     requested_shell="${requested_shell:-bash}"
   fi
   batch_shell="$requested_shell"
+  # One password question for the whole batch, first: it decides whether the
+  # startup and per-guest sudo prompts below happen at all. The answer is
+  # forwarded to every single-guest install.
+  if [ "$batch_password_mode_explicit" -eq 0 ]; then
+    if [ "$wants_yes" -eq 0 ]; then
+      batch_password_mode="$(tnx_prompt_password_mode)"
+    else
+      batch_password_mode="$(tnx_password_mode)"
+    fi
+    case "$batch_password_mode" in
+      required) forwarded+=(--with-password) ;;
+      none) forwarded+=(--no-password) ;;
+      *) tnx_fail "--password-mode must be required or none."; return 2 ;;
+    esac
+    export TERNUX_PASSWORD_MODE="$batch_password_mode"
+  fi
   if [ "$wants_yes" -eq 0 ] && ! printf '%s\n' "${forwarded[@]}" | grep -Eq -- '(^|[[:space:]])(--shell|--zsh)([[:space:]]|$)'; then
     batch_shell="$(tnx_prompt_shell "$requested_shell" 300)"
   fi
@@ -4930,6 +5050,9 @@ tnx_install() {
   done
 
   if [ "$wants_yes" -eq 0 ]; then
+    if [ "$batch_password_mode" = none ]; then
+      for distro in "${normalized[@]}"; do batch_passwords+=(""); done
+    else
     TERNUX_STARTUP_PASSWORD=""
     tnx_prompt_startup_password 300 || { tnx_fail "Interactive terminal required to set the shared startup password."; return 2; }
     for distro in "${normalized[@]}"; do
@@ -4938,7 +5061,12 @@ tnx_install() {
       batch_passwords+=("$TERNUX_USER_PASSWORD")
       unset TERNUX_USER_PASSWORD
     done
-    batch_summary=("Termux shell" "$batch_shell")
+    fi
+    if [ "$batch_password_mode" = none ]; then
+      batch_summary=("Termux shell" "$batch_shell" "Passwords" "None (no-password install)")
+    else
+      batch_summary=("Termux shell" "$batch_shell" "Passwords" "Startup + sudo/root passwords")
+    fi
     for ((forwarded_index=0; forwarded_index<${#forwarded[@]}; forwarded_index++)); do
       case "${forwarded[forwarded_index]}" in
         --with-native-gui) batch_summary+=("Termux desktop" "tx gui, web browser, Synaptic") ;;
@@ -4963,9 +5091,13 @@ tnx_install() {
     tnx_install_android_permissions
     tnx_ok "Nothing more will be asked. The installation now runs on its own."
   else
-    [ -n "${TERNUX_USER_PASSWORD:-}" ] || { tnx_fail "Set TERNUX_USER_PASSWORD before using --yes; it will be used for each selected guest's sudo and root accounts."; return 2; }
-    [ -n "${TERNUX_STARTUP_PASSWORD:-}" ] || { tnx_fail "Set TERNUX_STARTUP_PASSWORD before using --yes; it will be shared by the selected guests."; return 2; }
-    for distro in "${normalized[@]}"; do batch_passwords+=("$TERNUX_USER_PASSWORD"); done
+    if [ "$batch_password_mode" = none ]; then
+      for distro in "${normalized[@]}"; do batch_passwords+=(""); done
+    else
+      [ -n "${TERNUX_USER_PASSWORD:-}" ] || { tnx_fail "Set TERNUX_USER_PASSWORD before using --yes (or install without passwords with --no-password); it will be used for each selected guest's sudo and root accounts."; return 2; }
+      [ -n "${TERNUX_STARTUP_PASSWORD:-}" ] || { tnx_fail "Set TERNUX_STARTUP_PASSWORD before using --yes (or install without passwords with --no-password); it will be shared by the selected guests."; return 2; }
+      for distro in "${normalized[@]}"; do batch_passwords+=("$TERNUX_USER_PASSWORD"); done
+    fi
   fi
 
   for forwarded_index in "${!normalized[@]}"; do

@@ -9,6 +9,10 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 export TERNUX_STATE_DIR="$TMP/state" HOME="$TMP/home" PREFIX="$TMP/prefix"
+# Pin the GPU probe inputs so the missing-package list below is the clean
+# no-GPU list on every runner (a real Adreno device legitimately adds the
+# Freedreno ICD + vulkan-tools; tests/password_mode.sh covers that case).
+export TERNUX_KGSL_DEVICE="$TMP/no-kgsl-device"
 mkdir -p "$HOME" "$TERNUX_STATE_DIR" "$PREFIX"
 . "$ROOT/lib/manager.sh"
 

@@ -77,7 +77,7 @@ are a separate, later initiative and do not block this release.
 | Diagnostics | IMPLEMENTED | GUI-002 |
 | Boot autostart toggle | IMPLEMENTED | GUI-002 |
 | GPU backend controls | IMPLEMENTED | GUI-002 |
-| Guest install wizard | IMPLEMENTED — every profile, software picker, passwords, Stop (no reference-device run yet) | GUI-002 |
+| Guest install wizard | IMPLEMENTED — every profile, software picker, passwords or the no-password choice, Stop (no reference-device run yet) | GUI-002 |
 | SSH management panel | IMPLEMENTED | GUI-004 |
 | Backup and scheduled-job panels | IMPLEMENTED | GUI-005 |
 | Operations page: every manager operation by group | IMPLEMENTED (no reference-device run yet) | GUI-005 |
@@ -125,6 +125,7 @@ are a separate, later initiative and do not block this release.
 | Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
 | PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
 | Startup password hashed with Argon2id, with migration of older records | IMPLEMENTED (one phone test, under memory pressure, not run yet) | SECURITY-006 |
+| Optional no-password install: no startup password, passwordless guest sudo; switchable later with `tx password on`/`off` | IMPLEMENTED (no reference-device run yet) | — |
 
 ## Distribution / release
 | Feature | Status | Tracker ID |

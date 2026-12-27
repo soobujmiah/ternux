@@ -28,6 +28,10 @@
 #    --no-native-gui                 do not ask about the native Termux desktop
 #    --all                           all optional workloads
 #    --zsh                           use zsh instead of bash
+#    --with-password                 ask for a startup + guest sudo/root password (default)
+#    --no-password                   install without passwords: no startup
+#                                    password, passwordless guest sudo
+#    --password-mode required|none   same choice, spelled as a value
 #    --resume                        continue an interrupted install
 #    --ui auto|dashboard|plain|off   installer renderer (default: auto)
 #    --plain                         plain scrolling output, no dashboard
@@ -39,6 +43,9 @@
 #  "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD" error:
 #    TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
 #    TERNUX_USER_PASSWORD      sudo/root password for each selected guest
+#  `--no-password` (or TERNUX_PASSWORD_MODE=none) needs neither: it installs
+#  with no startup password and passwordless guest sudo. Turn passwords on
+#  later with `tx password on`.
 # =============================================================================
 set -u
 
@@ -48,8 +55,8 @@ set -u
 _TNX_SRC="$(cd "$(dirname "$0")" && pwd 2>/dev/null || echo "$PWD")"
 # Pin the exact source snapshot and its hosted codeload bytes. Keep this aligned
 # with lib/core.sh; refresh both after reviewing the archive and verifying its digest.
-_TNX_BOOTSTRAP_COMMIT="6954a6447a7a9bcc22750043a8c71795d4ed5b08"
-_TNX_BOOTSTRAP_SHA256="d4f73e17e362a0c9e7a46d535db1011aadeb02f258bdd2c4db8ca8c188ce879a"
+_TNX_BOOTSTRAP_COMMIT="af45227e867a6b401ddafb533ec749a079f2f0c9"
+_TNX_BOOTSTRAP_SHA256="831997e6aa174c5f6fbe3eaf2a78f5430a201e7d6ea809a43b6090a3fe7ea1ca"
 
 _tnx_load_local() {
   [ -f "$_TNX_SRC/lib/core.sh" ] && [ -f "$_TNX_SRC/lib/phases.sh" ] && [ -f "$_TNX_SRC/lib/ui.sh" ] || return 1
@@ -216,6 +223,10 @@ Options
   --no-native-gui                 do not ask about the native Termux desktop
   --all                           all optional workloads
   --zsh                           use zsh instead of bash
+  --with-password                   install with startup + guest sudo passwords (default)
+  --no-password                     install WITHOUT passwords (no startup
+                                    password, passwordless guest sudo)
+  --password-mode required|none     same choice, spelled as a value
   --resume                        continue an interrupted install
   --ui auto|dashboard|plain|off   choose the installer display
   --plain                         plain scrolling output, no dashboard
@@ -227,6 +238,9 @@ or the installer fails with a "Set TERNUX_USER_PASSWORD/TERNUX_STARTUP_PASSWORD"
 error:
   TERNUX_STARTUP_PASSWORD   shared startup password for all selected guests
   TERNUX_USER_PASSWORD      sudo/root password for each selected guest
+With --no-password (or TERNUX_PASSWORD_MODE=none) neither is needed: the
+install creates no passwords. `tx password on` turns them on later,
+`tx password off` turns them off, `tx password status` shows the state.
 USAGE
 }
 
@@ -246,6 +260,7 @@ DISTROS_CHOICE=""
 DISTROS_SET=0
 USER_SET=0; LOCALE_SET=0; BACKEND_SET=0; SHELL_SET=0
 WITH_DEV=0; WITH_LLM=0; WITH_NETWORK=0; WITH_MEDIA=0; WITH_BLENDER=0; WITH_ALL=0; WITH_NATIVE_GUI=""; NATIVE_APPS=""
+PASSWORD_MODE_ARG=""
 FIX="no"
 
 while [ $# -gt 0 ]; do
@@ -272,6 +287,18 @@ while [ $# -gt 0 ]; do
       case "$2" in
         auto|zink|virgl) BACKEND="$2"; BACKEND_SET=1; shift ;;
         *) echo "[FAIL]  --backend must be auto, zink or virgl" >&2; exit 2 ;;
+      esac
+      ;;
+    --with-password) PASSWORD_MODE_ARG="required" ;;
+    --no-password) PASSWORD_MODE_ARG="none" ;;
+    --password-mode)
+      if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+        echo "[FAIL]  --password-mode needs required or none" >&2
+        exit 2
+      fi
+      case "$2" in
+        required|none) PASSWORD_MODE_ARG="$2"; shift ;;
+        *) echo "[FAIL]  --password-mode must be required or none" >&2; exit 2 ;;
       esac
       ;;
     --zsh) SHELL_CHOICE="zsh"; SHELL_SET=1 ;;
@@ -430,6 +457,10 @@ case "${ACTION}" in
     [ "$WITH_NATIVE_GUI" = "1" ] && INSTALL_ARGS+=(--with-native-gui)
     [ "$WITH_NATIVE_GUI" = "0" ] && INSTALL_ARGS+=(--no-native-gui)
     [ -n "$NATIVE_APPS" ] && INSTALL_ARGS+=(--native-apps "$NATIVE_APPS")
+    case "$PASSWORD_MODE_ARG" in
+      required) INSTALL_ARGS+=(--with-password) ;;
+      none) INSTALL_ARGS+=(--no-password) ;;
+    esac
     [ "$SHELL_CHOICE" = "zsh" ] && INSTALL_ARGS+=(--zsh)
     [ "$NO_THEME" = "1" ] && INSTALL_ARGS+=(--no-theme)
     if [ "$DISTRO_SET" = "1" ] && [ "$DISTROS_SET" = "1" ]; then

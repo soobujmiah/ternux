@@ -79,7 +79,12 @@ for action in m.ACTIONS:
 PY
 while IFS=$'\t' read -r id line; do
   IFS=$'\t' read -r -a words <<<"$line"
-  got="$(TERNUX_MANAGER_CLIENT=gtk tx "${words[@]}")"
+  # A --no-password install must not also receive passwords on stdin.
+  if [[ " ${words[*]} " == *" --no-password "* ]]; then
+    got="$(printf '\n\n' | TERNUX_MANAGER_CLIENT=gtk tx "${words[@]}")"
+  else
+    got="$(TERNUX_MANAGER_CLIENT=gtk tx "${words[@]}")"
+  fi
   [[ "$got" == "op $id gtk"* ]] || fail "$id: tx ${words[*]} gave '$got'"
 done < "$TMP/rows"
 

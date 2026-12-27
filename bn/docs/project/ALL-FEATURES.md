@@ -124,6 +124,7 @@ initiative — এই release-কে block করে না।
 | Pinned/SHA-verified fetch, constant-time password compare | IMPLEMENTED | — |
 | PRoot security-model hardening | IMPLEMENTED | PROOT-SEC-001 |
 | Startup password Argon2id দিয়ে hash করা, পুরোনো record-এর migration-সহ | IMPLEMENTED (ফোনে memory-pressure পরীক্ষাটি এখনো চালানো হয়নি) | SECURITY-006 |
+| ঐচ্ছিক পাসওয়ার্ড-ছাড়া ইনস্টল: স্টার্টআপ পাসওয়ার্ড নেই, গেস্টের `sudo` পাসওয়ার্ডলেস; পরে `tx password on`/`off` দিয়ে বদলানো যায় | IMPLEMENTED (রেফারেন্স device-এ এখনো চালানো হয়নি) | — |
 
 ## Distribution / release
 | ফিচার | Status | Tracker ID |

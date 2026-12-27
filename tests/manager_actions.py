@@ -24,6 +24,7 @@ SAMPLE = {
     "backup": "20260101T000000Z-1", "id": "nightly", "operation": "manager.doctor", "schedule": "0 3 * * *",
     "timezone": "UTC", "profile": "sample", "key": "ssh-ed25519 AAAA x", "job": "00000000-0000-4000-8000-000000000000",
     "workloads": "git,python", "startup_password": "", "sudo_password": "Secret-1", "enabled": "yes", "script": "job.sh",
+    "no_password": "yes",
     "apps": "gimp,vlc-qt", "app": "gimp",
 }
 # Only the dispatcher is replaced, so the real command parser runs.
@@ -83,6 +84,11 @@ def main() -> int:
     install = actions.BY_ID["manager.guest.install"]
     argv = actions.build_argv(install, {"distro": "debian", "startup_password": "Secret-0", "sudo_password": "Secret-1"})
     expect(argv == ["guest", "install", "debian", "--passwords-stdin"], f"a password reached the command line: {argv}")
+    argv = actions.build_argv(install, {"distro": "debian", "no_password": "yes"})
+    expect(argv == ["guest", "install", "debian", "--passwords-stdin", "--no-password"],
+           f"the no-password choice did not reach the command line: {argv}")
+    argv = actions.build_argv(install, {"distro": "debian", "no_password": ""})
+    expect("--no-password" not in argv, f"an unchosen no-password flag was sent: {argv}")
     try:
         actions.build_argv(install, {"distro": "debian", "sudo_password": "one\ntwo"})
         errors.append("build_argv accepted a password with a line break")

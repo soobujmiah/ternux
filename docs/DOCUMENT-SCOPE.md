@@ -279,7 +279,6 @@ refresh it only through its supported synchronization workflow.
 | `bn/docs/NEXT-ARCHITECTURE.md` | NEXT_FUTURE | `docs/NEXT-ARCHITECTURE.md` |
 | `bn/docs/NEXT-PROPOSALS.md` | NEXT_FUTURE | `docs/NEXT-PROPOSALS.md` |
 | `bn/docs/ORIGIN.md` | SHARED_REFERENCE | `docs/ORIGIN.md` |
-| `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `bn/docs/next/README.md` | NEXT_ACTIVE | `docs/next/README.md` |
 | `bn/docs/project/KNOWN-LIMITATIONS.md` | SHARED_REFERENCE | `docs/project/KNOWN-LIMITATIONS.md` |
@@ -310,7 +309,6 @@ refresh it only through its supported synchronization workflow.
 | `docs/audit/ternuxx-consolidation/README.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/ternuxx-consolidation/RETIREMENT-REPORT.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
 | `docs/audit/ternuxx-consolidation/TEST-AND-ACCEPTANCE.md` | REPOSITORY_AUDIT | Missing Bengali mirror — scope decision pending |
-| `docs/next/APT-DISTRIBUTION-FEASIBILITY.md` | NEXT_ACTIVE | `bn/docs/next/APT-DISTRIBUTION-FEASIBILITY.md` |
 | `docs/next/IMPLEMENTATION-ROADMAP.md` | NEXT_ACTIVE | `bn/docs/next/IMPLEMENTATION-ROADMAP.md` |
 | `docs/next/README.md` | NEXT_ACTIVE | `bn/docs/next/README.md` |
 | `docs/project/AGENT-INSTRUCTIONS.md` | SHARED_REFERENCE | Missing Bengali mirror — scope decision pending |

@@ -11,6 +11,10 @@
     "status": { "const": "ok" },
     "timestamp": { "type": "string", "format": "date-time" },
     "count": { "type": "integer", "minimum": 0 },
+    "features": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^feature(\\.[a-z][a-z0-9_]*)+$" }
+    },
     "operations": {
       "type": "array",
       "minItems": 1,
@@ -20,9 +24,11 @@
         "additionalProperties": false,
         "required": ["id", "access", "argument_count", "description"],
         "properties": {
-          "id": { "type": "string", "pattern": "^manager\\.[a-z][a-z0-9-]*$" },
+          "id": { "type": "string", "pattern": "^manager(\\.[a-z][a-z0-9_-]*)+$" },
           "access": { "enum": ["read-only", "mutating"] },
           "argument_count": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "variable" }] },
+          "argument_kind": { "type": "string", "minLength": 1 },
+          "clients": { "type": "array", "items": { "type": "string", "minLength": 1 } },
           "description": { "type": "string", "minLength": 1 }
         }
       }

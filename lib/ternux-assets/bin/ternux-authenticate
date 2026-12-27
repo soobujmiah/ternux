@@ -6,8 +6,19 @@ LC_ALL=C
 export LC_ALL
 
 auth_file=/run/ternux/startup-password
-[ -f "$auth_file" ] && [ ! -L "$auth_file" ] && [ -r "$auth_file" ] || {
-  printf '%s\n' 'Ternux startup password is not configured or is unsafe.' >&2
+# No verifier bound into this guest means the device runs in no-password
+# mode (chosen at install time, or with `tx password off`), so the shell is
+# let through. The host login paths refuse to start a guest at all when a
+# verifier exists in an unsafe shape, so reaching here with no file really
+# does mean "no password configured" -- but a file that is present and
+# unsafe (symlink, unreadable, not regular) still fails closed.
+[ -L "$auth_file" ] && {
+  printf '%s\n' 'Ternux startup password file is unsafe.' >&2
+  exit 1
+}
+[ ! -e "$auth_file" ] && exit 0
+[ -f "$auth_file" ] && [ -r "$auth_file" ] || {
+  printf '%s\n' 'Ternux startup password is unsafe.' >&2
   exit 1
 }
 auth_bytes=$(wc -c < "$auth_file" | tr -d '[:space:]')

@@ -40,7 +40,10 @@ tnx_distro_state_set ubuntu user sobuj_dev2
   . "$ROOT/lib/password.sh"
   tnx_state_get() { case "$1" in distro) printf debian ;; user) printf sbj ;; esac; }
   _tnx_password_read_new() { TNX_NEW_PASSWORD=password-change-secret; }
-  tnx_guest_login() { [ "$1" = --user ] && [ "$2" = root ] && [ "$3" = -- ] && [ "$4" = chpasswd ] || return 90; cat > "$TMP/password-change-input"; }
+  # `tx password sudo` now also rewrites the sudoers rule to password-required
+  # (so it still takes effect after a no-password install); accept that call
+  # and only capture the chpasswd stdin.
+  tnx_guest_login() { case "$*" in *"bash -c"*) return 0 ;; esac; [ "$1" = --user ] && [ "$2" = root ] && [ "$3" = -- ] && [ "$4" = chpasswd ] || return 90; cat > "$TMP/password-change-input"; }
   result="$(tnx_cmd_password sudo 2>&1)"
   [ "$(cat "$TMP/password-change-input")" = "sbj:password-change-secret
 root:password-change-secret" ]
@@ -114,14 +117,14 @@ proot-distro() {
 }
 tnx_install --distros debian,ubuntu --yes
 [ "$(wc -l < "$TMP/install-calls")" -eq 2 ] || { echo "FAIL: install call count"; exit 1; }
-grep -q -- '^--yes --distro debian --user ternux --shell bash --batch-confirmed --workloads none$' "$TMP/install-calls" || { echo "FAIL: Debian batch arguments"; cat "$TMP/install-calls"; exit 1; }
-grep -q -- '^--yes --distro ubuntu --user ternux --shell bash --batch-confirmed --workloads none$' "$TMP/install-calls" || { echo "FAIL: Ubuntu batch arguments"; cat "$TMP/install-calls"; exit 1; }
+grep -q -- '^--yes --with-password --distro debian --user ternux --shell bash --batch-confirmed --workloads none$' "$TMP/install-calls" || { echo "FAIL: Debian batch arguments"; cat "$TMP/install-calls"; exit 1; }
+grep -q -- '^--yes --with-password --distro ubuntu --user ternux --shell bash --batch-confirmed --workloads none$' "$TMP/install-calls" || { echo "FAIL: Ubuntu batch arguments"; cat "$TMP/install-calls"; exit 1; }
 tnx_install_single() { printf '%s|%s\n' "${TERNUX_STARTUP_PASSWORD:-}" "$*" >> "$TMP/startup-password-forwarding"; }
 TERNUX_USER_PASSWORD=test-sudo
 tnx_install --distros debian,ubuntu --yes >/dev/null
 [ "$(wc -l < "$TMP/startup-password-forwarding")" -eq 2 ] || { echo "FAIL: startup forward count"; cat "$TMP/startup-password-forwarding"; exit 1; }
-grep -q '^test-startup|--yes --distro debian ' "$TMP/startup-password-forwarding" || { echo "FAIL: Debian startup forwarding"; cat "$TMP/startup-password-forwarding"; exit 1; }
-grep -q '^test-startup|--yes --distro ubuntu ' "$TMP/startup-password-forwarding" || { echo "FAIL: Ubuntu startup forwarding"; cat "$TMP/startup-password-forwarding"; exit 1; }
+grep -q '^test-startup|--yes --with-password --distro debian ' "$TMP/startup-password-forwarding" || { echo "FAIL: Debian startup forwarding"; cat "$TMP/startup-password-forwarding"; exit 1; }
+grep -q '^test-startup|--yes --with-password --distro ubuntu ' "$TMP/startup-password-forwarding" || { echo "FAIL: Ubuntu startup forwarding"; cat "$TMP/startup-password-forwarding"; exit 1; }
 if TERNUX_STARTUP_PASSWORD= tnx_install --distros debian,ubuntu --yes >/dev/null 2>&1; then exit 1; fi
 if tnx_install --distros debian,arch >/dev/null 2>&1; then exit 1; fi
 if tnx_install --distros debian,debian >/dev/null 2>&1; then exit 1; fi
@@ -131,6 +134,7 @@ if tnx_install --distros debian,debian >/dev/null 2>&1; then exit 1; fi
 # installation, and the host shell is asked only once for the whole batch.
 : > "$TMP/precollect-order"
 tnx_prompt_shell() { printf 'shell:%s\n' "$1" >> "$TMP/precollect-order"; printf 'zsh\n'; }
+tnx_prompt_password_mode() { printf 'password-mode\n' >> "$TMP/precollect-order"; printf 'required\n'; }
 tnx_prompt_username() { printf 'user:%s\n' "$3" >> "$TMP/precollect-order"; printf 'user-%s\n' "$3"; }
 tnx_prompt_workloads() { printf 'workload:%s\n' "$1" >> "$TMP/precollect-order"; printf '\n'; }
 tnx_prompt_native_gui() { printf 'native\n' >> "$TMP/precollect-order"; printf '1\n'; }
@@ -143,13 +147,13 @@ tnx_install_single() { printf 'install:%s:%s\n' "$TERNUX_USER_PASSWORD" "$*" >> 
 tnx_header() { :; }
 tnx_next_steps() { local step; for step in "$@"; do step="${step//$'\001'/}"; step="${step//$'\002'/}"; printf 'next:%s\n' "$step" >> "$TMP/precollect-order"; done; }
 tnx_install --distros debian,ubuntu,alpine >/dev/null
-expected_precollect=(shell:bash native apps user:debian workload:auto user:ubuntu workload:auto user:alpine workload:auto sudo:debian sudo:ubuntu sudo:alpine summary confirm)
+expected_precollect=(password-mode shell:bash native apps user:debian workload:auto user:ubuntu workload:auto user:alpine workload:auto sudo:debian sudo:ubuntu sudo:alpine summary confirm)
 for i in "${!expected_precollect[@]}"; do
   [ "$(sed -n "$((i + 1))p" "$TMP/precollect-order")" = "${expected_precollect[i]}" ]
 done
-grep -q '^install:test-sudo-debian:--native-apps gimp,mousepad --distro debian --user user-debian --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
-grep -q '^install:test-sudo-ubuntu:--native-apps gimp,mousepad --distro ubuntu --user user-ubuntu --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
-grep -q '^install:test-sudo-alpine:--native-apps gimp,mousepad --distro alpine --user user-alpine --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+grep -q '^install:test-sudo-debian:--with-password --native-apps gimp,mousepad --distro debian --user user-debian --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+grep -q '^install:test-sudo-ubuntu:--with-password --native-apps gimp,mousepad --distro ubuntu --user user-ubuntu --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
+grep -q '^install:test-sudo-alpine:--with-password --native-apps gimp,mousepad --distro alpine --user user-alpine --shell zsh --batch-confirmed --workloads none$' "$TMP/precollect-order"
 [ "$(grep -c '^native$' "$TMP/precollect-order")" -eq 1 ]
 [ "$(grep -c '^apps$' "$TMP/precollect-order")" -eq 1 ]
 grep -q '^next:Start debian desktop: ternux start debian$' "$TMP/precollect-order"

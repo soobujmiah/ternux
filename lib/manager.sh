@@ -602,20 +602,24 @@ tnx_manager_op_guest_uninstall() {
 # completed prior attempt -- the same safety property --background
 # already relies on for the guest-lifecycle operations.
 tnx_manager_op_guest_install() {
-  local name="$1" workloads="$2" previous
+  local name="$1" workloads="$2" previous password_mode_arg="${TNX_MANAGER_PASSWORD_MODE:-}"
   local -a arguments=(--distro "$1" --resume --yes)
-  _tnx_manager_need tnx_install phases && _tnx_manager_guest_install_check "$name" "$workloads" ${TNX_MANAGER_JOB_ID:+unattended} || return
+  # An explicit --no-password/--with-password choice for this install (the
+  # dispatcher strips it into TNX_MANAGER_PASSWORD_MODE) is forwarded so the
+  # installer's password phases match it.
+  [ -z "$password_mode_arg" ] || arguments+=(--password-mode "$password_mode_arg")
+  _tnx_manager_need tnx_install phases && _tnx_manager_guest_install_check "$name" "$workloads" ${TNX_MANAGER_JOB_ID:+unattended} "$password_mode_arg" || return
   # --resume reads the choices of the last install. For another guest those are
   # somebody else's extra software, so do not inherit them.
   previous="$(tnx_state_get distro 2>/dev/null || true)"
   if [ -z "$workloads" ] && [ -n "$previous" ] && [ "$previous" != "$name" ]; then workloads=none; fi
   [ -z "$workloads" ] || arguments+=(--workloads "$workloads")
   if [ "${TERNUX_JSON:-0}" = 1 ] && [ -z "$TNX_MANAGER_JOB_ID" ]; then
-    _tnx_manager_idempotent_call manager.guest.install "$name $workloads" -- \
+    _tnx_manager_idempotent_call manager.guest.install "$name $workloads $password_mode_arg" -- \
       _tnx_manager_captured manager.guest.install guest "$name" -- _tnx_manager_install_guest "${arguments[@]}"
     return
   fi
-  TNX_INSTALL_JOB_ID="$TNX_MANAGER_JOB_ID" _tnx_manager_idempotent_call manager.guest.install "$name $workloads" -- _tnx_manager_install_guest "${arguments[@]}"
+  TNX_INSTALL_JOB_ID="$TNX_MANAGER_JOB_ID" _tnx_manager_idempotent_call manager.guest.install "$name $workloads $password_mode_arg" -- _tnx_manager_install_guest "${arguments[@]}"
 }
 
 # `tx install` returns an error when only optional software failed. The guest
@@ -652,11 +656,17 @@ _tnx_manager_guest_install_check() {
       seen+="$item,"
     done
   fi
+  # In no-password mode the installer creates neither password, so a manager
+  # client (GTK/browser wizard) must not demand them either. The mode may
+  # come from this call's explicit --password-mode choice (4th argument) or
+  # from the device's saved mode.
+  if [ "${4:-}" != none ] && [ "$(tnx_password_mode)" != none ]; then
   if { ! tnx_install_phase_done user_password "$name" || ! tnx_install_phase_done root_password "$name"; } && [ -z "${TERNUX_USER_PASSWORD:-}" ]; then
     _tnx_manager_can_prompt "$unattended" || { tnx_manager_error "PASSWORD_REQUIRED" "A new guest needs a sudo password. Send it on standard input with --passwords-stdin."; return 2; }
   fi
   if ! tnx_install_phase_done startup_password "$name" && [ -z "${TERNUX_STARTUP_PASSWORD:-}" ] && ! tnx_startup_password_exists; then
     _tnx_manager_can_prompt "$unattended" || { tnx_manager_error "PASSWORD_REQUIRED" "No shell startup password is set on this device yet. Send one on standard input with --passwords-stdin."; return 2; }
+  fi
   fi
 }
 
@@ -1200,10 +1210,23 @@ tnx_manager_dispatch() {
   _tnx_manager_client_allowed "$operation" "$client" || return 2
   TNX_MANAGER_IDEMPOTENCY_KEY=""
   TNX_MANAGER_JOB_ID=""
+  TNX_MANAGER_PASSWORD_MODE=""
   local _tnx_stripped=1
   while [ "$_tnx_stripped" -eq 1 ] && [ "$#" -ge 2 ]; do
     _tnx_stripped=0
     case "${@: -2:1}" in
+      --password-mode)
+        # Only guest install takes a password-mode choice (--no-password /
+        # --with-password on its command line); it is not one of the
+        # operation's positional arguments, so strip it like the key/job id.
+        [ "$operation" = manager.guest.install ] || { tnx_manager_error "INVALID_ARGUMENTS" "--password-mode is only supported for manager.guest.install."; return 2; }
+        case "${@: -1}" in
+          required|none) TNX_MANAGER_PASSWORD_MODE="${@: -1}" ;;
+          *) tnx_manager_error "INVALID_ARGUMENTS" "--password-mode must be required or none."; return 2 ;;
+        esac
+        set -- "${@:1:$#-2}"
+        _tnx_stripped=1
+        ;;
       --idempotency-key)
         _tnx_manager_idempotency_key_valid "${@: -1}" || { tnx_manager_error "INVALID_ARGUMENTS" "Idempotency key must be 16-128 characters of letters, digits, '.', '_', ':' or '-'."; return 2; }
         TNX_MANAGER_IDEMPOTENCY_KEY="${@: -1}"
@@ -1835,11 +1858,26 @@ EOF
         # The KGSL device node existing only means the kernel driver is present,
         # not that this exact chip's Turnip build actually works -- reuse the
         # same host Vulkan probe tx doctor/tx gpu already trust (lib/detect.sh)
-        # instead of a second, weaker check here.
+        # instead of a second, weaker check here. But a probe that could not
+        # run at all (vulkaninfo missing, rc 127) proves nothing about the
+        # GPU: when the host Freedreno ICD is installed, Zink is still the
+        # right first try -- only a probe that actually ran and enumerated no
+        # hardware is evidence enough to drop to VirGL. (Treating a missing
+        # probe as "no GPU" is what put healthy Adreno phones on VirGL here.)
         local vulkan_probe; vulkan_probe="$(tnx_vulkan_probe_host 2>/dev/null || true)"
         if ! tnx_vulkan_probe_has_hardware "$vulkan_probe"; then
-          tnx_warn "This device's native Mesa Zink/Freedreno Vulkan driver cannot enumerate a real GPU; using VirGL for the native desktop instead."
-          backend=virgl
+          local _tnx_enum_rc _tnx_host_icd=0 _tnx_icd_dir
+          _tnx_enum_rc="$(printf '%s\n' "$vulkan_probe" | sed -n 's/^TNX_ENUM_RC=//p' | head -1)"
+          for _tnx_icd_dir in "${PREFIX:-/data/data/com.termux/files/usr}/share/vulkan/icd.d" \
+                               "${PREFIX:-/data/data/com.termux/files/usr}/lib/vulkan/icd.d"; do
+            compgen -G "$_tnx_icd_dir/*freedreno*.json" >/dev/null 2>&1 && _tnx_host_icd=1
+          done
+          if [ "${_tnx_enum_rc:-127}" = 127 ] && [ "$_tnx_host_icd" -eq 1 ]; then
+            tnx_info "Host Vulkan probe unavailable (vulkaninfo missing or failed to start); trying Zink/Turnip, whose Freedreno ICD is installed."
+          else
+            tnx_warn "This device's native Mesa Zink/Freedreno Vulkan driver cannot enumerate a real GPU; using VirGL for the native desktop instead."
+            backend=virgl
+          fi
         fi
       fi
     fi
@@ -2046,8 +2084,8 @@ _tnx_manager_command() {
         set -- "${@:1:$#-1}"
       fi
       if [ "${1:-}" = install ]; then
-        local _in_usage="Usage: tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]"
-        local _in_name="${2:-}" _in_workloads="" _in_key="" _in_stdin=0
+        local _in_usage="Usage: tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--no-password|--with-password] [--idempotency-key KEY] [--background]"
+        local _in_name="${2:-}" _in_workloads="" _in_key="" _in_stdin=0 _in_password_mode=""
         [ "$#" -ge 2 ] || { tnx_fail "$_in_usage"; return 2; }
         shift 2
         while [ "$#" -gt 0 ]; do
@@ -2056,6 +2094,12 @@ _tnx_manager_command() {
             --idempotency-key) [ "$#" -ge 2 ] || { tnx_fail "$_in_usage"; return 2; }; _in_key="$2"; shift 2 ;;
             --job-id) [ "$#" -eq 2 ] || { tnx_fail "$_in_usage"; return 2; }; break ;;
             --passwords-stdin) _in_stdin=1; shift ;;
+            --no-password) _in_password_mode=none; shift ;;
+            --with-password) _in_password_mode=required; shift ;;
+            --password-mode)
+              [ "$#" -ge 2 ] || { tnx_fail "$_in_usage"; return 2; }
+              case "$2" in required|none) _in_password_mode="$2" ;; *) tnx_fail "$_in_usage"; return 2 ;; esac
+              shift 2 ;;
             *) tnx_fail "$_in_usage"; return 2 ;;
           esac
         done
@@ -2068,7 +2112,11 @@ _tnx_manager_command() {
             return 2
           }
         fi
-        set -- install "$_in_name" "$_in_workloads" ${_in_key:+--idempotency-key "$_in_key"} "$@"
+        if [ "$_in_password_mode" = none ] && { [ -n "${TERNUX_STARTUP_PASSWORD:-}" ] || [ -n "${TERNUX_USER_PASSWORD:-}" ]; }; then
+          tnx_manager_error "INVALID_ARGUMENTS" "Passwords were sent on standard input together with --no-password; send empty lines or drop the flag."
+          return 2
+        fi
+        set -- install "$_in_name" "$_in_workloads" ${_in_key:+--idempotency-key "$_in_key"} ${_in_password_mode:+--password-mode "$_in_password_mode"} "$@"
       else
         { [ "$#" -eq 3 ] || { [ "$#" -eq 5 ] && [ "$4" = "--idempotency-key" ]; }; } && [[ "$1" =~ ^(start|stop|restart|uninstall)$ ]] || {
           tnx_fail "Usage: tx guest start|stop|restart|uninstall NAME PLAN_ID [--idempotency-key KEY] [--background] (PLAN_ID from 'tx guests --json')"
@@ -2090,7 +2138,7 @@ _tnx_manager_command() {
         local -a _bg_args=("${@:3}")
         if [ "$_bg_verb" = install ]; then
           [[ "$_bg_name" =~ ^[a-z][a-z0-9._-]{0,63}$ ]] || { tnx_manager_error "INVALID_ARGUMENTS" "Guest name must be a lowercase Ternux distro identifier."; return 2; }
-          _tnx_manager_need tnx_install phases && _tnx_manager_guest_install_check "$_bg_name" "$3" unattended || return
+          _tnx_manager_need tnx_install phases && _tnx_manager_guest_install_check "$_bg_name" "$3" unattended "${_in_password_mode:-}" || return
           _bg_args=(--passwords-stdin "${@:4}")
           [ -z "$3" ] || _bg_args+=(--workloads "$3")
         fi
