@@ -217,7 +217,14 @@ jobs:
             ids=$(printf '%s' "$runs" | jq -r --arg sha "$STATE_HEAD_SHA" --arg branch "$STATE_BRANCH" '.workflow_runs[] | select(.head_sha == $sha and .head_branch == $branch and .conclusion == "action_required" and (.name == "Validate" or .name == "Repository State Contract" or .name == "Termux APT package artifact" or .name == "Repo Knowledge Sync")) | .id')
             while IFS= read -r run_id; do
               [ -n "$run_id" ] || continue
-              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/approve"
+              # Approval needs admin rights the job token does not have (the
+              # approve call answers 403), so treat it as best-effort: a run
+              # stuck in action_required then needs one manual approval in
+              # the Actions UI, which the warning below leaves in the log.
+              # Registration of all four runs (checked above) is the success
+              # criterion; dying here on the first 403 is not.
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/approve" >/dev/null 2>&1 ||
+                echo "::warning::Could not approve generated-PR run $run_id automatically; if it stays in action_required, approve it manually at https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id"
             done <<EOF_RUNS
           $ids
           EOF_RUNS
