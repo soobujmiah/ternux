@@ -43,7 +43,7 @@ tnx_help() {
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
   tnx_help_tree_row storage '[status|list|grant DIRECTORY|revoke DIRECTORY|allow-all|deny-all|scoped-only|policy MODE]'
   tnx_help_tree_row auth '[startup|migrate]'
-  tnx_help_tree_row password '[startup|sudo]'
+  tnx_help_tree_row password '[startup|sudo|on|off|status]'
   tnx_print_two_col mic 'Request Android microphone permission'
   tnx_print_two_col cam 'Request Android camera permission'
   tnx_print_two_col update '[run|check]'
@@ -470,6 +470,9 @@ Options:
   --with-native-gui    Native Termux desktop: \`tx gui\`, a web browser and Synaptic
   --native-apps LIST   The same with extra Termux programs (\`tx app list\`), or none
   --no-native-gui      Do not ask about the native Termux desktop
+  --with-password      Install with a startup password and guest sudo/root password (default)
+  --no-password        Install WITHOUT passwords: no startup password, passwordless guest sudo
+  --password-mode MODE required|none, same choice spelled as a value
   --all                Install all optional workloads
   --resume             Continue an interrupted install
   --ui MODE            Renderer: auto, dashboard, plain or off (default: auto)
@@ -558,7 +561,7 @@ Categories (default: host, system, all installed guests and graphics):
   system       architecture, storage, memory, battery temperature, state directory
   host         proot-distro, Debian container, Termux:X11, PulseAudio, curl,
                Android child-process monitoring
-  guest        Debian glibc, password-required sudo, desktop commands, dpkg state, disk
+  guest        Debian glibc, sudo policy (password-required or passwordless), desktop commands, dpkg state, disk
   graphics     Vulkan, GPU, backend, KGSL node, Turnip layout, renderer, launcher
   gpu          alias for graphics; checks the GPU route and renderer
   extensions   health of installed extensions (llama-vulkan, stable-diffusion, llama-htp-experimental)
@@ -738,7 +741,10 @@ tnx_help_auth() {
 }
 
 tnx_help_password() {
-  echo "Usage: tx password startup | sudo"
+  echo "Usage: tx password startup | sudo | on | off | status"
   echo "startup — set or replace the shared Argon2id v2 startup password."
   echo "sudo — change the selected guest user's and root account's password."
+  echo "on — turn passwords on: set a startup password (if none) and a password-required guest sudo/root password for every installed guest."
+  echo "off — turn passwords off: remove the startup password and make guest sudo passwordless in every installed guest."
+  echo "status — show whether the startup password and each guest's sudo password are on or off."
 }

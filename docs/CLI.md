@@ -152,7 +152,7 @@ tx migrate --apply sha256:PLAN_ID [--idempotency-key KEY]
 tx migrate --recover
 tx guest start|stop|restart NAME sha256:PLAN_ID [--idempotency-key KEY] [--background]
 tx guest uninstall NAME sha256:PLAN_ID [--idempotency-key KEY]
-tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--idempotency-key KEY] [--background]
+tx guest install NAME [--workloads LIST|none] [--passwords-stdin] [--no-password|--with-password] [--idempotency-key KEY] [--background]
 tx workload list [--json]
 tx job status JOB_ID [--json]
 tx job cancel JOB_ID
@@ -357,12 +357,15 @@ earlier attempt.
 
 `--workloads` takes a comma-separated list of the names `tx workload
 list` prints, or `none`; Alpine offers only some of them. A new guest needs a
-sudo password. In a terminal the command asks for it. Anywhere else, send two
-lines on standard input with `--passwords-stdin`: first the shell startup
-password (an empty line keeps the one this device has), then the guest's sudo
-password. Passwords are never accepted as arguments, where other processes could
-read them; without one the command ends with `PASSWORD_REQUIRED` before anything
-is installed.
+sudo password, unless the install is without passwords: pass `--no-password`
+(the native window, `tx tui` and `tx web` offer the same choice) and send two
+empty lines, or none at all; sending an actual password together with
+`--no-password` is an error. In a terminal the command asks for it. Anywhere
+else, send two lines on standard input with `--passwords-stdin`: first the
+shell startup password (an empty line keeps the one this device has), then the
+guest's sudo password. Passwords are never accepted as arguments, where other
+processes could read them; without one the command ends with
+`PASSWORD_REQUIRED` before anything is installed.
 
 ```bash
 printf '%s\n%s\n' "$startup" "$sudo" | tx guest install debian --workloads git,python --passwords-stdin --background
@@ -618,18 +621,37 @@ tx install [options]
 | `--no-native-gui` | Do not ask about the native Termux desktop |
 | `--with-native-gui` | Install a web browser, Synaptic and the host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
 | `--all` | Install all optional workloads |
+| `--with-password` | Install with passwords: one shared startup password plus a guest sudo/root password (the default) |
+| `--no-password` | Install without passwords: no startup password, and guest `sudo` is passwordless |
+| `--password-mode required\|none` | The same choice spelled as a value |
 | `--resume` | Skip completed phases and restore the interrupted run’s saved optional workload set |
 | `--ui MODE` | Installer renderer: `auto` (default), `dashboard`, `plain` or `off` |
 | `--plain` | Shorthand for `--ui plain`: plain scrolling output instead of the dashboard |
 | `--no-anim` | Freeze the spinner and colour cycling |
 
-An interactive install asks for a shared **startup** password and a **sudo/root**
-password for each selected guest before installation begins. Each guest's one
-sudo/root password is applied to both its selected user and its root account;
-`sudo` still requires authentication. The sudo password is stored as a normal
-`/etc/shadow` hash. The startup password is checked when an interactive native
-Termux or managed guest Bash/Zsh shell opens; managed Alpine `ash` shells use the
-same check. Change them with `tx password sudo` and `tx password startup`.
+An interactive install first asks whether to install **with passwords** at
+all. Answering no — or passing `--no-password` — installs without any
+password: native and guest shells open without the startup check, and guest
+`sudo` is passwordless. The choice is saved on the device, so a resumed or
+later install keeps it unless a flag says otherwise.
+
+With passwords, an interactive install asks for a shared **startup** password
+and a **sudo/root** password for each selected guest before installation
+begins. Each guest's one sudo/root password is applied to both its selected
+user and its root account; `sudo` still requires authentication. The sudo
+password is stored as a normal `/etc/shadow` hash. The startup password is
+checked when an interactive native Termux or managed guest Bash/Zsh shell
+opens; managed Alpine `ash` shells use the same check. Change them with
+`tx password sudo` and `tx password startup`.
+
+`tx password on`, `tx password off` and `tx password status` switch the whole
+device between the two modes after installation: `off` removes the startup
+password verifier and makes guest sudo passwordless in every installed guest;
+`on` sets a startup password (keeping an existing one) and a password-required
+guest sudo/root password for every installed guest; `status` reports the
+startup password and each guest's sudo mode. `tx password sudo` also turns
+passwords on for its guest, because setting sudo's password only counts when
+sudo asks for it.
 
 New startup-password records use Argon2id v2 (PHC format) in the mode-0600
 Termux config file. Existing salted SHA-256 records remain supported until

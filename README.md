@@ -45,7 +45,7 @@ for the complete status index.
 |---|---|
 | Host & guests | No-root Termux host, 4 maintained PRoot Linux profiles, resumable pinned installer |
 | Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
-| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device |
+| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device; the native desktop (`tx gui`) runs on Zink on Adreno devices |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
 | Manager API/CLI | 89 operations, each a plain `tx COMMAND`, shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
 | Native GTK Manager | `tx gui`: guest lifecycle and install wizard, backups, schedules, SSH, backend, and every other manager operation |
@@ -80,6 +80,12 @@ pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
+
+The installer first asks whether to install **with passwords**. Answer no
+(or run the installer with `--no-password`) to install without any password:
+native and guest shells open directly and guest `sudo` is passwordless.
+`tx password on` turns passwords on later, `tx password off` turns them off,
+and `tx password status` shows the current state.
 
 If an installation stops at a required phase, run the same command again —
 it resumes the incomplete guest automatically; don't remove the guest first.

@@ -49,18 +49,21 @@ _tnx_dr_jesc() {
 # Runs inside the selected PRoot guest (serialised with `declare -f`). It only reads
 # state and prints `key=value` lines; it never installs or changes anything.
 _tnx_doctor_guest_probe() {
-  local one root="$HOME/.local/opt/ternux-extensions" e name manifest artifact out libs binary overlay overlay_libdir sudo_rule sudo_configured sudo_file
+  local one root="$HOME/.local/opt/ternux-extensions" e name manifest artifact out libs binary overlay overlay_libdir sudo_rule sudo_rule_none sudo_configured sudo_mode sudo_file
   _p() { printf '%s=%s\n' "$1" "$(printf '%s' "$2" | tr '\n\r' '  ')"; }
   _p guest.arch "$(uname -m 2>/dev/null)"
   _p guest.glibc "$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
   _p guest.os "$( (. /etc/os-release 2>/dev/null && printf '%s' "${PRETTY_NAME:-unknown}") )"
   sudo_rule="$(id -un) ALL=(ALL:ALL) ALL"
-  sudo_configured=0
+  sudo_rule_none="$(id -un) ALL=(ALL:ALL) NOPASSWD: ALL"
+  sudo_configured=0; sudo_mode=""
   for sudo_file in /etc/sudoers /etc/sudoers.d/*; do
     [ -f "$sudo_file" ] || continue
-    grep -Fqx -- "$sudo_rule" "$sudo_file" && sudo_configured=1
+    if grep -Fqx -- "$sudo_rule_none" "$sudo_file"; then sudo_configured=1; sudo_mode=none
+    elif grep -Fqx -- "$sudo_rule" "$sudo_file"; then sudo_configured=1; [ -z "$sudo_mode" ] && sudo_mode=required; fi
   done
   [ "$sudo_configured" -eq 1 ] && _p guest.sudo yes || _p guest.sudo no
+  _p guest.sudo_mode "${sudo_mode:-unknown}"
   for one in startxfce4 glxinfo xdpyinfo pactl; do
     if command -v "$one" >/dev/null 2>&1; then _p "guest.cmd.$one" yes; else _p "guest.cmd.$one" no; fi
   done
@@ -292,8 +295,10 @@ _tnx_dr_guest() {
   else
     _tnx_dr_add info guest "${idp}glibc" "${titlep}glibc version unknown"
   fi
-  if [ "${_TNX_DR_GUEST["guest.sudo"]:-no}" = yes ]; then _tnx_dr_add ok guest "${idp}sudo" "${titlep}password-required sudo is configured"
-  else _tnx_dr_add warn guest "${idp}sudo_missing" "${titlep}password-required sudo is not configured" "Package installs inside the guest may require root" "Run: tx install --resume"; fi
+  if [ "${_TNX_DR_GUEST["guest.sudo"]:-no}" = yes ]; then
+    if [ "${_TNX_DR_GUEST["guest.sudo_mode"]:-}" = none ]; then _tnx_dr_add ok guest "${idp}sudo" "${titlep}passwordless sudo is configured (no-password mode)"
+    else _tnx_dr_add ok guest "${idp}sudo" "${titlep}password-required sudo is configured"; fi
+  else _tnx_dr_add warn guest "${idp}sudo_missing" "${titlep}sudo rule is not configured" "Package installs inside the guest may require root" "Run: tx install --resume"; fi
   for k in startxfce4 glxinfo xdpyinfo pactl; do
     if [ "${_TNX_DR_GUEST["guest.cmd.$k"]:-no}" = yes ]; then _tnx_dr_add ok guest "${idp}cmd_$k" "${titlep}$k present"
     else _tnx_dr_add warn guest "${idp}guest_cmd_${k}_missing" "${titlep}$k missing" "" "Run: tx install --resume --distro $distro"; fi
@@ -702,12 +707,12 @@ tnx_cmd_verify() {
   if tnx_proot_container_installed "$distro"; then
     guest_installed=1
     checks+=("${distro}:installed")
-    if tnx_guest_login --user "$(tnx_distro_user "$distro")" -- bash -c 'command -v startxfce4 >/dev/null && command -v pactl >/dev/null && grep -Fqx "$(id -un) ALL=(ALL:ALL) ALL" /etc/sudoers.d/ternux' 2>/dev/null; then
+    if tnx_guest_login --user "$(tnx_distro_user "$distro")" -- bash -c 'command -v startxfce4 >/dev/null && command -v pactl >/dev/null && { grep -Fqx "$(id -un) ALL=(ALL:ALL) ALL" /etc/sudoers.d/ternux || grep -Fqx "$(id -un) ALL=(ALL:ALL) NOPASSWD: ALL" /etc/sudoers.d/ternux; }' 2>/dev/null; then
       checks+=("${distro}_services:ok")
       [ "${TERNUX_JSON:-0}" != "1" ] && tnx_ok "${distro} desktop services verified"
     else
       checks+=("${distro}_services:failed"); rc=1
-      [ "${TERNUX_JSON:-0}" != "1" ] && tnx_fail "${distro} desktop services or password-required sudo configuration are incomplete"
+      [ "${TERNUX_JSON:-0}" != "1" ] && tnx_fail "${distro} desktop services or sudo configuration are incomplete"
     fi
   else
     checks+=("${distro}:not_installed"); rc=1

@@ -215,9 +215,16 @@ tnx_cmd_auth() {
     tnx_ok "Guest Argon2 support is prepared. Run 'tx password startup' to create a v2 verifier."
     return 0
   fi
-  if [ ! -r "$file" ]; then
-    tnx_info "Startup password is not configured. Run: tx password startup"
+  if [ ! -e "$file" ]; then
+    # No verifier on the device means "no-password mode" (chosen at install
+    # time, or with `tx password off`): the shell hook lets the shell through
+    # silently, on every shell, instead of printing advice nobody asked for.
+    # `tx password status` shows how to turn passwords back on.
     return 0
+  fi
+  if [ ! -r "$file" ]; then
+    tnx_fail "Startup password file exists but is unreadable."
+    return 1
   fi
 
   local record entered tty_fd="" is_v2=0

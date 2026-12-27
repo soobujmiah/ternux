@@ -17,9 +17,9 @@ This is an archive of exploratory engineering proposals and acceptance notes. It
   device bridge, security, and acceptance design notes.
 - [Feature proposals](../NEXT-PROPOSALS.html): ideas requiring feasibility and
   owner review.
-- [Distribution feasibility](APT-DISTRIBUTION-FEASIBILITY.html): package
-  channel considerations; it does not claim an installable channel.
-- [Manager API schemas](https://github.com/soobujmiah/ternux/tree/main/docs/next/schemas):
+- [Distribution feasibility](architecture/APT-DISTRIBUTION-FEASIBILITY.html):
+  package channel considerations; it does not claim an installable channel.
+- [Manager API schemas](https://github.com/soobujmiah/ternux/tree/main/docs/next/architecture/schemas):
   machine-readable contracts used by source tests.
 
 Historical release records remain available for provenance and dated evidence;

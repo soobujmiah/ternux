@@ -12,6 +12,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- An install now first asks whether to use passwords at all. Answering no — or passing `--no-password` / `--password-mode none` — installs with no startup password and passwordless guest `sudo`; the choice is saved and kept by later installs. `tx password on`, `off` and `status` switch or report the whole device's mode after installation, `tx password sudo` also turns passwords back on for its guest, and `tx guest install` (the window, `tx tui` and `tx web`) offers the same `--no-password` choice.
+- Fix the native desktop (`tx gui`) falling back to VirGL on Adreno devices: the host Freedreno Vulkan ICD (`mesa-vulkan-icd-freedreno` plus `vulkan-tools`) is now installed or named when missing, the packages phase installs it for every non-VirGL route on such a device, and the Vulkan probe recognizes the Freedreno/Turnip driver names Termux reports.
+- Retire the stale duplicate manager schemas under `docs/next/schemas` and the duplicate short APT feasibility note; the tests now use the canonical schemas in `docs/next/architecture/schemas` (published under `public/schemas`), aligned with what the manager actually emits (`features`, `clients`, `argument_kind`).
+
 ## [3.6.0] — 2026-12-23
 
 - An installation asks everything before it starts and nothing afterwards. The microphone and camera permission questions came near the end and waited there for an answer; they now come right after "Plan ready", wait at most two minutes each and never stop the installation. `--yes` and runs without a terminal are not asked.

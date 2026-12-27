@@ -227,13 +227,25 @@ tnx_vulkan_probe_host() {
 }
 
 tnx_vulkan_probe_has_hardware() {
+  # A hardware Vulkan device counts when vulkaninfo calls it an integrated or
+  # discrete GPU -- and also when the driver/device is plainly the Adreno
+  # stack (driverName freedreno/turnip, deviceName Adreno ...). The second
+  # form matters on Termux itself: its vulkaninfo builds do not always print
+  # a deviceType line the first form can see, which used to make the native
+  # desktop conclude "no Vulkan GPU" on a healthy Adreno phone and fall back
+  # to VirGL even though Zink/Turnip enumerates fine.
   printf '%s\n' "${1:-}" | awk '
     function flush_device() {
-      if (hardware && driver !~ /(llvmpipe|lavapipe|softpipe)/) found=1
+      drv = tolower(driver); dev = tolower(devname)
+      if (drv ~ /(llvmpipe|lavapipe|softpipe)/) return
+      if (hardware) found=1
+      if (drv ~ /(freedreno|turnip|adreno)/) found=1
+      if (dev ~ /adreno/) found=1
     }
-    /^GPU[0-9]+:/ { flush_device(); hardware=0; driver="" }
+    /^GPU[0-9]+:/ { flush_device(); hardware=0; driver=""; devname="" }
     /deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_(INTEGRATED_GPU|DISCRETE_GPU)/ { hardware=1 }
     /driverName[[:space:]]*=/ { driver=$0 }
+    /deviceName[[:space:]]*=/ { devname=$0 }
     END { flush_device(); exit !found }
   '
 }

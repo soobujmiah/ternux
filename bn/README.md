@@ -45,7 +45,7 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 |---|---|
 | Host ও guest | Root লাগে না এমন Termux host, ৪টা maintained PRoot Linux profile, resumable pinned installer |
 | Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, বাংলা input, Green theme, wallpaper gallery |
-| Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect |
+| Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect; Adreno device-এ native desktop (`tx gui`) Zink-এ চলে |
 | Dev ও creative | ঐচ্ছিক dev toolchain, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
 | Manager API/CLI | ৮৯টা operation, প্রতিটিই সরাসরি `tx COMMAND`; CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
 | Native GTK Manager | `tx gui`: guest lifecycle ও install wizard, backup, schedule, SSH, backend এবং বাকি সব manager operation |
@@ -78,6 +78,12 @@ pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
+
+Installer প্রথমে জিজ্ঞেস করে **password সহ** install করবেন কিনা। "না" বললে
+(অথবা installer `--no-password` দিয়ে চালালে) কোনো password ছাড়াই install হয়:
+native ও guest shell সরাসরি খোলে এবং guest `sudo` passwordless হয়। পরে
+`tx password on` দিয়ে password চালু করা যায়, `tx password off` দিয়ে বন্ধ করা
+যায়, আর `tx password status` বর্তমান অবস্থা দেখায়।
 
 ইনস্টল কোনো প্রয়োজনীয় ধাপে থেমে গেলে, একই command আবার চালান — এটা স্বয়ংক্রিয়ভাবে
 অসম্পূর্ণ guest resume করে; আগে guest মুছবেন না।
