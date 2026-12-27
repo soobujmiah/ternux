@@ -73,8 +73,8 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/41504654873196578affd14277cb5b0c18767723/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/41504654873196578affd14277cb5b0c18767723/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/9a907dc7ab235f6a2b20665245a4a153a6c5850d/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/9a907dc7ab235f6a2b20665245a4a153a6c5850d/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
