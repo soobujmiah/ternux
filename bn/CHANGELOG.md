@@ -12,6 +12,8 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 
 ## অপ্রকাশিত
 
+- পাসওয়ার্ড-ছাড়া ইনস্টল Debian-এ guest root-password ধাপে থেমে যাওয়ার সমস্যা ঠিক করা হয়েছে: `pam_unix` root-এর খালি পাসওয়ার্ড নেয় না ("No password has been supplied"), তাই এখন PAM অস্বীকার করলে account lock (`usermod -L`) fallback ব্যবহার হয়। `tx password off`-ও একই per-account clearing ব্যবহার করে।
+
 - ইনস্টল এখন প্রথমে জিজ্ঞেস করে আদৌ পাসওয়ার্ড ব্যবহার করবেন কিনা। "না" বললে — অথবা `--no-password` / `--password-mode none` দিলে — স্টার্টআপ পাসওয়ার্ড ছাড়া ও গেস্টের `sudo` পাসওয়ার্ডলেসভাবে ইনস্টল হয়; বাছাইটি সংরক্ষিত হয় এবং পরের ইনস্টলগুলো তা রাখে। ইনস্টলের পর পুরো ডিভাইসের মোড বদলাতে বা জানাতে `tx password on`, `off` ও `status`; `tx password sudo` তার গেস্টের জন্য পাসওয়ার্ড আবার চালু করে, আর `tx guest install` (উইন্ডো, `tx tui` ও `tx web`)-এও একই `--no-password` বাছাই আছে।
 - Adreno device-এ নেটিভ ডেস্কটপ (`tx gui`) VirGL-এ পড়ে যাওয়ার সমস্যা ঠিক করা হয়েছে: হোস্টের Freedreno Vulkan ICD (`mesa-vulkan-icd-freedreno` ও `vulkan-tools`) এখন অনুপস্থিত হলে ইনস্টল হয় বা নাম বলা হয়, প্যাকেজ ধাপ এমন device-এ প্রতিটি non-VirGL রুটের জন্য তা ইনস্টল করে, আর Vulkan probe Termux-এর রিপোর্ট করা Freedreno/Turnip ড্রাইভারের নাম চিনতে পারে।
 - `docs/next/schemas`-এর পুরোনো ডুপ্লিকেট manager স্কিমা ও ডুপ্লিকেট ছোট APT feasibility নোট অবসর দেওয়া হয়েছে; টেস্ট এখন `docs/next/architecture/schemas`-এর ক্যানোনিকাল স্কিমা (`public/schemas`-এ প্রকাশিত) ব্যবহার করে, যা manager আসলে যা পাঠায় তার সঙ্গে মিলিয়ে দেওয়া হয়েছে (`features`, `clients`, `argument_kind`)।

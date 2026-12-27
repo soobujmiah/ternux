@@ -1119,10 +1119,11 @@ tnx_phase_root_password() {
   local password="${TERNUX_USER_PASSWORD:-}"
   export -n TERNUX_USER_PASSWORD 2>/dev/null || true
   if [ "$(tnx_password_mode)" = none ]; then
-    # No-password install: root gets an empty password (PRoot logins never
-    # authenticate anyway) and sudo, configured by the user phase, is
-    # passwordless. `tx password on` sets a real password later.
-    if ! (builtin printf 'root:\n' | tnx_guest_login --user root -- chpasswd); then
+    # No-password install: root gets no usable password (empty where PAM
+    # allows it, locked where it does not — see tnx_guest_clear_password;
+    # PRoot logins never authenticate anyway) and sudo, configured by the
+    # user phase, is passwordless. `tx password on` sets one later.
+    if ! tnx_guest_clear_password root; then
       tnx_fail "Could not clear the guest root password for '$(tnx_distro)' in no-password mode."
       return 1
     fi
@@ -1152,7 +1153,7 @@ tnx_phase_user_password() {
     return 1
   fi
   if [ "$mode" = none ]; then
-    if ! (builtin printf '%s:\n' "$user_name" | tnx_guest_login --user root -- chpasswd); then
+    if ! tnx_guest_clear_password "$user_name"; then
       tnx_fail "Could not clear the sudo password for '$user_name' in no-password mode."
       return 1
     fi

@@ -38,7 +38,10 @@ _tnx_password_apply_guest() {
   rule="$(tnx_sudoers_rule "$user_name" "$mode")"
   tnx_guest_login --user root -- bash -c 'set -eu; rule="$1"; tmp="$(mktemp /tmp/ternux-sudoers.XXXXXX)"; trap "rm -f \"$tmp\"" EXIT; printf "%s\n" "$rule" > "$tmp"; chmod 0440 "$tmp"; chown root:root "$tmp"; visudo -cf "$tmp" >/dev/null; install -o root -g root -m 0440 "$tmp" /etc/sudoers.d/ternux' _ "$rule" || return 1
   if [ "$mode" = none ]; then
-    builtin printf '%s:\nroot:\n' "$user_name" | tnx_guest_login --user root -- chpasswd || return 1
+    # One account at a time: Debian's pam_unix refuses an empty root
+    # password, so clearing must fall back to locking per account.
+    tnx_guest_clear_password "$user_name" || return 1
+    tnx_guest_clear_password root || return 1
   else
     [ -n "$password" ] || return 1
     builtin printf '%s:%s\nroot:%s\n' "$user_name" "$password" "$password" | tnx_guest_login --user root -- chpasswd || return 1

@@ -98,6 +98,27 @@ grep -Fxq "root:" "$guest_stdin" || fail "none-mode root phase must clear the ro
 unset TERNUX_PASSWORD_MODE
 pass "install password phases honour no-password mode"
 
+# --- Debian pam_unix refuses an empty root password (device evidence) -------
+# chpasswd answers "No password has been supplied" and pam_chauthtok fails
+# for root only; the phase must lock the account instead of failing.
+tnx_guest_login() {
+  printf '%s\n' "$*" >> "$guest_calls"
+  case "$*" in
+    *chpasswd*)
+      local data; data="$(cat)"
+      printf '%s\n' "$data" >> "$guest_stdin"
+      [ "$data" = "root:" ] && return 1 ;;
+  esac
+  return 0
+}
+: > "$guest_calls"; : > "$guest_stdin"
+TERNUX_PASSWORD_MODE=none TERNUX_USER_PASSWORD="" tnx_phase_root_password ||
+  fail "root phase must fall back to locking when PAM refuses an empty root password"
+grep -Fq "usermod -L" "$guest_calls" ||
+  fail "root phase must fall back to usermod -L, got calls: $(cat "$guest_calls")"
+grep -Fxq "root:" "$guest_stdin" || fail "root phase must try the empty password first"
+pass "root password falls back to account lock when PAM refuses an empty password"
+
 # --- install password phases in required mode (regression) --------------------
 : > "$guest_calls"; : > "$guest_stdin"
 TERNUX_PASSWORD_MODE=required TERNUX_USER_PASSWORD=s3cret tnx_phase_user_password alice || fail "required-mode user phase"

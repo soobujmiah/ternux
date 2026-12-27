@@ -973,6 +973,19 @@ tnx_sudoers_rule() {
   esac
 }
 
+# Remove one guest account's password for a no-password install. An empty
+# password is tried first, but Debian's pam_unix refuses one for root
+# ("No password has been supplied" / pam_chauthtok failure), so fall back
+# to locking the account: equally unusable for authentication, and
+# `tx password on` sets a real password again afterwards either way.
+tnx_guest_clear_password() {
+  local account="$1"
+  if (builtin printf '%s:\n' "$account" | tnx_guest_login --user root -- chpasswd) 2>/dev/null; then
+    return 0
+  fi
+  tnx_guest_login --user root -- sh -c 'usermod -L "$1" 2>/dev/null || passwd -l "$1" 2>/dev/null || usermod -p "!" "$1"' _ "$account"
+}
+
 # ---------------------------------------------------------------------------
 # Download helper with fallback
 # ---------------------------------------------------------------------------
