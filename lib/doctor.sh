@@ -237,6 +237,41 @@ _tnx_dr_host() {
   else _tnx_dr_add warn host termux_x11_missing "termux-x11 missing" "" "pkg install termux-x11-nightly"; fi
   if tnx_has_cmd pulseaudio; then _tnx_dr_add ok host pulseaudio "PulseAudio installed"
   else _tnx_dr_add warn host pulseaudio_missing "PulseAudio missing" "" "pkg install pulseaudio"; fi
+  # Native-desktop Bengali typing, link by link: the packages, the pinned
+  # Avro engine files, the session helpers, and -- when this shell belongs
+  # to a running native desktop -- the live daemon answering with Avro
+  # loaded. Each missing link is named with its own remedy instead of one
+  # unexplained "not working".
+  local _dr_ime_missing="" _dr_ime_what="" _dr_ime_fix=""
+  tnx_has_cmd ibus-daemon || _dr_ime_missing="$_dr_ime_missing ibus"
+  tnx_has_cmd cjs || _dr_ime_missing="$_dr_ime_missing cjs"
+  tnx_has_cmd dbus-run-session || _dr_ime_missing="$_dr_ime_missing dbus"
+  if [ -n "$_dr_ime_missing" ]; then
+    _dr_ime_what="Bengali typing packages missing:${_dr_ime_missing}"
+    _dr_ime_fix="pkg install${_dr_ime_missing} (or run tx gui and accept the Bengali typing offer)"
+  elif [ ! -f "${PREFIX:-/data/data/com.termux/files/usr}/share/ibus/component/ibus-avro.xml" ]; then
+    _dr_ime_what="Avro engine files are not installed for the native desktop"
+    _dr_ime_fix="Run tx gui once and accept the Bengali typing offer, or reinstall with the native desktop"
+  elif [ ! -x "${PREFIX:-/data/data/com.termux/files/usr}/bin/ternux-ibus-session-init" ]; then
+    _dr_ime_what="IBus session helpers are not installed"
+    _dr_ime_fix="Run tx gui once so the session helpers are installed"
+  fi
+  if [ -z "$_dr_ime_what" ]; then
+    local _dr_ime_live=""
+    if [ -n "${DISPLAY:-}" ]; then
+      local _dr_ime_addr="${IBUS_ADDRESS:-unix:path=${PREFIX:-/data/data/com.termux/files/usr}/var/lib/ternux/runtime/ibus-$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g').sock}"
+      if IBUS_ADDRESS="$_dr_ime_addr" timeout 10 ibus list-engine 2>/dev/null | grep -q '^ibus-avro'; then
+        _dr_ime_live="daemon running with Avro loaded"
+      else
+        _dr_ime_what="IBus daemon is not answering with Avro on this display"
+        _dr_ime_fix="Start the native desktop with tx gui; if it stays down, read ~/.cache/ternux/ibus-session-init.log"
+      fi
+    else
+      _dr_ime_live="packages and engine ready (start tx gui to run the daemon)"
+    fi
+    [ -n "$_dr_ime_what" ] || _tnx_dr_add ok host native_bengali_typing "Bengali typing (IBus + Avro) ready" "$_dr_ime_live"
+  fi
+  [ -z "$_dr_ime_what" ] || _tnx_dr_add warn host native_bengali_typing_missing "$_dr_ime_what" "" "$_dr_ime_fix"
   if tnx_has_cmd setsid; then _tnx_dr_add ok host session_detach "setsid available for persistent desktop sessions"
   else _tnx_dr_add warn host session_detach_missing "Desktop session detachment is unavailable" "Background desktop may stop when the launching shell closes" "pkg install util-linux"; fi
   if tnx_has_cmd curl; then
