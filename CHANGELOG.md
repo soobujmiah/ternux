@@ -12,6 +12,12 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.6] — 2026-12-28
+
+- Make native IBus startup session-native, after the 3.6.5 device recheck still found no daemon, no panel tray icon and no switching on `tx gui` (IBus Preferences showed an empty next-input-method field). Beside the launcher wrapper, the session now registers an XFCE autostart entry, so the daemon — and the tray icon the guest desktops show — comes up at login whichever path started the desktop; the init is idempotent and exits early when this session's daemon already answers. It also provides an `XDG_RUNTIME_DIR` fallback (Termux has no systemd runtime dir), waits up to 30s for the engine to load instead of restarting the daemon mid-load, logs its `gsettings` failures to `~/.cache/ternux/ibus-session-init.log` instead of discarding them, and asks for the systray icon explicitly. `dbus` joins the native-GUI package offer so the session bus the daemon needs is always present.
+
+- The native About dialog opened on device after 3.6.5 but its GPU probe still answered "Unknown": a cold Mesa/Zink probe outlasts the old 6s budget. The worker thread now probes with a 20s budget and falls back to the KGSL `gpu_model` sysfs name and absolute-path `getprop`; the Distributor row also reads `$PREFIX/etc/os-release`.
+
 ## [3.6.5] — 2026-12-28
 
 - Fix `tx gui` timing out on the native desktop and Bengali typing never starting there (found by the 3.6.4 device recheck): the per-session IBus startup ran in front of `startxfce4`, and its two socket waits could delay the desktop past the launch timeout; worse, the host has no directory for the IBus socket, so the daemon could not bind it at all and its log redirect failed too — no daemon, no panel indicator, no switching. The startup now creates its socket and log directories itself, runs alongside the desktop launch instead of before it (output kept at `~/.cache/ternux/ibus-session-init.log`), and the desktop wait budget doubled. Guest desktops are unchanged.

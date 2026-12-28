@@ -509,7 +509,10 @@ interpreter the engine runs on), and Ternux installs the pinned
 [sarim/ibus-avro](https://github.com/sarim/ibus-avro) snapshot by file
 copy with this device's real paths. If you declined that offer, the
 desktop still starts — in English only — and running `tx gui` again and
-accepting the offer adds Bengali typing.
+accepting the offer adds Bengali typing. The session also registers an
+XFCE autostart entry, so the daemon — and the panel's IBus tray icon, the
+same one the guest desktops show — comes up at login whichever way the
+desktop was started.
 
 Requires Python 3, GTK3 Python bindings (`pkg install pygobject gtk3`), the
 Termux:X11 client (`pkg install termux-x11-nightly`), a native XFCE session
