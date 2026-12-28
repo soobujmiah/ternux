@@ -249,7 +249,7 @@ _tnx_switch_mirror() {
 # if the current mirror yields 404 or missing package archives.
 _tnx_install_core_packages() {
   local apt_force="$1"
-  local pkgs="pulseaudio proot-distro virglrenderer-android util-linux zsh git curl wget nano tar termux-api vulkan-tools argon2"
+  local pkgs="pulseaudio proot-distro virglrenderer-android util-linux zsh git curl wget nano tar termux-api vulkan-tools mesa-utils argon2"
 
   tnx_termux_pkg install -y $apt_force $pkgs && return 0
 
@@ -3629,6 +3629,9 @@ tnx_phase_native_gui() {
     }
     tnx_ok "Native GUI host dependencies installed. Open it with: tx gui"
   fi
+  # The upstream About dialog cannot name the GPU on Termux:X11; the
+  # native desktop gets Ternux's own (see tnx_install_native_about).
+  tnx_install_native_about
 
   # The browser, the package manager and what the owner picked from the list.
   # One at a time: a program that this device cannot get must not cost the

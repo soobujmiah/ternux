@@ -356,10 +356,33 @@ tnx_detect_backend() {
   tnx_gpu_backend_auto "$(tnx_distro)"
 }
 
+# Name the renderer of the live native Termux:X11 desktop from the host
+# side: $1 is the display (:N), $2 the route (zink|virgl|other). Prints the
+# renderer string and nothing else; empty when no glxinfo is installed, no
+# Termux:X11 server is running, or the probe fails. The guest probe in
+# tnx_detect_renderer stays primary -- this is the fallback for when no
+# guest is live, which used to leave `tx info` at "Renderer: unknown" even
+# while the native desktop rendered through Zink/Turnip.
+_tnx_host_glx_renderer() {
+  local host_display="${1:-:0}" route="${2:-}" renderer=""
+  command -v glxinfo >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1 || return 0
+  pgrep -f "^termux-x11 com\\.termux\\.x11([[:space:]]|$)" >/dev/null 2>&1 || return 0
+  local -a host_env=()
+  case "$route" in
+    virgl) host_env+=(GALLIUM_DRIVER=virpipe MESA_GL_VERSION_OVERRIDE=4.3COMPAT MESA_GLES_VERSION_OVERRIDE=3.2 MESA_NO_ERROR=1 LIBGL_DRI3_DISABLE=1) ;;
+    zink) host_env+=(MESA_LOADER_DRIVER_OVERRIDE=zink TU_DEBUG=noconform MESA_VK_WSI_DEBUG=sw) ;;
+  esac
+  renderer="$(env DISPLAY="$host_display" "${host_env[@]}" timeout 5s glxinfo -B 2>/dev/null |
+    sed -n 's/^OpenGL renderer string: //p' | head -1 || true)"
+  [ -n "$renderer" ] && printf '%s\n' "$renderer"
+  return 0
+}
+
 tnx_detect_renderer() {
   local display="${DISPLAY:-}" renderer display_num="" distro backend bind_args=()
   if ! tnx_has_cmd proot-distro; then
-    echo "unknown"
+    renderer="$(_tnx_host_glx_renderer "${DISPLAY:-:0}" "")"
+    [ -n "$renderer" ] && echo "$renderer" || echo "unknown"
     return 0
   fi
 
@@ -428,6 +451,11 @@ tnx_detect_renderer() {
     # when glxinfo queries the selected X11 display successfully.
     [ -n "$renderer" ] && printf "%s\n" "$renderer" || echo "unknown"
   ' 2>/dev/null)" || renderer=unknown
+  if [ -z "$renderer" ] || [ "$renderer" = unknown ]; then
+    # No live guest could name its renderer. When the native desktop is
+    # up, its own renderer is the honest answer for this host.
+    renderer="$(_tnx_host_glx_renderer "$display" "$backend")"
+  fi
   [ -n "$renderer" ] && echo "$renderer" || echo "unknown"
 }
 

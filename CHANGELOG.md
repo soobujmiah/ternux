@@ -12,6 +12,9 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- The native desktop's About dialog now names the real GPU. The upstream `xfce4-about` cannot identify the renderer under Termux:X11 and showed "GPU: Unknown" while `tx info` reported the Zink route; `tx gui` now shadows it with a Ternux dialog (`lib/ternux-about.py`) reading the same fields from the live system, GPU from `glxinfo`/`vulkaninfo` included. The upstream binary stays as `xfce4-about.real` (`TERNUX_XFCE_ABOUT_REAL=1` bypasses the shadow) and host-cli uninstall restores it.
+- `tx info`/`tx doctor` renderer answers no longer depend on a live guest: when the guest probe cannot name a renderer but the native Termux:X11 desktop is running, the host asks its own `glxinfo` over the native display on the session's route. `mesa-utils` joined the host core packages and the native-GUI package offer so the host has that `glxinfo`.
+
 - The packages phase no longer fails silently or on a healed step's status: the X11 and TUR repositories install separately (`tur-repo` is optional and only warns), an interrupted dpkg configuration is finished before the core retry, and the phase is judged by its final verification -- every required binary present and the download tools starting. Any step that still failed is named in the warning or failure instead of a bare status.
 - Camera/microphone permission during installation no longer waits quietly for Enter: the installer says plainly that Android's dialog is up, and tapping Allow there continues the install by itself (the permission is re-checked until the wait bound). Pressing Enter in the terminal still re-checks at once. Android cannot be bypassed -- no app can grant itself a runtime permission -- so the tap remains the person's, but nothing else is.
 

@@ -860,6 +860,10 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfce4-panel || echo xfce4-panel
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
+  # Host glxinfo is how `tx info`/`tx doctor` (and system-information
+  # dialogs) name the renderer the native desktop is actually using;
+  # guests already ship mesa-utils, the host core set did not.
+  tnx_has_cmd glxinfo || echo mesa-utils
   # The native desktop always takes the Zink/Turnip route on Adreno (see
   # tnx_cmd_gui), so on such a device the host Freedreno Vulkan ICD and a
   # vulkaninfo are named whenever they are missing -- regardless of the
@@ -880,6 +884,49 @@ tnx_native_gui_missing_packages() {
 # without it answers "Unable to locate package".
 tnx_native_gui_install_packages() {
   tnx_termux_pkg install -y x11-repo && tnx_termux_pkg install -y "$@"
+}
+
+# The upstream xfce4-about dialog cannot name the GPU on Termux:X11 (its
+# GL probe comes back empty there), so the native desktop shows
+# "GPU: Unknown" while `tx info` reports the Zink/Turnip renderer. Shadow
+# the binary with Ternux's own About dialog (lib/ternux-about.py, which
+# reads the same fields from /proc, glxinfo and vulkaninfo), keeping the
+# upstream binary as xfce4-about.real; TERNUX_XFCE_ABOUT_REAL=1 bypasses
+# the shadow. Idempotent, and re-applied when a package upgrade puts the
+# upstream binary back. Silent and best-effort: never blocks `tx gui`.
+tnx_install_native_about() {
+  local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+  local bin="$prefix/bin/xfce4-about" real="$prefix/bin/xfce4-about.real"
+  local dialog="$prefix/lib/ternux/ternux-about.py"
+  [ -f "$bin" ] || return 0
+  [ -f "$dialog" ] || return 0
+  if [ -L "$bin" ]; then
+    tnx_warn "Preserving symlink at xfce4-about; the Ternux About dialog was not installed."
+    return 0
+  fi
+  grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$bin" 2>/dev/null && return 0
+  [ -x "$bin" ] || return 0
+  if [ -L "$real" ]; then
+    tnx_warn "Preserving symlink at xfce4-about.real; the Ternux About dialog was not installed."
+    return 0
+  fi
+  mv -f -- "$bin" "$real" 2>/dev/null || return 0
+  if ! cat > "$bin" <<'TERNUX_ABOUT_WRAPPER'
+#!/bin/sh
+# TERNUX_XFCE_ABOUT_WRAPPER=1
+# Ternux native-desktop About dialog. The upstream binary is kept as
+# xfce4-about.real; set TERNUX_XFCE_ABOUT_REAL=1 to run it instead.
+_bin_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ "${TERNUX_XFCE_ABOUT_REAL:-}" = 1 ] && [ -x "$_bin_dir/xfce4-about.real" ]; then
+  exec "$_bin_dir/xfce4-about.real" "$@"
+fi
+exec python3 "$_bin_dir/../lib/ternux/ternux-about.py" "$@"
+TERNUX_ABOUT_WRAPPER
+  then
+    mv -f -- "$real" "$bin" 2>/dev/null
+    return 0
+  fi
+  chmod 0755 "$bin" 2>/dev/null || { mv -f -- "$real" "$bin" 2>/dev/null; return 0; }
 }
 
 # Probe an installed PRoot-Distro container without depending on the human

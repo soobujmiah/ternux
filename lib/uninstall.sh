@@ -326,6 +326,20 @@ _tnx_uninstall_host_cli() {
   local docs="$prefix/share/doc/ternux"
   local status="" shortcut
 
+  # Give the native desktop its upstream About dialog back: if the
+  # xfce4-about on PATH is the Ternux wrapper shadow, restore the real
+  # binary kept beside it (or drop the wrapper when there is none).
+  if [ -f "$prefix/bin/xfce4-about" ] && [ ! -L "$prefix/bin/xfce4-about" ] &&
+     grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$prefix/bin/xfce4-about" 2>/dev/null; then
+    if [ -f "$prefix/bin/xfce4-about.real" ] && [ ! -L "$prefix/bin/xfce4-about.real" ]; then
+      mv -f -- "$prefix/bin/xfce4-about.real" "$prefix/bin/xfce4-about" &&
+        tnx_ok "Restored the upstream xfce4-about binary"
+    else
+      rm -f -- "$prefix/bin/xfce4-about"
+      tnx_warn "Removed the Ternux xfce4-about wrapper; no upstream binary was kept beside it."
+    fi
+  fi
+
   _tnx_uninstall_update_residue() {
     local path
     for path in "$prefix/lib/ternux-update-backups" "$prefix/lib/.ternux-update-journal" "$prefix/lib/.ternux-update-lock"; do
