@@ -540,6 +540,26 @@ in the full log (`$TERNUX_LOG_FILE`), install it directly
 (`pkg install proot-distro pulseaudio`), and resume with
 `ternux install --resume`.
 
+## E: Unable to locate package mesa-utils — on the Termux host
+
+**Symptom:** installs repeatedly fail with
+`E: Unable to locate package mesa-utils`, the installer keeps switching
+mirrors, and afterwards `tx gui` asks to install packages that were
+supposedly installed already.
+
+**Cause:** there is no `mesa-utils` package in the Termux repositories —
+that is the Debian guest's name for these tools. On the Termux host,
+`glxinfo`/`glxgears`/`eglinfo` ship in `mesa-demos` from the x11
+repository. A name missing from every index fails identically on every
+mirror, so no mirror switch (and no VPN) can ever fix it; it only
+burned time and aborted the bulk transactions around it.
+
+**Fix:** current installers ask for `mesa-demos` on the host and check
+index availability before installing: unavailable names are skipped
+with a warning instead of aborting the transaction, and the native GUI
+phase judges by the session binaries it actually needs. On an older
+install, run `pkg install mesa-demos` by hand and resume.
+
 ## apt failures
 
 **Symptom:** an `apt install` group fails because one package name is missing

@@ -402,7 +402,7 @@ if bash -c '
   . "$1/lib/phases.sh"
   tnx_termux_pkg(){ printf "%s\n" "$*"; }
   _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])vulkan-tools($|[[:space:]])" &&
-  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])mesa-utils($|[[:space:]])"
+  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])mesa-demos($|[[:space:]])"
 ' _ "$ROOT"; then
   ok "native Vulkan diagnostics are included in the default Termux package set"
 else

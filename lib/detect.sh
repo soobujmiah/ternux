@@ -385,7 +385,7 @@ _tnx_host_glx_renderer() {
 }
 
 # Device name from host vulkaninfo. Unlike glxinfo it needs no X server,
-# so it still names the GPU when Termux:X11 is stopped or mesa-utils is
+# so it still names the GPU when Termux:X11 is stopped or mesa-demos is
 # missing -- the two shapes that used to leave `tx info` at "unknown" on a
 # phone whose Zink/Turnip stack was in fact enumerated fine. Prefers the
 # first hardware device when several ICDs answer; a software-only stack

@@ -12,6 +12,10 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.3] — 2026-12-28
+
+- The host `glxinfo` package is `mesa-demos`, not `mesa-utils`: Termux does not publish `mesa-utils` (that is the Debian guest's name), so every mirror failed that name identically, mirror-switch retries burned time on it, and the transactions around it aborted — the native GUI phase failed and `tx gui` re-asked for its packages at launch. Host package installs now check index availability first (including virtual Provides) and skip unavailable names by name; the native GUI install falls back package by package, and its phase judges by the session binaries it needs.
+
 - One unfetchable package no longer sinks the whole core install: when the bulk Termux transaction aborts, the installer falls back to installing packages one by one (essentials first, failures retried across mirrors, unavailable optionals named), and the packages phase's final verification installs exactly the missing required tools (`proot-distro`, `pulseaudio`, `termux-x11`, `setsid`) before it may fail. `tx info`'s renderer also falls back to the host `vulkaninfo` device name when no X server is live, so the GPU report no longer depends on `glxinfo` alone.
 
 - A Termux mirror that answers the speed probe but rate-limits the real update (HTTP 429, "repository is not signed") no longer stops the installation: the packages phase remembers every mirror that fails during the run, switches to the next measured mirror, backs off briefly, and retries — for the repository refresh, the upgrade, the X11 repository, the apt-get repair path and the core package fallback alike. No VPN or manual `termux-change-repo` is needed; see the troubleshooting entry.

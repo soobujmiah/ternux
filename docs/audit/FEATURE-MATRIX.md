@@ -25,7 +25,7 @@ Adreno 825) supersedes the November evidence boundaries in these rows:
   always-Zink-on-Adreno resolution (PR #538) on device. The same session
   showed the upstream XFCE About dialog at "GPU: Unknown" and `tx info`'s
   Renderer at "unknown": the host had no `glxinfo` and no live guest could
-  name a renderer. Fixed in source — `mesa-utils` joins the host packages
+  name a renderer. Fixed in source — `mesa-demos` (the host `glxinfo` tools) joins the host packages
   and the native-GUI offer, `tx info`/`tx doctor` fall back to a host
   `glxinfo` probe of the live native display, and the native desktop's
   About dialog is Ternux's own (upstream kept as `xfce4-about.real`).
@@ -51,6 +51,18 @@ Adreno 825) supersedes the November evidence boundaries in these rows:
   named), the final verification re-installs exactly the missing
   required tools before failing, and `tx info`'s renderer falls back to
   the host `vulkaninfo` device name when no X server is live. Device
+  recheck pending.
+- The following device session showed why availability must be checked
+  before mirror switching: the host core set and the native-GUI offer
+  asked for `mesa-utils`, which Termux does not publish at all (the
+  guest's Debian name; the host's `glxinfo` ships in `mesa-demos`).
+  Every mirror failed identically, the retry logic burned mirror
+  switches on it, the bulk transactions aborted around it, the
+  native_gui phase failed at [4/15] and `tx gui` re-asked for its
+  packages at launch. Host installs now resolve names against the
+  index first (`apt-get --simulate`, virtual Provides included) and
+  skip unavailable ones by name; the native_gui phase (already ordered
+  before the guest) judges by the session binaries it needs. Device
   recheck pending.
 - Implemented since the November snapshot (see IMPLEMENTATION-STATUS for
   boundaries): the GTK, terminal and browser manager clients over the
