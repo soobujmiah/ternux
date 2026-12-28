@@ -469,19 +469,23 @@ The first run starts a full XFCE session on `:0` (window manager, panel,
 desktop, Thunar, File Roller, and a bundled `xterm`-based terminal menu
 entry), matching the window-managed desktop guests get rather than a single
 bare window, so other native apps can run alongside the Manager. It applies
-the same GPU route a guest would get for that display, reusing whichever
-backend is already stored from `tx backend`/`tx install --backend`: Zink when
-the stored/auto-detected choice is Zink *and* the same host Vulkan probe `tx
-doctor`/`tx gpu` already trust (`tnx_vulkan_probe_host`) actually enumerates
-real hardware — the KGSL device node existing is not enough proof by itself,
-since some chips have a working kernel driver but no working Turnip build in
-Termux's own packaged Mesa. If [`mfac-mesa`](https://github.com/lfdevs/mesa-for-android-container)
+the same GPU route a guest would get for that display. On an Adreno device
+(KGSL present) that route is always Zink/Turnip: the saved backend is the
+guest launcher's last resolution, not a native-side choice, so it is not
+inherited here, and no host-probe result downgrades it — Mesa falls back
+internally if this chip's Turnip build cannot enumerate. If
+[`mfac-mesa`](https://github.com/lfdevs/mesa-for-android-container)
 (an unofficial but Termux-native Mesa build from the `tur-repo`, not a
 dependency `tx gui` installs or requires) is already installed and its own
-probe finds real hardware that Termux's packaged Mesa missed, Zink runs
-through it instead; otherwise it's a VirGL render-server route, with an
-automatic Mesa software-rendering (llvmpipe) fallback if the VirGL server
-does not come up. Re-running `tx gui` while a desktop is
+probe finds real hardware, Zink runs through it instead. On other devices
+the stored/auto-detected choice from `tx backend`/`tx install --backend`
+stands, with the host Vulkan probe `tx doctor`/`tx gpu` already trust
+(`tnx_vulkan_probe_host`) allowed to drop a stored Zink to the VirGL
+render-server route when it enumerates no hardware, and an automatic Mesa
+software-rendering (llvmpipe) fallback if the VirGL server does not come up.
+Logging out of the desktop closes the Manager window and the native display
+with the session — the Manager does not outlive the desktop that hosts it —
+and `tx gui stop` stops the Manager, the desktop and the display together. Re-running `tx gui` while a desktop is
 already up reuses it instead of restarting it, and reuses the already-open
 Manager window instead of opening a second one.
 

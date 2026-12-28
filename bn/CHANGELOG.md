@@ -12,6 +12,9 @@ ternux-এর উল্লেখযোগ্য পরিবর্তনগু�
 
 ## অপ্রকাশিত
 
+- Adreno ফোনে `tx gui` এখনো VirGL সেট হওয়ার সমস্যা ঠিক করা হয়েছে: সংরক্ষিত backend state হলো guest launcher-এর সর্বশেষ সিদ্ধান্ত, আর guest-এর VirGL সিদ্ধান্ত native desktop-কেও VirGL-এ ফেলত ও host Freedreno ICD-এর offer বন্ধ করে দিত। এখন KGSL device-এ native desktop সবসময় Zink নেয় (mfac-mesa আগের মতোই সুযোগমতো), probe downgrade শুধু non-Adreno device-এর জন্য রইল।
+- Native XFCE ডেস্কটপ থেকে লগ আউট করলে Ternux Manager উইন্ডো ও native Termux:X11 display এখন সেশনের সঙ্গেই বন্ধ হয়, তাকে ধারণ করা ডেস্কটপ শেষ হওয়ার পরও `:0`-তে Manager খোলা থাকত না। `tx gui stop`-এ কোনো বদল নেই।
+
 - পাসওয়ার্ড-ছাড়া ইনস্টল Debian-এ guest root-password ধাপে থেমে যাওয়ার সমস্যা ঠিক করা হয়েছে: `pam_unix` root-এর খালি পাসওয়ার্ড নেয় না ("No password has been supplied"), তাই এখন PAM অস্বীকার করলে account lock (`usermod -L`) fallback ব্যবহার হয়। `tx password off`-ও একই per-account clearing ব্যবহার করে।
 
 - ইনস্টল এখন প্রথমে জিজ্ঞেস করে আদৌ পাসওয়ার্ড ব্যবহার করবেন কিনা। "না" বললে — অথবা `--no-password` / `--password-mode none` দিলে — স্টার্টআপ পাসওয়ার্ড ছাড়া ও গেস্টের `sudo` পাসওয়ার্ডলেসভাবে ইনস্টল হয়; বাছাইটি সংরক্ষিত হয় এবং পরের ইনস্টলগুলো তা রাখে। ইনস্টলের পর পুরো ডিভাইসের মোড বদলাতে বা জানাতে `tx password on`, `off` ও `status`; `tx password sudo` তার গেস্টের জন্য পাসওয়ার্ড আবার চালু করে, আর `tx guest install` (উইন্ডো, `tx tui` ও `tx web`)-এও একই `--no-password` বাছাই আছে।

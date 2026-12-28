@@ -1835,10 +1835,16 @@ EOF
     # (ADR-0005: :0 is a real desktop, not just a window), with the same
     # Zink/VirGL/llvmpipe precedence tnx_gpu_backend_auto applies to guests.
     local backend; backend="$(tnx_canonical_backend "$(tnx_state_get backend 2>/dev/null || true)")"
-    case "$backend" in
-      zink|virgl) ;;
-      *) if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then backend=zink; else backend=virgl; fi ;;
-    esac
+    if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
+      # An Adreno device always gets the native Zink route (ADR-0005). The
+      # saved "backend" state is the *guest* launcher's / repair's last
+      # resolution, not a native-side choice: inheriting a guest's VirGL
+      # (or skipping the ICD offer because of it) stranded healthy Adreno
+      # phones on VirGL here even with the Freedreno ICD installed.
+      backend=zink
+    elif [ "$backend" != zink ] && [ "$backend" != virgl ]; then
+      backend=virgl
+    fi
     # mfac-mesa (tur-repo, https://github.com/lfdevs/mesa-for-android-container)
     # is an unofficial but Termux-native (bionic) Mesa build that tracks newer
     # upstream Freedreno/Turnip hardware support than Termux's own packaged
@@ -1854,8 +1860,10 @@ EOF
         mfac_probe="$(VK_DRIVER_FILES="$mfac_icd" LD_LIBRARY_PATH="$mfac_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" timeout 10s vulkaninfo --summary 2>&1)"
         tnx_vulkan_probe_has_hardware "$mfac_probe" && use_mfac=1
       fi
-      if [ "$use_mfac" -eq 0 ]; then
-        # The KGSL device node existing only means the kernel driver is present,
+      if [ "$use_mfac" -eq 0 ] && [ ! -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
+        # Non-Adreno devices only: with a KGSL node the choice above is
+        # already Zink and stays Zink (Mesa falls back internally if this
+        # chip's Turnip build cannot enumerate). The KGSL device node existing only means the kernel driver is present,
         # not that this exact chip's Turnip build actually works -- reuse the
         # same host Vulkan probe tx doctor/tx gpu already trust (lib/detect.sh)
         # instead of a second, weaker check here. But a probe that could not
@@ -1941,7 +1949,24 @@ EOF
   # looked dead with nothing to diagnose it by.
   mkdir -p "$TERNUX_LOG_DIR" 2>/dev/null || true
   DISPLAY="$display" setsid nohup python3 "$script" >>"$TERNUX_LOG_DIR/gui.log" 2>&1 &
-  _tnx_native_track_pid "$!" "$gui_pid_file"
+  local _tnx_manager_pid="$!"
+  _tnx_native_track_pid "$_tnx_manager_pid" "$gui_pid_file"
+  # The Manager is not an XFCE session client and runs in its own session,
+  # so logging out of the desktop used to leave its window open on :0 --
+  # holding Termux:X11 up -- after the session hosting it had ended. Watch
+  # the session from a detached supervisor: if xfce4-session goes away
+  # first (logout), close the Manager and the native X server with it. The
+  # VirGL server is deliberately left running, as in `tx gui stop`: a guest
+  # desktop may share it. If the Manager is closed first, the supervisor
+  # just exits and the desktop session stays as it is.
+  setsid nohup sh -c '
+    mgr_pid=$1; control_dir=$2; gui_pid_file=$3
+    while kill -0 "$mgr_pid" 2>/dev/null && pgrep -x xfce4-session >/dev/null 2>&1; do sleep 2; done
+    pgrep -x xfce4-session >/dev/null 2>&1 && exit 0
+    kill "$mgr_pid" 2>/dev/null; sleep 1; kill -9 "$mgr_pid" 2>/dev/null
+    [ -r "$control_dir/native-x11.pid" ] && kill "$(cat "$control_dir/native-x11.pid")" 2>/dev/null
+    [ "$(cat "$gui_pid_file" 2>/dev/null)" = "$mgr_pid" ] && rm -f "$gui_pid_file" "$gui_pid_file.identity"
+  ' _ "$_tnx_manager_pid" "$control_dir" "$gui_pid_file" >/dev/null 2>&1 &
   tnx_ok "Ternux Manager is open on the native desktop ($display)."
 }
 

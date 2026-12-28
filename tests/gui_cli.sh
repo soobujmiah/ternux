@@ -90,6 +90,23 @@ if ! (
   [ "$installs" = "install -y x11-repo;install -y xfdesktop xterm;" ]
 ); then fail "a clean Termux would not get every package the native GUI needs" ""; fi
 
+# On an Adreno device the native desktop must take Zink unconditionally: the
+# saved backend state is the guest launcher's last resolution, and inheriting
+# a guest's VirGL (or downgrading on a failed host probe) kept setting VirGL
+# on healthy phones. The probe downgrade now applies only without KGSL.
+grep -q "An Adreno device always gets the native Zink route" "$ROOT/lib/manager.sh" ||
+  fail "native backend resolution no longer forces Zink on KGSL devices" ""
+grep -q 'use_mfac" -eq 0 ] && \[ ! -e "${TERNUX_KGSL_DEVICE' "$ROOT/lib/manager.sh" ||
+  fail "the VirGL probe downgrade is no longer gated to non-KGSL devices" ""
+
+# The Manager window must not outlive the desktop session hosting it: it runs
+# in its own session, so a supervisor watches xfce4-session and closes the
+# Manager (and the native X server) when the session ends (logout).
+grep -q 'pgrep -x xfce4-session' "$ROOT/lib/manager.sh" ||
+  fail "tx gui no longer watches xfce4-session to close the Manager on logout" ""
+grep -q 'while kill -0 "$mgr_pid"' "$ROOT/lib/manager.sh" ||
+  fail "the Manager supervisor loop is missing from tx gui" ""
+
 # `tx gui` itself must reach that install: it once called an installer-only
 # helper that does not exist here, so the offer it made never did anything.
 tnx_termux_pkg() { printf '%s\n' "$*" >> "$TMP/gui-pkg-calls"; }

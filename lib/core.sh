@@ -860,14 +860,12 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfce4-panel || echo xfce4-panel
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
-  # The native desktop prefers Zink/Turnip on Adreno, exactly like a guest
-  # desktop. That needs the host Freedreno Vulkan ICD and a vulkaninfo to
-  # verify it; neither is guaranteed by the packages phase (it only installs
-  # the ICD for some guest/backend combinations), so name them here at first
-  # launch instead of silently falling back to the VirGL server. An explicit
-  # `tx backend set virgl` is still respected and adds nothing.
-  if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ] &&
-     [ "$(tnx_state_get backend 2>/dev/null || true)" != virgl ]; then
+  # The native desktop always takes the Zink/Turnip route on Adreno (see
+  # tnx_cmd_gui), so on such a device the host Freedreno Vulkan ICD and a
+  # vulkaninfo are named whenever they are missing -- regardless of the
+  # saved guest backend, whose VirGL resolution used to suppress this offer
+  # and strand the native desktop on VirGL with no ICD ever installed.
+  if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
     local _tnx_icd_dir _tnx_icd_found=0
     for _tnx_icd_dir in "${PREFIX:-/data/data/com.termux/files/usr}/share/vulkan/icd.d" \
                          "${PREFIX:-/data/data/com.termux/files/usr}/lib/vulkan/icd.d"; do
