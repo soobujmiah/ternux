@@ -30,8 +30,8 @@ alt_url: "/docs/QUICK-START.html"
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -115,6 +115,11 @@ tx start
 
 `tx start` ধারাবাহিকভাবে অডিও সংযোগ, পর্দা (`Termux:X11`), নির্বাচিত গেস্ট
 এবং **এক্সএফসিই ৪** চালু করে। ডেস্কটপ দেখতে টার্মাক্স:এক্স১১ অ্যাপে যান।
+
+এখনো গেস্ট নেই, নাকি হোস্টটাই পছন্দ? `tx gui` চালু করে **নেটিভ**
+টার্মাক্স-হোস্টেড ডেস্কটপ — এক্সএফসিই প্লাস জিটিকে ম্যানেজার, ডিসপ্লে `:০`-এ,
+একই বাংলা (অভ্র/আইবাস, কন্ট্রোল+স্পেস) টাইপিংসহ। `tx status` নেটিভ
+ডেস্কটপ ও সব গেস্টের অবস্থা দেখায়, মানুষের পড়ার মতো করে বা `JSON` হিসেবে।
 
 ## ধাপ ৪ — রেন্ডারার যাচাই করুন
 

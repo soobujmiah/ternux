@@ -12,6 +12,13 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.7.0] — 2026-12-28
+
+- `tx status` now reports the native desktop too. Human output for a single guest or the bare form gains a "Native Desktop (tx gui)" section (Termux:X11, Xfce session, Manager window, MFAC Mesa); the single-guest JSON adds `native_display`, `native_overall`, `native_x11`, `native_xfce`, `native_manager` and `mfac_mesa`, the aggregate JSON adds a `native` object, and the overall status can now be `running` on the native desktop alone. Identity-verified pidfiles are consulted first, then the same socket+server test the guest sections use, so a stale pidfile never reads as running.
+
+- Documentation polish: the README and feature-index tables were re-verified against the code (89 manager operations, 41 `tx app` programs, 15 guest profiles — every count already correct), QUICK-START now introduces `tx gui`, and the README quick-use block shows the native desktop command.
+
+
 ## [3.6.13] — 2026-12-28
 
 - Install MFAC Mesa with the host stack on Adreno devices. The 3.6.12 device recheck proved the remedy end-to-end (hand-installed `mfac-mesa` from TUR: the native desktop accelerates and About names the GPU), so a fresh Ternux install no longer leaves that as a manual step between installation and a working native desktop. The packages phase installs it beside the Freedreno ICD (same Adreno/non-VirGL gate, warn-and-continue if TUR is unavailable), and `tx gui`'s first-launch offer names it too for upgraded installs that never re-ran that phase. The plain (non-global) package is used on purpose: the native session already scopes the MFAC environment per-launch.

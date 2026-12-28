@@ -73,8 +73,8 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -96,8 +96,9 @@ installer-ই এখনকার supported route। Base install-এর জন�
 
 ```bash
 source ~/.bashrc
-tx start            # desktop চালু করুন, Termux:X11-এ দেখুন
-tx status           # সংক্ষিপ্ত status
+tx start            # guest desktop চালু করুন, Termux:X11-এ দেখুন
+tx gui              # নেটিভ টার্মাক্স-হোস্টেড desktop + GTK Manager (guest লাগে না)
+tx status           # guest ও নেটিভ (`tx gui`) status
 tx distro list      # ইনস্টল করা guest
 tx gpu show         # graphics route ও renderer
 tx --help           # সম্পূর্ণ command list

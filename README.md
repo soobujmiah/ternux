@@ -75,8 +75,8 @@ list (implemented / in progress / planned / dropped).
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -99,8 +99,9 @@ about 4–4.6 GB of storage.
 
 ```bash
 source ~/.bashrc
-tx start            # start the desktop, switch to Termux:X11 to see it
-tx status           # short status
+tx start            # start the guest desktop, switch to Termux:X11 to see it
+tx gui              # native Termux-hosted desktop + GTK Manager (no guest needed)
+tx status           # guest and native (`tx gui`) status
 tx distro list      # installed guests
 tx gpu show         # graphics route and renderer
 tx --help           # full command list

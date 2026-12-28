@@ -27,8 +27,8 @@ Open Termux and paste:
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -98,6 +98,11 @@ tx start
 
 `tx start` launches: audio bridge → display (`Termux:X11`) → selected guest →
 **Xfce4**. Switch to the Termux:X11 app — your selected guest desktop is there.
+
+No guest yet, or prefer the host itself? `tx gui` starts the **native**
+Termux-hosted desktop instead — Xfce plus the GTK Manager on display `:0`,
+with the same Bengali (Avro/IBus, Ctrl+Space) typing. `tx status` reports
+both the native desktop and every guest, human-readable or as JSON.
 
 ## Step 4 — Verify the renderer
 
