@@ -1392,7 +1392,10 @@ assert 'active="$(ibus engine 2>/dev/null || true)"' in next_engine
 assert "ternux-ibus-next-engine" in desktop_phase and "/commands/custom/<Primary>space" in desktop_phase
 assert "ibus-daemon --daemonize --xim --replace --address=\"$IBUS_ADDRESS\"" in ibus_init
 assert ibus_init.index("Control+space") < ibus_init.index("ibus-daemon --daemonize --xim --replace --address=\"$IBUS_ADDRESS\"")
-assert 'if [ -S "$ibus_socket" ] && ! timeout 10 ibus list-engine' in ibus_init
+assert 'timeout 10 ibus list-engine 2>/dev/null | grep -q "^$engine"' in ibus_init
+assert "s/\\.[0-9][0-9]*$//" in ibus_init
+assert "if daemon_healthy; then" in ibus_init
+assert ibus_init.index("if daemon_healthy; then") < ibus_init.index("stop_session_daemons\nrm -f"), "health guard must run before stale daemons are cleared"
 assert 'env.pop("LD_PRELOAD", None)' in camera
 recorder = (root / "lib/ternux-recorder.py").read_text()
 assert 'env.pop("LD_PRELOAD", None)' in recorder

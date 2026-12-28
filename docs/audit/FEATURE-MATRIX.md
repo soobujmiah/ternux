@@ -186,7 +186,19 @@ empty — consistent with an unbounded `ibus list-engine` against a
 wedged predecessor. 3.6.9 bounds every IBus query in the init with
 `timeout`, adds per-step progress markers to the session log, and
 gives the About `tx info` fallback a longer budget plus the
-human-readable output shape |
+human-readable output shape. The 3.6.9 device recheck then showed
+the init reaching "ready" repeatedly while typing still never engaged
+and `tx doctor` all-green: autostart children inherit `DISPLAY=:0.0`
+while the launcher wrapper uses `:0`, and IBus keys its socket by
+display spelling — two daemons in one session, the watchdog restarting
+init against the socket nobody types on, each init killing the
+previous healthy daemon over a differing session bus; and `tx doctor`
+never queried the daemon at all from a display-less shell. 3.6.10
+strips the screen suffix in the shared init, the watchdog, `tx doctor`
+and the guest session wrapper (one daemon identity per session),
+checks engine-loaded health before clearing any daemon, holds a
+single-flight lock in the init, and makes `tx doctor` probe the live
+daemon whenever a desktop session is running |
 | Theme, window fit, and application UI | Earlier live evidence covers GTK/XFCE, titlebar, oversized-window fitting, and tested Firefox controls | Not every toolkit, custom titlebar, menu icon, or future third-party app is covered; not visually rechecked in this snapshot |
 | Shared phone-display window handling | On 2026-11-15, Debian, Ubuntu, Kali, and Alpine live helpers constrained undersized normal windows to a centered 371×516 minimum outer frame on 640×1386 displays; XFCE Terminal Ctrl+plus/minus changed and persisted its font preference on Debian | Current installed guests and tested window types; zoom persistence was exercised in a live Debian X11 terminal |
 | Terfetch host and guest startup | On 2026-11-16, native Termux and Debian, Ubuntu, Kali, and Alpine were refreshed from the repository source and passed live source parity; desktop output was screenshot-checked on all four guests, including compact Kali/Alpine monograms on phone-width terminals. Automated checks cover side-by-side logo/facts, single-line fields, and 24–160 columns | Resizing is picked up at the next prompt and refresh preserves scrollback; narrow logo labels are compact monograms rather than full artwork |

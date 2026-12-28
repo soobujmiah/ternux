@@ -12,6 +12,13 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.10] — 2026-12-28
+
+- Fix the native desktop's split-brain IBus daemons. The 3.6.9 device recheck showed the session init reaching "ready" repeatedly while Bengali typing still never engaged and `tx doctor` claimed all-green: XFCE autostart children inherit `DISPLAY=:0.0` while the launcher wrapper uses `:0`, and IBus keys its socket by display spelling, so the session ran two daemons (the watchdog forever restarting init against the socket nobody types on), and each init killed the previous healthy daemon for inheriting a different session bus. The shared init, the watchdog, `tx doctor` and the guest session wrapper now strip the screen suffix (`:0.0` -> `:0`) so a session has exactly one daemon identity; the init checks daemon health (our engine actually loaded) before clearing anything, holds a single-flight lock so concurrent copies cannot fight, and treats anything short of Avro-in-the-list as unhealthy. `tx doctor` also probes the live daemon whenever a desktop session is running, even from a display-less shell, instead of reporting ready without asking.
+
+- The installer's closing next-steps guide now includes the native desktop command (`tx gui`) beside the guest commands, so a finished install names both ways onto a desktop.
+
+
 ## [3.6.9] — 2026-12-28
 
 - Un-hang the native IBus session init. The 3.6.8 device recheck (fresh install, `tx gui` clean) showed the daemon log file was never created — the init never reached its daemon-spawn line — while leaving the wrapper log empty: a pre-spawn hang, with unbounded `ibus list-engine` queries against a wedged predecessor daemon the prime suspect. Every IBus query in the shared init now runs under `timeout`, and the init logs a progress marker per step (starting, stale daemons cleared, applying settings, settings applied, ready) to the session log, so the next failure names its exact step instead of an empty file. Guest desktops gain only the timeouts and markers.

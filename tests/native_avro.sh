@@ -195,6 +195,18 @@ grep -q 'native_bengali_typing' "$ROOT/lib/doctor.sh" ||
   { echo "tx doctor does not diagnose the Bengali typing chain" >&2; exit 1; }
 grep -q 'tries" -lt 120' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init socket wait budget shrank back to the mid-load restart" >&2; exit 1; }
+grep -q 's/\\.\[0-9\]\[0-9\]\*\$\//' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init does not normalize DISPLAY screen (:0.0 vs :0 split-brain daemons)" >&2; exit 1; }
+grep -q 'if daemon_healthy; then' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init can still kill a healthy daemon before checking it" >&2; exit 1; }
+grep -q 'lockd' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init lost its single-flight lock (concurrent inits fight)" >&2; exit 1; }
+grep -q 's/\\.\[0-9\]\[0-9\]\*\$\//' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-watch" ||
+  { echo "session-watch does not normalize DISPLAY screen" >&2; exit 1; }
+grep -q 'pgrep -x xfce4-session' "$ROOT/lib/doctor.sh" ||
+  { echo "tx doctor skips the live daemon check without DISPLAY in its shell" >&2; exit 1; }
+grep -q 'Start the native Ternux desktop' "$ROOT/lib/phases.sh" ||
+  { echo "install next-steps guide lost the native GUI command" >&2; exit 1; }
 grep -q 'ibus-session-init.log' "$ROOT/lib/manager.sh" ||
   { echo "launcher does not background+log the IBus session init" >&2; exit 1; }
 grep -q '"$1" >>"$HOME/.cache/ternux/ibus-session-init.log" 2>&1 &' "$ROOT/lib/manager.sh" ||

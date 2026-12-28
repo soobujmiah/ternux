@@ -2242,7 +2242,7 @@ if grep -q '^ID=alpine$' /etc/os-release 2>/dev/null && [ "$(uname -m)" = aarch6
   if [ -n "${LD_PRELOAD:-}" ]; then LD_PRELOAD="/usr/local/lib/ternux/libternux-faccessat.so:$LD_PRELOAD"; else LD_PRELOAD=/usr/local/lib/ternux/libternux-faccessat.so; fi
   export LD_PRELOAD
 fi
-ibus_display_key=$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g')
+ibus_display_key=$(printf '%s' "$DISPLAY" | sed 's/\.[0-9][0-9]*$//' | sed 's/[^A-Za-z0-9_.-]/_/g')
 IBUS_ADDRESS="unix:path=/data/data/com.termux/files/usr/var/lib/ternux/runtime/ibus-${ibus_display_key}.sock"
 export IBUS_ADDRESS
 mkdir -p "$HOME/.runtime"
@@ -4509,7 +4509,8 @@ tnx_install_auto_resume_distro() {
 _tnx_install_next_steps() {
   local distro user_short root_short
   local begin=$'\001' end=$'\002'
-  local -a steps=("Open Termux:X11 once and leave it running")
+  local -a steps=("Open Termux:X11 once and leave it running"
+    "Start the native Ternux desktop: ${begin}tx gui${end} (on-device XFCE + Manager window; no guest needed)")
   for distro in "$@"; do
     steps+=("Start $distro desktop: ${begin}ternux start $distro${end}" "Open $distro shell: ${begin}ternux distro shell $distro${end}")
     user_short=""; root_short=""

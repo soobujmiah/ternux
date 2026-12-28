@@ -3,39 +3,21 @@
 set -u
 export HOME="${HOME:-/home/ternux}"
 : "${DISPLAY:=:0}"
+# XFCE's session machinery hands autostart children DISPLAY with an
+# explicit screen (:0.0) while the launcher wrapper uses :0. That is the
+# same X server, but IBus keys its socket and bus files by the display
+# string, so the two spellings produced two daemons in one session: one
+# answering `tx doc`, the other invisible to actual typing, with the
+# watchdog restarting this init against the wrong socket every 20s.
+# Drop the screen so every entry point agrees on one daemon identity.
+DISPLAY=$(printf '%s' "$DISPLAY" | sed 's/\.[0-9][0-9]*$//')
+export DISPLAY
 # Termux has no systemd user runtime directory; dconf and the panel expect
 # one. Point it at the same per-user directory the daemon log lives in.
 if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
   XDG_RUNTIME_DIR="$HOME/.runtime"
   export XDG_RUNTIME_DIR
 fi
-current_bus=${DBUS_SESSION_BUS_ADDRESS:-}
-stop_session_daemons() {
-  match_bus=${1:-stale}
-  for pid in $(pgrep -x ibus-daemon 2>/dev/null || true); do
-    proc_env="/proc/$pid/environ"
-    [ -r "$proc_env" ] || continue
-    daemon_home=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^HOME=//p' | head -n 1)
-    daemon_display=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^DISPLAY=//p' | head -n 1)
-    daemon_bus=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -n 1)
-    daemon_ibus=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^IBUS_ADDRESS=//p' | head -n 1)
-    if [ "$daemon_home" = "$HOME" ] && [ "$daemon_display" = "$DISPLAY" ] && { [ "$match_bus" = all ] || [ "$daemon_bus" != "$current_bus" ] || [ "$daemon_ibus" != "$IBUS_ADDRESS" ]; }; then
-      kill "$pid" 2>/dev/null || true
-    fi
-  done
-}
-wait_for_socket() {
-  tries=0
-  # 30s: a phone engine load (the Avro dictionary) is not the daemon's
-  # quick bind; the old 10s budget restarted the daemon mid-load.
-  while [ "$tries" -lt 120 ]; do
-    socket=$(timeout 5 ibus address 2>/dev/null | sed -n 's/^unix:path=\([^,]*\).*/\1/p')
-    if [ -n "$socket" ] && [ -S "$socket" ] && timeout 5 ibus list-engine >/dev/null 2>&1; then return 0; fi
-    tries=$((tries + 1))
-    sleep 0.25
-  done
-  return 1
-}
 display_key=$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g')
 ibus_socket="/data/data/com.termux/files/usr/var/lib/ternux/runtime/ibus-${display_key}.sock"
 IBUS_ADDRESS="unix:path=$ibus_socket"
@@ -45,19 +27,72 @@ export IBUS_ADDRESS
 # (20s) before giving up -- the desktop behind it starts late and IBus
 # never runs. Harmless inside guests, where the directory exists already.
 mkdir -p "$(dirname "$ibus_socket")" 2>/dev/null || true
-echo "[INFO] ibus session init starting (display $DISPLAY)" >&2
-engine=ibus-avro
-if grep -q '^ID=alpine$' /etc/os-release 2>/dev/null; then engine=m17n:bn:avro-phonetic; fi
-stop_session_daemons stale
-echo "[INFO] stale session daemons cleared" >&2
-if [ -S "$ibus_socket" ] && ! timeout 10 ibus list-engine >/dev/null 2>&1; then
-  # Recover a socket left behind by an IBus daemon that exited outside PRoot.
-  stop_session_daemons all
-  rm -f "$ibus_socket"
-fi
-sleep 0.1
 ibus_log="$HOME/.runtime/ibus-${display_key}.log"
 mkdir -p "$HOME/.runtime" 2>/dev/null || true
+engine=ibus-avro
+if grep -q '^ID=alpine$' /etc/os-release 2>/dev/null; then engine=m17n:bn:avro-phonetic; fi
+# Single flight: the launcher wrapper and the XFCE watchdog can both run
+# this init in the same session, and two live copies spent the 3.6.8 and
+# 3.6.9 sessions clearing each other's freshly spawned daemon. One
+# holder at a time; a contender that cannot get the lock leaves the
+# holder alone (a dead holder's lock is broken immediately).
+lock_dir="$(dirname "$ibus_socket")/.ibus-init-${display_key}.lockd"
+lock_tries=0
+while ! mkdir "$lock_dir" 2>/dev/null; do
+  lock_pid=$(cat "$lock_dir/pid" 2>/dev/null || true)
+  if [ -n "$lock_pid" ] && ! kill -0 "$lock_pid" 2>/dev/null; then
+    rm -rf "$lock_dir" 2>/dev/null || true
+    continue
+  fi
+  lock_tries=$((lock_tries + 1))
+  if [ "$lock_tries" -ge 40 ]; then
+    echo "[INFO] another ibus session init is already running; leaving it alone (display $DISPLAY)" >&2
+    exit 0
+  fi
+  sleep 0.25
+done
+printf '%s\n' "$$" > "$lock_dir/pid" 2>/dev/null || true
+trap 'rm -rf "$lock_dir" 2>/dev/null || true' EXIT
+stop_session_daemons() {
+  for pid in $(pgrep -x ibus-daemon 2>/dev/null || true); do
+    proc_env="/proc/$pid/environ"
+    [ -r "$proc_env" ] || continue
+    daemon_home=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^HOME=//p' | head -n 1)
+    daemon_display=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^DISPLAY=//p' | head -n 1)
+    # Compare screen-less: a daemon spawned before this normalization
+    # (DISPLAY=:0.0) is still this session's daemon, not a stranger's.
+    daemon_display=$(printf '%s' "$daemon_display" | sed 's/\.[0-9][0-9]*$//')
+    if [ "$daemon_home" = "$HOME" ] && [ "$daemon_display" = "$DISPLAY" ]; then
+      kill "$pid" 2>/dev/null || true
+    fi
+  done
+}
+daemon_healthy() {
+  # "The daemon answered" is not enough: a daemon without the Avro
+  # component loaded answers list-engine happily while typing stays
+  # English and the watchdog (rightly) keeps restarting init. Healthy
+  # means our engine is in the list -- the same bar the watchdog and
+  # `tx doc` apply, so the three stop disagreeing about this session.
+  [ -S "$ibus_socket" ] && timeout 10 ibus list-engine 2>/dev/null | grep -q "^$engine"
+}
+wait_for_socket() {
+  tries=0
+  # 30s: a phone engine load (the Avro dictionary) is not the daemon's
+  # quick bind; the old 10s budget restarted the daemon mid-load.
+  while [ "$tries" -lt 120 ]; do
+    if [ -S "$ibus_socket" ] && timeout 5 ibus list-engine 2>/dev/null | grep -q "^$engine"; then return 0; fi
+    tries=$((tries + 1))
+    sleep 0.25
+  done
+  return 1
+}
+record_diagnostics() {
+  # Leave evidence of what the daemon actually loaded: the next "no tray
+  # icon, no switching" report should arrive with this attached instead
+  # of an empty log (the wrapper's log only ever saw this script's stderr).
+  { echo "--- ibus list-engine ---"; timeout 10 ibus list-engine 2>&1; echo "--- ibus engine ---"; timeout 10 ibus engine 2>&1; } >>"$ibus_log" 2>&1 || true
+}
+echo "[INFO] ibus session init starting (display $DISPLAY)" >&2
 echo "[INFO] applying IBus settings" >&2
 gsettings set org.freedesktop.ibus.general preload-engines "['xkb:us::eng', '$engine']" >>"$ibus_log" 2>&1 || echo "[WARN] gsettings preload-engines failed" >>"$ibus_log"
 gsettings set org.freedesktop.ibus.general show-icon-on-systray true >>"$ibus_log" 2>&1 || echo "[WARN] gsettings show-icon-on-systray failed" >>"$ibus_log"
@@ -79,19 +114,28 @@ if [ -n "${PREFIX:-}" ]; then
 fi
 echo "[INFO] settings applied; starting the daemon" >&2
 # The launcher wrapper and the XFCE autostart entry can both run this
-# init in one session; if this session's daemon already answers, the
-# settings above are refreshed and there is nothing else to do.
-if [ -S "$ibus_socket" ] && timeout 10 ibus list-engine >/dev/null 2>&1; then exit 0; fi
-ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >"$ibus_log" 2>&1
+# init in one session; if this session's daemon already answers WITH
+# our engine loaded, the settings above are refreshed and there is
+# nothing else to do. Judge health before clearing anything: the old
+# order killed a healthy daemon whenever this invocation inherited a
+# different session bus (dbus-run-session makes a fresh one per launch),
+# which reset typing to English on every watchdog cycle.
+if daemon_healthy; then
+  echo "[INFO] IBus session ready (display $DISPLAY)" >&2
+  record_diagnostics
+  exit 0
+fi
+echo "[INFO] clearing stale session daemons" >&2
+stop_session_daemons
+rm -f "$ibus_socket"
+echo "[INFO] stale session daemons cleared" >&2
+ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >>"$ibus_log" 2>&1
 if ! wait_for_socket; then
   echo "[WARN] IBus socket did not answer; restarting the scoped desktop daemon." >&2
-  stop_session_daemons all
+  stop_session_daemons
   sleep 0.2
   ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >>"$ibus_log" 2>&1
-  if ! wait_for_socket; then echo "[WARN] IBus remains unavailable; keyboard switching may not work." >&2; cat "$ibus_log" >&2 2>/dev/null || true; exit 1; fi
+  if ! wait_for_socket; then echo "[WARN] IBus remains unavailable; keyboard switching may not work." >&2; record_diagnostics; cat "$ibus_log" >&2 2>/dev/null || true; exit 1; fi
 fi
-# Leave evidence of what the daemon actually loaded: the next "no tray
-# icon, no switching" report should arrive with this attached instead
-# of an empty log (the wrapper's log only ever saw this script's stderr).
 echo "[INFO] IBus session ready (display $DISPLAY)" >&2
-{ echo "--- ibus list-engine ---"; timeout 10 ibus list-engine 2>&1; echo "--- ibus engine ---"; timeout 10 ibus engine 2>&1; } >>"$ibus_log" 2>&1 || true
+record_diagnostics
