@@ -12,6 +12,9 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- The packages phase no longer fails silently or on a healed step's status: the X11 and TUR repositories install separately (`tur-repo` is optional and only warns), an interrupted dpkg configuration is finished before the core retry, and the phase is judged by its final verification -- every required binary present and the download tools starting. Any step that still failed is named in the warning or failure instead of a bare status.
+- Camera/microphone permission during installation no longer waits quietly for Enter: the installer says plainly that Android's dialog is up, and tapping Allow there continues the install by itself (the permission is re-checked until the wait bound). Pressing Enter in the terminal still re-checks at once. Android cannot be bypassed -- no app can grant itself a runtime permission -- so the tap remains the person's, but nothing else is.
+
 - Fix `tx gui` still setting VirGL on Adreno phones: the saved backend state is the guest launcher's last resolution, and a guest VirGL resolution both forced the native desktop onto VirGL and suppressed the host Freedreno ICD offer. The native desktop now always takes Zink on a KGSL device (mfac-mesa still opportunistically), with the probe downgrade kept only for non-Adreno devices.
 - Logging out of the native XFCE desktop now closes the Ternux Manager window and the native Termux:X11 display with the session, instead of leaving the Manager open on `:0` after the desktop that hosts it has ended. `tx gui stop` is unchanged.
 
