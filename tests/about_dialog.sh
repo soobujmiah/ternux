@@ -34,6 +34,8 @@ assert m.parse_glx_renderer("OpenGL renderer string: Adreno (TM) 825\n") == "Adr
 assert m.parse_glx_renderer("nothing here") == ""
 vk = "deviceName                = Adreno (TM) 825\ndriverName                = Turnip\n"
 assert m.parse_vulkan_device(vk) == "Adreno (TM) 825"
+assert m.parse_kgsl_model("Adreno (TM) 830\n") == "Adreno (TM) 830"
+assert m.parse_kgsl_model("  \n") == ""
 print("about helpers ok")
 PY
 
@@ -62,6 +64,22 @@ m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 assert m.gpu_name() == "Adreno (TM) 825", m.gpu_name()
 ' _ "$ROOT"
 rm -f "$TMP/fakebin/vulkaninfo"
+
+# A cold Mesa probe can outlast the interactive budget: the worker
+# thread's generous timeout must actually reach the subprocess.
+cat > "$TMP/fakebin/glxinfo" <<'EOF'
+#!/bin/sh
+sleep 3
+printf 'OpenGL renderer string: Adreno (TM) 825 (Turnip)\n'
+EOF
+chmod +x "$TMP/fakebin/glxinfo"
+DISPLAY=:0 PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert m.gpu_name(timeout=10) == "Adreno (TM) 825 (Turnip)", m.gpu_name(timeout=10)
+' _ "$ROOT" || { echo "slow glxinfo probe must survive the thread timeout" >&2; exit 1; }
+rm -f "$TMP/fakebin/glxinfo"
 
 # The shadow itself: upstream kept, wrapper installed, idempotent, bypassed
 # by env, and re-applied after a package upgrade restores the real binary.

@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.5"
+TERNUX_VERSION="3.6.6"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="26552a19cf7dd83f94467f404f362208ea86f8fc"
-TERNUX_SOURCE_SHA256="491aae09f5a1d16ea7b2dae3057a09b1a48c4b657d7420e00b463fe6127bfae0"
-TERNUX_GUEST_CLI_SHA256="e95c66244fdce099be81f350e97ea4d1a7eec99ea668f07ccd0c87df8af72b8c"
+TERNUX_SOURCE_COMMIT="e8df6f67904d0cda876b67cde67a5b4cacf5edf2"
+TERNUX_SOURCE_SHA256="a749c4af858a6b930c5478c377ff4784955ba14679cbfea89a26df3859fabb90"
+TERNUX_GUEST_CLI_SHA256="6cfad21159648d0a1b504299b89742a69e2bb2f49dc981d2e8992b3d092862f3"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -868,6 +868,9 @@ tnx_native_gui_missing_packages() {
   # tnx_install_host_avro below; Termux ships no Avro package).
   tnx_has_cmd ibus-daemon || echo ibus
   tnx_has_cmd cjs || echo cjs
+  # The native desktop launches inside its own D-Bus session so the
+  # IBus daemon and its panel have a bus to live on.
+  tnx_has_cmd dbus-run-session || echo dbus
   # Host glxinfo is how `tx info`/`tx doctor` (and system-information
   # dialogs) name the renderer the native desktop is actually using.
   # Termux calls the glxinfo package mesa-demos (x11 repo); mesa-utils is
@@ -1206,6 +1209,32 @@ tnx_install_host_ibus_assets() {
       return 1
     }
   done
+  # XFCE autostart is the session-native second trigger: whatever path
+  # started this desktop (the dbus-run-session wrapper or a plain
+  # startxfce4), the daemon -- and with it the panel tray icon guests
+  # show and Ctrl+Space switching -- comes up at login. The init is
+  # scoped to this user/display/bus and idempotent, so running it after
+  # the wrapper's copy is harmless. Best-effort beside the copies.
+  if [ -n "${HOME:-}" ]; then
+    local autostart_dir="$HOME/.config/autostart"
+    local autostart_file="$autostart_dir/ternux-ibus-session-init.desktop"
+    if mkdir -p -- "$autostart_dir" 2>/dev/null &&
+       cat > "$autostart_file" <<TERNUX_IBUS_AUTOSTART
+[Desktop Entry]
+Type=Application
+Name=Ternux Bengali typing (IBus)
+Comment=Start IBus with Avro Bengali typing for the Ternux desktop
+Exec=$prefix/bin/ternux-ibus-session-init
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+TERNUX_IBUS_AUTOSTART
+    then
+      chmod 0644 "$autostart_file" 2>/dev/null ||
+        tnx_warn "Bengali typing: could not set permissions on $autostart_file."
+    else
+      tnx_warn "Bengali typing: could not write the XFCE autostart entry at $autostart_file; tx gui will still start IBus itself."
+    fi
+  fi
 }
 
 # Probe an installed PRoot-Distro container without depending on the human

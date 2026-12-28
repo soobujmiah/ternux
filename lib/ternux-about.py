@@ -93,21 +93,41 @@ def _run_text(argv, timeout=6):
     return proc.stdout or ""
 
 
-def gpu_name(environ=None):
-    """The GPU name a user can check: real renderer first, then fallbacks."""
+def parse_kgsl_model(text):
+    """GPU model name from the KGSL sysfs file, verbatim when present."""
+    value = text.strip()
+    return value if value else ""
+
+
+def gpu_name(environ=None, timeout=6):
+    """The GPU name a user can check: real renderer first, then fallbacks.
+
+    The probe timeout is the caller's budget: the dialog's worker thread
+    passes a generous one because a cold Mesa/Zink probe on a phone can
+    take well over the interactive 6s."""
     environ = os.environ if environ is None else environ
     if shutil.which("glxinfo") and environ.get("DISPLAY"):
-        renderer = parse_glx_renderer(_run_text(["glxinfo", "-B"]))
+        renderer = parse_glx_renderer(_run_text(["glxinfo", "-B"], timeout=timeout))
         if renderer:
             return renderer
     if shutil.which("vulkaninfo"):
-        device = parse_vulkan_device(_run_text(["vulkaninfo", "--summary"]))
+        device = parse_vulkan_device(_run_text(["vulkaninfo", "--summary"], timeout=timeout))
         if device:
             return device
-    for prop in ("ro.hardware.vulkan", "ro.hardware.egl"):
-        value = _run_text(["getprop", prop], timeout=3).strip().lower()
-        if value == "adreno":
-            return "Adreno"
+    model = parse_kgsl_model(_read("/sys/class/kgsl/kgsl-3d0/gpu_model"))
+    if model:
+        return model
+    getprop = shutil.which("getprop") or ""
+    if not getprop:
+        for candidate in ("/system/bin/getprop", "/vendor/bin/getprop"):
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                getprop = candidate
+                break
+    if getprop:
+        for prop in ("ro.hardware.vulkan", "ro.hardware.egl"):
+            value = _run_text([getprop, prop], timeout=3).strip().lower()
+            if value == "adreno":
+                return "Adreno"
     if os.path.exists("/dev/kgsl-3d0"):
         return "Adreno"
     return "Unknown"
@@ -147,7 +167,10 @@ def system_rows(gtk_version="", gpu=None):
         ("Device", platform.node() or "Unknown"),
         ("OS Name", f"{uname.system} {uname.release}".strip()),
         ("OS Type", "64-bit" if machine_64 else "32-bit"),
-        ("Distributor", parse_os_release_name(_read("/etc/os-release")) or "Unknown"),
+        ("Distributor", parse_os_release_name(
+            _read("/etc/os-release") or
+            _read(os.path.join(os.environ.get("PREFIX", ""), "etc/os-release")))
+            or "Unknown"),
         ("Xfce Version", xfce_version() or "Unknown"),
         ("GTK Version", gtk_version or "Unknown"),
         ("Kernel Version", uname.version or uname.release),
@@ -261,7 +284,7 @@ def _run_gui(Gtk, GLib):
     notebook.append_page(grid, tab_label("System"))
 
     def _fill_gpu():
-        value = gpu_name()
+        value = gpu_name(timeout=20)
 
         def apply():
             try:

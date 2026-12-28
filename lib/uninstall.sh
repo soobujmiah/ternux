@@ -360,6 +360,10 @@ _tnx_uninstall_host_cli() {
   if [ -L "$prefix/bin/gjs" ] && [ "$(readlink "$prefix/bin/gjs" 2>/dev/null)" = cjs ]; then
     rm -f -- "$prefix/bin/gjs"
   fi
+  if [ -n "${HOME:-}" ] && [ -f "$HOME/.config/autostart/ternux-ibus-session-init.desktop" ] &&
+     [ ! -L "$HOME/.config/autostart/ternux-ibus-session-init.desktop" ]; then
+    rm -f -- "$HOME/.config/autostart/ternux-ibus-session-init.desktop"
+  fi
 
   _tnx_uninstall_update_residue() {
     local path

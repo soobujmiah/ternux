@@ -138,6 +138,14 @@ missing="$(bash -c '
   tnx_native_gui_missing_packages
 ' _ "$ROOT")"
 printf '%s\n' "$missing" | grep -Fxq xfce4-terminal || { echo "xfce4-terminal not offered when absent: $missing" >&2; exit 1; }
+missing="$(bash -c '
+  . "$1/lib/core.sh"
+  tnx_has_cmd() {
+    case "$1" in dbus-run-session) return 1 ;; *) command -v "$1" >/dev/null 2>&1 ;; esac
+  }
+  tnx_native_gui_missing_packages
+' _ "$ROOT")"
+printf '%s\n' "$missing" | grep -Fxq dbus || { echo "dbus not offered when dbus-run-session is absent: $missing" >&2; exit 1; }
 grep -q 'term_exec=xfce4-terminal' "$ROOT/lib/manager.sh" ||
   { echo "native Terminal entry does not prefer xfce4-terminal" >&2; exit 1; }
 
@@ -149,6 +157,10 @@ _TNX_LIB_DIR="$TMP/fakelib" bash -c '. "$1/lib/core.sh"; tnx_install_host_ibus_a
   { echo "host ibus assets install failed" >&2; exit 1; }
 [ -x "$PREFIX/bin/ternux-ibus-session-init" ] || { echo "session-init not installed executable" >&2; exit 1; }
 [ -x "$PREFIX/bin/ternux-ibus-next-engine" ] || { echo "next-engine not installed executable" >&2; exit 1; }
+autostart_file="$HOME/.config/autostart/ternux-ibus-session-init.desktop"
+[ -f "$autostart_file" ] || { echo "XFCE autostart entry for IBus was not written" >&2; exit 1; }
+grep -q "^Exec=$PREFIX/bin/ternux-ibus-session-init\$" "$autostart_file" ||
+  { echo "autostart entry does not launch the session init: $(cat "$autostart_file")" >&2; exit 1; }
 out="$(_TNX_LIB_DIR="$TMP/nope" bash -c '. "$1/lib/core.sh"; tnx_install_host_ibus_assets' _ "$ROOT" 2>&1)" && rc=0 || rc=$?
 [ "$rc" -ne 0 ] || { echo "missing assets source was accepted" >&2; exit 1; }
 printf '%s' "$out" | grep -q "ternux-ibus-session-init" ||
@@ -167,6 +179,10 @@ grep -q 'GTK_IM_MODULE=ibus' "$ROOT/lib/manager.sh" ||
   { echo "launcher does not export the IBus input module" >&2; exit 1; }
 grep -q 'mkdir -p "$(dirname "$ibus_socket")"' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init does not create the socket directory (host has no guest runtime tree)" >&2; exit 1; }
+grep -q 'XDG_RUNTIME_DIR' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init does not provide an XDG runtime directory" >&2; exit 1; }
+grep -q 'tries" -lt 120' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init socket wait budget shrank back to the mid-load restart" >&2; exit 1; }
 grep -q 'ibus-session-init.log' "$ROOT/lib/manager.sh" ||
   { echo "launcher does not background+log the IBus session init" >&2; exit 1; }
 grep -q '"$1" >>"$HOME/.cache/ternux/ibus-session-init.log" 2>&1 &' "$ROOT/lib/manager.sh" ||
