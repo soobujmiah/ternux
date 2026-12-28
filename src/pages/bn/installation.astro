@@ -4,7 +4,7 @@ import { baseUrl } from "../../lib/content";
 
 const breadcrumbs = [{ label: "হোম", path: "/bn/" }, { label: "ইনস্টলেশন" }];
 const installCommand =
-  'pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c \'\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2d487fd6a15cd4358b7daf1873c0b54a07e8ee36/install.sh -o "$s" ||\n   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2d487fd6a15cd4358b7daf1873c0b54a07e8ee36/install.sh) &&\n  bash "$s"; r=$?; rm -f "$s"; exit "$r"\n\'';
+  'pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c \'\n  s=$(mktemp) &&\n  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/eab4cddbba4a5dd24ccb54639101fe134d6c45c7/install.sh -o "$s" ||\n   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/eab4cddbba4a5dd24ccb54639101fe134d6c45c7/install.sh) &&\n  bash "$s"; r=$?; rm -f "$s"; exit "$r"\n\'';
 const preflight =
   'uname -m\ngetprop ro.build.version.release\ndf -h "$HOME"\nls -l /dev/kgsl-3d0 2>&1';
 const verify =
