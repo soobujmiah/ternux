@@ -168,7 +168,17 @@ exact missing piece. The same recheck shows this device's stock Turnip
 driver rejecting its chip (`chip_id 44030000` unsupported), which bounds
 what any GL/Vulkan probe can name in About there; 3.6.7 never reports
 Mesa's llvmpipe software fallback as the GPU and logs every probe's
-answer when the name stays Unknown |
+answer when the name stays Unknown. The 3.6.7 recheck narrowed native
+switching to exactly one link: `tx doctor` passes packages/files/helpers
+and warns only that the daemon is not answering with Avro, with the
+wrapper-level session log empty. 3.6.8 attacks that link directly: the
+init scans this prefix's component directory via `XDG_DATA_DIRS`, leaves
+a success record (engine list) in the daemon log, the autostart entry now
+launches a session watchdog that restarts the init whenever the daemon
+stops answering with Avro (Android kills idle daemons mid-session), and
+About falls back to `tx info`'s verified renderer — which names this
+device's GPU through the guest probe even though host Turnip rejects
+the chip. Panel-icon device recheck still pending |
 | Theme, window fit, and application UI | Earlier live evidence covers GTK/XFCE, titlebar, oversized-window fitting, and tested Firefox controls | Not every toolkit, custom titlebar, menu icon, or future third-party app is covered; not visually rechecked in this snapshot |
 | Shared phone-display window handling | On 2026-11-15, Debian, Ubuntu, Kali, and Alpine live helpers constrained undersized normal windows to a centered 371×516 minimum outer frame on 640×1386 displays; XFCE Terminal Ctrl+plus/minus changed and persisted its font preference on Debian | Current installed guests and tested window types; zoom persistence was exercised in a live Debian X11 terminal |
 | Terfetch host and guest startup | On 2026-11-16, native Termux and Debian, Ubuntu, Kali, and Alpine were refreshed from the repository source and passed live source parity; desktop output was screenshot-checked on all four guests, including compact Kali/Alpine monograms on phone-width terminals. Automated checks cover side-by-side logo/facts, single-line fields, and 24–160 columns | Resizing is picked up at the next prompt and refresh preserves scrollback; narrow logo labels are compact monograms rather than full artwork |

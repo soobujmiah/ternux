@@ -12,6 +12,12 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.8] — 2026-12-28
+
+- Keep the native desktop's IBus daemon alive for the whole session. The 3.6.7 device recheck narrowed the failure to one link (`tx doctor`: packages, engine files and helpers all present; only "daemon not answering with Avro", wrapper log empty). The XFCE autostart entry now launches a small watchdog (`ternux-ibus-session-watch`) beside the launcher wrapper: while the XFCE session lives, it re-runs the scoped session init whenever the daemon stops answering with Avro loaded — Android's process killer taking the idle daemon mid-session no longer strands the desktop without its tray icon or `Ctrl+Space`. The init also scans this prefix's IBus component directory via `XDG_DATA_DIRS` and records a success line plus the loaded engine list in the daemon log, so an empty log can no longer hide a startup that believed it succeeded.
+
+- The native About dialog can now name the GPU through `tx info`'s verified renderer when every host probe fails — on devices whose host Turnip build rejects the chip (the 3.6.7 recheck device), the guest probe behind `tx info --json` uses the guest's newer Mesa and answers `Adreno (TM) 825` where host `glxinfo`/`vulkaninfo` return nothing.
+
 ## [3.6.7] — 2026-12-28
 
 - `tx doctor` now diagnoses native Bengali typing link by link, after the 3.6.6 device recheck still found no daemon/tray icon without saying which part was missing: the check names missing packages (`ibus`, `cjs`, `dbus`), missing Avro engine files, missing session helpers, or — with the desktop running — a daemon that is not answering with Avro loaded, each with its remedy; the session log path is named when the daemon stays down.
