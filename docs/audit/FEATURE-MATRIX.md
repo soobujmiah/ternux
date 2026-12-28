@@ -16,6 +16,41 @@ environment limits are recorded in the
 tables below remain dated snapshots and must not be read as today's installed
 or release state.
 
+## Current repository audit update — 2026-12-28
+
+Owner-reported device state on 2026-12-28 (Xiaomi 25053RT47C, Android 16,
+Adreno 825) supersedes the November evidence boundaries in these rows:
+
+- `tx info` reports Backend `zink` on the native desktop, confirming the
+  always-Zink-on-Adreno resolution (PR #538) on device. The same session
+  showed the upstream XFCE About dialog at "GPU: Unknown" and `tx info`'s
+  Renderer at "unknown": the host had no `glxinfo` and no live guest could
+  name a renderer. Fixed in source — `mesa-utils` joins the host packages
+  and the native-GUI offer, `tx info`/`tx doctor` fall back to a host
+  `glxinfo` probe of the live native display, and the native desktop's
+  About dialog is Ternux's own (upstream kept as `xfce4-about.real`).
+  Device recheck of the renderer string and the About GPU field is still
+  pending.
+- The silent packages-phase failure and the quiet permission wait from
+  the same device session are fixed in source (PR #539): failed steps are
+  named and judged by final verification, the TUR repository is optional
+  and separate, and tapping Allow in Android's permission dialog now
+  continues the installation by itself. Device recheck pending.
+- Implemented since the November snapshot (see IMPLEMENTATION-STATUS for
+  boundaries): the GTK, terminal and browser manager clients over the
+  shared 89-operation catalog with durable guest jobs; password mode with
+  and without passwords, including the Debian root-lock handling; and the
+  native desktop lifecycle, where logging out closes the Manager window
+  with the session.
+- Still documented but not implemented (roadmap, unchanged): the unified
+  v3 Compute, AI, Device Bridge and Workspace orchestration and broker;
+  the model registry, metadata/checksum lifecycle and local inference
+  server management; workspace templates, the snapshot/recovery UI and
+  the extension SDK; the native Android client adapter; and the
+  service-owned HTTP adapter with authenticated sessions. The stable
+  Termux APT channel remains unavailable; the pinned source installer is
+  the supported installation route.
+
 ## Historical owner scope correction — 2026-11-18
 
 The owner revoked the 2026-11-14 decision that moved the former v3 platform

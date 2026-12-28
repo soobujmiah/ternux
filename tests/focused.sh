@@ -23,6 +23,7 @@ check "every operation is a plain tx command; companion apps, graphics answers a
 check "background jobs, unattended guest installs and scheduled runs start, stop and recover" bash "$ROOT/tests/manager_jobs.sh"
 check "tx -h documents manager backup recovery, SSH, cron and migration commands" bash "$ROOT/tests/manager_help.sh"
 check "tx mic/cam Android permission request and no-companion fallbacks" bash "$ROOT/tests/permissions_cli.sh"
+check "native About dialog names the real GPU and tx info falls back to the host renderer" bash "$ROOT/tests/about_dialog.sh"
 check "organized info/state output and per-guest desktop logs" bash "$ROOT/tests/info_cli.sh"
 check "doctor covers all guests and supports distro/GPU scopes" bash "$ROOT/tests/doctor_cli.sh"
 check "v3 manager request, response, and error envelope contract" python3 "$ROOT/tests/manager_protocol.py"
@@ -400,7 +401,8 @@ fi
 if bash -c '
   . "$1/lib/phases.sh"
   tnx_termux_pkg(){ printf "%s\n" "$*"; }
-  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])vulkan-tools($|[[:space:]])"
+  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])vulkan-tools($|[[:space:]])" &&
+  _tnx_install_core_packages "" | grep -Eq "(^|[[:space:]])mesa-utils($|[[:space:]])"
 ' _ "$ROOT"; then
   ok "native Vulkan diagnostics are included in the default Termux package set"
 else

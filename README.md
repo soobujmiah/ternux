@@ -75,8 +75,8 @@ list (implemented / in progress / planned / dropped).
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/97567e284bbfb0bcb4650c7741181c39045ebba1/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/97567e284bbfb0bcb4650c7741181c39045ebba1/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/578cea684164eb30e2800656639f25311d68a61b/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/578cea684164eb30e2800656639f25311d68a61b/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

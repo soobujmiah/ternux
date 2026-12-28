@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Native-desktop About dialog and host renderer naming.
+#  - ternux-about.py field helpers read /proc/cpuinfo, meminfo, os-release,
+#    glxinfo and vulkaninfo exactly as the device presents them
+#  - tnx_install_native_about() shadows xfce4-about (real binary kept as
+#    .real, bypass env works, re-shadows after a package upgrade)
+#  - _tnx_host_glx_renderer() names the native renderer's GPU for tx info
+#    when no guest probe can
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/home" "$TMP/state" "$TMP/prefix/bin" "$TMP/prefix/lib/ternux" "$TMP/fakebin" "$TMP/tmp"
+export HOME="$TMP/home" TERNUX_STATE_DIR="$TMP/state" PREFIX="$TMP/prefix" TMPDIR="$TMP/tmp"
+export NO_COLOR=1 TERM=dumb
+
+python3 -m py_compile "$ROOT/lib/ternux-about.py" || { echo "ternux-about.py does not compile" >&2; exit 1; }
+rm -rf "$ROOT/lib/__pycache__" 2>/dev/null || true
+
+python3 - "$ROOT" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+arm = "\n".join([f"processor\t: {i}" for i in range(8)] + ["Hardware\t: Qcom Sun"])
+assert m.cpu_summary(arm) == "Qcom Sun (8 Cores)", m.cpu_summary(arm)
+x86 = "processor\t: 0\nmodel name\t: Intel(R) Core(TM) i7\n"
+assert m.cpu_summary(x86) == "Intel(R) Core(TM) i7 (1 Cores)", m.cpu_summary(x86)
+assert m.memory_summary("MemTotal:       11534336 kB\n") == "11.0 GiB"
+assert m.memory_summary("") == "Unknown"
+assert m.parse_os_release_name('NAME="Termux"\nID=termux\n') == "Termux"
+assert m.parse_glx_renderer("OpenGL renderer string: Adreno (TM) 825\n") == "Adreno (TM) 825"
+assert m.parse_glx_renderer("nothing here") == ""
+vk = "deviceName                = Adreno (TM) 825\ndriverName                = Turnip\n"
+assert m.parse_vulkan_device(vk) == "Adreno (TM) 825"
+print("about helpers ok")
+PY
+
+# GPU naming: glxinfo wins when a display is set; vulkaninfo answers otherwise.
+cat > "$TMP/fakebin/glxinfo" <<'EOF'
+#!/bin/sh
+printf 'OpenGL renderer string: Adreno (TM) 825 (Turnip)\n'
+EOF
+chmod +x "$TMP/fakebin/glxinfo"
+DISPLAY=:0 PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert m.gpu_name() == "Adreno (TM) 825 (Turnip)", m.gpu_name()
+' _ "$ROOT"
+rm -f "$TMP/fakebin/glxinfo"
+cat > "$TMP/fakebin/vulkaninfo" <<'EOF'
+#!/bin/sh
+printf "deviceName                = Adreno (TM) 825\n"
+EOF
+chmod +x "$TMP/fakebin/vulkaninfo"
+env -u DISPLAY PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert m.gpu_name() == "Adreno (TM) 825", m.gpu_name()
+' _ "$ROOT"
+rm -f "$TMP/fakebin/vulkaninfo"
+
+# The shadow itself: upstream kept, wrapper installed, idempotent, bypassed
+# by env, and re-applied after a package upgrade restores the real binary.
+cp "$ROOT/lib/ternux-about.py" "$PREFIX/lib/ternux/ternux-about.py"
+printf '#!/bin/sh\necho UPSTREAM_ABOUT_RAN "$@"\n' > "$PREFIX/bin/xfce4-about"
+chmod +x "$PREFIX/bin/xfce4-about"
+bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
+grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$PREFIX/bin/xfce4-about"
+grep -q 'UPSTREAM_ABOUT_RAN' "$PREFIX/bin/xfce4-about.real"
+bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
+[ "$(TERNUX_XFCE_ABOUT_REAL=1 "$PREFIX/bin/xfce4-about" --version)" = 'UPSTREAM_ABOUT_RAN --version' ] || { echo 'TERNUX_XFCE_ABOUT_REAL bypass failed' >&2; exit 1; }
+"$PREFIX/bin/xfce4-about" --version | grep -q 'Ternux native-desktop dialog'
+printf '#!/bin/sh\necho UPSTREAM_V2\n' > "$PREFIX/bin/xfce4-about"
+chmod +x "$PREFIX/bin/xfce4-about"
+bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
+grep -q 'UPSTREAM_V2' "$PREFIX/bin/xfce4-about.real"
+grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$PREFIX/bin/xfce4-about"
+
+# Host uninstall restores the upstream binary (source-level contract; the
+# full uninstall flow is covered by the uninstall suites).
+grep -q 'xfce4-about.real' "$ROOT/lib/uninstall.sh" ||
+  { echo 'host-cli uninstall does not restore xfce4-about.real' >&2; exit 1; }
+
+# tx info's renderer fallback: host glxinfo over the live native display.
+cat > "$TMP/fakebin/glxinfo" <<'EOF'
+#!/bin/sh
+printf 'OpenGL renderer string: Adreno (TM) 825\nOpenGL vendor string: Qualcomm\n'
+EOF
+chmod +x "$TMP/fakebin/glxinfo"
+PATH="$TMP/fakebin:$PATH" bash -c '
+  . "$1/lib/core.sh"
+  . "$1/lib/detect.sh"
+  pgrep() { return 0; }
+  out="$(_tnx_host_glx_renderer :0 zink)"
+  [ "$out" = "Adreno (TM) 825" ] || { echo "host renderer probe: $out" >&2; exit 1; }
+  pgrep() { return 1; }
+  out="$(_tnx_host_glx_renderer :0 zink)"
+  [ -z "$out" ] || { echo "host renderer probe must skip without a server: $out" >&2; exit 1; }
+' _ "$ROOT"
+
+printf 'native About dialog and host renderer checks passed\n'

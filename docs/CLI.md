@@ -491,7 +491,14 @@ Logging out of the desktop closes the Manager window and the native display
 with the session — the Manager does not outlive the desktop that hosts it —
 and `tx gui stop` stops the Manager, the desktop and the display together. Re-running `tx gui` while a desktop is
 already up reuses it instead of restarting it, and reuses the already-open
-Manager window instead of opening a second one.
+Manager window instead of opening a second one. The desktop's About dialog
+is Ternux's own: the upstream `xfce4-about` cannot name the GPU under
+Termux:X11 (its GL probe comes back empty) and would show "GPU: Unknown", so
+`tx gui` shadows that binary with a Ternux dialog that reads the same
+fields from the live system — GPU included, from `glxinfo` when installed
+(the host package set and the native-GUI offer both include `mesa-utils`
+now) and then `vulkaninfo`. The upstream binary is kept as
+`xfce4-about.real`; set `TERNUX_XFCE_ABOUT_REAL=1` to run it instead.
 
 Requires Python 3, GTK3 Python bindings (`pkg install pygobject gtk3`), the
 Termux:X11 client (`pkg install termux-x11-nightly`), a native XFCE session
@@ -951,8 +958,9 @@ ternux gpu update --json
 Show Android SDK, device and CPU details, total and available memory, free
 storage, load average when Android exposes it, GPU/backend, active OpenGL
 renderer, Vulkan state, and whether the phantom process setting is readable.
-`Renderer: not running` means Termux:X11 is stopped; `unknown` means a display
-was available but the guest renderer query did not return a name. Graphics
+`Renderer: not running` means Termux:X11 is stopped; `unknown` means neither
+the guest query nor the host `glxinfo` fallback (used when no guest is live
+but the native desktop is running) returned a name. Graphics
 state reports `DISPLAY_STOPPED` while no desktop display is active. On Android
 builds that deny Termux access to the Settings provider, the phantom setting is
 reported as unreadable rather than implying that it is enabled or disabled. A

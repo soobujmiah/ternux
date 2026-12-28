@@ -1779,6 +1779,11 @@ EOF
     tnx_has_cmd update-desktop-database && update-desktop-database "$apps_dir" >/dev/null 2>&1 || true
   fi
 
+  # Self-healing, silent, idempotent: shadow xfce4-about with the Ternux
+  # About dialog so the native desktop's System tab names the real GPU
+  # instead of "Unknown" (see tnx_install_native_about in lib/core.sh).
+  tnx_install_native_about
+
   local control_dir; control_dir="$(_tnx_manager_control_dir)"
   local gui_pid_file="$control_dir/gui.pid"
   mkdir -p "$control_dir" 2>/dev/null || true

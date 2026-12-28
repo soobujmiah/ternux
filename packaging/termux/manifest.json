@@ -232,6 +232,10 @@
       "source": "lib/manager_actions.py",
       "perm": "644"
     },
+    "lib/ternux/ternux-about.py": {
+      "source": "lib/ternux-about.py",
+      "perm": "755"
+    },
     "lib/ternux/ternux-gui.py": {
       "source": "lib/ternux-gui.py",
       "perm": "755"

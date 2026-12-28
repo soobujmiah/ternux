@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="4fe176e1e2153219446fda9a6fdccf7b638ef721"
-TERNUX_SOURCE_SHA256="68b9c1ca9ef79c1e46296a17303d6f08c7c0bb3387183f15bdcdba9aedbddb7d"
+TERNUX_SOURCE_COMMIT="e97f8e899c5fdfda4429e61ea7706012d7002e35"
+TERNUX_SOURCE_SHA256="31e242444f8fb1a0cf604df06107021e54d199e8743fb107c92ced3d9803c1cc"
 TERNUX_GUEST_CLI_SHA256="237312737d4bf22b2f211463b37164f16d2664c6975bb71746fed000aa216ae1"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
@@ -860,6 +860,10 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfce4-panel || echo xfce4-panel
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
+  # Host glxinfo is how `tx info`/`tx doctor` (and system-information
+  # dialogs) name the renderer the native desktop is actually using;
+  # guests already ship mesa-utils, the host core set did not.
+  tnx_has_cmd glxinfo || echo mesa-utils
   # The native desktop always takes the Zink/Turnip route on Adreno (see
   # tnx_cmd_gui), so on such a device the host Freedreno Vulkan ICD and a
   # vulkaninfo are named whenever they are missing -- regardless of the
@@ -880,6 +884,49 @@ tnx_native_gui_missing_packages() {
 # without it answers "Unable to locate package".
 tnx_native_gui_install_packages() {
   tnx_termux_pkg install -y x11-repo && tnx_termux_pkg install -y "$@"
+}
+
+# The upstream xfce4-about dialog cannot name the GPU on Termux:X11 (its
+# GL probe comes back empty there), so the native desktop shows
+# "GPU: Unknown" while `tx info` reports the Zink/Turnip renderer. Shadow
+# the binary with Ternux's own About dialog (lib/ternux-about.py, which
+# reads the same fields from /proc, glxinfo and vulkaninfo), keeping the
+# upstream binary as xfce4-about.real; TERNUX_XFCE_ABOUT_REAL=1 bypasses
+# the shadow. Idempotent, and re-applied when a package upgrade puts the
+# upstream binary back. Silent and best-effort: never blocks `tx gui`.
+tnx_install_native_about() {
+  local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+  local bin="$prefix/bin/xfce4-about" real="$prefix/bin/xfce4-about.real"
+  local dialog="$prefix/lib/ternux/ternux-about.py"
+  [ -f "$bin" ] || return 0
+  [ -f "$dialog" ] || return 0
+  if [ -L "$bin" ]; then
+    tnx_warn "Preserving symlink at xfce4-about; the Ternux About dialog was not installed."
+    return 0
+  fi
+  grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$bin" 2>/dev/null && return 0
+  [ -x "$bin" ] || return 0
+  if [ -L "$real" ]; then
+    tnx_warn "Preserving symlink at xfce4-about.real; the Ternux About dialog was not installed."
+    return 0
+  fi
+  mv -f -- "$bin" "$real" 2>/dev/null || return 0
+  if ! cat > "$bin" <<'TERNUX_ABOUT_WRAPPER'
+#!/bin/sh
+# TERNUX_XFCE_ABOUT_WRAPPER=1
+# Ternux native-desktop About dialog. The upstream binary is kept as
+# xfce4-about.real; set TERNUX_XFCE_ABOUT_REAL=1 to run it instead.
+_bin_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ "${TERNUX_XFCE_ABOUT_REAL:-}" = 1 ] && [ -x "$_bin_dir/xfce4-about.real" ]; then
+  exec "$_bin_dir/xfce4-about.real" "$@"
+fi
+exec python3 "$_bin_dir/../lib/ternux/ternux-about.py" "$@"
+TERNUX_ABOUT_WRAPPER
+  then
+    mv -f -- "$real" "$bin" 2>/dev/null
+    return 0
+  fi
+  chmod 0755 "$bin" 2>/dev/null || { mv -f -- "$real" "$bin" 2>/dev/null; return 0; }
 }
 
 # Probe an installed PRoot-Distro container without depending on the human

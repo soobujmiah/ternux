@@ -83,7 +83,7 @@ out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-terminal" tnx_cmd_gui 2>&1)"; 
 if ! (
   PATH="$TMP/bin-empty"
   missing="$(tnx_native_gui_missing_packages | /usr/bin/tr '\n' ' ')"
-  [ "$missing" = "python pygobject gtk3 termux-x11-nightly xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm " ] || exit 1
+  [ "$missing" = "python pygobject gtk3 termux-x11-nightly xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm mesa-utils " ] || exit 1
   installs=""
   tnx_termux_pkg() { installs+="$*;"; }
   tnx_native_gui_install_packages xfdesktop xterm
@@ -107,6 +107,19 @@ grep -q 'pgrep -x xfce4-session' "$ROOT/lib/manager.sh" ||
 grep -q 'while kill -0 "$mgr_pid"' "$ROOT/lib/manager.sh" ||
   fail "the Manager supervisor loop is missing from tx gui" ""
 
+# The native desktop's About dialog must name the real GPU: tx gui shadows
+# xfce4-about with the Ternux dialog (upstream's GL probe is empty on
+# Termux:X11), and the host probe behind tx info falls back to host
+# glxinfo when no guest can name a renderer.
+grep -q "tnx_install_native_about" "$ROOT/lib/manager.sh" ||
+  fail "tx gui no longer installs the Ternux About dialog shadow" ""
+grep -q "tnx_install_native_about" "$ROOT/lib/phases.sh" ||
+  fail "the native_gui phase no longer installs the Ternux About dialog shadow" ""
+grep -q "_tnx_host_glx_renderer" "$ROOT/lib/detect.sh" ||
+  fail "the host glxinfo renderer fallback is missing from detect.sh" ""
+grep -q "mesa-utils" "$ROOT/lib/core.sh" ||
+  fail "the native GUI package offer no longer includes mesa-utils (host glxinfo)" ""
+
 # `tx gui` itself must reach that install: it once called an installer-only
 # helper that does not exist here, so the offer it made never did anything.
 tnx_termux_pkg() { printf '%s\n' "$*" >> "$TMP/gui-pkg-calls"; }
@@ -114,7 +127,7 @@ _TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-xfce" tnx_cmd_gui >/dev/null 2>&1
 unset -f tnx_termux_pkg
 . "$ROOT/lib/core.sh"
 [ "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)" = "install -y x11-repo
-install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm
+install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm mesa-utils
 install -y firefox
 install -y synaptic" ] ||
   fail "tx gui does not install the packages it offers to install" "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)"
