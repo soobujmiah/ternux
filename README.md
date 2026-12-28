@@ -44,8 +44,8 @@ for the complete status index.
 | Area | What's there |
 |---|---|
 | Host & guests | No-root Termux host, 4 maintained PRoot Linux profiles, resumable pinned installer |
-| Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
-| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device; the native desktop (`tx gui`) runs on Zink on Adreno devices |
+| Desktop | Xfce via Termux:X11, PulseAudio, Bengali (Avro) typing via IBus on the native (`tx gui`) and guest desktops — Ctrl+Space switches English/Bangla, Green theme, wallpaper gallery |
+| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device; the native desktop (`tx gui`) runs on Zink on Adreno devices (MFAC Mesa from TUR is installed there for chips the stock Turnip rejects) |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
 | Manager API/CLI | 89 operations, each a plain `tx COMMAND`, shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
 | Native GTK Manager | `tx gui`: guest lifecycle and install wizard, backups, schedules, SSH, backend, and every other manager operation |

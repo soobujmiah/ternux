@@ -12,6 +12,13 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.13] — 2026-12-28
+
+- Install MFAC Mesa with the host stack on Adreno devices. The 3.6.12 device recheck proved the remedy end-to-end (hand-installed `mfac-mesa` from TUR: the native desktop accelerates and About names the GPU), so a fresh Ternux install no longer leaves that as a manual step between installation and a working native desktop. The packages phase installs it beside the Freedreno ICD (same Adreno/non-VirGL gate, warn-and-continue if TUR is unavailable), and `tx gui`'s first-launch offer names it too for upgraded installs that never re-ran that phase. The plain (non-global) package is used on purpose: the native session already scopes the MFAC environment per-launch.
+
+- Bring the IBus panel UI up through D-Bus activation. The tray button was still missing after 3.6.12's direct binary launch: this ibus build registers its panel as a D-Bus service (`org.freedesktop.IBus.Panel`, gtk3 or gtk4 variant by build), so the init now activates it through the session bus first (exactly one instance, bus-owned lifecycle), falling back to a layout-agnostic binary search (`command -v`, known libexec/lib paths, bounded `find`) and direct launch. The watchdog delegates to the init's new `--panel-ui-only` mode instead of duplicating discovery logic, and both gtk3 and gtk4 panel processes are reaped alongside the daemon on a respawn.
+
+
 ## [3.6.12] — 2026-12-28
 
 - Bring up the IBus tray button on the native desktop. Switching itself works on device now (Ctrl+Space toggles Bangla Avro), but the panel button never appeared: a daemon alone does not start the gtk3 panel UI on every build, and without it there is no tray icon or language indicator. The session init now starts `ibus-ui-gtk3` when present (PATH, then the usual libexec/lib locations) exactly once per session and reaps it together with the daemon on a respawn; the watchdog likewise restarts it when it is missing while the daemon is healthy (it can be LMK-killed independently).

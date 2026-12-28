@@ -31,6 +31,75 @@ ibus_log="$HOME/.runtime/ibus-${display_key}.log"
 mkdir -p "$HOME/.runtime" 2>/dev/null || true
 engine=ibus-avro
 if grep -q '^ID=alpine$' /etc/os-release 2>/dev/null; then engine=m17n:bn:avro-phonetic; fi
+panel_ui_bin() {
+  for _ui_name in ibus-ui-gtk3 ibus-ui-gtk4; do
+    _ui_bin=$(command -v "$_ui_name" 2>/dev/null || true)
+    if [ -n "$_ui_bin" ]; then printf '%s\n' "$_ui_bin"; return 0; fi
+  done
+  for _ui_cand in "${PREFIX:-/data/data/com.termux/files/usr}/lib/ibus/ibus-ui-gtk3" \
+                  "${PREFIX:-/data/data/com.termux/files/usr}/lib/ibus/ibus-ui-gtk4" \
+                  "${PREFIX:-/data/data/com.termux/files/usr}/libexec/ibus-ui-gtk3" \
+                  "${PREFIX:-/data/data/com.termux/files/usr}/libexec/ibus-ui-gtk4" \
+                  /usr/lib/ibus/ibus-ui-gtk3 /usr/lib/ibus/ibus-ui-gtk4 \
+                  /usr/libexec/ibus-ui-gtk3 /usr/libexec/ibus-ui-gtk4 \
+                  /usr/lib/aarch64-linux-gnu/ibus-ui-gtk3 /usr/lib/aarch64-linux-gnu/ibus-ui-gtk4; do
+    if [ -x "$_ui_cand" ]; then printf '%s\n' "$_ui_cand"; return 0; fi
+  done
+  # Last resort, layout-agnostic: bounded search of the library dirs
+  # (libexecdir placement differs across builds and distros).
+  for _ui_base in "${PREFIX:-/data/data/com.termux/files/usr}/lib" \
+                  "${PREFIX:-/data/data/com.termux/files/usr}/libexec" \
+                  /usr/lib /usr/libexec; do
+    [ -d "$_ui_base" ] || continue
+    for _ui_name in ibus-ui-gtk3 ibus-ui-gtk4; do
+      _ui_cand=$(find "$_ui_base" -maxdepth 3 -name "$_ui_name" -type f 2>/dev/null | head -n 1)
+      if [ -n "$_ui_cand" ] && [ -x "$_ui_cand" ]; then printf '%s\n' "$_ui_cand"; return 0; fi
+    done
+  done
+  return 1
+}
+ensure_panel_ui() {
+  # Switching worked on device while the tray button stayed invisible:
+  # a daemon alone does not bring up the gtk3/gtk4 panel UI on every
+  # build, and without it there is no tray icon or language button.
+  # D-Bus activation first (org.freedesktop.IBus.Panel): the bus starts
+  # exactly one panel UI -- the variant this build registered -- and
+  # owns its lifecycle. Direct binary launch is the fallback for
+  # builds without the service file or gdbus. pgrep guards keep
+  # repeated runs (init, watchdog) from stacking copies.
+  pgrep -x ibus-ui-gtk3 >/dev/null 2>&1 && return 0
+  pgrep -x ibus-ui-gtk4 >/dev/null 2>&1 && return 0
+  mkdir -p "$HOME/.cache/ternux" 2>/dev/null || true
+  _ui_log="$HOME/.cache/ternux/ibus-ui-gtk3.log"
+  _ui_service=""
+  for _ui_cand in "${PREFIX:-/data/data/com.termux/files/usr}/share/dbus-1/services/org.freedesktop.IBus.Panel.service" \
+                  /usr/share/dbus-1/services/org.freedesktop.IBus.Panel.service; do
+    if [ -f "$_ui_cand" ]; then _ui_service="$_ui_cand"; break; fi
+  done
+  if [ -n "$_ui_service" ] && command -v gdbus >/dev/null 2>&1; then
+    echo "[INFO] activating ibus panel UI via D-Bus" >&2
+    if gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.StartServiceByName org.freedesktop.IBus.Panel 0 >>"$_ui_log" 2>&1; then
+      sleep 1
+      pgrep -x ibus-ui-gtk3 >/dev/null 2>&1 && return 0
+      pgrep -x ibus-ui-gtk4 >/dev/null 2>&1 && return 0
+    fi
+  fi
+  _ui_bin=$(panel_ui_bin) || return 0
+  echo "[INFO] starting ibus panel UI: $_ui_bin" >&2
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
+  elif command -v nohup >/dev/null 2>&1; then
+    nohup "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
+  else
+    "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
+  fi
+}
+if [ "${1:-}" = "--panel-ui-only" ]; then
+  # Watchdog entry point: bring the tray UI up without touching the
+  # daemon (settings/health/spawn all belong to a full init run).
+  ensure_panel_ui
+  exit 0
+fi
 # Single flight: the launcher wrapper and the XFCE watchdog can both run
 # this init in the same session, and two live copies spent the 3.6.8 and
 # 3.6.9 sessions clearing each other's freshly spawned daemon. One
@@ -57,7 +126,7 @@ stop_session_daemons() {
   # The daemon and its gtk3 panel UI both belong to this session; a
   # stale UI beside a replacement daemon would keep talking to the
   # dead one (ensure_panel_ui starts a fresh UI after a respawn).
-  for proc_name in ibus-daemon ibus-ui-gtk3; do
+  for proc_name in ibus-daemon ibus-ui-gtk3 ibus-ui-gtk4; do
     for pid in $(pgrep -x "$proc_name" 2>/dev/null || true); do
       proc_env="/proc/$pid/environ"
       [ -r "$proc_env" ] || continue
@@ -105,36 +174,6 @@ ensure_global_engine() {
   case "$current_engine" in
     ''|*'No engine'*) timeout 10 ibus engine xkb:us::eng >/dev/null 2>&1 || true ;;
   esac
-}
-panel_ui_bin() {
-  _ui_bin=$(command -v ibus-ui-gtk3 2>/dev/null || true)
-  if [ -n "$_ui_bin" ]; then printf '%s\n' "$_ui_bin"; return 0; fi
-  for _ui_cand in "${PREFIX:-/data/data/com.termux/files/usr}/lib/ibus/ibus-ui-gtk3" \
-                  "${PREFIX:-/data/data/com.termux/files/usr}/libexec/ibus-ui-gtk3" \
-                  /usr/lib/ibus/ibus-ui-gtk3 /usr/libexec/ibus-ui-gtk3 \
-                  /usr/lib/aarch64-linux-gnu/ibus-ui-gtk3; do
-    if [ -x "$_ui_cand" ]; then printf '%s\n' "$_ui_cand"; return 0; fi
-  done
-  return 1
-}
-ensure_panel_ui() {
-  # Switching worked on device while the tray button stayed invisible:
-  # a daemon alone does not bring up the gtk3 panel UI on every build,
-  # and without it there is no tray icon or on-screen language button.
-  # Start it once per session when present; the pgrep guard keeps
-  # repeated init runs from stacking copies. The watchdog re-checks
-  # this too, since the UI can be LMK-killed independently.
-  pgrep -x ibus-ui-gtk3 >/dev/null 2>&1 && return 0
-  _ui_bin=$(panel_ui_bin) || return 0
-  mkdir -p "$HOME/.cache/ternux" 2>/dev/null || true
-  _ui_log="$HOME/.cache/ternux/ibus-ui-gtk3.log"
-  if command -v setsid >/dev/null 2>&1; then
-    setsid "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
-  elif command -v nohup >/dev/null 2>&1; then
-    nohup "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
-  else
-    "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
-  fi
 }
 record_diagnostics() {
   # Leave evidence of what the daemon actually loaded: the next "no tray

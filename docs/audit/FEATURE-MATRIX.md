@@ -217,7 +217,15 @@ doctor-style `Adreno (Adreno825)`, the display-less guest-probe
 branch of `tx info`, qcom/chipname getprop spellings, shell-tested
 KGSL presence); and warns once at `tx gui` when stock Turnip cannot
 enumerate the chip, naming TUR `mfac-mesa` as the acceleration fix
-the native route already prefers when installed |
+the native route already prefers when installed. The 3.6.12 device
+recheck confirmed the mfac-mesa remedy by hand (About then names
+Adreno; the `tx gui` warning fired as designed) while the tray
+button was still missing in the panel. 3.6.13 installs mfac-mesa
+during installation on Adreno devices (and offers it at first
+`tx gui` for upgraded installs), and brings the panel UI up through
+D-Bus activation (`org.freedesktop.IBus.Panel`) with a
+layout-agnostic binary search as fallback, shared between the init
+and the watchdog via its `--panel-ui-only` mode |
 | Theme, window fit, and application UI | Earlier live evidence covers GTK/XFCE, titlebar, oversized-window fitting, and tested Firefox controls | Not every toolkit, custom titlebar, menu icon, or future third-party app is covered; not visually rechecked in this snapshot |
 | Shared phone-display window handling | On 2026-11-15, Debian, Ubuntu, Kali, and Alpine live helpers constrained undersized normal windows to a centered 371×516 minimum outer frame on 640×1386 displays; XFCE Terminal Ctrl+plus/minus changed and persisted its font preference on Debian | Current installed guests and tested window types; zoom persistence was exercised in a live Debian X11 terminal |
 | Terfetch host and guest startup | On 2026-11-16, native Termux and Debian, Ubuntu, Kali, and Alpine were refreshed from the repository source and passed live source parity; desktop output was screenshot-checked on all four guests, including compact Kali/Alpine monograms on phone-width terminals. Automated checks cover side-by-side logo/facts, single-line fields, and 24–160 columns | Resizing is picked up at the next prompt and refresh preserves scrollback; narrow logo labels are compact monograms rather than full artwork |
