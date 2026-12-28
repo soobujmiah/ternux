@@ -516,10 +516,14 @@ Termux:X11 client (`pkg install termux-x11-nightly`), a native XFCE session
 (`pkg install xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings`), and a
 terminal emulator (`pkg install xterm`). All but Python and `pygobject` come from
 `x11-repo` (`pkg install x11-repo`). When something is missing, `tx gui` offers to
-install the whole set, or prints the install command when it cannot ask. Termux's own `xfce4-terminal` package links `libgtk-layer-shell`
-(a Wayland-only helper) and does not map a window under X11 on this display,
-so the native desktop's terminal menu entry launches `xterm` instead; guest
-desktops are unaffected and keep using `xfce4-terminal` as before. The panel's
+install the whole set, or prints the install command when it cannot ask. The
+native desktop's Terminal menu entry launches `xfce4-terminal` — the same
+terminal the guest desktops use — whenever it is installed, and falls back to
+`xterm` (provided by `aterm`) when it is not; the entry rewrites itself at the
+next `tx gui` launch when that preference changes. Bengali typing's session
+startup now runs alongside the desktop instead of in front of it, and its
+output is kept at `~/.cache/ternux/ibus-session-init.log`; the About dialog's
+errors are kept at `~/.cache/ternux/ternux-about-error.log`. The panel's
 application menu also gets a "Ternux Manager" entry (running `tx gui` again),
 so closing the Manager window doesn't strand you at a terminal to reopen it.
 
@@ -645,7 +649,7 @@ tx install [options]
 | `--with-adt-build-tools` | Install Ternux ADT Android build tools on APT guests |
 | `--native-apps LIST` | The same as `--with-native-gui`, plus these programs from `tx app list`, or `none` |
 | `--no-native-gui` | Do not ask about the native Termux desktop |
-| `--with-native-gui` | Install a web browser, Synaptic and the host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`, `ibus`, `cjs`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
+| `--with-native-gui` | Install a web browser, Synaptic and the host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`, `xfce4-terminal`, `ibus`, `cjs`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
 | `--all` | Install all optional workloads |
 | `--with-password` | Install with passwords: one shared startup password plus a guest sudo/root password (the default) |
 | `--no-password` | Install without passwords: no startup password, and guest `sudo` is passwordless |

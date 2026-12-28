@@ -12,6 +12,14 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.5] — 2026-12-28
+
+- Fix `tx gui` timing out on the native desktop and Bengali typing never starting there (found by the 3.6.4 device recheck): the per-session IBus startup ran in front of `startxfce4`, and its two socket waits could delay the desktop past the launch timeout; worse, the host has no directory for the IBus socket, so the daemon could not bind it at all and its log redirect failed too — no daemon, no panel indicator, no switching. The startup now creates its socket and log directories itself, runs alongside the desktop launch instead of before it (output kept at `~/.cache/ternux/ibus-session-init.log`), and the desktop wait budget doubled. Guest desktops are unchanged.
+
+- The native desktop's Terminal entry now launches `xfce4-terminal` — the same terminal the guest desktops use — whenever it is installed, falling back to `xterm` (provided by `aterm`) when it is not. The entry rewrites itself whenever the preferred terminal changes, and `xfce4-terminal` joins the native-GUI package offer.
+
+- Harden the native About dialog chain after the 3.6.4 device recheck still found the click opening nothing there: the wrapper now keeps python's stderr at `~/.cache/ternux/ternux-about-error.log`, falls back to the upstream `xfce4-about.real` when the dialog script cannot be reached instead of dead-clicking, refreshes first-release wrappers in place, and a missing dialog script is named at install time with the upstream binary left working. The python fallback likewise guards its upstream exec and logs the rows it prints.
+
 ## [3.6.4] — 2026-12-28
 
 - Bengali typing now works on the native desktop (`tx gui`), not only on the guests: `Ctrl+Space` toggles English and Avro phonetic, and typing Bengali words in Latin letters comes out dictionary-corrected Bengali. Termux ships `ibus` but no Avro engine package, so the native-GUI offer installs `ibus` and `cjs` (the JavaScript interpreter the engine runs on), and the installer file-copies a checksum-pinned snapshot of the maintained sarim/ibus-avro engine with this device's real `$PREFIX`, the same per-session IBus startup and XFCE `Ctrl+Space` shortcut the guest desktops use. Declining the offer still starts the desktop in English, and `tx gui` says so at launch.

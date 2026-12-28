@@ -330,7 +330,7 @@ _tnx_uninstall_host_cli() {
   # xfce4-about on PATH is the Ternux wrapper shadow, restore the real
   # binary kept beside it (or drop the wrapper when there is none).
   if [ -f "$prefix/bin/xfce4-about" ] && [ ! -L "$prefix/bin/xfce4-about" ] &&
-     grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$prefix/bin/xfce4-about" 2>/dev/null; then
+     grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=' "$prefix/bin/xfce4-about" 2>/dev/null; then
     if [ -f "$prefix/bin/xfce4-about.real" ] && [ ! -L "$prefix/bin/xfce4-about.real" ]; then
       mv -f -- "$prefix/bin/xfce4-about.real" "$prefix/bin/xfce4-about" &&
         tnx_ok "Restored the upstream xfce4-about binary"

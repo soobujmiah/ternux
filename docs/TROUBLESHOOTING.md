@@ -173,6 +173,21 @@ outside the desktop session (for example from a plain Termux terminal):
 launch it from the desktop's application menu so it inherits the session's
 input method. The guest desktops are unaffected either way.
 
+## `tx gui` reports a timeout, or Bengali typing never starts
+
+If `tx gui` ends with "Timed out waiting for the native XFCE desktop to
+start" while the desktop still appears a little later, or `Ctrl+Space`
+does nothing on the native desktop and the panel shows no IBus indicator,
+read `~/.cache/ternux/ibus-session-init.log` in Termux first: it holds the
+Bengali-typing session startup that runs with the desktop. Two known
+causes are fixed in 3.6.5 — the startup used to run in front of the desktop
+(so its socket waits delayed the whole launch past the timeout), and the
+host had no directory for the IBus socket, so the daemon could not bind it
+at all. If the log shows the socket directory missing or IBus failing for
+another reason, stop the desktop, update Ternux, and run `tx gui` again;
+the startup creates its directories itself now. The same log family holds
+the About dialog's errors (`~/.cache/ternux/ternux-about-error.log`).
+
 ## Black screen in Termux:X11
 
 **Symptom:** `tx start` runs, but Termux:X11 shows a black or empty window.

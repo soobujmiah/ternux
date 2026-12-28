@@ -32,6 +32,11 @@ display_key=$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g')
 ibus_socket="/data/data/com.termux/files/usr/var/lib/ternux/runtime/ibus-${display_key}.sock"
 IBUS_ADDRESS="unix:path=$ibus_socket"
 export IBUS_ADDRESS
+# The host session has no guest runtime tree yet: without this directory
+# the daemon cannot bind its socket, and startup burns both socket waits
+# (20s) before giving up -- the desktop behind it starts late and IBus
+# never runs. Harmless inside guests, where the directory exists already.
+mkdir -p "$(dirname "$ibus_socket")" 2>/dev/null || true
 engine=ibus-avro
 if grep -q '^ID=alpine$' /etc/os-release 2>/dev/null; then engine=m17n:bn:avro-phonetic; fi
 stop_session_daemons stale
@@ -42,6 +47,7 @@ if [ -S "$ibus_socket" ] && ! ibus list-engine >/dev/null 2>&1; then
 fi
 sleep 0.1
 ibus_log="$HOME/.runtime/ibus-${display_key}.log"
+mkdir -p "$HOME/.runtime" 2>/dev/null || true
 gsettings set org.freedesktop.ibus.general preload-engines "['xkb:us::eng', '$engine']" >/dev/null 2>&1 || true
 # The IBus switcher and Ternux's XFCE fallback both consume engines-order.
 # Keeping only preload-engines configured leaves Ctrl+Space with no next item.
