@@ -158,6 +158,81 @@ grep -q 'Switched to the next Termux mirror' "$TMP/mirror-out"
 grep -q 'mirror-b' "$PREFIX/etc/apt/sources.list"
 printf 'PASS: a rate-limited mirror is switched away from automatically and the update then succeeds\n'
 
+# apt aborts the WHOLE bulk transaction when one package cannot be
+# fetched, so every bulk retry fails together and nothing lands -- the
+# device shape behind "Still missing after install: proot-distro
+# pulseaudio". The installer must fall back to one-by-one installs:
+# mesa-utils stays unavailable (named, not fatal) while the essentials
+# land and the phase succeeds.
+: > "$LOG"
+mkdir -p "$TMP/fakebin"
+export PATH="$TMP/fakebin:$PATH"
+printf '#!/bin/sh\nexit 1\n' > "$TMP/fakebin/apt-get"
+chmod +x "$TMP/fakebin/apt-get"
+unset -f pulseaudio proot-distro setsid
+hash -r
+_tnx_switch_mirror() { return 1; }
+dpkg() { return 0; }
+_tnx_host_download_tools_smoke() { return 0; }
+tnx_termux_pkg() {
+  printf 'pkg:%s\n' "$*" >> "$LOG"
+  case "$1" in
+    install)
+      case " $* " in *" pulseaudio "*" proot-distro "*) return 1 ;; esac
+      case " $* " in *" mesa-utils "*) return 1 ;; esac
+      local last="${@: -1}"
+      printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/$last"
+      chmod +x "$TMP/fakebin/$last"
+      case "$last" in
+        util-linux) cp "$TMP/fakebin/$last" "$TMP/fakebin/setsid" ;;
+        termux-x11-nightly) cp "$TMP/fakebin/$last" "$TMP/fakebin/termux-x11" ;;
+      esac
+      return 0 ;;
+  esac
+  return 0
+}
+tnx_phase_packages auto > "$TMP/per-package-out" 2>&1
+grep -q 'installing Termux packages one by one' "$TMP/per-package-out"
+grep -q 'could not be installed:.*mesa-utils' "$TMP/per-package-out"
+grep -q '^pkg:install .*virglrenderer-android' "$LOG"
+grep -Eq '^pkg:install .* pulseaudio$' "$LOG"
+grep -Eq '^pkg:install .* proot-distro$' "$LOG"
+grep -q 'Base packages installed and verified' "$TMP/per-package-out"
+printf 'PASS: one unfetchable package no longer blocks the core set; essentials install one by one and the unavailable one is named\n'
+
+# Even when every transaction reports success a required binary can be
+# absent afterwards. The final verification installs exactly the missing
+# tools one by one before it is allowed to fail the phase.
+: > "$LOG"
+rm -f "$TMP/fakebin/pulseaudio" "$TMP/fakebin/proot-distro" "$TMP/fakebin/setsid" "$TMP/fakebin/util-linux"
+hash -r
+tnx_termux_pkg() {
+  printf 'pkg:%s\n' "$*" >> "$LOG"
+  case "$1" in
+    install)
+      case " $* " in
+        *" pulseaudio "*" proot-distro "*) return 0 ;;
+      esac
+      local last="${@: -1}"
+      case "$last" in
+        pulseaudio|proot-distro)
+          printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/$last"; chmod +x "$TMP/fakebin/$last" ;;
+        util-linux)
+          printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/setsid"; chmod +x "$TMP/fakebin/setsid" ;;
+        termux-x11-nightly)
+          printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/termux-x11"; chmod +x "$TMP/fakebin/termux-x11" ;;
+      esac
+      return 0 ;;
+  esac
+  return 0
+}
+tnx_phase_packages auto > "$TMP/heal-out" 2>&1
+grep -q 'installing them one by one' "$TMP/heal-out"
+grep -q 'Missing required tools installed on individual retry' "$TMP/heal-out"
+grep -Eq '^pkg:install .* pulseaudio$' "$LOG"
+grep -q 'Base packages installed and verified' "$TMP/heal-out"
+printf 'PASS: a required binary missing after successful transactions is installed by the final verification retry\n'
+
 # A user with an already-installed Ternux host CLI must be able to repair the
 # exact curl/OpenSSL mismatch without first relying on the broken curl binary.
 . "$ROOT/lib/repair.sh"

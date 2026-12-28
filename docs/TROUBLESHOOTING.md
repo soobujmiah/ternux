@@ -517,6 +517,29 @@ would also change the rate-limit bucket, but it must never be required:
 if indexes still cannot be refreshed after switching, run
 `termux-change-repo`, pick a different mirror by hand, and resume.
 
+## Still missing after install — proot-distro or pulseaudio
+
+**Symptom:** the packages phase ends with
+`[FAIL]  Still missing after install: proot-distro pulseaudio` and
+`Installation phase 'packages' failed`, even though the log shows other
+packages installing successfully around it.
+
+**Cause:** `apt` installs the core Termux set as one all-or-nothing
+transaction. When a single `.deb` cannot be fetched (a mirror hiccup, one
+stale index entry), apt aborts the whole transaction, so bulky optional
+tools and the essentials fail together — including `mesa-utils`, which is
+why the GPU/renderer report then stays unknown as well.
+
+**Fix:** none needed by hand on current installers. When the bulk
+transaction fails, the core install now retries package by package
+(essentials first), retries the failures across mirrors, and names any
+package that still refuses; the phase's final verification likewise
+installs exactly the missing required tools one by one before it may
+fail. If a tool is *still* missing afterwards, check the named package
+in the full log (`$TERNUX_LOG_FILE`), install it directly
+(`pkg install proot-distro pulseaudio`), and resume with
+`ternux install --resume`.
+
 ## apt failures
 
 **Symptom:** an `apt install` group fails because one package name is missing

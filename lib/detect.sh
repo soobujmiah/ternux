@@ -366,7 +366,13 @@ tnx_detect_backend() {
 _tnx_host_glx_renderer() {
   local host_display="${1:-:0}" route="${2:-}" renderer=""
   command -v glxinfo >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1 || return 0
-  pgrep -f "^termux-x11 com\\.termux\\.x11([[:space:]]|$)" >/dev/null 2>&1 || return 0
+  if ! pgrep -f "^termux-x11 com\\.termux\\.x11([[:space:]]|$)" >/dev/null 2>&1 &&
+     ! pgrep -f "com\\.termux\\.x11" >/dev/null 2>&1; then
+    # The X server can run under a differently-shaped command line; its
+    # listening socket is unambiguous evidence either way.
+    local disp_num="${host_display#:}" prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+    [ -S "$prefix/tmp/.X11-unix/X$disp_num" ] || return 0
+  fi
   local -a host_env=()
   case "$route" in
     virgl) host_env+=(GALLIUM_DRIVER=virpipe MESA_GL_VERSION_OVERRIDE=4.3COMPAT MESA_GLES_VERSION_OVERRIDE=3.2 MESA_NO_ERROR=1 LIBGL_DRI3_DISABLE=1) ;;
@@ -378,10 +384,42 @@ _tnx_host_glx_renderer() {
   return 0
 }
 
+# Device name from host vulkaninfo. Unlike glxinfo it needs no X server,
+# so it still names the GPU when Termux:X11 is stopped or mesa-utils is
+# missing -- the two shapes that used to leave `tx info` at "unknown" on a
+# phone whose Zink/Turnip stack was in fact enumerated fine. Prefers the
+# first hardware device when several ICDs answer; a software-only stack
+# reports its own name so tnx_detect_graphics_state can still call it
+# SOFTWARE_FALLBACK honestly.
+_tnx_host_vulkan_renderer() {
+  tnx_has_cmd vulkaninfo && tnx_has_cmd timeout || return 0
+  local report device
+  report="$(timeout 10s vulkaninfo --summary 2>/dev/null || true)"
+  [ -n "$report" ] || return 0
+  device="$(printf '%s\n' "$report" | awk '
+    function flush_device() {
+      drv = tolower(driver); dev = tolower(devname)
+      if (devname == "") return
+      if (drv ~ /(llvmpipe|lavapipe|softpipe)/ || dev ~ /(llvmpipe|lavapipe|softpipe)/) {
+        if (first == "") first = devname
+        return
+      }
+      if (first_hw == "") first_hw = devname
+    }
+    /^GPU[0-9]+:/ { flush_device(); driver=""; devname="" }
+    /deviceName[[:space:]]*=/ { sub(/.*=[[:space:]]*/, ""); devname=$0 }
+    /driverName[[:space:]]*=/ { sub(/.*=[[:space:]]*/, ""); driver=$0 }
+    END { flush_device(); print (first_hw != "" ? first_hw : first) }
+  ')"
+  [ -n "$device" ] && printf '%s\n' "$device"
+  return 0
+}
+
 tnx_detect_renderer() {
   local display="${DISPLAY:-}" renderer display_num="" distro backend bind_args=()
   if ! tnx_has_cmd proot-distro; then
     renderer="$(_tnx_host_glx_renderer "${DISPLAY:-:0}" "")"
+    [ -n "$renderer" ] || renderer="$(_tnx_host_vulkan_renderer)"
     [ -n "$renderer" ] && echo "$renderer" || echo "unknown"
     return 0
   fi
@@ -398,7 +436,8 @@ tnx_detect_renderer() {
     display=:$display_num
   fi
   if [ -z "$display" ]; then
-    echo "not running (Termux:X11 stopped)"
+    renderer="$(_tnx_host_vulkan_renderer)"
+    if [ -n "$renderer" ]; then echo "$renderer"; else echo "not running (Termux:X11 stopped)"; fi
     return 0
   fi
   if [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
@@ -455,6 +494,7 @@ tnx_detect_renderer() {
     # No live guest could name its renderer. When the native desktop is
     # up, its own renderer is the honest answer for this host.
     renderer="$(_tnx_host_glx_renderer "$display" "$backend")"
+    [ -n "$renderer" ] || renderer="$(_tnx_host_vulkan_renderer)"
   fi
   [ -n "$renderer" ] && echo "$renderer" || echo "unknown"
 }
