@@ -117,10 +117,15 @@ def _tx_info_renderer(timeout=25):
     try:
         import json
         value = json.loads(out).get("renderer") or ""
-        return value if isinstance(value, str) else ""
+        if isinstance(value, str) and value:
+            return value
     except Exception:
-        match = re.search(r'"renderer"\s*:\s*"([^"]+)"', out)
-        return match.group(1) if match else ""
+        pass
+    match = re.search(r'"renderer"\s*:\s*"([^"]+)"', out)
+    if match:
+        return match.group(1)
+    match = re.search(r"^Renderer:\s*(.+)$", out, re.M)
+    return match.group(1).strip() if match else ""
 
 
 def _is_software_renderer(renderer):
@@ -161,7 +166,7 @@ def gpu_name(environ=None, timeout=6, diag=None):
     if model:
         return model
     note(f"kgsl gpu_model: {model or 'absent'}")
-    renderer = _tx_info_renderer(timeout=timeout + 5)
+    renderer = _tx_info_renderer(timeout=45)
     if (renderer and renderer != "unknown"
             and not renderer.startswith("not running")
             and not _is_software_renderer(renderer)):

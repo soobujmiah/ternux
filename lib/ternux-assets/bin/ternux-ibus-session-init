@@ -29,8 +29,8 @@ wait_for_socket() {
   # 30s: a phone engine load (the Avro dictionary) is not the daemon's
   # quick bind; the old 10s budget restarted the daemon mid-load.
   while [ "$tries" -lt 120 ]; do
-    socket=$(ibus address 2>/dev/null | sed -n 's/^unix:path=\([^,]*\).*/\1/p')
-    if [ -n "$socket" ] && [ -S "$socket" ] && ibus list-engine >/dev/null 2>&1; then return 0; fi
+    socket=$(timeout 5 ibus address 2>/dev/null | sed -n 's/^unix:path=\([^,]*\).*/\1/p')
+    if [ -n "$socket" ] && [ -S "$socket" ] && timeout 5 ibus list-engine >/dev/null 2>&1; then return 0; fi
     tries=$((tries + 1))
     sleep 0.25
   done
@@ -45,10 +45,12 @@ export IBUS_ADDRESS
 # (20s) before giving up -- the desktop behind it starts late and IBus
 # never runs. Harmless inside guests, where the directory exists already.
 mkdir -p "$(dirname "$ibus_socket")" 2>/dev/null || true
+echo "[INFO] ibus session init starting (display $DISPLAY)" >&2
 engine=ibus-avro
 if grep -q '^ID=alpine$' /etc/os-release 2>/dev/null; then engine=m17n:bn:avro-phonetic; fi
 stop_session_daemons stale
-if [ -S "$ibus_socket" ] && ! ibus list-engine >/dev/null 2>&1; then
+echo "[INFO] stale session daemons cleared" >&2
+if [ -S "$ibus_socket" ] && ! timeout 10 ibus list-engine >/dev/null 2>&1; then
   # Recover a socket left behind by an IBus daemon that exited outside PRoot.
   stop_session_daemons all
   rm -f "$ibus_socket"
@@ -56,6 +58,7 @@ fi
 sleep 0.1
 ibus_log="$HOME/.runtime/ibus-${display_key}.log"
 mkdir -p "$HOME/.runtime" 2>/dev/null || true
+echo "[INFO] applying IBus settings" >&2
 gsettings set org.freedesktop.ibus.general preload-engines "['xkb:us::eng', '$engine']" >>"$ibus_log" 2>&1 || echo "[WARN] gsettings preload-engines failed" >>"$ibus_log"
 gsettings set org.freedesktop.ibus.general show-icon-on-systray true >>"$ibus_log" 2>&1 || echo "[WARN] gsettings show-icon-on-systray failed" >>"$ibus_log"
 # The IBus switcher and Ternux's XFCE fallback both consume engines-order.
@@ -74,10 +77,11 @@ if [ -n "${PREFIX:-}" ]; then
   XDG_DATA_DIRS="$PREFIX/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
   export XDG_DATA_DIRS
 fi
+echo "[INFO] settings applied; starting the daemon" >&2
 # The launcher wrapper and the XFCE autostart entry can both run this
 # init in one session; if this session's daemon already answers, the
 # settings above are refreshed and there is nothing else to do.
-if [ -S "$ibus_socket" ] && ibus list-engine >/dev/null 2>&1; then exit 0; fi
+if [ -S "$ibus_socket" ] && timeout 10 ibus list-engine >/dev/null 2>&1; then exit 0; fi
 ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >"$ibus_log" 2>&1
 if ! wait_for_socket; then
   echo "[WARN] IBus socket did not answer; restarting the scoped desktop daemon." >&2
@@ -90,4 +94,4 @@ fi
 # icon, no switching" report should arrive with this attached instead
 # of an empty log (the wrapper's log only ever saw this script's stderr).
 echo "[INFO] IBus session ready (display $DISPLAY)" >&2
-{ echo "--- ibus list-engine ---"; ibus list-engine 2>&1; echo "--- ibus engine ---"; ibus engine 2>&1; } >>"$ibus_log" 2>&1 || true
+{ echo "--- ibus list-engine ---"; timeout 10 ibus list-engine 2>&1; echo "--- ibus engine ---"; timeout 10 ibus engine 2>&1; } >>"$ibus_log" 2>&1 || true

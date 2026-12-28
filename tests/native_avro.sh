@@ -183,6 +183,10 @@ grep -q 'mkdir -p "$(dirname "$ibus_socket")"' "$ROOT/lib/ternux-assets/bin/tern
   { echo "session-init does not create the socket directory (host has no guest runtime tree)" >&2; exit 1; }
 grep -q 'XDG_DATA_DIRS' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init does not scan this prefix's IBus components" >&2; exit 1; }
+grep -q 'timeout 10 ibus list-engine' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init still queries IBus without a timeout (pre-spawn hang)" >&2; exit 1; }
+grep -q 'applying IBus settings' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init leaves no step markers in its log" >&2; exit 1; }
 grep -q 'IBus session ready' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init leaves no success evidence in its log" >&2; exit 1; }
 grep -q 'XDG_RUNTIME_DIR' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
