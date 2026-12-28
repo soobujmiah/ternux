@@ -203,6 +203,14 @@ grep -q 'lockd' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init lost its single-flight lock (concurrent inits fight)" >&2; exit 1; }
 grep -q 's/\\.\[0-9\]\[0-9\]\*\$\//' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-watch" ||
   { echo "session-watch does not normalize DISPLAY screen" >&2; exit 1; }
+grep -q 'ensure_global_engine' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init never establishes a global engine (daemon up, input nowhere)" >&2; exit 1; }
+grep -Fq '^[[:space:]]*$engine' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init engine grep is not indent-aware (list-engine indents its lines)" >&2; exit 1; }
+grep -Fq '^[[:space:]]*(ibus-avro|m17n:bn:avro-phonetic)' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-watch" ||
+  { echo "session-watch engine grep is not indent-aware" >&2; exit 1; }
+grep -Fq 'timeout 10 ibus engine' "$ROOT/lib/doctor.sh" ||
+  { echo "tx doctor does not check for a global engine" >&2; exit 1; }
 grep -q 'pgrep -x xfce4-session' "$ROOT/lib/doctor.sh" ||
   { echo "tx doctor skips the live daemon check without DISPLAY in its shell" >&2; exit 1; }
 grep -q 'Start the native Ternux desktop' "$ROOT/lib/phases.sh" ||

@@ -269,7 +269,16 @@ _tnx_dr_host() {
     _dr_ime_key="$(printf '%s' "$_dr_ime_display" | sed 's/[^A-Za-z0-9_.-]/_/g')"
     local _dr_ime_addr="${IBUS_ADDRESS:-unix:path=${PREFIX:-/data/data/com.termux/files/usr}/var/lib/ternux/runtime/ibus-${_dr_ime_key}.sock}"
     if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
-      if IBUS_ADDRESS="$_dr_ime_addr" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^(ibus-avro|m17n:bn:avro-phonetic)'; then
+      # list-engine indents engine lines ("  ibus-avro - ..."), and a
+      # daemon can list Avro yet hold no global engine -- in which state
+      # it accepts no input at all (3.6.10 device log: "No engine is
+      # set"). Ready means: Avro listed AND a global engine set.
+      local _dr_ime_ok=0 _dr_ime_eng=""
+      if IBUS_ADDRESS="$_dr_ime_addr" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^[[:space:]]*(ibus-avro|m17n:bn:avro-phonetic)([[:space:]]|$)'; then
+        _dr_ime_eng="$(IBUS_ADDRESS="$_dr_ime_addr" timeout 10 ibus engine 2>/dev/null || true)"
+        case "$_dr_ime_eng" in ''|*'No engine'*) ;; *) _dr_ime_ok=1 ;; esac
+      fi
+      if [ "$_dr_ime_ok" = 1 ]; then
         _dr_ime_live="daemon running with Avro loaded"
       else
         _dr_ime_what="IBus daemon is not answering with Avro on this display"

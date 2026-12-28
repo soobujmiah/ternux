@@ -73,18 +73,33 @@ daemon_healthy() {
   # English and the watchdog (rightly) keeps restarting init. Healthy
   # means our engine is in the list -- the same bar the watchdog and
   # `tx doc` apply, so the three stop disagreeing about this session.
-  [ -S "$ibus_socket" ] && timeout 10 ibus list-engine 2>/dev/null | grep -q "^$engine"
+  # list-engine groups engines by language and indents each line with
+  # two spaces ("  ibus-avro - Bangla ..."), so the match must allow
+  # leading whitespace; an anchored ^engine grep never fires (3.6.10
+  # device evidence) and every health check reads as broken.
+  [ -S "$ibus_socket" ] && timeout 10 ibus list-engine 2>/dev/null | grep -Eq "^[[:space:]]*$engine([[:space:]]|$)"
 }
 wait_for_socket() {
   tries=0
   # 30s: a phone engine load (the Avro dictionary) is not the daemon's
   # quick bind; the old 10s budget restarted the daemon mid-load.
   while [ "$tries" -lt 120 ]; do
-    if [ -S "$ibus_socket" ] && timeout 5 ibus list-engine 2>/dev/null | grep -q "^$engine"; then return 0; fi
+    if [ -S "$ibus_socket" ] && timeout 5 ibus list-engine 2>/dev/null | grep -Eq "^[[:space:]]*$engine([[:space:]]|$)"; then return 0; fi
     tries=$((tries + 1))
     sleep 0.25
   done
   return 1
+}
+ensure_global_engine() {
+  # A daemon can have every engine loaded and still accept no input:
+  # with no global engine set, clients have nowhere to send keystrokes
+  # ("No engine is set" in the 3.6.10 device log, daemon otherwise up).
+  # default-engine (applied with the settings below) covers fresh
+  # spawns; this covers daemons that predate it or lost it mid-session.
+  current_engine=$(timeout 10 ibus engine 2>/dev/null || true)
+  case "$current_engine" in
+    ''|*'No engine'*) timeout 10 ibus engine xkb:us::eng >/dev/null 2>&1 || true ;;
+  esac
 }
 record_diagnostics() {
   # Leave evidence of what the daemon actually loaded: the next "no tray
@@ -95,10 +110,23 @@ record_diagnostics() {
 echo "[INFO] ibus session init starting (display $DISPLAY)" >&2
 echo "[INFO] applying IBus settings" >&2
 gsettings set org.freedesktop.ibus.general preload-engines "['xkb:us::eng', '$engine']" >>"$ibus_log" 2>&1 || echo "[WARN] gsettings preload-engines failed" >>"$ibus_log"
-gsettings set org.freedesktop.ibus.general show-icon-on-systray true >>"$ibus_log" 2>&1 || echo "[WARN] gsettings show-icon-on-systray failed" >>"$ibus_log"
+# The systray key has lived under both the general and panel schemas
+# across ibus releases (3.6.10 device: "No such key" under general).
+# Set it wherever this build keeps it; say so once if neither has it.
+tray_icon_set=0
+for _schema in org.freedesktop.ibus.general org.freedesktop.ibus.panel; do
+  if gsettings writable "$_schema" show-icon-on-systray >/dev/null 2>&1; then
+    gsettings set "$_schema" show-icon-on-systray true >>"$ibus_log" 2>&1 || true
+    tray_icon_set=1
+  fi
+done
+[ "$tray_icon_set" = 1 ] || echo "[WARN] gsettings show-icon-on-systray unavailable in this ibus build" >>"$ibus_log"
 # The IBus switcher and Ternux's XFCE fallback both consume engines-order.
 # Keeping only preload-engines configured leaves Ctrl+Space with no next item.
 gsettings set org.freedesktop.ibus.general engines-order "['xkb:us::eng', '$engine']" >>"$ibus_log" 2>&1 || echo "[WARN] gsettings engines-order failed" >>"$ibus_log"
+if gsettings writable org.freedesktop.ibus.general default-engine >/dev/null 2>&1; then
+  gsettings set org.freedesktop.ibus.general default-engine 'xkb:us::eng' >>"$ibus_log" 2>&1 || true
+fi
 gsettings set org.freedesktop.ibus.general.hotkey triggers '[]' >>"$ibus_log" 2>&1 || true
 if gsettings writable org.freedesktop.ibus.general.hotkey trigger >/dev/null 2>&1; then
   gsettings set org.freedesktop.ibus.general.hotkey trigger '[]' >>"$ibus_log" 2>&1 || true
@@ -121,6 +149,7 @@ echo "[INFO] settings applied; starting the daemon" >&2
 # different session bus (dbus-run-session makes a fresh one per launch),
 # which reset typing to English on every watchdog cycle.
 if daemon_healthy; then
+  ensure_global_engine
   echo "[INFO] IBus session ready (display $DISPLAY)" >&2
   record_diagnostics
   exit 0
@@ -133,9 +162,11 @@ ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >>"$ibus_log" 
 if ! wait_for_socket; then
   echo "[WARN] IBus socket did not answer; restarting the scoped desktop daemon." >&2
   stop_session_daemons
+  rm -f "$ibus_socket"
   sleep 0.2
   ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >>"$ibus_log" 2>&1
   if ! wait_for_socket; then echo "[WARN] IBus remains unavailable; keyboard switching may not work." >&2; record_diagnostics; cat "$ibus_log" >&2 2>/dev/null || true; exit 1; fi
 fi
+ensure_global_engine
 echo "[INFO] IBus session ready (display $DISPLAY)" >&2
 record_diagnostics

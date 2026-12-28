@@ -12,6 +12,11 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.11] — 2026-12-28
+
+- Match the real `ibus list-engine` format and give the daemon a global engine. The 3.6.10 device log settled the remaining doubt: `list-engine` groups engines by language with two-space-indented lines (`  ibus-avro - Bangla ...`), so the anchored `^ibus-avro` greps added for health checks never matched a healthy daemon — the init kept clearing and respawning it, the watchdog kept restarting init, and `tx doctor` kept warning. The daemon log also showed `No engine is set`: a daemon can list every engine and still accept no input until a global engine is chosen, and nothing in the session ever chose one. All presence checks (init health and wait, watchdog, `tx doctor`) now match indent-aware, the init records `default-engine` and explicitly sets the global engine to English (US) whenever none is set, the systray key is written under whichever schema (`general` or `panel`) this ibus build keeps, and `tx doctor`'s live check requires Avro listed *and* a global engine set before it calls Bengali typing ready.
+
+
 ## [3.6.10] — 2026-12-28
 
 - Fix the native desktop's split-brain IBus daemons. The 3.6.9 device recheck showed the session init reaching "ready" repeatedly while Bengali typing still never engaged and `tx doctor` claimed all-green: XFCE autostart children inherit `DISPLAY=:0.0` while the launcher wrapper uses `:0`, and IBus keys its socket by display spelling, so the session ran two daemons (the watchdog forever restarting init against the socket nobody types on), and each init killed the previous healthy daemon for inheriting a different session bus. The shared init, the watchdog, `tx doctor` and the guest session wrapper now strip the screen suffix (`:0.0` -> `:0`) so a session has exactly one daemon identity; the init checks daemon health (our engine actually loaded) before clearing anything, holds a single-flight lock so concurrent copies cannot fight, and treats anything short of Avro-in-the-list as unhealthy. `tx doctor` also probes the live daemon whenever a desktop session is running, even from a display-less shell, instead of reporting ready without asking.
