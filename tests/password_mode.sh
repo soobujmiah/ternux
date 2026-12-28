@@ -73,13 +73,15 @@ if printf '%s\n' "$missing" | grep -qx mesa-vulkan-icd-freedreno; then
   fail "host ICD present must not re-list mesa-vulkan-icd-freedreno"
 fi
 rm -f "$PREFIX/share/vulkan/icd.d/freedreno_icd.aarch64.json"
+# The saved backend is the guest launcher's last resolution; a guest VirGL
+# resolution must not suppress the ICD offer or force the native desktop
+# onto VirGL on an Adreno device (device evidence: kept setting VirGL).
 tnx_state_set backend virgl
 missing="$(TERNUX_KGSL_DEVICE="$TMP/kgsl-3d0" tnx_native_gui_missing_packages)"
-if printf '%s\n' "$missing" | grep -qx mesa-vulkan-icd-freedreno; then
-  fail "explicit virgl backend must not add the Zink ICD package"
-fi
+printf '%s\n' "$missing" | grep -qx mesa-vulkan-icd-freedreno ||
+  fail "a saved guest virgl backend must not suppress the Zink ICD offer on Adreno, got: $missing"
 tnx_state_set backend ""
-pass "native GUI missing-package list gates the Freedreno ICD on KGSL + non-virgl"
+pass "native GUI missing-package list gates the Freedreno ICD on KGSL"
 
 # --- install password phases in none mode (mocked guest login) ----------------
 guest_calls="$TMP/guest-calls"; guest_stdin="$TMP/guest-stdin"; : > "$guest_calls"; : > "$guest_stdin"

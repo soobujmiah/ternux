@@ -12,6 +12,9 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- Fix `tx gui` still setting VirGL on Adreno phones: the saved backend state is the guest launcher's last resolution, and a guest VirGL resolution both forced the native desktop onto VirGL and suppressed the host Freedreno ICD offer. The native desktop now always takes Zink on a KGSL device (mfac-mesa still opportunistically), with the probe downgrade kept only for non-Adreno devices.
+- Logging out of the native XFCE desktop now closes the Ternux Manager window and the native Termux:X11 display with the session, instead of leaving the Manager open on `:0` after the desktop that hosts it has ended. `tx gui stop` is unchanged.
+
 - Fix a no-password install stopping at the guest root-password phase on Debian: `pam_unix` refuses an empty root password ("No password has been supplied"), so clearing now falls back to locking the account (`usermod -L`) when PAM refuses. `tx password off` uses the same per-account clearing.
 - An install now first asks whether to use passwords at all. Answering no — or passing `--no-password` / `--password-mode none` — installs with no startup password and passwordless guest `sudo`; the choice is saved and kept by later installs. `tx password on`, `off` and `status` switch or report the whole device's mode after installation, `tx password sudo` also turns passwords back on for its guest, and `tx guest install` (the window, `tx tui` and `tx web`) offers the same `--no-password` choice.
 - Fix the native desktop (`tx gui`) falling back to VirGL on Adreno devices: the host Freedreno Vulkan ICD (`mesa-vulkan-icd-freedreno` plus `vulkan-tools`) is now installed or named when missing, the packages phase installs it for every non-VirGL route on such a device, and the Vulkan probe recognizes the Freedreno/Turnip driver names Termux reports.
