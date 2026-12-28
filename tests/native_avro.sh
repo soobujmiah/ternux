@@ -211,6 +211,10 @@ grep -Fq '^[[:space:]]*(ibus-avro|m17n:bn:avro-phonetic)' "$ROOT/lib/ternux-asse
   { echo "session-watch engine grep is not indent-aware" >&2; exit 1; }
 grep -Fq 'timeout 10 ibus engine' "$ROOT/lib/doctor.sh" ||
   { echo "tx doctor does not check for a global engine" >&2; exit 1; }
+grep -q 'ensure_panel_ui' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init never starts the ibus tray UI (switching works, button invisible)" >&2; exit 1; }
+grep -q 'ibus-ui-gtk3' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-watch" ||
+  { echo "session-watch does not keep the ibus tray UI alive" >&2; exit 1; }
 grep -q 'pgrep -x xfce4-session' "$ROOT/lib/doctor.sh" ||
   { echo "tx doctor skips the live daemon check without DISPLAY in its shell" >&2; exit 1; }
 grep -q 'Start the native Ternux desktop' "$ROOT/lib/phases.sh" ||

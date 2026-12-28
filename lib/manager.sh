@@ -1905,6 +1905,23 @@ EOF
           fi
         fi
       fi
+      if [ "$use_mfac" -eq 0 ] && [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
+        # Adreno on the stock route: the KGSL node proves the kernel
+        # driver, not that this Turnip build accepts the chip. A build
+        # that rejects it (chip 44030000-class) silently leaves the
+        # native desktop on llvmpipe -- 2D renders fine, GL acceleration
+        # is simply gone, and nothing anywhere said so. One bounded
+        # probe names it honestly (backend stays zink either way, per
+        # the KGSL rule above); mfac-mesa from TUR is the known fix and
+        # is picked up automatically above when installed+enumerating.
+        local _tnx_kgsl_probe; _tnx_kgsl_probe="$(tnx_vulkan_probe_host 2>/dev/null || true)"
+        if ! tnx_vulkan_probe_has_hardware "$_tnx_kgsl_probe"; then
+          local _tnx_kgsl_rc; _tnx_kgsl_rc="$(printf '%s\n' "$_tnx_kgsl_probe" | sed -n 's/^TNX_ENUM_RC=//p' | head -1)"
+          if [ "${_tnx_kgsl_rc:-127}" != 127 ]; then
+            tnx_warn "Stock Termux Turnip cannot enumerate this GPU, so the native desktop is running on Mesa software rendering (llvmpipe) despite the Zink route. For hardware acceleration here: pkg install mfac-mesa (TUR repository) and run tx gui again -- it is used automatically when it enumerates."
+          fi
+        fi
+      fi
     fi
     unset GALLIUM_DRIVER MESA_LOADER_DRIVER_OVERRIDE TU_DEBUG MESA_VK_WSI_DEBUG \
       MESA_GL_VERSION_OVERRIDE MESA_GLES_VERSION_OVERRIDE MESA_NO_ERROR LIBGL_DRI3_DISABLE \

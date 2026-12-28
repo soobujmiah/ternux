@@ -35,6 +35,31 @@ while pgrep -x xfce4-session >/dev/null 2>&1; do
     if [ -x "$init" ]; then
       "$init" >>"$log" 2>&1 || true
     fi
+  else
+    # Daemon healthy; the tray UI can still be missing (a build whose
+    # daemon never spawned it, or LMK took it mid-session). The switch
+    # shortcut keeps working without it, but the panel button does not
+    # exist until something starts it -- that something is this loop.
+    if ! pgrep -x ibus-ui-gtk3 >/dev/null 2>&1; then
+      ui_bin=""
+      if command -v ibus-ui-gtk3 >/dev/null 2>&1; then
+        ui_bin=$(command -v ibus-ui-gtk3)
+      else
+        for cand in "$prefix/lib/ibus/ibus-ui-gtk3" "$prefix/libexec/ibus-ui-gtk3" \
+                    /usr/lib/ibus/ibus-ui-gtk3 /usr/libexec/ibus-ui-gtk3 \
+                    /usr/lib/aarch64-linux-gnu/ibus-ui-gtk3; do
+          if [ -x "$cand" ]; then ui_bin="$cand"; break; fi
+        done
+      fi
+      if [ -n "$ui_bin" ]; then
+        ui_log="$(dirname "$log")/ibus-ui-gtk3.log"
+        if command -v setsid >/dev/null 2>&1; then
+          setsid "$ui_bin" >>"$ui_log" 2>&1 </dev/null &
+        else
+          nohup "$ui_bin" >>"$ui_log" 2>&1 </dev/null &
+        fi
+      fi
+    fi
   fi
   sleep 20
 done

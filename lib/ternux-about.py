@@ -93,6 +93,16 @@ def _run_text(argv, timeout=6, env=None):
     return proc.stdout or ""
 
 
+def _run_ok(argv, timeout=6, env=None):
+    try:
+        proc = subprocess.run(argv, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=timeout,
+                              env=env)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
 def parse_kgsl_model(text):
     """GPU model name from the KGSL sysfs file, verbatim when present."""
     value = text.strip()
@@ -111,6 +121,12 @@ def _tx_info_renderer(timeout=25):
         return ""
     env = dict(os.environ)
     env["TERNUX_JSON"] = "1"
+    # Replicate the context `tx doctor` probes from: no DISPLAY of our
+    # own. With this session's DISPLAY=:0, the probe inside `tx info`
+    # targets the native display directly and answers "unknown" on
+    # chips the host driver rejects; with no DISPLAY it takes the
+    # guest-display branch that successfully names the GPU here.
+    env.pop("DISPLAY", None)
     out = _run_text([tx, "info"], timeout=timeout, env=env)
     if not out:
         return ""
@@ -163,8 +179,22 @@ def gpu_name(environ=None, timeout=6, diag=None):
     else:
         note("vulkaninfo: unavailable")
     model = parse_kgsl_model(_read("/sys/class/kgsl/kgsl-3d0/gpu_model"))
+    if not model:
+        # Same file read doctor's way, in case this build/reachability
+        # of sysfs treats a plain open differently than `cat`.
+        for _cat in ("cat", os.path.join(os.environ.get("PREFIX", ""), "bin", "cat")):
+            if _cat == "cat" or os.path.isfile(_cat):
+                model = parse_kgsl_model(_run_text(
+                    [_cat, "/sys/class/kgsl/kgsl-3d0/gpu_model"], timeout=3))
+                if model:
+                    break
     if model:
-        return model
+        # Doctor names this "Adreno (Adreno825)"; a model that already
+        # carries its vendor prefix in full ("Adreno (TM) 830") stays
+        # verbatim.
+        if "(" in model or model.lower().startswith("adreno "):
+            return model
+        return f"Adreno ({model})"
     note(f"kgsl gpu_model: {model or 'absent'}")
     renderer = _tx_info_renderer(timeout=45)
     if (renderer and renderer != "unknown"
@@ -182,11 +212,16 @@ def gpu_name(environ=None, timeout=6, diag=None):
         for prop in ("ro.hardware.vulkan", "ro.hardware.egl"):
             value = _run_text([getprop, prop], timeout=3).strip().lower()
             note(f"getprop {prop}: {value or 'empty'}")
-            if value == "adreno":
+            if value in ("adreno", "qcom"):
                 return "Adreno"
+        chip = _run_text([getprop, "ro.hardware.chipname"],
+                         timeout=3).strip().lower()
+        note(f"getprop ro.hardware.chipname: {chip or 'empty'}")
+        if "adreno" in chip or "qcom" in chip:
+            return "Adreno"
     else:
         note("getprop: unavailable")
-    if os.path.exists("/dev/kgsl-3d0"):
+    if os.path.exists("/dev/kgsl-3d0") or _run_ok(["test", "-e", "/dev/kgsl-3d0"]):
         return "Adreno"
     note("kgsl device: absent")
     return "Unknown"

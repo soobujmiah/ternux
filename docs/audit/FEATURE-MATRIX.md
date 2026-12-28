@@ -207,7 +207,17 @@ every presence check indent-aware, records `default-engine`, sets a
 global engine explicitly when none is set, writes the systray key
 under whichever schema this ibus build keeps, removes the stale
 socket before the respawn retry too, and requires Avro-listed *and*
-global-engine-set in `tx doctor`'s live verdict |
+global-engine-set in `tx doctor`'s live verdict. The 3.6.11 device
+recheck confirmed switching works and doctor is honestly green, but
+the panel tray button never appeared and About still said GPU
+Unknown. 3.6.12 starts `ibus-ui-gtk3` from the init (once per
+session, reaped with the daemon) and from the watchdog when missing;
+names the GPU the way doctor already could (KGSL model via `cat`,
+doctor-style `Adreno (Adreno825)`, the display-less guest-probe
+branch of `tx info`, qcom/chipname getprop spellings, shell-tested
+KGSL presence); and warns once at `tx gui` when stock Turnip cannot
+enumerate the chip, naming TUR `mfac-mesa` as the acceleration fix
+the native route already prefers when installed |
 | Theme, window fit, and application UI | Earlier live evidence covers GTK/XFCE, titlebar, oversized-window fitting, and tested Firefox controls | Not every toolkit, custom titlebar, menu icon, or future third-party app is covered; not visually rechecked in this snapshot |
 | Shared phone-display window handling | On 2026-11-15, Debian, Ubuntu, Kali, and Alpine live helpers constrained undersized normal windows to a centered 371×516 minimum outer frame on 640×1386 displays; XFCE Terminal Ctrl+plus/minus changed and persisted its font preference on Debian | Current installed guests and tested window types; zoom persistence was exercised in a live Debian X11 terminal |
 | Terfetch host and guest startup | On 2026-11-16, native Termux and Debian, Ubuntu, Kali, and Alpine were refreshed from the repository source and passed live source parity; desktop output was screenshot-checked on all four guests, including compact Kali/Alpine monograms on phone-width terminals. Automated checks cover side-by-side logo/facts, single-line fields, and 24–160 columns | Resizing is picked up at the next prompt and refresh preserves scrollback; narrow logo labels are compact monograms rather than full artwork |
