@@ -393,8 +393,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/578cea684164eb30e2800656639f25311d68a61b/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/578cea684164eb30e2800656639f25311d68a61b/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -455,6 +455,24 @@ apt অপারেশনে `--force-confold --force-confdef` দেয় এ�
 সমাধানটি।
 
 ---
+
+<h2 id="pkg-update-429">`pkg update`-এ 429 — "repository is not signed"</h2>
+
+**লক্ষণ:** `pkg update` (বা ইনস্টলারের প্যাকেজ ধাপ) কোনো মিররের `InRelease`-এ
+`429 Too Many Requests` দিয়ে ব্যর্থ হয়, তারপর
+`E: The repository ... is not signed` ও `repository is disabled now` আসে।
+
+**কারণ:** নির্বাচিত মিররটি এই মুহূর্তে এই ডিভাইসকে সীমিত করছে। ছোট গতিপরীক্ষা
+সেখানে সফল হতে পারে, তাই শুধু গতি দেখে বাছাই করলে সেই মিররই বাছা হতে পারে;
+আসল ইনডেক্স আনা-ই প্রত্যাখ্যান হয়। এটি ক্ষণস্থায়ী, মিরর-নির্দিষ্ট অবস্থা —
+ভাঙা ডিভাইস, কী-রিং বা ইনস্টলেশনের সমস্যা নয়।
+
+**সমাধান:** ইনস্টলেশনের সময় হাতে কিছুই করতে হবে না। প্যাকেজ ধাপ এখন ব্যর্থ
+আনা-কে সেই মিররের ব্যর্থতা হিসেবে ধরে, বাকি রানের জন্য মনে রাখে, পরের মাপা
+মিররে সরে যায় এবং অল্প বিরতি দিয়ে আবার চেষ্টা করে।
+`ternux install --resume` চালিয়ে তাকে সরে যেতে দিন। ভিপিএনও সীমার বালতি
+বদলাত, কিন্তু তা কখনো প্রয়োজন হওয়া উচিত নয়: মিরর বদলের পরও ইনডেক্স নবায়ন
+না হলে `termux-change-repo` চালিয়ে হাতে অন্য মিরর বেছে আবার শুরু করুন।
 
 <h2 id="apt-failures">apt ব্যর্থতা</h2>
 

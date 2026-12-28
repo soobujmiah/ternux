@@ -131,6 +131,33 @@ grep -q 'needed repair (Termux:X11 client)' "$TMP/healed-out"
 grep -q 'Base packages installed and verified' "$TMP/healed-out"
 printf 'PASS: a healed package step warns by name and the phase succeeds on final verification\n'
 
+# A mirror that answers the probe but fails the real update (HTTP 429):
+# the phase switches mirrors by itself and carries on -- the user must
+# never need termux-change-repo, let alone a VPN, to install.
+: > "$LOG"
+mkdir -p "$PREFIX/etc/apt"
+printf 'deb https://mirror-a.example/termux-main stable main\n' > "$PREFIX/etc/apt/sources.list"
+_tnx_switch_mirror() {
+  printf 'switch\n' >> "$LOG"
+  printf 'deb https://mirror-b.example/termux-main stable main\n' > "$PREFIX/etc/apt/sources.list"
+}
+sleep() { :; }
+tnx_termux_pkg() {
+  printf 'pkg:%s\n' "$*" >> "$LOG"
+  case "$1" in
+    update)
+      if grep -q 'mirror-a' "$PREFIX/etc/apt/sources.list"; then return 1; fi
+      return 0 ;;
+  esac
+  return 0
+}
+_tnx_host_download_tools_smoke() { return 0; }
+tnx_phase_packages auto > "$TMP/mirror-out" 2>&1
+grep -q '^switch$' "$LOG"
+grep -q 'Switched to the next Termux mirror' "$TMP/mirror-out"
+grep -q 'mirror-b' "$PREFIX/etc/apt/sources.list"
+printf 'PASS: a rate-limited mirror is switched away from automatically and the update then succeeds\n'
+
 # A user with an already-installed Ternux host CLI must be able to repair the
 # exact curl/OpenSSL mismatch without first relying on the broken curl binary.
 . "$ROOT/lib/repair.sh"

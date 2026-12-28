@@ -12,6 +12,8 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+- A Termux mirror that answers the speed probe but rate-limits the real update (HTTP 429, "repository is not signed") no longer stops the installation: the packages phase remembers every mirror that fails during the run, switches to the next measured mirror, backs off briefly, and retries — for the repository refresh, the upgrade, the X11 repository, the apt-get repair path and the core package fallback alike. No VPN or manual `termux-change-repo` is needed; see the troubleshooting entry.
+
 - The native desktop's About dialog now names the real GPU. The upstream `xfce4-about` cannot identify the renderer under Termux:X11 and showed "GPU: Unknown" while `tx info` reported the Zink route; `tx gui` now shadows it with a Ternux dialog (`lib/ternux-about.py`) reading the same fields from the live system, GPU from `glxinfo`/`vulkaninfo` included. The upstream binary stays as `xfce4-about.real` (`TERNUX_XFCE_ABOUT_REAL=1` bypasses the shadow) and host-cli uninstall restores it.
 - `tx info`/`tx doctor` renderer answers no longer depend on a live guest: when the guest probe cannot name a renderer but the native Termux:X11 desktop is running, the host asks its own `glxinfo` over the native display on the session's route. `mesa-utils` joined the host core packages and the native-GUI package offer so the host has that `glxinfo`.
 

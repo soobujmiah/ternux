@@ -434,8 +434,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/578cea684164eb30e2800656639f25311d68a61b/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/578cea684164eb30e2800656639f25311d68a61b/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -496,6 +496,26 @@ state automatically, so this cascade no longer occurs — the fix above is for
 manual installs or older versions.
 
 ---
+
+## pkg update fails with 429 — "repository is not signed"
+
+**Symptom:** `pkg update` (or the installer's packages phase) fails with
+`429 Too Many Requests` on a mirror's `InRelease`, followed by
+`E: The repository ... is not signed` and `repository is disabled now`.
+
+**Cause:** the selected mirror is rate-limiting this device right now. A
+small speed probe can still succeed on such a mirror, so selecting by
+speed alone can pick it; the real index fetch is what gets refused. It is
+a transient, per-mirror condition — not a broken device, keyring, or
+installation.
+
+**Fix:** none needed by hand during installation. The packages phase
+treats a failed fetch as that mirror's failure, remembers it for the rest
+of the run, switches to the next measured mirror, and retries with a
+short backoff. Re-run `ternux install --resume` and let it switch. A VPN
+would also change the rate-limit bucket, but it must never be required:
+if indexes still cannot be refreshed after switching, run
+`termux-change-repo`, pick a different mirror by hand, and resume.
 
 ## apt failures
 
