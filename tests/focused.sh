@@ -4525,9 +4525,15 @@ ext.stable-diffusion.present=yes
 ext.stable-diffusion.artifact=ternux-stable-diffusion-vulkan-linux-arm64-master-1053
 ext.stable-diffusion.missing_libs=0
 EOF
+# The harness device counts as clean only with the Bengali-typing chain
+# in place (doctor checks it link by link): engine component + helper.
+mkdir -p "$TMP/dr-prefix/share/ibus/component" "$TMP/dr-prefix/bin"
+: > "$TMP/dr-prefix/share/ibus/component/ibus-avro.xml"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/dr-prefix/bin/ternux-ibus-session-init"
+chmod +x "$TMP/dr-prefix/bin/ternux-ibus-session-init"
 dr_run() { # name, args... ; env TERNUX_JSON passed through
   local name="$1"; shift
-  env TERNUX_STATE_DIR="$TMP/dr-state-$name" HOME="$TMP/dr-home-$name" "$@" 2>&1
+  env TERNUX_STATE_DIR="$TMP/dr-state-$name" HOME="$TMP/dr-home-$name" PREFIX="$TMP/dr-prefix" "$@" 2>&1
 }
 DR_JSON="$(dr_run full env TERNUX_JSON=1 DR_PROBE_FILE="$DR_PROBE_OK" bash "$DR_HARNESS" "$ROOT")"
 if python3 - "$DR_JSON" <<'PY'

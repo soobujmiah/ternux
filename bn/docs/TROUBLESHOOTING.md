@@ -170,7 +170,7 @@ tx gui
 
 **লক্ষণ:** `tx gui` "Timed out waiting for the native XFCE desktop to start" বলে শেষ হয়, অথচ ডেস্কটপ কিছুক্ষণ পরে এসে হাজির হয়; অথবা নেটিভ ডেস্কটপে `Ctrl+Space` কিছুই করে না আর প্যানেলে `IBus` নির্দেশক নেই।
 
-**কারণ:** ডেস্কটপের সঙ্গের বাংলা টাইপিং অধিবেশন-চালুর (এর লগ `~/.cache/ternux/ibus-session-init.log`) দুটি পরিচিত সমস্যা ৩.৬.৫-এ ঠিক করা হয়েছে: চালুটি ডেস্কটপের সামনে চলত, তাই এর সকেট অপেক্ষা পুরো চালুকে টাইমআউটের ওপারে ঠেলে দিত; আর হোস্টে `IBus` সকেটের ডিরেক্টরি ছিল না, তাই ডেমন তা বাঁধতেই পারত না।
+**কারণ:** ডেস্কটপের সঙ্গের বাংলা টাইপিং অধিবেশন-চালুর দুটি পরিচিত সমস্যা ৩.৬.৫-এ ঠিক করা হয়েছে। কোন লিংকটা নেই, তা `tx doctor`-এর বাংলা টাইপিং পরীক্ষা নাম ধরে বলে (প্যাকেজ, ইঞ্জিন ফাইল, অধিবেশন সহায়ক, জীবন্ত ডেমন); তারপর লগটি পড়ুন (`~/.cache/ternux/ibus-session-init.log`): চালুটি ডেস্কটপের সামনে চলত, তাই এর সকেট অপেক্ষা পুরো চালুকে টাইমআউটের ওপারে ঠেলে দিত; আর হোস্টে `IBus` সকেটের ডিরেক্টরি ছিল না, তাই ডেমন তা বাঁধতেই পারত না।
 
 **সমাধান:** লগে সকেট ডিরেক্টরি অনুপস্থিত বা অন্য কারণে `IBus` ব্যর্থতা দেখালে ডেস্কটপ বন্ধ করে `Ternux` আপডেট করুন এবং আবার `tx gui` চালান; চালুটি এখন নিজের ডিরেক্টরি নিজে বানায়। একই লগ-পরিবারে `About` ডায়ালগের ত্রুটি থাকে (`~/.cache/ternux/ternux-about-error.log`)।
 
@@ -421,8 +421,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/eab4cddbba4a5dd24ccb54639101fe134d6c45c7/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/eab4cddbba4a5dd24ccb54639101fe134d6c45c7/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/54bdb575c2b50c3acc1e29551928d9feccbf2a3a/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/54bdb575c2b50c3acc1e29551928d9feccbf2a3a/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

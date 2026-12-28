@@ -181,6 +181,8 @@ grep -q 'mkdir -p "$(dirname "$ibus_socket")"' "$ROOT/lib/ternux-assets/bin/tern
   { echo "session-init does not create the socket directory (host has no guest runtime tree)" >&2; exit 1; }
 grep -q 'XDG_RUNTIME_DIR' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init does not provide an XDG runtime directory" >&2; exit 1; }
+grep -q 'native_bengali_typing' "$ROOT/lib/doctor.sh" ||
+  { echo "tx doctor does not diagnose the Bengali typing chain" >&2; exit 1; }
 grep -q 'tries" -lt 120' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
   { echo "session-init socket wait budget shrank back to the mid-load restart" >&2; exit 1; }
 grep -q 'ibus-session-init.log' "$ROOT/lib/manager.sh" ||

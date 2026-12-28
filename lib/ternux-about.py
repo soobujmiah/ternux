@@ -99,24 +99,44 @@ def parse_kgsl_model(text):
     return value if value else ""
 
 
-def gpu_name(environ=None, timeout=6):
+def _is_software_renderer(renderer):
+    text = renderer.lower()
+    return "llvmpipe" in text or "softpipe" in text or "software" in text
+
+
+def gpu_name(environ=None, timeout=6, diag=None):
     """The GPU name a user can check: real renderer first, then fallbacks.
 
     The probe timeout is the caller's budget: the dialog's worker thread
     passes a generous one because a cold Mesa/Zink probe on a phone can
-    take well over the interactive 6s."""
+    take well over the interactive 6s. A software renderer (llvmpipe and
+    friends, Mesa's fallback when the real driver rejects the chip) is
+    never reported as the GPU. When `diag` is a list, short per-probe
+    notes are appended so an "Unknown" result arrives with evidence."""
     environ = os.environ if environ is None else environ
+
+    def note(text):
+        if diag is not None:
+            diag.append(text)
+
     if shutil.which("glxinfo") and environ.get("DISPLAY"):
         renderer = parse_glx_renderer(_run_text(["glxinfo", "-B"], timeout=timeout))
-        if renderer:
+        if renderer and not _is_software_renderer(renderer):
             return renderer
+        note(f"glxinfo: {renderer or 'no renderer line'}")
+    else:
+        note("glxinfo: unavailable or no DISPLAY")
     if shutil.which("vulkaninfo"):
         device = parse_vulkan_device(_run_text(["vulkaninfo", "--summary"], timeout=timeout))
-        if device:
+        if device and not _is_software_renderer(device):
             return device
+        note(f"vulkaninfo: {device or 'no device line'}")
+    else:
+        note("vulkaninfo: unavailable")
     model = parse_kgsl_model(_read("/sys/class/kgsl/kgsl-3d0/gpu_model"))
     if model:
         return model
+    note(f"kgsl gpu_model: {model or 'absent'}")
     getprop = shutil.which("getprop") or ""
     if not getprop:
         for candidate in ("/system/bin/getprop", "/vendor/bin/getprop"):
@@ -126,10 +146,14 @@ def gpu_name(environ=None, timeout=6):
     if getprop:
         for prop in ("ro.hardware.vulkan", "ro.hardware.egl"):
             value = _run_text([getprop, prop], timeout=3).strip().lower()
+            note(f"getprop {prop}: {value or 'empty'}")
             if value == "adreno":
                 return "Adreno"
+    else:
+        note("getprop: unavailable")
     if os.path.exists("/dev/kgsl-3d0"):
         return "Adreno"
+    note("kgsl device: absent")
     return "Unknown"
 
 
@@ -284,7 +308,10 @@ def _run_gui(Gtk, GLib):
     notebook.append_page(grid, tab_label("System"))
 
     def _fill_gpu():
-        value = gpu_name(timeout=20)
+        diag = []
+        value = gpu_name(timeout=20, diag=diag)
+        if value == "Unknown":
+            _log_gui_failure("GPU probe found no name; probes: " + "; ".join(diag))
 
         def apply():
             try:

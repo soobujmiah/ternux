@@ -81,6 +81,25 @@ assert m.gpu_name(timeout=10) == "Adreno (TM) 825 (Turnip)", m.gpu_name(timeout=
 ' _ "$ROOT" || { echo "slow glxinfo probe must survive the thread timeout" >&2; exit 1; }
 rm -f "$TMP/fakebin/glxinfo"
 
+# Mesa's software fallback (llvmpipe) must never be reported as the GPU:
+# when the real driver rejects the chip, glxinfo answers llvmpipe and
+# the dialog must fall through to the other probes and say Unknown.
+cat > "$TMP/fakebin/glxinfo" <<'EOF'
+#!/bin/sh
+printf 'OpenGL renderer string: llvmpipe (LLVM 19.1.0, 128 bits)\n'
+EOF
+chmod +x "$TMP/fakebin/glxinfo"
+DISPLAY=:0 PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+diag = []
+assert m.gpu_name(timeout=10, diag=diag) == "Unknown", diag
+assert any("llvmpipe" in note for note in diag), diag
+print("gpu diag:", "; ".join(diag))
+' _ "$ROOT" || { echo "software renderer must not be named as the GPU" >&2; exit 1; }
+rm -f "$TMP/fakebin/glxinfo"
+
 # The shadow itself: upstream kept, wrapper installed, idempotent, bypassed
 # by env, and re-applied after a package upgrade restores the real binary.
 cp "$ROOT/lib/ternux-about.py" "$PREFIX/lib/ternux/ternux-about.py"
