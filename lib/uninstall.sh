@@ -352,7 +352,7 @@ _tnx_uninstall_host_cli() {
   for _tnx_avro_file in "$prefix/share/ibus/component/ibus-avro.xml" \
       "$prefix/share/glib-2.0/schemas/com.omicronlab.avro.gschema.xml" \
       "$prefix/bin/ternux-gjs" "$prefix/bin/ternux-ibus-session-init" \
-      "$prefix/bin/ternux-ibus-next-engine"; do
+      "$prefix/bin/ternux-ibus-next-engine" "$prefix/bin/ternux-ibus-session-watch"; do
     if [ -f "$_tnx_avro_file" ] && [ ! -L "$_tnx_avro_file" ]; then
       rm -f -- "$_tnx_avro_file"
     fi

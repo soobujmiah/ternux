@@ -67,6 +67,13 @@ if gsettings writable org.freedesktop.ibus.general.hotkey trigger >/dev/null 2>&
 fi
 gsettings set org.freedesktop.ibus.general.hotkey next-engine "['Control+space']" >>"$ibus_log" 2>&1 || echo "[WARN] gsettings next-engine failed" >>"$ibus_log"
 gsettings set org.freedesktop.ibus.general.hotkey next-engine-in-menu '[]' >>"$ibus_log" 2>&1 || true
+# Make sure this prefix's component directory is where the daemon scans
+# for engines (the GJS Avro component lives there on the host), whatever
+# XDG_DATA_DIRS the session inherited.
+if [ -n "${PREFIX:-}" ]; then
+  XDG_DATA_DIRS="$PREFIX/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+  export XDG_DATA_DIRS
+fi
 # The launcher wrapper and the XFCE autostart entry can both run this
 # init in one session; if this session's daemon already answers, the
 # settings above are refreshed and there is nothing else to do.
@@ -79,3 +86,8 @@ if ! wait_for_socket; then
   ibus-daemon --daemonize --xim --replace --address="$IBUS_ADDRESS" >>"$ibus_log" 2>&1
   if ! wait_for_socket; then echo "[WARN] IBus remains unavailable; keyboard switching may not work." >&2; cat "$ibus_log" >&2 2>/dev/null || true; exit 1; fi
 fi
+# Leave evidence of what the daemon actually loaded: the next "no tray
+# icon, no switching" report should arrive with this attached instead
+# of an empty log (the wrapper's log only ever saw this script's stderr).
+echo "[INFO] IBus session ready (display $DISPLAY)" >&2
+{ echo "--- ibus list-engine ---"; ibus list-engine 2>&1; echo "--- ibus engine ---"; ibus engine 2>&1; } >>"$ibus_log" 2>&1 || true

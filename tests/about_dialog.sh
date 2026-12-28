@@ -100,6 +100,23 @@ print("gpu diag:", "; ".join(diag))
 ' _ "$ROOT" || { echo "software renderer must not be named as the GPU" >&2; exit 1; }
 rm -f "$TMP/fakebin/glxinfo"
 
+# Host probes empty (driver rejects the chip): `tx info --json`'s
+# verified renderer (guest probe, newer Mesa) still names the GPU.
+cat > "$TMP/fakebin/tx" <<'EOF'
+#!/bin/sh
+printf '{"renderer":"Adreno (TM) 825 (Turnip)"}\n'
+EOF
+chmod +x "$TMP/fakebin/tx"
+env -u DISPLAY PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+diag = []
+assert m.gpu_name(timeout=10, diag=diag) == "Adreno (TM) 825 (Turnip)", diag
+print("gpu diag:", "; ".join(diag))
+' _ "$ROOT" || { echo "tx info fallback must name the GPU when host probes fail" >&2; exit 1; }
+rm -f "$TMP/fakebin/tx"
+
 # The shadow itself: upstream kept, wrapper installed, idempotent, bypassed
 # by env, and re-applied after a package upgrade restores the real binary.
 cp "$ROOT/lib/ternux-about.py" "$PREFIX/lib/ternux/ternux-about.py"

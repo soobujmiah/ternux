@@ -1,0 +1,33 @@
+#!/bin/sh
+# Keep this session's IBus daemon (with Avro loaded) alive for exactly as
+# long as the XFCE session itself lives.
+#
+# The launcher wrapper starts the daemon at `tx gui` time and the XFCE
+# autostart entry launches this watcher at login. Android's process
+# killer and low-memory kills can still take the daemon (or its engine)
+# down mid-session; nothing else would bring it back, and the desktop
+# would silently lose the panel tray icon and Ctrl+Space switching --
+# exactly the failure this exists to prevent. The init it calls is
+# scoped to this user/display/bus and idempotent, so re-running it when
+# the daemon is healthy-but-unlisted is safe, and when the daemon
+# already answers it exits at its guard without touching anything.
+set -u
+bin_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+init="$bin_dir/ternux-ibus-session-init"
+: "${DISPLAY:=:0}"
+prefix="/data/data/com.termux/files/usr"
+case "$bin_dir" in */bin) prefix="$(dirname "$bin_dir")" ;; esac
+display_key=$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g')
+socket="$prefix/var/lib/ternux/runtime/ibus-${display_key}.sock"
+log="${HOME:-/tmp}/.cache/ternux/ibus-session-init.log"
+mkdir -p "$(dirname "$log")" 2>/dev/null || true
+# Give the launcher wrapper's own init a head start before judging it.
+sleep 5
+while pgrep -x xfce4-session >/dev/null 2>&1; do
+  if ! IBUS_ADDRESS="unix:path=$socket" timeout 10 ibus list-engine 2>/dev/null | grep -q '^ibus-avro'; then
+    if [ -x "$init" ]; then
+      "$init" >>"$log" 2>&1 || true
+    fi
+  fi
+  sleep 20
+done

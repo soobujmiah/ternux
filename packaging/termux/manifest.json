@@ -320,6 +320,10 @@
       "source": "lib/ternux-assets/bin/ternux-ibus-session-init",
       "perm": "755"
     },
+    "lib/ternux/ternux-assets/bin/ternux-ibus-session-watch": {
+      "source": "lib/ternux-assets/bin/ternux-ibus-session-watch",
+      "perm": "755"
+    },
     "lib/ternux/ternux-assets/bin/ternux-install-avro-m17n": {
       "source": "lib/ternux-assets/bin/ternux-install-avro-m17n",
       "perm": "755"

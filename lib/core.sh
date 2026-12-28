@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.7"
+TERNUX_VERSION="3.6.8"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="3bdfe3849da640222c475ced7eaacf3d90b17a7a"
-TERNUX_SOURCE_SHA256="b13989bb22fbd2d2af26de4937852ea8bae187c3a5c353de8572ed3d559f30db"
-TERNUX_GUEST_CLI_SHA256="a8755bdc16fc158ab4bb8eea2c6189d0463d18a1a7b1ebffca7cf5c1bdc8cf5a"
+TERNUX_SOURCE_COMMIT="90e2100bec131520d5182039fc6a5fefd7840b47"
+TERNUX_SOURCE_SHA256="e200e2314e94285e1660b6e07cdf8f778078819e503f634d70e73e9fca352c78"
+TERNUX_GUEST_CLI_SHA256="3e08ef02dbfeeb87de262cdc244fff568087bdc1df8d0dfe04a8d8bef80a449b"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -1199,7 +1199,7 @@ tnx_install_host_ibus_assets() {
   local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
   local src_dir="${_TNX_LIB_DIR:-$prefix/lib/ternux}/ternux-assets/bin"
   local name
-  for name in ternux-ibus-session-init ternux-ibus-next-engine; do
+  for name in ternux-ibus-session-init ternux-ibus-next-engine ternux-ibus-session-watch; do
     if [ ! -f "$src_dir/$name" ]; then
       tnx_warn "Bengali typing helper is missing from the Ternux libraries: $src_dir/$name"
       return 1
@@ -1211,10 +1211,12 @@ tnx_install_host_ibus_assets() {
   done
   # XFCE autostart is the session-native second trigger: whatever path
   # started this desktop (the dbus-run-session wrapper or a plain
-  # startxfce4), the daemon -- and with it the panel tray icon guests
-  # show and Ctrl+Space switching -- comes up at login. The init is
-  # scoped to this user/display/bus and idempotent, so running it after
-  # the wrapper's copy is harmless. Best-effort beside the copies.
+  # startxfce4), the watchdog comes up at login and keeps this session's
+  # daemon (with Avro) alive for the session's whole life -- Android can
+  # kill the daemon mid-session, and nothing else would restart it. The
+  # init it calls is scoped to this user/display/bus and idempotent, so
+  # running it after the wrapper's copy is harmless. Best-effort beside
+  # the copies.
   if [ -n "${HOME:-}" ]; then
     local autostart_dir="$HOME/.config/autostart"
     local autostart_file="$autostart_dir/ternux-ibus-session-init.desktop"
@@ -1224,7 +1226,7 @@ tnx_install_host_ibus_assets() {
 Type=Application
 Name=Ternux Bengali typing (IBus)
 Comment=Start IBus with Avro Bengali typing for the Ternux desktop
-Exec=$prefix/bin/ternux-ibus-session-init
+Exec=$prefix/bin/ternux-ibus-session-watch
 OnlyShowIn=XFCE;
 X-GNOME-Autostart-enabled=true
 TERNUX_IBUS_AUTOSTART

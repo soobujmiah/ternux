@@ -83,11 +83,11 @@ def parse_vulkan_device(text):
     return match.group(1).strip() if match else ""
 
 
-def _run_text(argv, timeout=6):
+def _run_text(argv, timeout=6, env=None):
     try:
         proc = subprocess.run(argv, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, timeout=timeout,
-                              text=True, errors="replace")
+                              text=True, errors="replace", env=env)
     except (OSError, subprocess.SubprocessError):
         return ""
     return proc.stdout or ""
@@ -97,6 +97,30 @@ def parse_kgsl_model(text):
     """GPU model name from the KGSL sysfs file, verbatim when present."""
     value = text.strip()
     return value if value else ""
+
+
+def _tx_info_renderer(timeout=25):
+    """The renderer Ternux itself verified, via `tx info --json`.
+
+    The guest probe behind it uses the guest's newer Mesa, so this can
+    name the GPU on devices whose host Turnip build rejects the chip
+    outright -- the case where every host probe above comes back empty.
+    Best-effort: any failure is simply no answer."""
+    tx = shutil.which("tx") or shutil.which("ternux")
+    if not tx:
+        return ""
+    env = dict(os.environ)
+    env["TERNUX_JSON"] = "1"
+    out = _run_text([tx, "info"], timeout=timeout, env=env)
+    if not out:
+        return ""
+    try:
+        import json
+        value = json.loads(out).get("renderer") or ""
+        return value if isinstance(value, str) else ""
+    except Exception:
+        match = re.search(r'"renderer"\s*:\s*"([^"]+)"', out)
+        return match.group(1) if match else ""
 
 
 def _is_software_renderer(renderer):
@@ -137,6 +161,12 @@ def gpu_name(environ=None, timeout=6, diag=None):
     if model:
         return model
     note(f"kgsl gpu_model: {model or 'absent'}")
+    renderer = _tx_info_renderer(timeout=timeout + 5)
+    if (renderer and renderer != "unknown"
+            and not renderer.startswith("not running")
+            and not _is_software_renderer(renderer)):
+        return renderer
+    note(f"tx info: {renderer or 'unavailable'}")
     getprop = shutil.which("getprop") or ""
     if not getprop:
         for candidate in ("/system/bin/getprop", "/vendor/bin/getprop"):
