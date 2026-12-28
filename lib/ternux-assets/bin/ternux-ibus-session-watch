@@ -29,7 +29,9 @@ mkdir -p "$(dirname "$log")" 2>/dev/null || true
 # Give the launcher wrapper's own init a head start before judging it.
 sleep 5
 while pgrep -x xfce4-session >/dev/null 2>&1; do
-  if ! IBUS_ADDRESS="unix:path=$socket" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^(ibus-avro|m17n:bn:avro-phonetic)'; then
+  # list-engine indents engine lines ("  ibus-avro - ..."); an anchored
+  # pattern reads a healthy daemon as down forever (3.6.10 device log).
+  if ! IBUS_ADDRESS="unix:path=$socket" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^[[:space:]]*(ibus-avro|m17n:bn:avro-phonetic)([[:space:]]|$)'; then
     if [ -x "$init" ]; then
       "$init" >>"$log" 2>&1 || true
     fi
