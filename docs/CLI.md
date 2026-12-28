@@ -496,8 +496,8 @@ is Ternux's own: the upstream `xfce4-about` cannot name the GPU under
 Termux:X11 (its GL probe comes back empty) and would show "GPU: Unknown", so
 `tx gui` shadows that binary with a Ternux dialog that reads the same
 fields from the live system — GPU included, from `glxinfo` when installed
-(the host package set and the native-GUI offer both include `mesa-utils`
-now) and then `vulkaninfo`. The upstream binary is kept as
+(the host package set and the native-GUI offer both include `mesa-demos`
+now — Termux's name for the `glxinfo` tools; `mesa-utils` is the guest's) and then `vulkaninfo`. The upstream binary is kept as
 `xfce4-about.real`; set `TERNUX_XFCE_ABOUT_REAL=1` to run it instead.
 
 Requires Python 3, GTK3 Python bindings (`pkg install pygobject gtk3`), the

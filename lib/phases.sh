@@ -277,11 +277,27 @@ _tnx_retry_with_mirror_switch() {
   return "$rc"
 }
 
+# The availability oracle lives in core.sh; phases.sh is also sourced
+# alone (tests), where failing open keeps the previous behavior.
+declare -F _tnx_package_available >/dev/null 2>&1 || _tnx_package_available() { return 0; }
+
 # Helper to install core Termux tools with automatic mirror fallback
 # if the current mirror yields 404 or missing package archives.
 _tnx_install_core_packages() {
   local apt_force="$1"
-  local pkgs="pulseaudio proot-distro virglrenderer-android util-linux zsh git curl wget nano tar termux-api vulkan-tools mesa-utils argon2"
+  # mesa-demos, not mesa-utils: Termux has no mesa-utils package (that is
+  # the Debian guest's name); the x11 repo's mesa-demos ships glxinfo.
+  local pkgs="pulseaudio proot-distro virglrenderer-android util-linux zsh git curl wget nano tar termux-api vulkan-tools mesa-demos argon2"
+  # A name no repository carries fails identically on every mirror and
+  # aborts each bulk retry; drop those (named) before they can sink the
+  # rest -- mirror switching is for fetch failures, not missing names.
+  local _avail="" _unavail="" _pkg
+  for _pkg in $pkgs; do
+    if _tnx_package_available "$_pkg"; then _avail="$_avail $_pkg"; else _unavail="$_unavail $_pkg"; fi
+  done
+  [ -z "$_unavail" ] || tnx_warn "Not available in the Termux repositories, skipping:$_unavail"
+  pkgs="${_avail# }"
+  [ -n "$pkgs" ] || return 1
 
   tnx_termux_pkg install -y $apt_force $pkgs && return 0
 
@@ -3698,16 +3714,27 @@ tnx_phase_native_gui() {
   local selected="${1:-0}"
   [ "$selected" = 1 ] || { tnx_info "Native GUI not selected; skipping."; return 0; }
   local -a missing=() apps=() todo=() failed=()
-  local app installed
+  local app installed native_deps_failed=0 still_missing=""
   mapfile -t missing < <(tnx_native_gui_missing_packages)
   if [ "${#missing[@]}" -eq 0 ]; then
     tnx_ok "Native GUI host dependencies already installed."
   else
     tnx_spin_run "Install native GUI host dependencies" \
-      tnx_native_gui_install_packages "${missing[@]}" || {
-      tnx_fail "Could not install native GUI host dependencies."
+      tnx_native_gui_install_packages "${missing[@]}" || native_deps_failed=1
+    # Judge by what the desktop needs to launch, not by one refused
+    # package: a single unavailable name must not skip the About shadow
+    # and program installs below, nor bounce the user into a `tx gui`
+    # prompt for packages that did land.
+    local b
+    for b in startxfce4 xfwm4 xfdesktop termux-x11; do
+      tnx_has_cmd "$b" || still_missing="$still_missing $b"
+    done
+    if [ -n "$still_missing" ]; then
+      tnx_fail "Could not install native GUI host dependencies; still missing:$still_missing"
       return 1
-    }
+    fi
+    [ "$native_deps_failed" -eq 0 ] ||
+      tnx_warn "Some native GUI packages could not be installed; the desktop essentials are present. tx gui will offer the rest again."
     tnx_ok "Native GUI host dependencies installed. Open it with: tx gui"
   fi
   # The upstream About dialog cannot name the GPU on Termux:X11; the

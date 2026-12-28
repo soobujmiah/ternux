@@ -493,8 +493,8 @@ doctor`/`tx gpu` যেই হোস্ট `Vulkan` পরীক্ষা (`tnx_
 `xfce4-about` `Termux:X11`-এ `GPU` চিনতে পারে না (এর `GL` পরীক্ষা খালি ফেরে)
 এবং `GPU: Unknown` দেখাত, তাই `tx gui` সেই বাইনারিটি ছায়া দিয়ে `Ternux`
 ডায়ালগ বসায় যা একই ক্ষেত্রগুলো চলমান সিস্টেম থেকে পড়ে — `GPU` সহ, `glxinfo`
-থাকলে তা থেকে (হোস্ট প্যাকেজ সেট ও নেটিভ-`GUI` প্রস্তাবে এখন `mesa-utils`
-আছে), নাহলে `vulkaninfo` থেকে। আপস্ট্রিম বাইনারি `xfce4-about.real` হিসেবে
+থাকলে তা থেকে (হোস্ট প্যাকেজ সেট ও নেটিভ-`GUI` প্রস্তাবে এখন `mesa-demos`
+আছে — `glxinfo` টুলের `Termux` নাম; `mesa-utils` গেস্টের নাম), নাহলে `vulkaninfo` থেকে। আপস্ট্রিম বাইনারি `xfce4-about.real` হিসেবে
 থাকে; `TERNUX_XFCE_ABOUT_REAL=1` সেট করলে সেটিই চলে।
 
 এর জন্য `Python 3`, `GTK3 Python` বাইন্ডিং (`pkg install pygobject gtk3`),

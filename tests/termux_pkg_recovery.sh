@@ -162,7 +162,7 @@ printf 'PASS: a rate-limited mirror is switched away from automatically and the 
 # fetched, so every bulk retry fails together and nothing lands -- the
 # device shape behind "Still missing after install: proot-distro
 # pulseaudio". The installer must fall back to one-by-one installs:
-# mesa-utils stays unavailable (named, not fatal) while the essentials
+# mesa-demos stays unavailable (named, not fatal) while the essentials
 # land and the phase succeeds.
 : > "$LOG"
 mkdir -p "$TMP/fakebin"
@@ -172,6 +172,7 @@ chmod +x "$TMP/fakebin/apt-get"
 unset -f pulseaudio proot-distro setsid
 hash -r
 _tnx_switch_mirror() { return 1; }
+_tnx_package_available() { return 0; }
 dpkg() { return 0; }
 _tnx_host_download_tools_smoke() { return 0; }
 tnx_termux_pkg() {
@@ -179,7 +180,7 @@ tnx_termux_pkg() {
   case "$1" in
     install)
       case " $* " in *" pulseaudio "*" proot-distro "*) return 1 ;; esac
-      case " $* " in *" mesa-utils "*) return 1 ;; esac
+      case " $* " in *" mesa-demos "*) return 1 ;; esac
       local last="${@: -1}"
       printf '#!/bin/sh\nexit 0\n' > "$TMP/fakebin/$last"
       chmod +x "$TMP/fakebin/$last"
@@ -193,7 +194,7 @@ tnx_termux_pkg() {
 }
 tnx_phase_packages auto > "$TMP/per-package-out" 2>&1
 grep -q 'installing Termux packages one by one' "$TMP/per-package-out"
-grep -q 'could not be installed:.*mesa-utils' "$TMP/per-package-out"
+grep -q 'could not be installed:.*mesa-demos' "$TMP/per-package-out"
 grep -q '^pkg:install .*virglrenderer-android' "$LOG"
 grep -Eq '^pkg:install .* pulseaudio$' "$LOG"
 grep -Eq '^pkg:install .* proot-distro$' "$LOG"
@@ -232,6 +233,25 @@ grep -q 'Missing required tools installed on individual retry' "$TMP/heal-out"
 grep -Eq '^pkg:install .* pulseaudio$' "$LOG"
 grep -q 'Base packages installed and verified' "$TMP/heal-out"
 printf 'PASS: a required binary missing after successful transactions is installed by the final verification retry\n'
+
+# A package name that no repository carries fails identically on every
+# mirror, so switching mirrors over it is pure waste (a device log showed
+# four mirror switches burned on 'mesa-utils', which Termux does not
+# publish at all). Unavailable names are detected from the index up
+# front, named, and skipped -- with zero mirror-switch attempts.
+: > "$LOG"
+_tnx_switch_mirror() { printf 'switch\n' >> "$LOG"; return 1; }
+_tnx_package_available() { [ "$1" != mesa-demos ]; }
+tnx_termux_pkg() {
+  printf 'pkg:%s\n' "$*" >> "$LOG"
+  return 0
+}
+tnx_phase_packages auto > "$TMP/filter-out" 2>&1
+grep -q 'Not available in the Termux repositories, skipping: mesa-demos' "$TMP/filter-out"
+! grep -q '^switch$' "$LOG"
+! grep -Eq '^pkg:install .* mesa-demos' "$LOG"
+grep -q 'Base packages installed and verified' "$TMP/filter-out"
+printf 'PASS: a package missing from every index is skipped by name without mirror-switch churn\n'
 
 # A user with an already-installed Ternux host CLI must be able to repair the
 # exact curl/OpenSSL mismatch without first relying on the broken curl binary.

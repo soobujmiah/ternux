@@ -434,8 +434,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -539,6 +539,26 @@ fail. If a tool is *still* missing afterwards, check the named package
 in the full log (`$TERNUX_LOG_FILE`), install it directly
 (`pkg install proot-distro pulseaudio`), and resume with
 `ternux install --resume`.
+
+## E: Unable to locate package mesa-utils — on the Termux host
+
+**Symptom:** installs repeatedly fail with
+`E: Unable to locate package mesa-utils`, the installer keeps switching
+mirrors, and afterwards `tx gui` asks to install packages that were
+supposedly installed already.
+
+**Cause:** there is no `mesa-utils` package in the Termux repositories —
+that is the Debian guest's name for these tools. On the Termux host,
+`glxinfo`/`glxgears`/`eglinfo` ship in `mesa-demos` from the x11
+repository. A name missing from every index fails identically on every
+mirror, so no mirror switch (and no VPN) can ever fix it; it only
+burned time and aborted the bulk transactions around it.
+
+**Fix:** current installers ask for `mesa-demos` on the host and check
+index availability before installing: unavailable names are skipped
+with a warning instead of aborting the transaction, and the native GUI
+phase judges by the session binaries it actually needs. On an older
+install, run `pkg install mesa-demos` by hand and resume.
 
 ## apt failures
 

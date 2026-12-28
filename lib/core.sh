@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.0"
+TERNUX_VERSION="3.6.3"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="c041662fff8c400a43754846683790595f94ec2f"
-TERNUX_SOURCE_SHA256="9170c81b4ec7e74e7a454990f97ac05b83b6948a859d17a10e0ec2b02d440b62"
-TERNUX_GUEST_CLI_SHA256="237312737d4bf22b2f211463b37164f16d2664c6975bb71746fed000aa216ae1"
+TERNUX_SOURCE_COMMIT="1828a8da0a5e7c041c476094c35397affc8131e6"
+TERNUX_SOURCE_SHA256="78a47403f6c46a84147957e91fc6361d7694be9ef5c85b2f4ffaa368f18a354d"
+TERNUX_GUEST_CLI_SHA256="ad6dc487860718ab91866319e6a648d5cc3ab16766779739483ce92ed3dd9858"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -861,9 +861,10 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
   # Host glxinfo is how `tx info`/`tx doctor` (and system-information
-  # dialogs) name the renderer the native desktop is actually using;
-  # guests already ship mesa-utils, the host core set did not.
-  tnx_has_cmd glxinfo || echo mesa-utils
+  # dialogs) name the renderer the native desktop is actually using.
+  # Termux calls the glxinfo package mesa-demos (x11 repo); mesa-utils is
+  # the Debian guest's name for the same tools and does not exist here.
+  tnx_has_cmd glxinfo || echo mesa-demos
   # The native desktop always takes the Zink/Turnip route on Adreno (see
   # tnx_cmd_gui), so on such a device the host Freedreno Vulkan ICD and a
   # vulkaninfo are named whenever they are missing -- regardless of the
@@ -880,10 +881,42 @@ tnx_native_gui_missing_packages() {
   fi
 }
 
+# Can apt's own resolver locate this package name, including through a
+# virtual Provides (xterm -> aterm on Termux)? A name absent from every
+# index ("Unable to locate package") fails identically on every mirror --
+# switching mirrors can never fix it, and inside a bulk transaction it
+# aborts the packages that would have installed fine. Fail open when apt
+# or its index is unavailable and let the real install judge then.
+_tnx_package_available() {
+  command -v apt-get >/dev/null 2>&1 && command -v apt-cache >/dev/null 2>&1 || return 0
+  [ -n "$(apt-cache pkgnames 2>/dev/null | head -n 1)" ] || return 0
+  local out
+  out="$(apt-get -s install -y "$1" 2>&1)" && return 0
+  case "$out" in *"Unable to locate package"*) return 1 ;; esac
+  return 0
+}
+
 # x11-repo carries everything above except python and pygobject; a clean Termux
-# without it answers "Unable to locate package".
+# without it answers "Unable to locate package". Names no repository carries
+# are skipped by name; a failed bulk transaction is retried package by
+# package, so one bad name cannot cost the rest. Non-zero when any requested
+# package could not be installed.
 tnx_native_gui_install_packages() {
-  tnx_termux_pkg install -y x11-repo && tnx_termux_pkg install -y "$@"
+  local -a pkgs=() skipped=() failed=()
+  local pkg
+  for pkg in "$@"; do
+    if _tnx_package_available "$pkg"; then pkgs+=("$pkg"); else skipped+=("$pkg"); fi
+  done
+  [ "${#skipped[@]}" -eq 0 ] || tnx_warn "Not available in the Termux repositories, skipping: ${skipped[*]}"
+  tnx_termux_pkg install -y x11-repo ||
+    tnx_warn "Could not enable the X11 repository; packages from it may be unavailable."
+  [ "${#pkgs[@]}" -gt 0 ] || return 1
+  if tnx_termux_pkg install -y "${pkgs[@]}"; then return 0; fi
+  for pkg in "${pkgs[@]}"; do
+    tnx_termux_pkg install -y "$pkg" || failed+=("$pkg")
+  done
+  [ "${#failed[@]}" -eq 0 ] || tnx_warn "Could not install: ${failed[*]}"
+  [ "${#failed[@]}" -eq 0 ]
 }
 
 # The upstream xfce4-about dialog cannot name the GPU on Termux:X11 (its

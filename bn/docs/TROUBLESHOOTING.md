@@ -393,8 +393,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -494,6 +494,24 @@ apt অপারেশনে `--force-confold --force-confdef` দেয় এ�
 বসায়। এরপরও কোনো টুল না বসলে পূর্ণ লগে (`$TERNUX_LOG_FILE`) নাম-ধরা প্যাকেজটি
 দেখুন, সরাসরি বসান (`pkg install proot-distro pulseaudio`), তারপর
 `ternux install --resume` চালান।
+
+<h2 id="unable-to-locate-mesa-utils">`E: Unable to locate package mesa-utils` — `Termux` হোস্টে</h2>
+
+**লক্ষণ:** ইনস্টল বারবার
+`E: Unable to locate package mesa-utils` দিয়ে ব্যর্থ হয়, ইনস্টলার বারবার
+মিরর বদলায়, আর পরে `tx gui` আগে-বসানো বলে মনে হওয়া প্যাকেজগুলোই আবার
+বসাতে চায়।
+
+**কারণ:** `Termux` রিপোজিটরিতে `mesa-utils` প্যাকেজ নেই — এটি `Debian` গেস্টে
+এই টুলগুলোর নাম। `Termux` হোস্টে `glxinfo`/`glxgears`/`eglinfo` আসে `x11`
+রিপোজিটরির `mesa-demos` থেকে। প্রতিটি ইনডেক্সে অনুপস্থিত নাম সব মিররে একইভাবে
+ব্যর্থ হয়, তাই কোনো মিরর বদল (বা ভিপিএন) এটা ঠিক করতে পারে না; শুধু সময়
+নষ্ট হয় আর আশেপাশের বাল্ক লেনদেন বাতিল হয়।
+
+**সমাধান:** বর্তমান ইনস্টলার হোস্টে `mesa-demos` চায় এবং বসানোর আগে ইনডেক্সে
+আছে কি না দেখে: পাওয়া-যায়-না এমন নাম সতর্কবার্তা দিয়ে বাদ দেয়, লেনদেন
+বাতিল করে না; আর নেটিভ `GUI` ধাপ বিচার করে সেশন বাইনারি আসলে আছে কি না
+দিয়ে। পুরনো ইনস্টলে হাতে `pkg install mesa-demos` চালিয়ে আবার শুরু করুন।
 
 <h2 id="apt-failures">apt ব্যর্থতা</h2>
 
