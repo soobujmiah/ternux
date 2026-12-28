@@ -54,17 +54,22 @@ done
 printf '%s\n' "$$" > "$lock_dir/pid" 2>/dev/null || true
 trap 'rm -rf "$lock_dir" 2>/dev/null || true' EXIT
 stop_session_daemons() {
-  for pid in $(pgrep -x ibus-daemon 2>/dev/null || true); do
-    proc_env="/proc/$pid/environ"
-    [ -r "$proc_env" ] || continue
-    daemon_home=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^HOME=//p' | head -n 1)
-    daemon_display=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^DISPLAY=//p' | head -n 1)
-    # Compare screen-less: a daemon spawned before this normalization
-    # (DISPLAY=:0.0) is still this session's daemon, not a stranger's.
-    daemon_display=$(printf '%s' "$daemon_display" | sed 's/\.[0-9][0-9]*$//')
-    if [ "$daemon_home" = "$HOME" ] && [ "$daemon_display" = "$DISPLAY" ]; then
-      kill "$pid" 2>/dev/null || true
-    fi
+  # The daemon and its gtk3 panel UI both belong to this session; a
+  # stale UI beside a replacement daemon would keep talking to the
+  # dead one (ensure_panel_ui starts a fresh UI after a respawn).
+  for proc_name in ibus-daemon ibus-ui-gtk3; do
+    for pid in $(pgrep -x "$proc_name" 2>/dev/null || true); do
+      proc_env="/proc/$pid/environ"
+      [ -r "$proc_env" ] || continue
+      daemon_home=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^HOME=//p' | head -n 1)
+      daemon_display=$(tr '\000' '\n' < "$proc_env" | sed -n 's/^DISPLAY=//p' | head -n 1)
+      # Compare screen-less: a daemon spawned before this normalization
+      # (DISPLAY=:0.0) is still this session's daemon, not a stranger's.
+      daemon_display=$(printf '%s' "$daemon_display" | sed 's/\.[0-9][0-9]*$//')
+      if [ "$daemon_home" = "$HOME" ] && [ "$daemon_display" = "$DISPLAY" ]; then
+        kill "$pid" 2>/dev/null || true
+      fi
+    done
   done
 }
 daemon_healthy() {
@@ -100,6 +105,36 @@ ensure_global_engine() {
   case "$current_engine" in
     ''|*'No engine'*) timeout 10 ibus engine xkb:us::eng >/dev/null 2>&1 || true ;;
   esac
+}
+panel_ui_bin() {
+  _ui_bin=$(command -v ibus-ui-gtk3 2>/dev/null || true)
+  if [ -n "$_ui_bin" ]; then printf '%s\n' "$_ui_bin"; return 0; fi
+  for _ui_cand in "${PREFIX:-/data/data/com.termux/files/usr}/lib/ibus/ibus-ui-gtk3" \
+                  "${PREFIX:-/data/data/com.termux/files/usr}/libexec/ibus-ui-gtk3" \
+                  /usr/lib/ibus/ibus-ui-gtk3 /usr/libexec/ibus-ui-gtk3 \
+                  /usr/lib/aarch64-linux-gnu/ibus-ui-gtk3; do
+    if [ -x "$_ui_cand" ]; then printf '%s\n' "$_ui_cand"; return 0; fi
+  done
+  return 1
+}
+ensure_panel_ui() {
+  # Switching worked on device while the tray button stayed invisible:
+  # a daemon alone does not bring up the gtk3 panel UI on every build,
+  # and without it there is no tray icon or on-screen language button.
+  # Start it once per session when present; the pgrep guard keeps
+  # repeated init runs from stacking copies. The watchdog re-checks
+  # this too, since the UI can be LMK-killed independently.
+  pgrep -x ibus-ui-gtk3 >/dev/null 2>&1 && return 0
+  _ui_bin=$(panel_ui_bin) || return 0
+  mkdir -p "$HOME/.cache/ternux" 2>/dev/null || true
+  _ui_log="$HOME/.cache/ternux/ibus-ui-gtk3.log"
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
+  elif command -v nohup >/dev/null 2>&1; then
+    nohup "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
+  else
+    "$_ui_bin" >>"$_ui_log" 2>&1 </dev/null &
+  fi
 }
 record_diagnostics() {
   # Leave evidence of what the daemon actually loaded: the next "no tray
@@ -150,6 +185,7 @@ echo "[INFO] settings applied; starting the daemon" >&2
 # which reset typing to English on every watchdog cycle.
 if daemon_healthy; then
   ensure_global_engine
+  ensure_panel_ui
   echo "[INFO] IBus session ready (display $DISPLAY)" >&2
   record_diagnostics
   exit 0
@@ -168,5 +204,6 @@ if ! wait_for_socket; then
   if ! wait_for_socket; then echo "[WARN] IBus remains unavailable; keyboard switching may not work." >&2; record_diagnostics; cat "$ibus_log" >&2 2>/dev/null || true; exit 1; fi
 fi
 ensure_global_engine
+ensure_panel_ui
 echo "[INFO] IBus session ready (display $DISPLAY)" >&2
 record_diagnostics

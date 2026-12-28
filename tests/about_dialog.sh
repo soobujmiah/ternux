@@ -131,6 +131,58 @@ assert m.gpu_name(timeout=10) == "Adreno (TM) 825 (Turnip)"
 ' _ "$ROOT" || { echo "tx info human-format fallback must name the GPU" >&2; exit 1; }
 rm -f "$TMP/fakebin/tx"
 
+# tx-info fallback must replicate doctor's context: no DISPLAY of its
+# own (the guest-display probe branch), not the native session's :0.
+cat > "$TMP/fakebin/tx" <<'EOF'
+#!/bin/sh
+if [ -n "${DISPLAY:-}" ]; then printf '{"renderer":"unknown"}\n'; else printf '{"renderer":"Adreno (TM) 825 (Turnip)"}\n'; fi
+EOF
+chmod +x "$TMP/fakebin/tx"
+DISPLAY=:0 PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert m.gpu_name(timeout=10) == "Adreno (TM) 825 (Turnip)", m.gpu_name(timeout=10)
+' _ "$ROOT" || { echo "tx info fallback must drop DISPLAY (doctor branch)" >&2; exit 1; }
+rm -f "$TMP/fakebin/tx"
+
+# KGSL gpu_model read doctor's way (cat) when a plain open yields
+# nothing, and named the way doctor names it.
+cat > "$TMP/fakebin/cat" <<'EOF'
+#!/bin/sh
+case "$1" in
+  *gpu_model) echo Adreno825 ;;
+  *) exec /bin/cat "$@" ;;
+esac
+EOF
+chmod +x "$TMP/fakebin/cat"
+env -u DISPLAY PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m._read = lambda path: ""
+assert m.gpu_name(timeout=10) == "Adreno (Adreno825)", m.gpu_name(timeout=10)
+' _ "$ROOT" || { echo "KGSL cat fallback must name the GPU" >&2; exit 1; }
+rm -f "$TMP/fakebin/cat"
+
+# getprop vendor spellings beyond exactly "adreno".
+cat > "$TMP/fakebin/getprop" <<'EOF'
+#!/bin/sh
+case "$1" in
+  ro.hardware.vulkan) echo qcom ;;
+  *) echo "" ;;
+esac
+EOF
+chmod +x "$TMP/fakebin/getprop"
+env -u DISPLAY PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+diag = []
+assert m.gpu_name(timeout=10, diag=diag) == "Adreno", diag
+' _ "$ROOT" || { echo "getprop qcom spelling must name Adreno" >&2; exit 1; }
+rm -f "$TMP/fakebin/getprop"
+
 # The shadow itself: upstream kept, wrapper installed, idempotent, bypassed
 # by env, and re-applied after a package upgrade restores the real binary.
 cp "$ROOT/lib/ternux-about.py" "$PREFIX/lib/ternux/ternux-about.py"
