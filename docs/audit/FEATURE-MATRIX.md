@@ -36,6 +36,12 @@ Adreno 825) supersedes the November evidence boundaries in these rows:
   named and judged by final verification, the TUR repository is optional
   and separate, and tapping Allow in Android's permission dialog now
   continues the installation by itself. Device recheck pending.
+- A later device session hit a mirror answering the speed probe but
+  returning HTTP 429 to the real `pkg update` ("repository is not
+  signed"). The packages phase now remembers every mirror that fails it
+  during the run, switches to the next measured mirror and retries with
+  backoff — automatically, with no VPN or manual `termux-change-repo`
+  needed. Device recheck pending.
 - Implemented since the November snapshot (see IMPLEMENTATION-STATUS for
   boundaries): the GTK, terminal and browser manager clients over the
   shared 89-operation catalog with durable guest jobs; password mode with

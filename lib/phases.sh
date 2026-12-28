@@ -179,6 +179,10 @@ tnx_phase_preflight() {
 # termux-change-repo. A short
 # Packages.gz transfer gives a useful throughput sample without downloading
 # the whole index; an optional excluded URL is used after a mirror failure.
+# Mirrors that failed this run (typically HTTP 429 rate limiting, which a
+# small probe may not see) are remembered in memory only and never
+# re-picked until the next install re-measures from scratch.
+_TNX_BAD_MIRRORS=()
 _tnx_select_fastest_mirror() {
   local sfile="${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list"
   [ -f "$sfile" ] && command -v curl >/dev/null 2>&1 || return 1
@@ -199,7 +203,7 @@ _tnx_select_fastest_mirror() {
   [ ${#mirrors[@]} -gt 0 ] || return 1
   probe_dir="$(mktemp -d "${TMPDIR:-/tmp}/ternux-mirror-probe.XXXXXX")" || return 1
   for mirror in "${mirrors[@]}"; do
-    [ "$mirror" != "$exclude" ] || continue
+    case " $exclude " in *" $mirror "*) continue ;; esac
     (result="$(curl -LsS --connect-timeout 3 --max-time 8 --range 0-262143 -o /dev/null -w '%{http_code} %{speed_download}' \
       "$mirror/dists/stable/main/binary-$arch/Packages.gz" 2>/dev/null)" && printf '%s' "$result" || printf '000 0') > "$probe_dir/$idx" &
     probe_pids+=("$!")
@@ -212,7 +216,7 @@ _tnx_select_fastest_mirror() {
   for pid in "${probe_pids[@]}"; do wait "$pid" 2>/dev/null || true; done
   idx=0
   for mirror in "${mirrors[@]}"; do
-    [ "$mirror" != "$exclude" ] || continue
+    case " $exclude " in *" $mirror "*) continue ;; esac
     result="$(cat "$probe_dir/$idx" 2>/dev/null || true)"
     idx=$((idx + 1))
     read -r code speed <<< "$result"
@@ -242,7 +246,35 @@ _tnx_switch_mirror() {
   local sfile="${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list" current
   [ -f "$sfile" ] || return 1
   current="$(awk '$1 == "deb" && $3 == "stable" && $4 == "main" {print $2; exit}' "$sfile")"
-  _tnx_select_fastest_mirror "$current"
+  # Remember every mirror that failed us during this run: a fresh speed
+  # probe would happily re-pick a rate-limiting mirror (HTTP 429) whose
+  # small probe still answers, while the real update keeps failing.
+  case " ${_TNX_BAD_MIRRORS[*]} " in
+    *" $current "*) ;;
+    *) [ -n "$current" ] && _TNX_BAD_MIRRORS+=("$current") ;;
+  esac
+  _tnx_select_fastest_mirror "${_TNX_BAD_MIRRORS[*]}"
+}
+
+# Run a package-manager command, and when it fails (a 429-ing mirror, a
+# fetch error, a disabled repository), switch to the next measured mirror
+# and retry there, with a short backoff that also rides out a rate-limit
+# window. Bounded by the attempt count; returns the last status. This is
+# the automatic recovery a user otherwise has to do by hand with
+# termux-change-repo -- or a VPN, which must never be required.
+_tnx_retry_with_mirror_switch() {
+  local attempts="${1:-3}" attempt rc=0
+  shift
+  for attempt in $(seq 1 "$attempts"); do
+    rc=0
+    "$@" || rc=$?
+    [ "$rc" -eq 0 ] && return 0
+    [ "$attempt" -lt "$attempts" ] || break
+    _tnx_switch_mirror || break
+    tnx_warn "Switched to the next Termux mirror after a failed fetch; retrying (attempt $attempt of $attempts)."
+    sleep $((attempt * 2))
+  done
+  return "$rc"
 }
 
 # Helper to install core Termux tools with automatic mirror fallback
@@ -277,10 +309,13 @@ _tnx_install_core_packages() {
   # Retry with refresh and fix-missing on the current repository first
   LD_LIBRARY_PATH= apt-get update -y && tnx_termux_pkg install -y --fix-missing $apt_force $pkgs && return 0
 
-  # Automatic mirror fallback: switch to verified alternate mirrors if 404 occurs
+  # Automatic mirror fallback: a mirror can start rate-limiting (HTTP
+  # 429) mid-install; switch away from it (remembered for this run) and
+  # refresh + retry there instead of losing the whole transaction.
   if _tnx_switch_mirror; then
     tnx_warn "Repository mirror failed; switched to an alternate mirror and retrying..."
-    tnx_termux_pkg update -y $apt_force && tnx_termux_pkg install -y $apt_force $pkgs && return 0
+    _tnx_retry_with_mirror_switch 3 tnx_termux_pkg update -y $apt_force &&
+      _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $apt_force $pkgs && return 0
   fi
 
   return 1
@@ -301,7 +336,7 @@ _tnx_host_curl_smoke() {
 
 _tnx_repair_termux_package_stack() {
   local apt_force="$1"
-  tnx_spin_run "Refresh Termux repositories with apt-get" tnx_termux_apt_get update -y $apt_force || return 1
+  tnx_spin_run "Refresh Termux repositories with apt-get" _tnx_retry_with_mirror_switch 3 tnx_termux_apt_get update -y $apt_force || return 1
   tnx_spin_run "Repair Termux packages with full-upgrade" tnx_termux_apt_get full-upgrade -y $apt_force || return 1
   if ! _tnx_host_curl_smoke; then
     tnx_warn "curl is missing or still cannot start after full-upgrade; reinstalling it with apt-get."
@@ -327,22 +362,24 @@ tnx_phase_packages() {
   # Android shared storage permission is requested only when the user runs
   # `ternux storage grant DIRECTORY`; setup itself does not expose user files.
 
-  if ! tnx_spin_run "Refresh Termux repositories" tnx_termux_pkg update -y $APT_FORCE; then
-    if _tnx_switch_mirror && tnx_spin_run "Retry with the next fastest Termux mirror" tnx_termux_pkg update -y $APT_FORCE; then
-      tnx_ok "Termux package metadata refreshed after switching mirrors."
+  # A mirror can answer the speed probe and still fail the real update
+  # (HTTP 429 rate limiting is the usual shape). Retry across mirrors --
+  # each failed one is remembered for this run -- before falling back to
+  # the apt-get repair stack below.
+  if tnx_spin_run "Refresh Termux repositories" _tnx_retry_with_mirror_switch 4 tnx_termux_pkg update -y $APT_FORCE; then
+    :
+  else
+    tnx_warn "pkg update failed on every measured mirror; pkg depends on curl, so repairing the complete Termux package set through apt-get."
+    if _tnx_repair_termux_package_stack "$APT_FORCE"; then
+      package_stack_repaired=1
     else
-      tnx_warn "pkg update failed; pkg depends on curl, so repairing the complete Termux package set through apt-get."
-      if _tnx_repair_termux_package_stack "$APT_FORCE"; then
-        package_stack_repaired=1
-      else
-        rc=1
-      fi
+      rc=1
     fi
   fi
 
   if [ "$rc" -eq 0 ] && [ "$package_stack_repaired" -eq 0 ] &&
      ! tnx_spin_run "Upgrade installed Termux packages" tnx_termux_pkg upgrade -y $APT_FORCE; then
-    if _tnx_switch_mirror && tnx_spin_run "Retry upgrade with the next fastest Termux mirror" tnx_termux_pkg upgrade -y $APT_FORCE; then
+    if tnx_spin_run "Retry upgrade with the next fastest Termux mirror" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg upgrade -y $APT_FORCE; then
       tnx_ok "Termux packages upgraded after switching mirrors."
     else
       tnx_warn "pkg upgrade failed; repairing the complete Termux package set with apt-get full-upgrade."
@@ -367,13 +404,8 @@ tnx_phase_packages() {
     tnx_fail "Termux package recovery failed (${failed_steps:-repository refresh}); curl cannot start, so no further pkg operations were attempted. Full log: $TERNUX_LOG_FILE -- fix the error there, then run 'ternux install --resume'."
     return 1
   fi
-  if ! tnx_spin_run "Enable the X11 repository" tnx_termux_pkg install -y $APT_FORCE x11-repo; then
-    if _tnx_switch_mirror && tnx_spin_run "Retry the X11 repository with the next fastest mirror" tnx_termux_pkg install -y $APT_FORCE x11-repo; then
-      tnx_ok "X11 repository enabled after switching mirrors."
-    else
-      rc=1; failed_steps="${failed_steps:+$failed_steps; }X11 repository"
-    fi
-  fi
+  tnx_spin_run "Enable the X11 repository" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE x11-repo ||
+    { rc=1; failed_steps="${failed_steps:+$failed_steps; }X11 repository"; }
   # TUR carries only optional extras (the mfac-mesa build `tx gui` may use
   # opportunistically). Bundling it with x11-repo in one transaction meant
   # a down TUR mirror failed the whole phase -- silently, at its final

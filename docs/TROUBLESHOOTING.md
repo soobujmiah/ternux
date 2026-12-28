@@ -497,6 +497,26 @@ manual installs or older versions.
 
 ---
 
+## pkg update fails with 429 — "repository is not signed"
+
+**Symptom:** `pkg update` (or the installer's packages phase) fails with
+`429 Too Many Requests` on a mirror's `InRelease`, followed by
+`E: The repository ... is not signed` and `repository is disabled now`.
+
+**Cause:** the selected mirror is rate-limiting this device right now. A
+small speed probe can still succeed on such a mirror, so selecting by
+speed alone can pick it; the real index fetch is what gets refused. It is
+a transient, per-mirror condition — not a broken device, keyring, or
+installation.
+
+**Fix:** none needed by hand during installation. The packages phase
+treats a failed fetch as that mirror's failure, remembers it for the rest
+of the run, switches to the next measured mirror, and retries with a
+short backoff. Re-run `ternux install --resume` and let it switch. A VPN
+would also change the rate-limit bucket, but it must never be required:
+if indexes still cannot be refreshed after switching, run
+`termux-change-repo`, pick a different mirror by hand, and resume.
+
 ## apt failures
 
 **Symptom:** an `apt install` group fails because one package name is missing
