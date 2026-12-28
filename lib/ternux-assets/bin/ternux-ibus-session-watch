@@ -15,6 +15,11 @@ set -u
 bin_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 init="$bin_dir/ternux-ibus-session-init"
 : "${DISPLAY:=:0}"
+# Same screen-less identity the init uses: autostart children can arrive
+# with DISPLAY=:0.0 while the daemon lives on :0, and a watcher that
+# checks the :0.0 socket sees nothing there and fights the session.
+DISPLAY=$(printf '%s' "$DISPLAY" | sed 's/\.[0-9][0-9]*$//')
+export DISPLAY
 prefix="/data/data/com.termux/files/usr"
 case "$bin_dir" in */bin) prefix="$(dirname "$bin_dir")" ;; esac
 display_key=$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g')
@@ -24,7 +29,7 @@ mkdir -p "$(dirname "$log")" 2>/dev/null || true
 # Give the launcher wrapper's own init a head start before judging it.
 sleep 5
 while pgrep -x xfce4-session >/dev/null 2>&1; do
-  if ! IBUS_ADDRESS="unix:path=$socket" timeout 10 ibus list-engine 2>/dev/null | grep -q '^ibus-avro'; then
+  if ! IBUS_ADDRESS="unix:path=$socket" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^(ibus-avro|m17n:bn:avro-phonetic)'; then
     if [ -x "$init" ]; then
       "$init" >>"$log" 2>&1 || true
     fi

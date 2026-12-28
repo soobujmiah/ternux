@@ -258,13 +258,22 @@ _tnx_dr_host() {
   fi
   if [ -z "$_dr_ime_what" ]; then
     local _dr_ime_live=""
-    if [ -n "${DISPLAY:-}" ]; then
-      local _dr_ime_addr="${IBUS_ADDRESS:-unix:path=${PREFIX:-/data/data/com.termux/files/usr}/var/lib/ternux/runtime/ibus-$(printf '%s' "$DISPLAY" | sed 's/[^A-Za-z0-9_.-]/_/g').sock}"
-      if IBUS_ADDRESS="$_dr_ime_addr" timeout 10 ibus list-engine 2>/dev/null | grep -q '^ibus-avro'; then
+    # The daemon is due whenever this shell has a display OR a desktop
+    # session is running beside a display-less shell (the usual `tx doc`
+    # from Termux next to a live native desktop). The old check skipped
+    # the live query entirely without DISPLAY and reported a dead daemon
+    # as ready. Screen-less identity, matching the session init/watcher.
+    local _dr_ime_display="${DISPLAY:-:0}"
+    _dr_ime_display="$(printf '%s' "$_dr_ime_display" | sed 's/\.[0-9][0-9]*$//')"
+    local _dr_ime_key
+    _dr_ime_key="$(printf '%s' "$_dr_ime_display" | sed 's/[^A-Za-z0-9_.-]/_/g')"
+    local _dr_ime_addr="${IBUS_ADDRESS:-unix:path=${PREFIX:-/data/data/com.termux/files/usr}/var/lib/ternux/runtime/ibus-${_dr_ime_key}.sock}"
+    if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
+      if IBUS_ADDRESS="$_dr_ime_addr" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^(ibus-avro|m17n:bn:avro-phonetic)'; then
         _dr_ime_live="daemon running with Avro loaded"
       else
         _dr_ime_what="IBus daemon is not answering with Avro on this display"
-        _dr_ime_fix="Start the native desktop with tx gui; if it stays down, read ~/.cache/ternux/ibus-session-init.log"
+        _dr_ime_fix="Start the native desktop with tx gui; if it stays down, read ~/.cache/ternux/ibus-session-init.log and ~/.runtime/ibus-${_dr_ime_key}.log"
       fi
     else
       _dr_ime_live="packages and engine ready (start tx gui to run the daemon)"
