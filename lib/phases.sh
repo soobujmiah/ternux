@@ -3741,6 +3741,18 @@ tnx_phase_native_gui() {
   # native desktop gets Ternux's own (see tnx_install_native_about).
   tnx_install_native_about
 
+  # Bengali typing on the native desktop (Ctrl+Space toggles English and
+  # Avro, exactly like the guest desktops): the pinned Avro engine files
+  # plus the shared session helpers. A failure here is named, but it must
+  # not cost the desktop itself, so the phase continues either way.
+  if tnx_has_cmd ibus-daemon && tnx_has_cmd cjs; then
+    tnx_spin_run "Install Bengali (Avro) typing for the native desktop" \
+      tnx_install_host_avro ||
+      tnx_warn "Bengali typing was not installed; tx gui can retry it. The native desktop itself is unaffected."
+    tnx_install_host_ibus_assets ||
+      tnx_warn "Bengali typing session helpers could not be installed; tx gui will retry."
+  fi
+
   # The browser, the package manager and what the owner picked from the list.
   # One at a time: a program that this device cannot get must not cost the
   # others, nor the guest installed after this phase.

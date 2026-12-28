@@ -12,6 +12,14 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.4] — 2026-12-28
+
+- Bengali typing now works on the native desktop (`tx gui`), not only on the guests: `Ctrl+Space` toggles English and Avro phonetic, and typing Bengali words in Latin letters comes out dictionary-corrected Bengali. Termux ships `ibus` but no Avro engine package, so the native-GUI offer installs `ibus` and `cjs` (the JavaScript interpreter the engine runs on), and the installer file-copies a checksum-pinned snapshot of the maintained sarim/ibus-avro engine with this device's real `$PREFIX`, the same per-session IBus startup and XFCE `Ctrl+Space` shortcut the guest desktops use. Declining the offer still starts the desktop in English, and `tx gui` says so at launch.
+
+- Fix the native desktop's About dialog opening nothing: a field-name typo in its system rows (`platform.uname` has no `sysname`) raised before the window was ever shown, indistinguishable from a dead click. The dialog now builds its rows correctly, shows its window at once — the `glxinfo`/`vulkaninfo` GPU probe fills the System tab after the first show instead of delaying it by seconds — and, if GTK construction ever fails, logs the traceback under `~/.cache/ternux/ternux-about-error.log` and still shows an About window (the upstream `xfce4-about.real`, or the text rows) instead of nothing.
+
+- The native desktop's program list was re-verified against Termux's repositories: all 41 offered packages exist and none is excluded on aarch64 (Chromium and Code-OSS exclude only `i686`). The terminal entry's `xterm` is satisfied by `aterm`, which provides `xterm` and installs the `$PREFIX/bin/xterm` launcher the desktop menu uses.
+
 ## [3.6.3] — 2026-12-28
 
 - The host `glxinfo` package is `mesa-demos`, not `mesa-utils`: Termux does not publish `mesa-utils` (that is the Debian guest's name), so every mirror failed that name identically, mirror-switch retries burned time on it, and the transactions around it aborted — the native GUI phase failed and `tx gui` re-asked for its packages at launch. Host package installs now check index availability first (including virtual Provides) and skip unavailable names by name; the native GUI install falls back package by package, and its phase judges by the session binaries it needs.

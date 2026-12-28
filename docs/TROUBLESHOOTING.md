@@ -154,6 +154,25 @@ zoom behavior if they support it. App-specific key bindings can differ.
 
 ---
 
+## Bengali typing does not switch on the native desktop
+
+`Ctrl+Space` should toggle English and Avro on `tx gui` exactly like on the
+guest desktops. If nothing switches, the engine or its interpreter is
+missing — usually because the first-launch install offer was declined:
+
+```bash
+pkg install ibus cjs
+tx gui stop
+tx gui
+```
+
+Accepting the offer installs the pinned Avro engine files; declining
+leaves the desktop English-only, which `tx gui` says at launch. If
+switching works in some apps but not others, the app was probably started
+outside the desktop session (for example from a plain Termux terminal):
+launch it from the desktop's application menu so it inherits the session's
+input method. The guest desktops are unaffected either way.
+
 ## Black screen in Termux:X11
 
 **Symptom:** `tx start` runs, but Termux:X11 shows a black or empty window.

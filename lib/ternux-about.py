@@ -22,6 +22,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import traceback
 
 
 def parse_cpu_model(cpuinfo_text):
@@ -130,7 +132,7 @@ def _read(path):
         return ""
 
 
-def system_rows(gtk_version=""):
+def system_rows(gtk_version="", gpu=None):
     uname = platform.uname()
     machine_64 = uname.machine.lower() in (
         "aarch64", "arm64", "x86_64", "amd64", "ppc64", "ppc64le", "s390x",
@@ -143,7 +145,7 @@ def system_rows(gtk_version=""):
         windowing = "Unknown"
     return [
         ("Device", platform.node() or "Unknown"),
-        ("OS Name", f"{uname.sysname} {uname.release}".strip()),
+        ("OS Name", f"{uname.system} {uname.release}".strip()),
         ("OS Type", "64-bit" if machine_64 else "32-bit"),
         ("Distributor", parse_os_release_name(_read("/etc/os-release")) or "Unknown"),
         ("Xfce Version", xfce_version() or "Unknown"),
@@ -152,7 +154,7 @@ def system_rows(gtk_version=""):
         ("Windowing System", windowing),
         ("CPU", cpu_summary(_read("/proc/cpuinfo"), uname.machine)),
         ("Memory", memory_summary(_read("/proc/meminfo"))),
-        ("GPU", gpu_name()),
+        ("GPU", gpu_name() if gpu is None else gpu),
     ]
 
 
@@ -167,28 +169,30 @@ def _upstream_real():
     return ""
 
 
-def main(argv):
-    if "--version" in argv or "-v" in argv:
-        print(f"xfce4-about {xfce_version() or 'unknown'} (Ternux native-desktop dialog)")
-        return 0
-    if "--help" in argv or "-h" in argv:
-        print("Usage: xfce4-about [options]\n"
-              "Show the Xfce About dialog (Ternux native-desktop variant).\n"
-              "  -v, --version  Print the Xfce version and exit\n"
-              "  -h, --help     Print this help and exit")
-        return 0
+def _log_gui_failure(text):
     try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
-    except Exception:
-        real = _upstream_real()
-        if real:
-            os.execv(real, [real] + argv)
-        for label, value in system_rows():
-            print(f"{label}: {value}")
-        return 0
+        cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(
+            os.path.expanduser("~"), ".cache")
+        path = os.path.join(cache, "ternux", "ternux-about-error.log")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(text + "\n")
+    except OSError:
+        pass
 
+
+def _fallback(argv):
+    """GTK unavailable or the dialog failed to build: never leave the
+    user with no About window at all."""
+    real = _upstream_real()
+    if real:
+        os.execv(real, [real] + argv)
+    for label, value in system_rows():
+        print(f"{label}: {value}")
+    return 0
+
+
+def _run_gui(Gtk, GLib):
     gtk_version = f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}"
 
     window = Gtk.Window(title="About the Xfce Desktop Environment")
@@ -202,13 +206,19 @@ def main(argv):
     outer.pack_start(body, True, True, 0)
 
     icon = Gtk.Image()
-    for icon_name in ("org.xfce.about", "xfce4-about", "help-about"):
-        theme_icon = Gtk.IconTheme.get_default().lookup_icon(
-            icon_name, 64, Gtk.IconLookupFlags.USE_BUILTIN)
-        if theme_icon:
-            icon.set_from_pixbuf(theme_icon.load_icon(64, 0))
-            break
-    else:
+    icon_found = False
+    try:
+        theme = Gtk.IconTheme.get_default()
+        for icon_name in ("org.xfce.about", "xfce4-about", "help-about"):
+            theme_icon = theme.lookup_icon(
+                icon_name, 64, Gtk.IconLookupFlags.USE_BUILTIN)
+            if theme_icon:
+                icon.set_from_pixbuf(theme_icon.load_icon(64, 0))
+                icon_found = True
+                break
+    except Exception:
+        icon_found = False
+    if not icon_found:
         icon.set_from_icon_name("help-about", Gtk.IconSize.DIALOG)
     body.pack_start(icon, False, False, 0)
 
@@ -219,10 +229,15 @@ def main(argv):
         return Gtk.Label(label=text)
 
     # System tab: label column right-aligned, values beside it, exactly
-    # the fields (and order) the upstream dialog shows.
+    # the fields (and order) the upstream dialog shows. The GPU row starts
+    # as a placeholder filled in from a worker thread: glxinfo/vulkaninfo
+    # probes can take seconds on a phone, and the window must appear at
+    # once instead of looking like the click did nothing.
     grid = Gtk.Grid(row_spacing=5, column_spacing=12)
     grid.set_border_width(12)
-    for row, (label, value) in enumerate(system_rows(gtk_version)):
+    gpu_field = None
+    for row, (label, value) in enumerate(
+            system_rows(gtk_version, gpu="Detecting\u2026")):
         name = Gtk.Label(label=label)
         name.set_halign(Gtk.Align.END)
         name.set_line_wrap(False)
@@ -230,9 +245,25 @@ def main(argv):
         field.set_halign(Gtk.Align.START)
         field.set_line_wrap(False)
         field.set_selectable(True)
+        if label == "GPU":
+            gpu_field = field
         grid.attach(name, 0, row, 1, 1)
         grid.attach(field, 1, row, 1, 1)
     notebook.append_page(grid, tab_label("System"))
+
+    def _fill_gpu():
+        value = gpu_name()
+
+        def apply():
+            try:
+                gpu_field.set_text(value)
+            except Exception:
+                pass
+            return False
+
+        GLib.idle_add(apply)
+
+    threading.Thread(target=_fill_gpu, daemon=True).start()
 
     def text_page(text):
         label = Gtk.Label(label=text)
@@ -259,16 +290,16 @@ def main(argv):
         "Xfce is developed by a worldwide team of volunteers.\n\n"
         "The Xfce development team thanks every contributor who has "
         "reported bugs, suggested features, written documentation and "
-        "translations, and helped users — past and present — for making "
+        "translations, and helped users \u2014 past and present \u2014 for making "
         "Xfce what it is."), tab_label("Credits"))
 
     notebook.append_page(text_page(
-        "Copyright © The Xfce contributors.\n\n"
+        "Copyright \u00a9 The Xfce contributors.\n\n"
         "This program is free software: you can redistribute it and/or "
         "modify it under the terms of the GNU General Public License as "
         "published by the Free Software Foundation, either version 2 of "
         "the License, or (at your option) any later version.\n\n"
-        "Translations are copyright © their respective owners."), tab_label("Copyright"))
+        "Translations are copyright \u00a9 their respective owners."), tab_label("Copyright"))
 
     buttons = Gtk.HBox(spacing=8)
     outer.pack_start(buttons, False, False, 0)
@@ -292,6 +323,37 @@ def main(argv):
     window.show_all()
     Gtk.main()
     return 0
+
+
+def main(argv):
+    if "--version" in argv or "-v" in argv:
+        print(f"xfce4-about {xfce_version() or 'unknown'} (Ternux native-desktop dialog)")
+        return 0
+    if "--help" in argv or "-h" in argv:
+        print("Usage: xfce4-about [options]\n"
+              "Show the Xfce About dialog (Ternux native-desktop variant).\n"
+              "  -v, --version  Print the Xfce version and exit\n"
+              "  -h, --help     Print this help and exit")
+        return 0
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk, GLib
+        Gtk.init()
+    except Exception:
+        return _fallback(argv)
+    try:
+        return _run_gui(Gtk, GLib)
+    except Exception:
+        # A click that appears to do nothing is the worst possible
+        # failure here: log it for the next bug report and still show
+        # the user an About window (the upstream one).
+        _log_gui_failure(traceback.format_exc())
+        try:
+            return _fallback(argv)
+        except Exception:
+            _log_gui_failure(traceback.format_exc())
+            return 1
 
 
 if __name__ == "__main__":

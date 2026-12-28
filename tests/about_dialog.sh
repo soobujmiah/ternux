@@ -129,4 +129,61 @@ PATH="$TMP/fakebin:$PATH" bash -c '
   case "$out" in "llvmpipe"*) ;; *) echo "software-only vulkan renderer must report itself: $out" >&2; exit 1 ;; esac
 ' _ "$ROOT"
 
+# Regression: system_rows() itself must build (a uname attribute typo once
+# made every About click do nothing on device), and a GUI-construction
+# failure must still end in a visible About window -- the upstream dialog
+# when present, the text rows otherwise -- never a silent dead click.
+python3 - "$ROOT" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+rows = m.system_rows("4.16.0")
+labels = [label for label, _ in rows]
+assert labels[:3] == ["Device", "OS Name", "OS Type"], labels
+assert labels[-1] == "GPU", labels
+assert dict(rows)["OS Name"], rows
+assert dict(rows)["CPU"], rows
+print("system_rows ok")
+PY
+mkdir -p "$TMP/fakegi/gi" "$TMP/aboutcase/lib" "$TMP/aboutcase/bin" "$TMP/cache"
+cat > "$TMP/fakegi/gi/__init__.py" <<'EOF'
+def require_version(name, version):
+    pass
+EOF
+cat > "$TMP/fakegi/gi/repository.py" <<'EOF'
+class _Gtk:
+    @staticmethod
+    def init():
+        pass
+    @staticmethod
+    def get_major_version():
+        return 3
+    @staticmethod
+    def get_minor_version():
+        return 0
+    @staticmethod
+    def get_micro_version():
+        return 0
+    @staticmethod
+    def Window(*args, **kwargs):
+        raise RuntimeError("simulated construction failure")
+Gtk = _Gtk
+
+class _GLib:
+    @staticmethod
+    def idle_add(fn):
+        return 0
+GLib = _GLib
+EOF
+cp "$ROOT/lib/ternux-about.py" "$TMP/aboutcase/lib/ternux-about.py"
+printf '#!/bin/sh\necho REAL_ABOUT_RAN\n' > "$TMP/aboutcase/bin/xfce4-about.real"
+chmod +x "$TMP/aboutcase/bin/xfce4-about.real"
+out="$(XDG_CACHE_HOME="$TMP/cache" PYTHONPATH="$TMP/fakegi" python3 "$TMP/aboutcase/lib/ternux-about.py" 2>/dev/null)"
+[ "$out" = "REAL_ABOUT_RAN" ] || { echo "GUI failure must fall back to the upstream dialog: $out" >&2; exit 1; }
+grep -q "simulated construction failure" "$TMP/cache/ternux/ternux-about-error.log" ||
+  { echo "GUI failure was not logged for the next bug report" >&2; exit 1; }
+out="$(XDG_CACHE_HOME="$TMP/cache" PYTHONPATH="$TMP/fakegi" python3 "$ROOT/lib/ternux-about.py" 2>/dev/null)"
+printf '%s' "$out" | grep -q "^GPU: " || { echo "GUI failure without upstream must print the rows: $out" >&2; exit 1; }
+
 printf 'native About dialog and host renderer checks passed\n'
