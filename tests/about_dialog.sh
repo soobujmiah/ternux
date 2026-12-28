@@ -102,4 +102,31 @@ PATH="$TMP/fakebin:$PATH" bash -c '
   [ -z "$out" ] || { echo "host renderer probe must skip without a server: $out" >&2; exit 1; }
 ' _ "$ROOT"
 
+# tx info's renderer fallback without an X server: host vulkaninfo names
+# the GPU even when Termux:X11 is stopped and glxinfo cannot run. A
+# hardware device wins over a software one listed first; software-only
+# stacks still report their own name (graphics_state judges it honestly).
+cat > "$TMP/fakebin/vulkaninfo" <<'EOF'
+#!/bin/sh
+printf 'GPU0:\n\tdeviceType = PHYSICAL_DEVICE_TYPE_CPU\n\tdeviceName = llvmpipe (LLVM 19.1.0, 128 bits)\n\tdriverName = llvmpipe\nGPU1:\n\tdeviceType = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU\n\tdeviceName = Adreno (TM) 825\n\tdriverName = freedreno\n'
+EOF
+chmod +x "$TMP/fakebin/vulkaninfo"
+PATH="$TMP/fakebin:$PATH" bash -c '
+  . "$1/lib/core.sh"
+  . "$1/lib/detect.sh"
+  out="$(_tnx_host_vulkan_renderer)"
+  [ "$out" = "Adreno (TM) 825" ] || { echo "host vulkan renderer must prefer hardware: $out" >&2; exit 1; }
+' _ "$ROOT"
+cat > "$TMP/fakebin/vulkaninfo" <<'EOF'
+#!/bin/sh
+printf 'GPU0:\n\tdeviceType = PHYSICAL_DEVICE_TYPE_CPU\n\tdeviceName = llvmpipe (LLVM 19.1.0, 128 bits)\n\tdriverName = llvmpipe\n'
+EOF
+chmod +x "$TMP/fakebin/vulkaninfo"
+PATH="$TMP/fakebin:$PATH" bash -c '
+  . "$1/lib/core.sh"
+  . "$1/lib/detect.sh"
+  out="$(_tnx_host_vulkan_renderer)"
+  case "$out" in "llvmpipe"*) ;; *) echo "software-only vulkan renderer must report itself: $out" >&2; exit 1 ;; esac
+' _ "$ROOT"
+
 printf 'native About dialog and host renderer checks passed\n'

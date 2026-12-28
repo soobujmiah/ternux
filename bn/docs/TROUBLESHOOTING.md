@@ -393,8 +393,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -473,6 +473,27 @@ apt অপারেশনে `--force-confold --force-confdef` দেয় এ�
 `ternux install --resume` চালিয়ে তাকে সরে যেতে দিন। ভিপিএনও সীমার বালতি
 বদলাত, কিন্তু তা কখনো প্রয়োজন হওয়া উচিত নয়: মিরর বদলের পরও ইনডেক্স নবায়ন
 না হলে `termux-change-repo` চালিয়ে হাতে অন্য মিরর বেছে আবার শুরু করুন।
+
+<h2 id="still-missing-after-install">ইনস্টলের পরেও অনুপস্থিত — `proot-distro` বা `pulseaudio`</h2>
+
+**লক্ষণ:** প্যাকেজ ধাপ শেষ হয়
+`[FAIL]  Still missing after install: proot-distro pulseaudio` এবং
+`Installation phase 'packages' failed` দিয়ে, অথচ লগে তার আশেপাশে অন্য
+প্যাকেজ সফলভাবে বসতে দেখা যায়।
+
+**কারণ:** `apt` মূল `Termux` সেটটি একটিমাত্র অল-অর-নাথিং লেনদেনে বসায়। একটি
+`.deb` আনা না গেলেই (মিররের সাময়িক সমস্যা, পুরনো ইনডেক্সের একটি এন্ট্রি)
+`apt` পুরো লেনদেন বাতিল করে, তাই বড় ঐচ্ছিক টুল আর অপরিহার্য টুল একসাথে
+ব্যর্থ হয় — `mesa-utils`-ও এর মধ্যে পড়ে, এজন্যই জিপিইউ/রেন্ডারার রিপোর্টও
+তখন অজানা থেকে যায়।
+
+**সমাধান:** বর্তমান ইনস্টলারে হাতে কিছু করতে হবে না। বাল্ক লেনদেন ব্যর্থ হলে
+মূল ইনস্টল এখন একটা একটা করে আবার চেষ্টা করে (অপরিহার্যগুলো প্রথমে), ব্যর্থগুলো
+মিরর বদলে আবার চেষ্টা করে, আর যেটা তখনো বসে না তার নাম ধরে সতর্ক করে; ধাপের
+শেষ যাচাইও ব্যর্থ হওয়ার আগে ঠিক অনুপস্থিত অপরিহার্য টুলগুলো একটা একটা করে
+বসায়। এরপরও কোনো টুল না বসলে পূর্ণ লগে (`$TERNUX_LOG_FILE`) নাম-ধরা প্যাকেজটি
+দেখুন, সরাসরি বসান (`pkg install proot-distro pulseaudio`), তারপর
+`ternux install --resume` চালান।
 
 <h2 id="apt-failures">apt ব্যর্থতা</h2>
 

@@ -42,6 +42,16 @@ Adreno 825) supersedes the November evidence boundaries in these rows:
   during the run, switches to the next measured mirror and retries with
   backoff — automatically, with no VPN or manual `termux-change-repo`
   needed. Device recheck pending.
+- The next device session showed the other failure shape: one
+  unfetchable `.deb` aborted the whole all-or-nothing core transaction,
+  leaving `proot-distro`/`pulseaudio` missing ("Still missing after
+  install") and dragging `mesa-utils` down with them, so the renderer
+  report stayed unknown too. Core packages now fall back to one-by-one
+  installs (essentials judged by their binaries, unavailable optionals
+  named), the final verification re-installs exactly the missing
+  required tools before failing, and `tx info`'s renderer falls back to
+  the host `vulkaninfo` device name when no X server is live. Device
+  recheck pending.
 - Implemented since the November snapshot (see IMPLEMENTATION-STATUS for
   boundaries): the GTK, terminal and browser manager clients over the
   shared 89-operation catalog with durable guest jobs; password mode with

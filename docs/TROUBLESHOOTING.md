@@ -434,8 +434,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/f93dcca5f6ac02e067446f34d4ded9c57c73b3f5/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -516,6 +516,29 @@ short backoff. Re-run `ternux install --resume` and let it switch. A VPN
 would also change the rate-limit bucket, but it must never be required:
 if indexes still cannot be refreshed after switching, run
 `termux-change-repo`, pick a different mirror by hand, and resume.
+
+## Still missing after install — proot-distro or pulseaudio
+
+**Symptom:** the packages phase ends with
+`[FAIL]  Still missing after install: proot-distro pulseaudio` and
+`Installation phase 'packages' failed`, even though the log shows other
+packages installing successfully around it.
+
+**Cause:** `apt` installs the core Termux set as one all-or-nothing
+transaction. When a single `.deb` cannot be fetched (a mirror hiccup, one
+stale index entry), apt aborts the whole transaction, so bulky optional
+tools and the essentials fail together — including `mesa-utils`, which is
+why the GPU/renderer report then stays unknown as well.
+
+**Fix:** none needed by hand on current installers. When the bulk
+transaction fails, the core install now retries package by package
+(essentials first), retries the failures across mirrors, and names any
+package that still refuses; the phase's final verification likewise
+installs exactly the missing required tools one by one before it may
+fail. If a tool is *still* missing afterwards, check the named package
+in the full log (`$TERNUX_LOG_FILE`), install it directly
+(`pkg install proot-distro pulseaudio`), and resume with
+`ternux install --resume`.
 
 ## apt failures
 

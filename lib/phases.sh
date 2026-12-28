@@ -318,6 +318,28 @@ _tnx_install_core_packages() {
       _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $apt_force $pkgs && return 0
   fi
 
+  # Last resort, and the shape a single unavailable .deb takes in the
+  # wild: apt aborts the WHOLE transaction when one package cannot be
+  # fetched, so every bulk retry above fails together and not even
+  # proot-distro lands ("Still missing after install" at the phase's
+  # final check). Install one by one instead -- the list order puts the
+  # essentials first -- then retry only the failures across mirrors.
+  # Optional tools that still refuse are named, not fatal, as long as
+  # the required binaries are present.
+  tnx_warn "Bulk core install failed; installing Termux packages one by one so one bad package cannot block the rest."
+  local failed="" pkg retry_failed=""
+  for pkg in $pkgs; do
+    tnx_termux_pkg install -y $apt_force "$pkg" || failed="$failed $pkg"
+  done
+  if [ -n "$failed" ]; then
+    for pkg in $failed; do
+      _tnx_retry_with_mirror_switch 2 tnx_termux_pkg install -y $apt_force "$pkg" || retry_failed="$retry_failed $pkg"
+    done
+    failed="$retry_failed"
+  fi
+  [ -z "$failed" ] || tnx_warn "Core packages that could not be installed:$failed"
+  command -v pulseaudio >/dev/null 2>&1 && command -v proot-distro >/dev/null 2>&1 &&
+    command -v setsid >/dev/null 2>&1 && return 0
   return 1
 }
 
@@ -412,12 +434,12 @@ tnx_phase_packages() {
   # rc check -- even when everything required had installed fine.
   tnx_spin_run "Enable the TUR repository (optional)" tnx_termux_pkg install -y $APT_FORCE tur-repo ||
     tnx_warn "The TUR repository is unavailable; continuing without it. Only optional TUR packages need it."
-  tnx_spin_run "Install the Termux:X11 nightly client" tnx_termux_pkg install -y $APT_FORCE termux-x11-nightly ||
-    tnx_spin_run "Install the Termux:X11 stable client" tnx_termux_pkg install -y $APT_FORCE termux-x11 || { rc=1; failed_steps="${failed_steps:+$failed_steps; }Termux:X11 client"; }
+  tnx_spin_run "Install the Termux:X11 nightly client" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE termux-x11-nightly ||
+    tnx_spin_run "Install the Termux:X11 stable client" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE termux-x11 || { rc=1; failed_steps="${failed_steps:+$failed_steps; }Termux:X11 client"; }
   tnx_spin_run "Install PulseAudio, PRoot, VirGL and core tools" _tnx_install_core_packages "$APT_FORCE" || { rc=1; failed_steps="${failed_steps:+$failed_steps; }core packages"; }
   if ! tnx_spin_run "Verify Termux download tools" _tnx_host_download_tools_smoke; then
     tnx_warn "A Termux download tool still fails to start; running apt-get full-upgrade to repair library versions."
-    if tnx_spin_run "Refresh Termux repositories with apt-get" tnx_termux_apt_get update -y $APT_FORCE &&
+    if tnx_spin_run "Refresh Termux repositories with apt-get" _tnx_retry_with_mirror_switch 3 tnx_termux_apt_get update -y $APT_FORCE &&
        tnx_spin_run "Repair Termux packages with full-upgrade" tnx_termux_apt_get full-upgrade -y $APT_FORCE; then
       tnx_spin_run "Recheck Termux download tools" _tnx_host_download_tools_smoke || { rc=1; failed_steps="${failed_steps:+$failed_steps; }download-tool repair"; }
     else
@@ -430,7 +452,7 @@ tnx_phase_packages() {
   # which is independent of which guest distro was picked: install it for
   # every non-VirGL backend on an Adreno device, not only for Debian guests.
   if [ "$backend" != "virgl" ] && [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
-    tnx_spin_run "Install the Freedreno Vulkan ICD" tnx_termux_pkg install -y $APT_FORCE mesa-vulkan-icd-freedreno || \
+    tnx_spin_run "Install the Freedreno Vulkan ICD" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE mesa-vulkan-icd-freedreno || \
       tnx_warn "Freedreno ICD unavailable"
   fi
 
@@ -439,8 +461,35 @@ tnx_phase_packages() {
     command -v "$b" >/dev/null 2>&1 || missing="$missing $b"
   done
   if [ -n "$missing" ]; then
-    tnx_fail "Still missing after install:$missing"
-    return 1
+    # Every transaction above is all-or-nothing, so one unfetchable .deb
+    # can leave a required binary missing even though that package is
+    # installable on its own. Install exactly the missing ones, one by
+    # one across mirror switches, and only then judge -- failing the
+    # phase here used to be the end of the road on a healthy network.
+    tnx_warn "Required tools still missing ($missing); installing them one by one."
+    local heal_pkg heal_bin
+    for heal_bin in $missing; do
+      case "$heal_bin" in
+        proot-distro) heal_pkg="proot-distro" ;;
+        pulseaudio) heal_pkg="pulseaudio" ;;
+        setsid) heal_pkg="util-linux" ;;
+        termux-x11) heal_pkg="termux-x11-nightly" ;;
+        *) heal_pkg="$heal_bin" ;;
+      esac
+      if ! _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE "$heal_pkg"; then
+        [ "$heal_pkg" != "termux-x11-nightly" ] ||
+          _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE termux-x11 || true
+      fi
+    done
+    missing=""
+    for b in proot-distro termux-x11 pulseaudio setsid; do
+      command -v "$b" >/dev/null 2>&1 || missing="$missing $b"
+    done
+    if [ -n "$missing" ]; then
+      tnx_fail "Still missing after install and individual retry:$missing"
+      return 1
+    fi
+    tnx_ok "Missing required tools installed on individual retry."
   fi
 
   if [ "$rc" -ne 0 ]; then
