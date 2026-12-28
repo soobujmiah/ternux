@@ -130,6 +130,16 @@ missing="$(bash -c '
 ' _ "$ROOT")"
 printf '%s\n' "$missing" | grep -Fxq ibus || { echo "ibus not offered when ibus-daemon is absent: $missing" >&2; exit 1; }
 printf '%s\n' "$missing" | grep -Fxq cjs || { echo "cjs not offered when cjs is absent: $missing" >&2; exit 1; }
+missing="$(bash -c '
+  . "$1/lib/core.sh"
+  tnx_has_cmd() {
+    case "$1" in xfce4-terminal) return 1 ;; *) command -v "$1" >/dev/null 2>&1 ;; esac
+  }
+  tnx_native_gui_missing_packages
+' _ "$ROOT")"
+printf '%s\n' "$missing" | grep -Fxq xfce4-terminal || { echo "xfce4-terminal not offered when absent: $missing" >&2; exit 1; }
+grep -q 'term_exec=xfce4-terminal' "$ROOT/lib/manager.sh" ||
+  { echo "native Terminal entry does not prefer xfce4-terminal" >&2; exit 1; }
 
 # Session helpers: copied executable, missing source named.
 mkdir -p "$TMP/fakelib/ternux-assets/bin"
@@ -155,6 +165,12 @@ grep -q 'xfce4-keyboard-shortcuts' "$ROOT/lib/manager.sh" ||
   { echo "launcher does not seed the Ctrl+Space shortcut" >&2; exit 1; }
 grep -q 'GTK_IM_MODULE=ibus' "$ROOT/lib/manager.sh" ||
   { echo "launcher does not export the IBus input module" >&2; exit 1; }
+grep -q 'mkdir -p "$(dirname "$ibus_socket")"' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init" ||
+  { echo "session-init does not create the socket directory (host has no guest runtime tree)" >&2; exit 1; }
+grep -q 'ibus-session-init.log' "$ROOT/lib/manager.sh" ||
+  { echo "launcher does not background+log the IBus session init" >&2; exit 1; }
+grep -q '"$1" >>"$HOME/.cache/ternux/ibus-session-init.log" 2>&1 &' "$ROOT/lib/manager.sh" ||
+  { echo "IBus init still blocks startxfce4 (the tx gui timeout regression)" >&2; exit 1; }
 
 grep -q 'share/ibus-avro' "$ROOT/lib/uninstall.sh" ||
   { echo "host uninstall does not remove the Bengali engine files" >&2; exit 1; }

@@ -69,7 +69,7 @@ cp "$ROOT/lib/ternux-about.py" "$PREFIX/lib/ternux/ternux-about.py"
 printf '#!/bin/sh\necho UPSTREAM_ABOUT_RAN "$@"\n' > "$PREFIX/bin/xfce4-about"
 chmod +x "$PREFIX/bin/xfce4-about"
 bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
-grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$PREFIX/bin/xfce4-about"
+grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=2' "$PREFIX/bin/xfce4-about"
 grep -q 'UPSTREAM_ABOUT_RAN' "$PREFIX/bin/xfce4-about.real"
 bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
 [ "$(TERNUX_XFCE_ABOUT_REAL=1 "$PREFIX/bin/xfce4-about" --version)" = 'UPSTREAM_ABOUT_RAN --version' ] || { echo 'TERNUX_XFCE_ABOUT_REAL bypass failed' >&2; exit 1; }
@@ -78,7 +78,33 @@ printf '#!/bin/sh\necho UPSTREAM_V2\n' > "$PREFIX/bin/xfce4-about"
 chmod +x "$PREFIX/bin/xfce4-about"
 bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
 grep -q 'UPSTREAM_V2' "$PREFIX/bin/xfce4-about.real"
-grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$PREFIX/bin/xfce4-about"
+grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=2' "$PREFIX/bin/xfce4-about"
+
+# A v1 wrapper (the previous release's) is refreshed in place: the new
+# wrapper logs python's stderr and falls back to xfce4-about.real when
+# the dialog script is unreachable, and the kept upstream binary is
+# untouched. A missing dialog script is named and leaves the upstream
+# binary unshadowed instead of dead-clicking quietly.
+sed -i 's/TERNUX_XFCE_ABOUT_WRAPPER=2/TERNUX_XFCE_ABOUT_WRAPPER=1/' "$PREFIX/bin/xfce4-about"
+bash -c '. "$1/lib/core.sh"; tnx_install_native_about' _ "$ROOT"
+grep -q 'TERNUX_XFCE_ABOUT_WRAPPER=2' "$PREFIX/bin/xfce4-about" ||
+  { echo 'v1 wrapper was not refreshed to v2' >&2; exit 1; }
+grep -q 'ternux-about-error.log' "$PREFIX/bin/xfce4-about" ||
+  { echo 'v2 wrapper does not keep python stderr for diagnosis' >&2; exit 1; }
+grep -q 'UPSTREAM_V2' "$PREFIX/bin/xfce4-about.real" ||
+  { echo 'wrapper refresh disturbed the kept upstream binary' >&2; exit 1; }
+out="$(PREFIX="$TMP/prefix-nodialog" bash -c '
+  mkdir -p "$PREFIX/bin"
+  printf "#!/bin/sh\necho UPSTREAM_NODIALOG\n" > "$PREFIX/bin/xfce4-about"
+  chmod +x "$PREFIX/bin/xfce4-about"
+  . "$1/lib/core.sh"; tnx_install_native_about
+' _ "$ROOT" 2>&1)"
+printf '%s' "$out" | grep -q 'Ternux About dialog is missing' ||
+  { echo "a missing dialog script was not named: $out" >&2; exit 1; }
+[ "$(PREFIX="$TMP/prefix-nodialog" "$TMP/prefix-nodialog/bin/xfce4-about")" = 'UPSTREAM_NODIALOG' ] ||
+  { echo 'upstream binary was shadowed without a dialog script' >&2; exit 1; }
+[ ! -e "$TMP/prefix-nodialog/bin/xfce4-about.real" ] ||
+  { echo 'upstream binary was moved aside without a dialog script' >&2; exit 1; }
 
 # Host uninstall restores the upstream binary (source-level contract; the
 # full uninstall flow is covered by the uninstall suites).
@@ -183,7 +209,7 @@ out="$(XDG_CACHE_HOME="$TMP/cache" PYTHONPATH="$TMP/fakegi" python3 "$TMP/aboutc
 [ "$out" = "REAL_ABOUT_RAN" ] || { echo "GUI failure must fall back to the upstream dialog: $out" >&2; exit 1; }
 grep -q "simulated construction failure" "$TMP/cache/ternux/ternux-about-error.log" ||
   { echo "GUI failure was not logged for the next bug report" >&2; exit 1; }
-out="$(XDG_CACHE_HOME="$TMP/cache" PYTHONPATH="$TMP/fakegi" python3 "$ROOT/lib/ternux-about.py" 2>/dev/null)"
+out="$(PREFIX="$TMP/no-prefix-bin" XDG_CACHE_HOME="$TMP/cache" PYTHONPATH="$TMP/fakegi" python3 "$ROOT/lib/ternux-about.py" 2>/dev/null)"
 printf '%s' "$out" | grep -q "^GPU: " || { echo "GUI failure without upstream must print the rows: $out" >&2; exit 1; }
 
 printf 'native About dialog and host renderer checks passed\n'

@@ -1735,24 +1735,27 @@ tnx_cmd_gui() {
     tnx_fail "The native GUI needs a native XFCE session. Install it with: pkg install xfce4-session xfwm4 xfdesktop"
     return 69
   fi
-  if ! tnx_has_cmd xterm; then
-    tnx_fail "The native desktop needs a terminal app. Install it with: pkg install xterm"
+  if ! tnx_has_cmd xfce4-terminal && ! tnx_has_cmd xterm; then
+    tnx_fail "The native desktop needs a terminal app. Install it with: pkg install xfce4-terminal"
     return 69
   fi
-  # Termux's own xfce4-terminal build fails to map a window on this display
-  # (it links libgtk-layer-shell, a Wayland-only helper, and exits cleanly
-  # with no window under X11); xterm has no such dependency and is what
-  # the native desktop's menu entry below launches instead.
+  # The native desktop's Terminal entry launches xfce4-terminal -- the
+  # same terminal the guest desktops use -- whenever it is installed,
+  # and falls back to xterm (provided by aterm) when it is not. The entry
+  # is rewritten whenever the preferred terminal changes, so removing
+  # the xfce4-terminal package restores the xterm entry next launch.
   local apps_dir="${PREFIX:-/data/data/com.termux/files/usr}/share/applications"
   local term_desktop="$apps_dir/ternux-native-terminal.desktop"
-  if [ ! -f "$term_desktop" ]; then
+  local term_exec=xterm
+  tnx_has_cmd xfce4-terminal && term_exec=xfce4-terminal
+  if ! grep -qx "Exec=$term_exec" "$term_desktop" 2>/dev/null; then
     mkdir -p "$apps_dir" 2>/dev/null || true
-    cat > "$term_desktop.tmp" <<'EOF'
+    cat > "$term_desktop.tmp" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Terminal
 Comment=Open a terminal on the native Ternux desktop
-Exec=xterm
+Exec=$term_exec
 Icon=utilities-terminal
 Terminal=false
 Categories=System;TerminalEmulator;
@@ -1966,7 +1969,8 @@ EOF
     if [ -n "$_tnx_ibus_init" ]; then
       DISPLAY="$display" GTK_IM_MODULE=ibus QT_IM_MODULE=ibus XMODIFIERS=@im=ibus \
         setsid nohup dbus-run-session -- sh -c '
-          "$1" >/dev/null 2>&1 || true
+          mkdir -p "$HOME/.cache/ternux" 2>/dev/null
+          "$1" >>"$HOME/.cache/ternux/ibus-session-init.log" 2>&1 &
           command -v xfconf-query >/dev/null 2>&1 &&
             xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Primary>space" --create -t string -s "$2" >/dev/null 2>&1 || true
           exec startxfce4
@@ -1977,7 +1981,7 @@ EOF
     _tnx_native_track_pid "$!" "$control_dir/native-xfce.pid"
     local waited=0
     while ! { pgrep -x xfwm4 >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1; }; do
-      if [ "$waited" -ge 150 ]; then
+      if [ "$waited" -ge 300 ]; then
         tnx_fail "Timed out waiting for the native XFCE desktop to start."
         return 1
       fi

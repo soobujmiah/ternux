@@ -160,9 +160,14 @@ def system_rows(gtk_version="", gpu=None):
 
 def _upstream_real():
     here = os.path.dirname(os.path.abspath(__file__))
+    prefix = os.environ.get("PREFIX") or os.path.join(here, "..", "..")
     for candidate in (os.path.join(here, "..", "bin", "xfce4-about.real"),
+                      os.path.join(prefix, "bin", "xfce4-about.real"),
                       os.path.join(os.path.dirname(sys.argv[0]),
-                                   "xfce4-about.real")):
+                                   "xfce4-about.real"),
+                      shutil.which("xfce4-about.real") or ""):
+        if not candidate:
+            continue
         candidate = os.path.normpath(candidate)
         if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
             return candidate
@@ -186,9 +191,13 @@ def _fallback(argv):
     user with no About window at all."""
     real = _upstream_real()
     if real:
-        os.execv(real, [real] + argv)
-    for label, value in system_rows():
-        print(f"{label}: {value}")
+        try:
+            os.execv(real, [real] + argv)
+        except OSError:
+            _log_gui_failure(f"could not exec the upstream About dialog: {real}")
+    text = "".join(f"{label}: {value}\n" for label, value in system_rows())
+    print(text, end="")
+    _log_gui_failure("About dialog fallback rows:\n" + text)
     return 0
 
 
@@ -341,7 +350,12 @@ def main(argv):
         from gi.repository import Gtk, GLib
         Gtk.init()
     except Exception:
-        return _fallback(argv)
+        _log_gui_failure(traceback.format_exc())
+        try:
+            return _fallback(argv)
+        except Exception:
+            _log_gui_failure(traceback.format_exc())
+            return 1
     try:
         return _run_gui(Gtk, GLib)
     except Exception:

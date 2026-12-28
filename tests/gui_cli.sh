@@ -86,7 +86,7 @@ out="$(_TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-terminal" tnx_cmd_gui 2>&1)"; 
 if ! (
   PATH="$TMP/bin-empty"
   missing="$(tnx_native_gui_missing_packages | /usr/bin/tr '\n' ' ')"
-  [ "$missing" = "python pygobject gtk3 termux-x11-nightly xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm ibus cjs mesa-demos " ] || exit 1
+  [ "$missing" = "python pygobject gtk3 termux-x11-nightly xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm xfce4-terminal ibus cjs mesa-demos " ] || exit 1
   installs=""
   tnx_termux_pkg() { installs+="$*;"; }
   tnx_native_gui_install_packages xfdesktop xterm
@@ -130,7 +130,7 @@ _TNX_LIB_DIR="$ROOT/lib" PATH="$TMP/bin-no-xfce" tnx_cmd_gui >/dev/null 2>&1
 unset -f tnx_termux_pkg
 . "$ROOT/lib/core.sh"
 [ "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)" = "install -y x11-repo
-install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm ibus cjs mesa-demos
+install -y xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings xterm xfce4-terminal ibus cjs mesa-demos
 install -y firefox
 install -y synaptic" ] ||
   fail "tx gui does not install the packages it offers to install" "$(cat "$TMP/gui-pkg-calls" 2>/dev/null)"

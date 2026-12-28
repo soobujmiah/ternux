@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.4"
+TERNUX_VERSION="3.6.5"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="da60300d60fc54bde840cd3686c8b21a712f3234"
-TERNUX_SOURCE_SHA256="e6300670a2e5fa4c8424e57c4d4594950a26e4ebbc2f0e65136892e2b0c4906f"
-TERNUX_GUEST_CLI_SHA256="299c54b56fc7c94b696e196f79a5a36fffbd10813ba20ba6f47b448e9e91a8aa"
+TERNUX_SOURCE_COMMIT="26552a19cf7dd83f94467f404f362208ea86f8fc"
+TERNUX_SOURCE_SHA256="491aae09f5a1d16ea7b2dae3057a09b1a48c4b657d7420e00b463fe6127bfae0"
+TERNUX_GUEST_CLI_SHA256="e95c66244fdce099be81f350e97ea4d1a7eec99ea668f07ccd0c87df8af72b8c"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -860,6 +860,9 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfce4-panel || echo xfce4-panel
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
+  # The desktop's Terminal entry prefers xfce4-terminal (the guests'
+  # terminal); xterm above remains the fallback when it is absent.
+  tnx_has_cmd xfce4-terminal || echo xfce4-terminal
   # Bengali typing on the native desktop: IBus itself, plus the Cinnamon
   # JavaScript interpreter the pinned Avro engine runs on (see
   # tnx_install_host_avro below; Termux ships no Avro package).
@@ -931,40 +934,72 @@ tnx_native_gui_install_packages() {
 # reads the same fields from /proc, glxinfo and vulkaninfo), keeping the
 # upstream binary as xfce4-about.real; TERNUX_XFCE_ABOUT_REAL=1 bypasses
 # the shadow. Idempotent, and re-applied when a package upgrade puts the
-# upstream binary back. Silent and best-effort: never blocks `tx gui`.
+# upstream binary back. Best-effort (never blocks `tx gui`), but a
+# missing dialog script is named: shadowing without it would dead-click.
 tnx_install_native_about() {
   local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
   local bin="$prefix/bin/xfce4-about" real="$prefix/bin/xfce4-about.real"
   local dialog="$prefix/lib/ternux/ternux-about.py"
   [ -f "$bin" ] || return 0
-  [ -f "$dialog" ] || return 0
   if [ -L "$bin" ]; then
     tnx_warn "Preserving symlink at xfce4-about; the Ternux About dialog was not installed."
     return 0
   fi
-  grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$bin" 2>/dev/null && return 0
-  [ -x "$bin" ] || return 0
-  if [ -L "$real" ]; then
-    tnx_warn "Preserving symlink at xfce4-about.real; the Ternux About dialog was not installed."
+  grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=2' "$bin" 2>/dev/null && return 0
+  if [ ! -f "$dialog" ]; then
+    # Without the dialog script a wrapper could only dead-click. Leave
+    # the upstream binary working and say why, instead of shadowing it
+    # silently (an existing wrapper from an older release already falls
+    # back to .real by itself, so it needs no warning here).
+    if ! grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=' "$bin" 2>/dev/null; then
+      tnx_warn "Ternux About dialog is missing ($dialog); keeping the upstream xfce4-about. Reinstall Ternux to restore it."
+    fi
     return 0
   fi
-  mv -f -- "$bin" "$real" 2>/dev/null || return 0
-  if ! cat > "$bin" <<'TERNUX_ABOUT_WRAPPER'
+  [ -x "$bin" ] || return 0
+  # A v1 wrapper is refreshed in place; its .real stays untouched. Only a
+  # fresh shadow moves the upstream binary aside.
+  local _tnx_about_refresh=0 _tnx_about_tmp="$bin.ternux-tmp"
+  grep -aq 'TERNUX_XFCE_ABOUT_WRAPPER=1' "$bin" 2>/dev/null && _tnx_about_refresh=1
+  if [ "$_tnx_about_refresh" -eq 0 ]; then
+    if [ -L "$real" ]; then
+      tnx_warn "Preserving symlink at xfce4-about.real; the Ternux About dialog was not installed."
+      return 0
+    fi
+    mv -f -- "$bin" "$real" 2>/dev/null || return 0
+  fi
+  if ! cat > "$_tnx_about_tmp" <<'TERNUX_ABOUT_WRAPPER'
 #!/bin/sh
-# TERNUX_XFCE_ABOUT_WRAPPER=1
+# TERNUX_XFCE_ABOUT_WRAPPER=2
 # Ternux native-desktop About dialog. The upstream binary is kept as
-# xfce4-about.real; set TERNUX_XFCE_ABOUT_REAL=1 to run it instead.
+# xfce4-about.real; set TERNUX_XFCE_ABOUT_REAL=1 to run it instead. If
+# the dialog script cannot be reached, run the upstream binary rather
+# than opening nothing; python's stderr is kept in
+# ~/.cache/ternux/ternux-about-error.log for the next bug report.
 _bin_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 if [ "${TERNUX_XFCE_ABOUT_REAL:-}" = 1 ] && [ -x "$_bin_dir/xfce4-about.real" ]; then
   exec "$_bin_dir/xfce4-about.real" "$@"
 fi
-exec python3 "$_bin_dir/../lib/ternux/ternux-about.py" "$@"
+_dialog="$_bin_dir/../lib/ternux/ternux-about.py"
+if [ -f "$_dialog" ]; then
+  if [ -n "${HOME:-}" ]; then
+    mkdir -p "$HOME/.cache/ternux" 2>/dev/null || true
+    [ -d "$HOME/.cache/ternux" ] &&
+      exec python3 "$_dialog" "$@" 2>>"$HOME/.cache/ternux/ternux-about-error.log"
+  fi
+  exec python3 "$_dialog" "$@"
+fi
+exec "$_bin_dir/xfce4-about.real" "$@"
 TERNUX_ABOUT_WRAPPER
   then
-    mv -f -- "$real" "$bin" 2>/dev/null
+    rm -f -- "$_tnx_about_tmp"
+    [ "$_tnx_about_refresh" -eq 0 ] && mv -f -- "$real" "$bin" 2>/dev/null
     return 0
   fi
-  chmod 0755 "$bin" 2>/dev/null || { mv -f -- "$real" "$bin" 2>/dev/null; return 0; }
+  chmod 0755 "$_tnx_about_tmp" 2>/dev/null ||
+    { rm -f -- "$_tnx_about_tmp"; [ "$_tnx_about_refresh" -eq 0 ] && mv -f -- "$real" "$bin" 2>/dev/null; return 0; }
+  mv -f -- "$_tnx_about_tmp" "$bin" 2>/dev/null ||
+    { rm -f -- "$_tnx_about_tmp"; [ "$_tnx_about_refresh" -eq 0 ] && mv -f -- "$real" "$bin" 2>/dev/null; return 0; }
 }
 
 # ---------------------------------------------------------------------------
