@@ -340,6 +340,27 @@ _tnx_uninstall_host_cli() {
     fi
   fi
 
+  # The native-desktop Bengali engine (see tnx_install_host_avro in
+  # core.sh) is Ternux-installed data, not package content, so the host
+  # uninstall takes it back out. The gjs -> cjs link goes only while it
+  # still points where Ternux put it.
+  if [ -L "$prefix/share/ibus-avro" ]; then
+    tnx_warn "Preserving symlink at Bengali engine directory: $prefix/share/ibus-avro"
+  elif [ -d "$prefix/share/ibus-avro" ]; then
+    rm -rf -- "$prefix/share/ibus-avro"
+  fi
+  for _tnx_avro_file in "$prefix/share/ibus/component/ibus-avro.xml" \
+      "$prefix/share/glib-2.0/schemas/com.omicronlab.avro.gschema.xml" \
+      "$prefix/bin/ternux-gjs" "$prefix/bin/ternux-ibus-session-init" \
+      "$prefix/bin/ternux-ibus-next-engine"; do
+    if [ -f "$_tnx_avro_file" ] && [ ! -L "$_tnx_avro_file" ]; then
+      rm -f -- "$_tnx_avro_file"
+    fi
+  done
+  if [ -L "$prefix/bin/gjs" ] && [ "$(readlink "$prefix/bin/gjs" 2>/dev/null)" = cjs ]; then
+    rm -f -- "$prefix/bin/gjs"
+  fi
+
   _tnx_uninstall_update_residue() {
     local path
     for path in "$prefix/lib/ternux-update-backups" "$prefix/lib/.ternux-update-journal" "$prefix/lib/.ternux-update-lock"; do

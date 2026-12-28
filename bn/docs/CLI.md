@@ -497,6 +497,8 @@ doctor`/`tx gpu` যেই হোস্ট `Vulkan` পরীক্ষা (`tnx_
 আছে — `glxinfo` টুলের `Termux` নাম; `mesa-utils` গেস্টের নাম), নাহলে `vulkaninfo` থেকে। আপস্ট্রিম বাইনারি `xfce4-about.real` হিসেবে
 থাকে; `TERNUX_XFCE_ABOUT_REAL=1` সেট করলে সেটিই চলে।
 
+নেটিভ ডেস্কটপে বাংলা টাইপিং গেস্ট ডেস্কটপের মতোই কাজ করে: `Ctrl+Space` ইংরেজি ও `Avro` ধ্বনিগত পদ্ধতির মধ্যে বদলায়, আর `Avro` চালু থাকলে ল্যাটিন হরফে বাংলা শব্দ লিখলেই অভিধান-শুদ্ধ হয়ে বাংলা আসে। `Termux`-এ `ibus` থাকলেও `Avro` ইঞ্জিনের প্যাকেজ নেই, তাই নেটিভ-`GUI` প্রস্তাবে `cjs`-ও এসেছে (ইঞ্জিন যে জাভাস্ক্রিপ্ট ইন্টারপ্রিটারে চলে) এবং `Ternux` পিন-করা `sarim/ibus-avro` স্ন্যাপশটটি এই ডিভাইসের আসল পথ দিয়ে ফাইল-কপি করে বসায়। সেই প্রস্তাব বাদ দিলে ডেস্কটপ ইংরেজিতেই চালু হয় — `tx gui` আবার চালিয়ে প্রস্তাব গ্রহণ করলেই বাংলা টাইপিং যোগ হয়।
+
 এর জন্য `Python 3`, `GTK3 Python` বাইন্ডিং (`pkg install pygobject gtk3`),
 `Termux:X11` ক্লায়েন্ট (`pkg install termux-x11-nightly`), একটি নেটিভ `XFCE`
 সেশন (`pkg install xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings`),
@@ -639,7 +641,7 @@ tx install [options]
 | `--with-adt-build-tools` | `APT` গেস্টে `Ternux ADT Android build tools` ইনস্টল করে |
 | `--native-apps LIST` | `--with-native-gui`-এর মতোই, সঙ্গে `tx app list`-এর এই প্রোগ্রামগুলো, অথবা `none` |
 | `--no-native-gui` | নেটিভ টার্মাক্স ডেস্কটপ নিয়ে জিজ্ঞেস করবে না |
-| `--with-native-gui` | ওয়েব ব্রাউজার, সিন্যাপটিক এবং নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
+| `--with-native-gui` | ওয়েব ব্রাউজার, সিন্যাপটিক এবং নেটিভ `tx gui` ম্যানেজার উইন্ডোর হোস্ট-পক্ষের নির্ভরতা (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`, `ibus`, `cjs`) ইনস্টল করে; স্পষ্টভাবে না দিলে ইন্টারঅ্যাকটিভ প্রম্পট হিসেবেও দেখানো হয় |
 | `--all` | সব ঐচ্ছিক কাজের সরঞ্জাম যোগ করে |
 | `--resume` | শেষ হওয়া ধাপ বাদ দিয়ে থেমে যাওয়া ইনস্টল চালিয়ে যায় |
 | `--with-password` | পাসওয়ার্ডসহ ইনস্টল: একটি যৌথ স্টার্টআপ পাসওয়ার্ড ও গেস্টের `sudo`/`root` পাসওয়ার্ড (ডিফল্ট) |

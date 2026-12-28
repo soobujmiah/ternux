@@ -148,6 +148,24 @@ Ctrl+- এবং zoom in করতে Ctrl+Shift+= চাপুন; অনেক
 
 ---
 
+<h2 id="native-bengali-typing-does-not-switch">নেটিভ ডেস্কটপে বাংলা টাইপিং বদলায় না</h2>
+
+**লক্ষণ:** `tx gui`-তে `Ctrl+Space` চাপলেও ইংরেজি থেকে বাংলায় বদলায় না।
+
+**কারণ:** `Avro` ইঞ্জিন বা তার ইন্টারপ্রিটার (`cjs`) বসেনি — সাধারণত প্রথমবারের ইনস্টল প্রস্তাব বাদ দেওয়ার ফলে। প্রস্তাব বাদ দিলে ডেস্কটপ শুধু ইংরেজিতেই চালু হয়, এবং `tx gui` চালুর সময় সেটি জানিয়ে দেয়।
+
+**সমাধান:** প্রস্তাব গ্রহণ করুন:
+
+```bash
+pkg install ibus cjs
+tx gui stop
+tx gui
+```
+
+গ্রহণ করলে পিন-করা `Avro` ইঞ্জিনের ফাইল বসে যায়। কোনো কোনো অ্যাপে বদলালে অন্য কোনো অ্যাপে না বদলালে সেটি সাধারণত ডেস্কটপ সেশনের বাইরে থেকে (যেমন খালি `Termux` টার্মিনাল থেকে) চালানো অ্যাপ: ডেস্কটপের অ্যাপ্লিকেশন মেনু থেকে চালালে সেশনের ইনপুট পদ্ধতি পায়। গেস্ট ডেস্কটপগুলো এতে প্রভাবিত হয় না।
+
+---
+
 <h2 id="black-screen-in-termuxx11">Termux:X11-এ কালো স্ক্রিন</h2>
 
 **লক্ষণ:** `tx start` চলে, কিন্তু Termux:X11-এ কালো বা খালি উইন্ডো।
@@ -393,8 +411,8 @@ apt update && apt full-upgrade -y
 # পথ খ: curl/wget বিকল্পসহ installer নামিয়ে চালান:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/268719dce5fb46e1d111cf1a6a44a7a1e71b5c11/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/268719dce5fb46e1d111cf1a6a44a7a1e71b5c11/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

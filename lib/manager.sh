@@ -1709,6 +1709,15 @@ tnx_cmd_gui() {
     for _tnx_gui_app in "${_tnx_gui_apps[@]}"; do
       tnx_termux_pkg install -y "$_tnx_gui_app" || tnx_warn "Could not install $_tnx_gui_app. Try again later with: tx app install $_tnx_gui_app"
     done
+    # Same Bengali-typing setup the installer runs (see lib/phases.sh):
+    # a first launch that just installed ibus/cjs must get the engine
+    # files too, not only at the next reinstall.
+    if tnx_has_cmd ibus-daemon && tnx_has_cmd cjs; then
+      tnx_install_host_avro ||
+        tnx_warn "Bengali (Avro) typing could not be installed; the desktop still works. Run tx gui again to retry."
+      tnx_install_host_ibus_assets ||
+        tnx_warn "Bengali typing session helpers could not be installed; tx gui will retry at launch."
+    fi
   fi
   if ! command -v python3 >/dev/null 2>&1; then
     tnx_fail "The native GUI needs Python 3. Install it with: pkg install python"
@@ -1933,7 +1942,38 @@ EOF
     fi
 
     tnx_info "Starting the native XFCE desktop ($display, $backend)..."
-    DISPLAY="$display" setsid nohup startxfce4 >/dev/null 2>&1 &
+    # Bengali typing shares the guest desktops' mechanism: a per-session
+    # IBus daemon, Ctrl+Space cycling English <-> Avro through the
+    # daemon's own next-engine hotkey plus Ternux's XFCE shortcut. The
+    # daemon needs the session bus and the shortcut must be seeded
+    # before xfce4-session reads it, so both happen inside a
+    # dbus-run-session wrapper that then execs startxfce4. The tracked
+    # pid is that session's leader and `tx gui stop` signals its whole
+    # group, exactly as with the plain launch. Without the engine
+    # (declined at the install offer) the desktop starts as before.
+    local _tnx_prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+    local _tnx_ibus_init="" _tnx_ibus_next=""
+    if tnx_has_cmd ibus-daemon && tnx_has_cmd cjs && tnx_has_cmd dbus-run-session; then
+      tnx_install_host_avro >/dev/null 2>&1 ||
+        tnx_warn "Bengali (Avro) typing could not be refreshed; Ctrl+Space may not switch. Run tx gui again to retry."
+      tnx_install_host_ibus_assets >/dev/null 2>&1 || true
+      if [ -x "$_tnx_prefix/bin/ternux-ibus-session-init" ] &&
+         [ -x "$_tnx_prefix/bin/ternux-ibus-next-engine" ]; then
+        _tnx_ibus_init="$_tnx_prefix/bin/ternux-ibus-session-init"
+        _tnx_ibus_next="$_tnx_prefix/bin/ternux-ibus-next-engine"
+      fi
+    fi
+    if [ -n "$_tnx_ibus_init" ]; then
+      DISPLAY="$display" GTK_IM_MODULE=ibus QT_IM_MODULE=ibus XMODIFIERS=@im=ibus \
+        setsid nohup dbus-run-session -- sh -c '
+          "$1" >/dev/null 2>&1 || true
+          command -v xfconf-query >/dev/null 2>&1 &&
+            xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Primary>space" --create -t string -s "$2" >/dev/null 2>&1 || true
+          exec startxfce4
+        ' _ "$_tnx_ibus_init" "$_tnx_ibus_next" >/dev/null 2>&1 &
+    else
+      DISPLAY="$display" setsid nohup startxfce4 >/dev/null 2>&1 &
+    fi
     _tnx_native_track_pid "$!" "$control_dir/native-xfce.pid"
     local waited=0
     while ! { pgrep -x xfwm4 >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1; }; do

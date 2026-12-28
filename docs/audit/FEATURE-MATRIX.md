@@ -29,6 +29,12 @@ Adreno 825) supersedes the November evidence boundaries in these rows:
   and the native-GUI offer, `tx info`/`tx doctor` fall back to a host
   `glxinfo` probe of the live native display, and the native desktop's
   About dialog is Ternux's own (upstream kept as `xfce4-about.real`).
+  A later device session found the About click opening nothing at all:
+  a field-name typo in the dialog's system rows killed it before its
+  window appeared, silently. Fixed in 3.6.4 — the rows build correctly,
+  the window now appears at once (the GPU probe fills in after the
+  first show instead of before it), and any construction failure is
+  logged and falls back to the upstream dialog instead of a dead click.
   Device recheck of the renderer string and the About GPU field is still
   pending.
 - The silent packages-phase failure and the quiet permission wait from
@@ -150,7 +156,7 @@ values and test boundary.
 |---|---|---|
 | Adreno graphics stack | Current `tx verify` and per-guest `tx doctor` report Turnip present and Zink Vulkan 1.4 rendering in all four installed guests; Debian, Ubuntu, Kali, and Alpine were checked on the Xiaomi 25053RT47C / Adreno 825 reference device | This qualifies the installed profiles on this device; it does not qualify another Android or GPU family or establish workload performance |
 | Audio integration | Fresh Ubuntu, Kali, and Alpine desktop routes resolved `tcp:127.0.0.1:4714`; 2-second `paplay` test tones exited 0 and the owner confirmed audibility. Existing Debian VLC playback was also owner-confirmed. | These named playback sessions only; capture, other apps/devices, process-kill recovery, and clean Termux reinstall are not verified. |
-| IBus Bengali/English switching | On 2026-11-16, the owner confirmed physical-keyboard switching in all installed distros; a focused live Alpine terminal check also switched English → Avro Bengali → English through the IBus session | Physical input evidence is owner-reported; the independent check exercised synthetic X11 input on the Xiaomi reference device |
+| IBus Bengali/English switching | On 2026-11-16, the owner confirmed physical-keyboard switching in all installed distros; a focused live Alpine terminal check also switched English → Avro Bengali → English through the IBus session. The native `tx gui` desktop gained the same `Ctrl+Space` switching in 3.6.4: `ibus` plus `cjs` join the native-GUI package offer, and the pinned sarim ibus-avro engine installs by file copy against this device's real `$PREFIX` (source-verified by `tests/native_avro.sh`) | Physical input evidence is owner-reported; the independent check exercised synthetic X11 input on the Xiaomi reference device. Native-desktop switching awaits its device recheck |
 | Theme, window fit, and application UI | Earlier live evidence covers GTK/XFCE, titlebar, oversized-window fitting, and tested Firefox controls | Not every toolkit, custom titlebar, menu icon, or future third-party app is covered; not visually rechecked in this snapshot |
 | Shared phone-display window handling | On 2026-11-15, Debian, Ubuntu, Kali, and Alpine live helpers constrained undersized normal windows to a centered 371×516 minimum outer frame on 640×1386 displays; XFCE Terminal Ctrl+plus/minus changed and persisted its font preference on Debian | Current installed guests and tested window types; zoom persistence was exercised in a live Debian X11 terminal |
 | Terfetch host and guest startup | On 2026-11-16, native Termux and Debian, Ubuntu, Kali, and Alpine were refreshed from the repository source and passed live source parity; desktop output was screenshot-checked on all four guests, including compact Kali/Alpine monograms on phone-width terminals. Automated checks cover side-by-side logo/facts, single-line fields, and 24–160 columns | Resizing is picked up at the next prompt and refresh preserves scrollback; narrow logo labels are compact monograms rather than full artwork |

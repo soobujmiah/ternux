@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.3"
+TERNUX_VERSION="3.6.4"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="1828a8da0a5e7c041c476094c35397affc8131e6"
-TERNUX_SOURCE_SHA256="78a47403f6c46a84147957e91fc6361d7694be9ef5c85b2f4ffaa368f18a354d"
-TERNUX_GUEST_CLI_SHA256="ad6dc487860718ab91866319e6a648d5cc3ab16766779739483ce92ed3dd9858"
+TERNUX_SOURCE_COMMIT="da60300d60fc54bde840cd3686c8b21a712f3234"
+TERNUX_SOURCE_SHA256="e6300670a2e5fa4c8424e57c4d4594950a26e4ebbc2f0e65136892e2b0c4906f"
+TERNUX_GUEST_CLI_SHA256="299c54b56fc7c94b696e196f79a5a36fffbd10813ba20ba6f47b448e9e91a8aa"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -860,6 +860,11 @@ tnx_native_gui_missing_packages() {
   tnx_has_cmd xfce4-panel || echo xfce4-panel
   tnx_has_cmd xfsettingsd || echo xfce4-settings
   tnx_has_cmd xterm || echo xterm
+  # Bengali typing on the native desktop: IBus itself, plus the Cinnamon
+  # JavaScript interpreter the pinned Avro engine runs on (see
+  # tnx_install_host_avro below; Termux ships no Avro package).
+  tnx_has_cmd ibus-daemon || echo ibus
+  tnx_has_cmd cjs || echo cjs
   # Host glxinfo is how `tx info`/`tx doctor` (and system-information
   # dialogs) name the renderer the native desktop is actually using.
   # Termux calls the glxinfo package mesa-demos (x11 repo); mesa-utils is
@@ -960,6 +965,212 @@ TERNUX_ABOUT_WRAPPER
     return 0
   fi
   chmod 0755 "$bin" 2>/dev/null || { mv -f -- "$real" "$bin" 2>/dev/null; return 0; }
+}
+
+# ---------------------------------------------------------------------------
+# Native-host Bengali typing: Avro phonetic for IBus
+# ---------------------------------------------------------------------------
+# Termux ships ibus (x11-packages) but no Avro/Bangla engine package, and
+# the maintained upstream engine (sarim/ibus-avro, MPL-2.0) is a GJS
+# program that installs by file copy -- there is no build to port. The
+# snapshot below is integrity-pinned; the component XML and evars.js are
+# regenerated every run with this device's real $PREFIX (the upstream
+# templates carry /usr paths), and the engine runs on Termux's cjs
+# interpreter through the ternux-gjs shim (plus a guarded gjs -> cjs
+# symlink for the scripts' own shebangs and spawned setup commands).
+TERNUX_AVRO_COMMIT="dd521a139af0b4bb64eaeeca44fef03f5fb770cf"
+TERNUX_AVRO_SHA256="91a6dc38a77e4129803f869043834ed8545cd70768fabe45ecb5ca44c986ec3b"
+TERNUX_AVRO_URL="https://codeload.github.com/sarim/ibus-avro/tar.gz/dd521a139af0b4bb64eaeeca44fef03f5fb770cf"
+
+_tnx_host_avro_installed() {
+  local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+  [ -f "$prefix/share/ibus-avro/main-gjs.js" ] &&
+    [ -f "$prefix/share/ibus/component/ibus-avro.xml" ] &&
+    [ -f "$prefix/share/glib-2.0/schemas/com.omicronlab.avro.gschema.xml" ]
+}
+
+tnx_install_host_avro() {
+  local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+  local pkgdatadir="$prefix/share/ibus-avro"
+  local compdir="$prefix/share/ibus/component"
+  local schemadir="$prefix/share/glib-2.0/schemas"
+  local work tarball src top digest file
+  work="$(mktemp -d "${TMPDIR:-/tmp}/ternux-avro.XXXXXXXX")" || {
+    tnx_warn "Bengali typing: could not create a temporary directory."
+    return 1
+  }
+  if ! _tnx_host_avro_installed; then
+    tarball="$work/avro.tgz"
+    if ! tnx_download "$TERNUX_AVRO_URL" "$tarball"; then
+      tnx_warn "Bengali typing: could not download the pinned Avro engine from $TERNUX_AVRO_URL."
+      rm -rf -- "$work"
+      return 1
+    fi
+    if tnx_has_cmd sha256sum; then
+      digest="$(sha256sum "$tarball" 2>/dev/null | awk '{print $1}')"
+      if [ "$digest" != "$TERNUX_AVRO_SHA256" ]; then
+        tnx_warn "Bengali typing: Avro engine checksum mismatch (expected $TERNUX_AVRO_SHA256, got ${digest:-unreadable}); refusing to install."
+        rm -rf -- "$work"
+        return 1
+      fi
+    fi
+    top="$(tar -tzf "$tarball" 2>/dev/null | head -n 1 | cut -d/ -f1)"
+    if [ -z "$top" ] || ! tar -xzf "$tarball" -C "$work" 2>/dev/null; then
+      tnx_warn "Bengali typing: could not unpack the Avro engine archive."
+      rm -rf -- "$work"
+      return 1
+    fi
+    src="$work/$top"
+    # The dictionary and libraries the engine loads at runtime; a missing
+    # file means this archive is not the pinned snapshot, so stop loudly
+    # instead of installing a half-engine that dies silently at typing.
+    for file in autocorrect.js avrodict.js avrolib.js avroregexlib.js \
+                database-compiler.js dbsearch.js levenshtein.js \
+                suffixdict.js suggestionbuilder.js utf8.js \
+                avropref.ui avro-bangla.png LICENSE \
+                com.omicronlab.avro.gschema.xml; do
+      if [ ! -f "$src/$file" ]; then
+        tnx_warn "Bengali typing: Avro engine archive is missing $file; not installing."
+        rm -rf -- "$work"
+        return 1
+      fi
+    done
+    mkdir -p -- "$pkgdatadir" "$schemadir" || {
+      tnx_warn "Bengali typing: could not create $pkgdatadir."
+      rm -rf -- "$work"
+      return 1
+    }
+    for file in autocorrect.js avrodict.js avrolib.js avroregexlib.js \
+                database-compiler.js dbsearch.js levenshtein.js \
+                suffixdict.js suggestionbuilder.js utf8.js \
+                avropref.ui avro-bangla.png LICENSE; do
+      install -m 0644 -- "$src/$file" "$pkgdatadir/$file" || {
+        tnx_warn "Bengali typing: could not install $pkgdatadir/$file."
+        rm -rf -- "$work"
+        return 1
+      }
+    done
+    for file in main-gjs.js pref.js; do
+      install -m 0755 -- "$src/$file" "$pkgdatadir/$file" || {
+        tnx_warn "Bengali typing: could not install $pkgdatadir/$file."
+        rm -rf -- "$work"
+        return 1
+      }
+    done
+    install -m 0644 -- "$src/com.omicronlab.avro.gschema.xml" "$schemadir/" || {
+      tnx_warn "Bengali typing: could not install the Avro settings schema."
+      rm -rf -- "$work"
+      return 1
+    }
+  fi
+  # Regenerated every run: paths baked by an earlier install (or an
+  # upstream /usr template) must never strand the engine on paths this
+  # device does not have.
+  mkdir -p -- "$pkgdatadir" "$compdir" "$schemadir" || {
+    tnx_warn "Bengali typing: could not create the IBus component directory."
+    rm -rf -- "$work"
+    return 1
+  }
+  if ! cat > "$pkgdatadir/evars.js" <<TERNUX_EVARS
+function get_pkgdatadir(){
+return "$pkgdatadir";
+}
+function get_libexecdir(){
+return "$pkgdatadir";
+}
+TERNUX_EVARS
+  then
+    tnx_warn "Bengali typing: could not write $pkgdatadir/evars.js."
+    rm -rf -- "$work"
+    return 1
+  fi
+  if ! sed "s|@PREFIX@|$prefix|g" > "$compdir/ibus-avro.xml" <<'TERNUX_AVRO_XML'
+<?xml version="1.0" encoding="utf-8"?>
+<component>
+  <name>org.freedesktop.IBus.Avro</name>
+  <description>Avro Phonetic</description>
+  <exec>@PREFIX@/bin/ternux-gjs --include-path=@PREFIX@/share/ibus-avro @PREFIX@/share/ibus-avro/main-gjs.js --ibus > /dev/null</exec>
+  <version>1.1</version>
+  <author>Sarim Khan &lt;sarim2005@gmail.com&gt;</author>
+  <license>MPL 2.0</license>
+  <homepage>https://github.com/sarim/ibus-avro</homepage>
+  <textdomain>ibus-avro</textdomain>
+  <engines>
+    <engine>
+      <name>ibus-avro</name>
+      <language>bn</language>
+      <license>MPL</license>
+      <author>Sarim Khan &lt;sarim2005@gmail.com&gt;</author>
+      <icon>@PREFIX@/share/ibus-avro/avro-bangla.png</icon>
+      <layout>us</layout>
+      <longname>Avro Phonetic</longname>
+      <description>Avro Phonetic Input Method</description>
+      <setup>@PREFIX@/bin/ternux-gjs --include-path=@PREFIX@/share/ibus-avro @PREFIX@/share/ibus-avro/pref.js --standalone</setup>
+      <rank>0</rank>
+    </engine>
+  </engines>
+</component>
+TERNUX_AVRO_XML
+  then
+    tnx_warn "Bengali typing: could not write $compdir/ibus-avro.xml."
+    rm -rf -- "$work"
+    return 1
+  fi
+  if ! cat > "$prefix/bin/ternux-gjs" <<'TERNUX_GJS_SHIM'
+#!/bin/sh
+# Ternux: the Avro engine is a GJS program; Termux's compatible
+# interpreter is cjs (x11-packages). A named shim so the engine never
+# needs a binary literally called "gjs".
+exec cjs "$@"
+TERNUX_GJS_SHIM
+  then
+    tnx_warn "Bengali typing: could not write $prefix/bin/ternux-gjs."
+    rm -rf -- "$work"
+    return 1
+  fi
+  chmod 0755 "$prefix/bin/ternux-gjs" || {
+    tnx_warn "Bengali typing: could not make $prefix/bin/ternux-gjs executable."
+    rm -rf -- "$work"
+    return 1
+  }
+  # The engine scripts carry "#!/usr/bin/env gjs" shebangs and spawn each
+  # other by name. Provide that name only while nothing real owns it, so
+  # a future gjs package is never shadowed by this link.
+  if [ ! -e "$prefix/bin/gjs" ] && [ ! -L "$prefix/bin/gjs" ] && tnx_has_cmd cjs; then
+    ln -s cjs "$prefix/bin/gjs" 2>/dev/null ||
+      tnx_warn "Bengali typing: could not link $prefix/bin/gjs to cjs; the Avro preferences may not open."
+  fi
+  if ! tnx_has_cmd glib-compile-schemas; then
+    tnx_warn "Bengali typing: glib-compile-schemas is missing; reinstall the glib package."
+    rm -rf -- "$work"
+    return 1
+  fi
+  glib-compile-schemas "$schemadir" 2>/dev/null || {
+    tnx_warn "Bengali typing: glib-compile-schemas failed for $schemadir; the Avro engine will not load its settings."
+    rm -rf -- "$work"
+    return 1
+  }
+  rm -rf -- "$work"
+  return 0
+}
+
+# The per-session IBus starter and the Ctrl+Space cycler the native
+# desktop shares with the guest desktops. They live with the other
+# bundled assets; copy them where PATH and the XFCE shortcut reach them.
+tnx_install_host_ibus_assets() {
+  local prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+  local src_dir="${_TNX_LIB_DIR:-$prefix/lib/ternux}/ternux-assets/bin"
+  local name
+  for name in ternux-ibus-session-init ternux-ibus-next-engine; do
+    if [ ! -f "$src_dir/$name" ]; then
+      tnx_warn "Bengali typing helper is missing from the Ternux libraries: $src_dir/$name"
+      return 1
+    fi
+    install -m 0755 -- "$src_dir/$name" "$prefix/bin/$name" || {
+      tnx_warn "Bengali typing: could not install $prefix/bin/$name."
+      return 1
+    }
+  done
 }
 
 # Probe an installed PRoot-Distro container without depending on the human

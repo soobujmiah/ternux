@@ -500,6 +500,17 @@ fields from the live system — GPU included, from `glxinfo` when installed
 now — Termux's name for the `glxinfo` tools; `mesa-utils` is the guest's) and then `vulkaninfo`. The upstream binary is kept as
 `xfce4-about.real`; set `TERNUX_XFCE_ABOUT_REAL=1` to run it instead.
 
+Bengali typing works on the native desktop the same way it does on the
+guests: `Ctrl+Space` toggles between English and Avro phonetic, and once
+Avro is active you type Bengali words in Latin letters and they come out
+Bengali, dictionary-corrected. Termux ships `ibus` but no Avro engine
+package, so the native-GUI offer also installs `cjs` (the JavaScript
+interpreter the engine runs on), and Ternux installs the pinned
+[sarim/ibus-avro](https://github.com/sarim/ibus-avro) snapshot by file
+copy with this device's real paths. If you declined that offer, the
+desktop still starts — in English only — and running `tx gui` again and
+accepting the offer adds Bengali typing.
+
 Requires Python 3, GTK3 Python bindings (`pkg install pygobject gtk3`), the
 Termux:X11 client (`pkg install termux-x11-nightly`), a native XFCE session
 (`pkg install xfce4-session xfwm4 xfdesktop xfce4-panel xfce4-settings`), and a
@@ -634,7 +645,7 @@ tx install [options]
 | `--with-adt-build-tools` | Install Ternux ADT Android build tools on APT guests |
 | `--native-apps LIST` | The same as `--with-native-gui`, plus these programs from `tx app list`, or `none` |
 | `--no-native-gui` | Do not ask about the native Termux desktop |
-| `--with-native-gui` | Install a web browser, Synaptic and the host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
+| `--with-native-gui` | Install a web browser, Synaptic and the host-side dependencies (`x11-repo`, `pygobject`, `gtk3`, `termux-x11-nightly`, `xfce4-session`, `xfwm4`, `xfdesktop`, `xfce4-panel`, `xfce4-settings`, `xterm`, `ibus`, `cjs`) for the native `tx gui` manager window; also offered as an interactive prompt when not passed explicitly |
 | `--all` | Install all optional workloads |
 | `--with-password` | Install with passwords: one shared startup password plus a guest sudo/root password (the default) |
 | `--no-password` | Install without passwords: no startup password, and guest `sudo` is passwordless |

@@ -154,6 +154,25 @@ zoom behavior if they support it. App-specific key bindings can differ.
 
 ---
 
+## Bengali typing does not switch on the native desktop
+
+`Ctrl+Space` should toggle English and Avro on `tx gui` exactly like on the
+guest desktops. If nothing switches, the engine or its interpreter is
+missing — usually because the first-launch install offer was declined:
+
+```bash
+pkg install ibus cjs
+tx gui stop
+tx gui
+```
+
+Accepting the offer installs the pinned Avro engine files; declining
+leaves the desktop English-only, which `tx gui` says at launch. If
+switching works in some apps but not others, the app was probably started
+outside the desktop session (for example from a plain Termux terminal):
+launch it from the desktop's application menu so it inherits the session's
+input method. The guest desktops are unaffected either way.
+
 ## Black screen in Termux:X11
 
 **Symptom:** `tx start` runs, but Termux:X11 shows a black or empty window.
@@ -434,8 +453,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/0786084982f283ecd6b9ac986015346decfb7ad5/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/268719dce5fb46e1d111cf1a6a44a7a1e71b5c11/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/268719dce5fb46e1d111cf1a6a44a7a1e71b5c11/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
