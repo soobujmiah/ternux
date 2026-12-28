@@ -59,6 +59,16 @@ grep -Fq '"status":"interactive_required"' "$TMP/no-terminal"
 in_terminal '' 'TERNUX_YES=1 tnx_install_android_permissions; TERNUX_MANAGER_CLIENT=web tnx_install_android_permissions' > "$TMP/yes"
 [ ! -s "$API_LOG" ]
 
+# Allowed on Android during the wait: nobody presses Enter here, yet the
+# installer notices by itself and continues. The instruction must also be
+# visible in the output, not only on the tty prompt line.
+rm -f "$API_STATE/mic"; : > "$API_STATE/cam"; : > "$API_LOG"
+sleep 25 | TERNUX_PERMISSION_WAIT=20 timeout 90 script -qec "bash -c '. \"$ROOT/lib/permissions.sh\"; tnx_android_app_state(){ echo installed; }; (sleep 4; : > \"$API_STATE/mic\") & tnx_install_android_permissions; echo CONTINUES'" /dev/null > "$TMP/poll-granted"
+grep -q 'Tap Allow' "$TMP/poll-granted"
+grep -q 'Microphone permission is granted' "$TMP/poll-granted"
+grep -q 'CONTINUES' "$TMP/poll-granted"
+rm -f "$API_STATE/mic"
+
 # A Termux:API that never answers is reported as such, not as a refusal.
 : > "$API_STATE/mute"
 in_terminal '' 'tnx_install_android_permissions' > "$TMP/mute"

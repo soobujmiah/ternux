@@ -65,9 +65,13 @@ root shell; Ubuntu accepts `ub`/`ubr`/`ubroot`, Kali accepts
 `kali`/`kalir`/`kaliroot`, and Alpine accepts `alp`/`alpr`/`alproot`.
 
 `tx mic` and `tx cam` check whether Termux:API may use the microphone and the
-camera. When it may not, Android asks and the command waits for your answer.
-Nothing is recorded and no photo is taken. An installation asks for both once,
-before it starts. Without Termux:API, `tx mic` can briefly open the built-in
+camera. When it may not, Android shows its own permission dialog and the
+terminal says so plainly: tap Allow there and the command (or the installer)
+continues by itself as soon as the permission lands -- or press Enter in the
+terminal to check at once. Android offers no way around that tap (no app can
+grant itself a camera or microphone permission), but after the tap nothing
+more is needed. Nothing is recorded and no photo is taken. An installation
+asks for both once, before it starts. Without Termux:API, `tx mic` can briefly open the built-in
 OpenSL input if that source is active; captured audio is discarded. Both need
 the `termux-api` package and the companion Android app from Termux's same
 installation source. Without the companion, desktop mic remains available

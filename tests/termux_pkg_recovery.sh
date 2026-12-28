@@ -96,6 +96,41 @@ grep -q '^apt:full-upgrade ' "$LOG"
 grep -q '^smoke:2$' "$LOG"
 echo 'PASS: Termux package failures and curl/library mismatches recover through apt-get before further pkg operations'
 
+# TUR is optional: a down TUR mirror must neither take x11-repo down with
+# it in one bundled transaction nor fail a phase whose required packages
+# all landed. It warns and the phase succeeds.
+: > "$LOG"
+tnx_termux_pkg() {
+  printf 'pkg:%s\n' "$*" >> "$LOG"
+  case "$*" in *tur-repo*) return 1 ;; esac
+  return 0
+}
+_tnx_host_download_tools_smoke() { return 0; }
+tnx_phase_packages auto > "$TMP/tur-out" 2>&1
+grep -q 'continuing without it' "$TMP/tur-out"
+if grep '^pkg:install .*tur-repo' "$LOG" | grep -q 'x11-repo'; then
+  echo 'tur-repo is still bundled into the x11-repo transaction' >&2; exit 1
+fi
+grep -q '^pkg:install .*x11-repo' "$LOG"
+printf 'PASS: an unavailable TUR repository warns but does not fail the packages phase\n'
+
+# An early step that fails but is healed by later steps is judged by the
+# final verification -- and named, never silent. Here both X11 clients
+# fail, yet every required binary works afterwards.
+: > "$LOG"
+tnx_termux_pkg() {
+  printf 'pkg:%s\n' "$*" >> "$LOG"
+  case "$*" in
+    *termux-x11-nightly*) return 1 ;;
+    *' termux-x11'*) return 1 ;;
+  esac
+  return 0
+}
+tnx_phase_packages auto > "$TMP/healed-out" 2>&1
+grep -q 'needed repair (Termux:X11 client)' "$TMP/healed-out"
+grep -q 'Base packages installed and verified' "$TMP/healed-out"
+printf 'PASS: a healed package step warns by name and the phase succeeds on final verification\n'
+
 # A user with an already-installed Ternux host CLI must be able to repair the
 # exact curl/OpenSSL mismatch without first relying on the broken curl binary.
 . "$ROOT/lib/repair.sh"

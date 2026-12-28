@@ -253,6 +253,13 @@ _tnx_install_core_packages() {
 
   tnx_termux_pkg install -y $apt_force $pkgs && return 0
 
+  # A package whose postinst script failed leaves dpkg half-configured, and
+  # the identical transaction then fails again at the same spot. Finish
+  # configuring what is already unpacked, then retry once before the
+  # heavier repairs below.
+  tnx_spin_run "Finish interrupted package configuration" dpkg --configure -a --force-confold --force-confdef || true
+  tnx_termux_pkg install -y $apt_force $pkgs && return 0
+
   # A package transaction can itself replace curl/OpenSSL and leave the host
   # linker set inconsistent. Repair through apt-get before retrying pkg, whose
   # wrapper invokes curl.
@@ -307,7 +314,7 @@ _tnx_repair_termux_package_stack() {
 # Phase 2 — base Termux packages
 # ---------------------------------------------------------------------------
 tnx_phase_packages() {
-  local rc=0
+  local rc=0 failed_steps=""
   local package_stack_repaired=0
   local APT_FORCE="-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef -o APT::Color=1 -o Dpkg::Progress-Fancy=1"
   local TERMUX_PKG_NO_MIRROR_SELECT=1
@@ -342,30 +349,47 @@ tnx_phase_packages() {
       if ! tnx_spin_run "Repair Termux packages with full-upgrade" tnx_termux_apt_get full-upgrade -y $APT_FORCE; then
         tnx_warn "apt-get full-upgrade failed; repairing interrupted dpkg configuration and retrying once."
         tnx_spin_run "Repair interrupted dpkg configuration" dpkg --configure -a --force-confold --force-confdef || true
-        tnx_spin_run "Retry Termux full-upgrade" tnx_termux_apt_get full-upgrade -y $APT_FORCE || rc=1
+        tnx_spin_run "Retry Termux full-upgrade" tnx_termux_apt_get full-upgrade -y $APT_FORCE || { rc=1; failed_steps="${failed_steps:+$failed_steps; }package upgrade"; }
       fi
       package_stack_repaired=1
     fi
   fi
   if [ "$rc" -eq 0 ] && ! tnx_spin_run "Verify Termux curl after package upgrade" _tnx_host_curl_smoke; then
     tnx_warn "curl became unusable during package upgrade; repairing Termux before any further pkg command."
-    _tnx_repair_termux_package_stack "$APT_FORCE" || rc=1
+    _tnx_repair_termux_package_stack "$APT_FORCE" || { rc=1; failed_steps="${failed_steps:+$failed_steps; }curl repair after upgrade"; }
   fi
-  if [ "$rc" -ne 0 ]; then
-    tnx_fail "Termux package recovery failed; no more pkg operations were attempted."
+  # Only a curl that still cannot start stops the phase here: every later
+  # pkg operation needs it. An exhausted upgrade retry, by contrast, may
+  # already have been healed by the installs below, so it is recorded in
+  # failed_steps and judged by the final verification instead of failing
+  # the phase sight-unseen at this point.
+  if [ "$rc" -ne 0 ] && ! _tnx_host_curl_smoke; then
+    tnx_fail "Termux package recovery failed (${failed_steps:-repository refresh}); curl cannot start, so no further pkg operations were attempted. Full log: $TERNUX_LOG_FILE -- fix the error there, then run 'ternux install --resume'."
     return 1
   fi
-  tnx_spin_run "Enable X11 and TUR repositories" tnx_termux_pkg install -y $APT_FORCE x11-repo tur-repo || rc=1
+  if ! tnx_spin_run "Enable the X11 repository" tnx_termux_pkg install -y $APT_FORCE x11-repo; then
+    if _tnx_switch_mirror && tnx_spin_run "Retry the X11 repository with the next fastest mirror" tnx_termux_pkg install -y $APT_FORCE x11-repo; then
+      tnx_ok "X11 repository enabled after switching mirrors."
+    else
+      rc=1; failed_steps="${failed_steps:+$failed_steps; }X11 repository"
+    fi
+  fi
+  # TUR carries only optional extras (the mfac-mesa build `tx gui` may use
+  # opportunistically). Bundling it with x11-repo in one transaction meant
+  # a down TUR mirror failed the whole phase -- silently, at its final
+  # rc check -- even when everything required had installed fine.
+  tnx_spin_run "Enable the TUR repository (optional)" tnx_termux_pkg install -y $APT_FORCE tur-repo ||
+    tnx_warn "The TUR repository is unavailable; continuing without it. Only optional TUR packages need it."
   tnx_spin_run "Install the Termux:X11 nightly client" tnx_termux_pkg install -y $APT_FORCE termux-x11-nightly ||
-    tnx_spin_run "Install the Termux:X11 stable client" tnx_termux_pkg install -y $APT_FORCE termux-x11 || rc=1
-  tnx_spin_run "Install PulseAudio, PRoot, VirGL and core tools" _tnx_install_core_packages "$APT_FORCE" || rc=1
+    tnx_spin_run "Install the Termux:X11 stable client" tnx_termux_pkg install -y $APT_FORCE termux-x11 || { rc=1; failed_steps="${failed_steps:+$failed_steps; }Termux:X11 client"; }
+  tnx_spin_run "Install PulseAudio, PRoot, VirGL and core tools" _tnx_install_core_packages "$APT_FORCE" || { rc=1; failed_steps="${failed_steps:+$failed_steps; }core packages"; }
   if ! tnx_spin_run "Verify Termux download tools" _tnx_host_download_tools_smoke; then
     tnx_warn "A Termux download tool still fails to start; running apt-get full-upgrade to repair library versions."
     if tnx_spin_run "Refresh Termux repositories with apt-get" tnx_termux_apt_get update -y $APT_FORCE &&
        tnx_spin_run "Repair Termux packages with full-upgrade" tnx_termux_apt_get full-upgrade -y $APT_FORCE; then
-      tnx_spin_run "Recheck Termux download tools" _tnx_host_download_tools_smoke || rc=1
+      tnx_spin_run "Recheck Termux download tools" _tnx_host_download_tools_smoke || { rc=1; failed_steps="${failed_steps:+$failed_steps; }download-tool repair"; }
     else
-      rc=1
+      rc=1; failed_steps="${failed_steps:+$failed_steps; }download-tool repair"
     fi
   fi
 
@@ -387,7 +411,20 @@ tnx_phase_packages() {
     return 1
   fi
 
-  [ "$rc" -eq 0 ] || return 1
+  if [ "$rc" -ne 0 ]; then
+    # Never fail silently, and never fail on an early step's rc alone: the
+    # retries and repairs above (mirror switch, dpkg configure, apt-get
+    # full-upgrade) may already have healed it. The phase guarantees two
+    # things -- every required binary is present (checked just above) and
+    # the download tools actually start -- so judge by those, and name the
+    # step(s) that failed either way.
+    if _tnx_host_download_tools_smoke; then
+      tnx_warn "Package step(s) needed repair (${failed_steps:-unknown}); every required tool is present and working, so setup continues. Run 'ternux install --resume' any time to retry the rest."
+    else
+      tnx_fail "Packages phase is incomplete; failed step(s): ${failed_steps:-unknown}. The full log is at $TERNUX_LOG_FILE -- fix the error there, then run 'ternux install --resume'."
+      return 1
+    fi
+  fi
   tnx_ok "Base packages installed and verified."
 }
 

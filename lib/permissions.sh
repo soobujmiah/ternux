@@ -28,11 +28,45 @@ _tnx_android_permission_probe() {
   esac
 }
 
+# Wait (bounded by TERNUX_PERMISSION_WAIT, default 60s) while Android's own
+# dialog is on the screen. Returns 0 when the permission shows up granted,
+# 1 when the person pressed Enter here (caller re-checks at once), 2 when
+# the bound expired. Polling the probe is the point: tapping Allow on
+# Android is enough and the wait ends by itself -- nobody has to find this
+# terminal and press Enter. Android cannot be bypassed: no app may grant
+# itself a runtime permission, so the tap is always the person's. The poll
+# interval stays above the shortest waits callers set, so a short bounded
+# wait still probes no more than it asked for.
+_tnx_permission_wait_answer() {
+  local item="$1" tty_fd="$2" wait_s="${TERNUX_PERMISSION_WAIT:-60}" deadline last_poll
+  case "$wait_s" in *[!0-9]*|'') wait_s=60 ;; esac
+  deadline=$((SECONDS + wait_s))
+  last_poll=$SECONDS
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    IFS= read -r -t 1 -u "$tty_fd" _
+    if [ "$?" -le 1 ]; then
+      # 0: Enter pressed. 1: the terminal went away; either way the caller
+      # re-checks now instead of spinning on a dead descriptor.
+      printf '\n' >&"$tty_fd"
+      return 1
+    fi
+    if [ $((SECONDS - last_poll)) -ge 3 ]; then
+      last_poll=$SECONDS
+      if [ "$(_tnx_android_permission_probe "$item")" = granted ]; then
+        printf '\n' >&"$tty_fd"
+        return 0
+      fi
+    fi
+  done
+  printf '\n' >&"$tty_fd"
+  return 2
+}
+
 # Ask Android for one permission and wait, for a bounded time, until the person
 # has answered. _TNX_PERMISSION_RESULT: granted, denied, unanswered,
 # interactive_required (no terminal to wait on) or unavailable.
 tnx_android_permission_request() {
-  local item="$1" label="Microphone" attempt tty_fd=""
+  local item="$1" label="Microphone" attempt tty_fd="" wait_rc=0
   [ "$item" != cam ] || label="Camera"
   _TNX_PERMISSION_RESULT=unavailable
   for attempt in 1 2 3; do
@@ -47,14 +81,22 @@ tnx_android_permission_request() {
       if { exec {tty_fd}<>/dev/tty; } 2>/dev/null; then :
       else tty_fd=""; _TNX_PERMISSION_RESULT=interactive_required; break; fi
     fi
+    # Say it where it cannot be missed: a full info line in the scrollback
+    # and the log, not only the no-newline tty prompt (which the installer
+    # frame and Android's own dialog easily hide). Tapping Allow on Android
+    # ends the wait by itself; Enter here is the manual way to re-check.
     if [ "$attempt" -eq 1 ]; then
-      printf '%s?%s Android asks whether Termux:API may use the %s. Choose, then press Enter here: ' "$TNX_CC" "$TNX_C0" "$label" >&"$tty_fd"
+      tnx_info "Android is asking whether Termux:API may use the $label. Tap Allow in Android's dialog; this continues by itself as soon as you do -- or press Enter here to check now."
+      printf '%s?%s Waiting for Android'\''s answer about the %s: tap Allow there, or press Enter here to check now: ' "$TNX_CC" "$TNX_C0" "$label" >&"$tty_fd"
     else
-      printf '%s?%s %s is still not allowed. Answer Android if it asks again, then press Enter: ' "$TNX_CC" "$TNX_C0" "$label" >&"$tty_fd"
+      tnx_info "$label is still not allowed. Tap Allow in Android's dialog if it asks again; this continues by itself then -- or press Enter here to check now."
+      printf '%s?%s Still waiting for the %s: tap Allow there, or press Enter here to check now: ' "$TNX_CC" "$TNX_C0" "$label" >&"$tty_fd"
     fi
-    if ! IFS= read -r -t "${TERNUX_PERMISSION_WAIT:-60}" -u "$tty_fd" _; then
-      printf '\n' >&"$tty_fd"; _TNX_PERMISSION_RESULT=unanswered; break
-    fi
+    _tnx_permission_wait_answer "$item" "$tty_fd"; wait_rc=$?
+    case "$wait_rc" in
+      0) _TNX_PERMISSION_RESULT=granted; break ;;
+      2) _TNX_PERMISSION_RESULT=unanswered; break ;;
+    esac
   done
   [ -z "$tty_fd" ] || exec {tty_fd}>&-
   return 0
