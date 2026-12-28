@@ -813,6 +813,44 @@ tnx_cmd_restart() {
   tnx_cmd_start "$distro"
 }
 
+# Native (`tx gui`) status values shared by the human section and the
+# JSON shapes: identity-verified pidfiles first (a stale pidfile must
+# never read as running), then the same socket+server test the guest
+# sections use for Termux:X11. MFAC presence is reported because it
+# decides whether the native Zink route accelerates or silently falls
+# back to llvmpipe on chips the stock Turnip rejects.
+_tnx_native_status_values() {
+  local control_dir; control_dir="$(_tnx_native_control_dir)"
+  _TNX_NATIVE_X11=no; _TNX_NATIVE_XFCE=no; _TNX_NATIVE_MANAGER=no
+  _TNX_NATIVE_OVERALL=stopped; _TNX_NATIVE_MFAC=absent
+  if _tnx_native_pid_file_live "$control_dir/native-x11.pid" ||
+     { [ -S "${TMPDIR:-/data/data/com.termux/files/usr/tmp}/.X11-unix/X${TERNUX_NATIVE_DISPLAY:-0}" ] &&
+       pgrep -f "^termux-x11 com\\.termux\\.x11([[:space:]]|$)" >/dev/null 2>&1; }; then
+    _TNX_NATIVE_X11=yes
+  fi
+  _tnx_native_pid_file_live "$control_dir/native-xfce.pid" && _TNX_NATIVE_XFCE=yes
+  _tnx_native_pid_file_live "$control_dir/gui.pid" && _TNX_NATIVE_MANAGER=yes
+  if [ "$_TNX_NATIVE_XFCE" = yes ] || [ "$_TNX_NATIVE_X11" = yes ] || [ "$_TNX_NATIVE_MANAGER" = yes ]; then
+    _TNX_NATIVE_OVERALL=running
+  fi
+  if [ -d "${PREFIX:-/data/data/com.termux/files/usr}/opt/mfac-mesa/lib" ]; then
+    _TNX_NATIVE_MFAC=present
+  fi
+  return 0
+}
+
+_tnx_cmd_status_native() {
+  _tnx_native_status_values
+  tnx_header "Native Desktop (tx gui)"
+  tnx_print_field 'Overall:' "$_TNX_NATIVE_OVERALL"
+  tnx_print_field 'Display:' ":${TERNUX_NATIVE_DISPLAY:-0}"
+  tnx_print_field 'Termux:X11:' "$([ "$_TNX_NATIVE_X11" = yes ] && echo running || echo stopped)"
+  tnx_print_field 'XFCE session:' "$([ "$_TNX_NATIVE_XFCE" = yes ] && echo running || echo stopped)"
+  tnx_print_field 'Manager window:' "$([ "$_TNX_NATIVE_MANAGER" = yes ] && echo open || echo closed)"
+  tnx_print_field 'MFAC Mesa:' "$([ "$_TNX_NATIVE_MFAC" = present ] && echo installed || echo not installed)"
+  echo ""
+}
+
 # ---------------------------------------------------------------------------
 # tnx_cmd_status (helper — used internally)
 # ---------------------------------------------------------------------------
@@ -864,6 +902,7 @@ _tnx_cmd_status_one() {
   local overall="stopped"
   [ "$session_ready" -eq 1 ] && overall="running"
 
+  _tnx_native_status_values
   if [ "${TERNUX_JSON:-0}" = "1" ]; then
     tnx_json_object "status" "$overall" \
       "lifecycle" "$lifecycle" \
@@ -875,7 +914,13 @@ _tnx_cmd_status_one() {
       "launcher" "$([ -f "$(tnx_distro_state_dir "$distro")/launcher.sh" ] && echo "present" || echo "missing")" \
       "display" ":$(tnx_distro_display "$distro")" \
       "desktop_log" "$(tnx_distro_session_dir "$distro")/desktop.log" \
-      "desktop_pid" "${desktop_pid:-none}"
+      "desktop_pid" "${desktop_pid:-none}" \
+      "native_display" ":${TERNUX_NATIVE_DISPLAY:-0}" \
+      "native_overall" "$_TNX_NATIVE_OVERALL" \
+      "native_x11" "$([ "$_TNX_NATIVE_X11" = yes ] && echo running || echo stopped)" \
+      "native_xfce" "$([ "$_TNX_NATIVE_XFCE" = yes ] && echo running || echo stopped)" \
+      "native_manager" "$([ "$_TNX_NATIVE_MANAGER" = yes ] && echo open || echo closed)" \
+      "mfac_mesa" "$_TNX_NATIVE_MFAC"
     return 0
   fi
 
@@ -900,21 +945,20 @@ _tnx_cmd_status_one() {
 # when no selector was supplied.
 tnx_cmd_status() {
   if [ "$#" -gt 1 ]; then tnx_fail "Usage: tx status [DISTRO] [--json]"; return 2; fi
+  local rc=0
   if [ "$#" -eq 1 ]; then
-    _tnx_cmd_status_one "$1"
-    return $?
+    _tnx_cmd_status_one "$1"; rc=$?
+    [ "${TERNUX_JSON:-0}" = 1 ] || _tnx_cmd_status_native
+    return $rc
   fi
-  local name out overall="stopped"
+  local name out overall="stopped" native_json=""
   local -a names=() rows=()
   while IFS= read -r name; do [ -n "$name" ] && names+=("$name"); done \
     < <(tnx_distro_installed_managed_list)
-  if [ "${#names[@]}" -eq 0 ]; then
-    _tnx_cmd_status_one "$(tnx_distro)"
-    return $?
-  fi
-  if [ "${#names[@]}" -eq 1 ]; then
-    _tnx_cmd_status_one "${names[0]}"
-    return $?
+  if [ "${#names[@]}" -le 1 ]; then
+    _tnx_cmd_status_one "${names[0]:-$(tnx_distro)}"; rc=$?
+    [ "${TERNUX_JSON:-0}" = 1 ] || _tnx_cmd_status_native
+    return $rc
   fi
   if [ "${TERNUX_JSON:-0}" = 1 ]; then
     for name in "${names[@]}"; do
@@ -922,12 +966,16 @@ tnx_cmd_status() {
       rows+=("$out")
       [[ "$out" == *'"status":"running"'* ]] && overall="running"
     done
+    _tnx_native_status_values
+    [ "$_TNX_NATIVE_OVERALL" = running ] && overall="running"
+    native_json="{\"display\":\":${TERNUX_NATIVE_DISPLAY:-0}\",\"overall\":\"$_TNX_NATIVE_OVERALL\",\"x11\":\"$([ "$_TNX_NATIVE_X11" = yes ] && echo running || echo stopped)\",\"xfce\":\"$([ "$_TNX_NATIVE_XFCE" = yes ] && echo running || echo stopped)\",\"manager\":\"$([ "$_TNX_NATIVE_MANAGER" = yes ] && echo open || echo closed)\",\"mfac_mesa\":\"$_TNX_NATIVE_MFAC\"}"
     tnx_json_init
     tnx_json_add "command" "status"
     tnx_json_add "status" "$overall"
     tnx_json_add "timestamp" "$(__tnx_ts)"
     tnx_json_add "guest_count" "${#names[@]}"
     tnx_json_add_raw "guests" "[$(IFS=,; printf '%s' "${rows[*]}")]"
+    tnx_json_add_raw "native" "$native_json"
     tnx_json_end
     return 0
   fi
@@ -935,4 +983,5 @@ tnx_cmd_status() {
   for name in "${names[@]}"; do
     TERNUX_JSON=0 _tnx_cmd_status_one "$name" || true
   done
+  _tnx_cmd_status_native
 }

@@ -8,7 +8,7 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.13"
+TERNUX_VERSION="3.7.0"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
@@ -16,7 +16,7 @@ TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
 TERNUX_SOURCE_COMMIT="f11d4524d06cf9558a4a76bb211e13c61c047e45"
 TERNUX_SOURCE_SHA256="b6b94d284a9556d10d9983bce7ab4e2f78e86cfa8f3217649a0d18471bda3216"
-TERNUX_GUEST_CLI_SHA256="8a5a088d96942276ca552af83eb71004451ab2da314aed59d7f5d1570daa6b8b"
+TERNUX_GUEST_CLI_SHA256="ab59a321fab1fab9942edad9819b83ef0e8b73fa45585f3a6d057875d6331e56"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"

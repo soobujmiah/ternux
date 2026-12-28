@@ -65,6 +65,7 @@ are a separate, later initiative and do not block this release.
 | `tx -h` help text completeness | IMPLEMENTED — every top-level command and all 89 registered operations documented, regression-guarded | HELP-001 |
 | Every operation is `tx COMMAND`, with no `manager` in between; the older spelling still works | IMPLEMENTED | CLI-002 |
 | `tx info`: parallel checks, remembered graphics probes, companion apps found or reported as unknown | IMPLEMENTED (no reference-device run yet) | CLI-003 |
+| `tx status` native section: `tx gui` display/Xfce/manager state and MFAC Mesa presence, in human and JSON output | IMPLEMENTED | CLI-004 |
 | `tx app`: 41 programs for the native Termux desktop, also offered by `tx install` | IMPLEMENTED (no reference-device run yet) | APPS-001 |
 | One operation table for GTK, `tx tui` and `tx web`, checked against the CLI registry | IMPLEMENTED | GUI-005 |
 | MANAGER-013 unified API (CLI/browser/GTK/TUI) | IN_PROGRESS — only the Native Android adapter remains | MANAGER-013 |

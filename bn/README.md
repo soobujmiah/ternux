@@ -96,8 +96,9 @@ installer-ই এখনকার supported route। Base install-এর জন�
 
 ```bash
 source ~/.bashrc
-tx start            # desktop চালু করুন, Termux:X11-এ দেখুন
-tx status           # সংক্ষিপ্ত status
+tx start            # guest desktop চালু করুন, Termux:X11-এ দেখুন
+tx gui              # নেটিভ টার্মাক্স-হোস্টেড desktop + GTK Manager (guest লাগে না)
+tx status           # guest ও নেটিভ (`tx gui`) status
 tx distro list      # ইনস্টল করা guest
 tx gpu show         # graphics route ও renderer
 tx --help           # সম্পূর্ণ command list

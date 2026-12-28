@@ -99,8 +99,9 @@ about 4–4.6 GB of storage.
 
 ```bash
 source ~/.bashrc
-tx start            # start the desktop, switch to Termux:X11 to see it
-tx status           # short status
+tx start            # start the guest desktop, switch to Termux:X11 to see it
+tx gui              # native Termux-hosted desktop + GTK Manager (no guest needed)
+tx status           # guest and native (`tx gui`) status
 tx distro list      # installed guests
 tx gpu show         # graphics route and renderer
 tx --help           # full command list

@@ -287,6 +287,12 @@ printf 'debian\n' > "$TERNUX_STATE_DIR/session/distro"
 printf 'READY\n' > "$TERNUX_STATE_DIR/session/desktop.state"
 TERNUX_JSON=1 tnx_cmd_status ubuntu > "$TMP/status.json"
 grep -q '"status":"stopped"' "$TMP/status.json"
+grep -q '"native_overall":"stopped"' "$TMP/status.json"
+grep -q '"native_manager":"closed"' "$TMP/status.json"
+grep -q '"mfac_mesa":"absent"' "$TMP/status.json"
+tnx_cmd_status ubuntu > "$TMP/status.txt"
+grep -q 'Manager window:' "$TMP/status.txt"
+grep -q 'MFAC Mesa:' "$TMP/status.txt"
 
 
 # Generated shortcuts route to per-distro user/root contexts, and xgo prompts

@@ -99,6 +99,11 @@ tx start
 `tx start` launches: audio bridge → display (`Termux:X11`) → selected guest →
 **Xfce4**. Switch to the Termux:X11 app — your selected guest desktop is there.
 
+No guest yet, or prefer the host itself? `tx gui` starts the **native**
+Termux-hosted desktop instead — Xfce plus the GTK Manager on display `:0`,
+with the same Bengali (Avro/IBus, Ctrl+Space) typing. `tx status` reports
+both the native desktop and every guest, human-readable or as JSON.
+
 ## Step 4 — Verify the renderer
 
 Open a terminal inside the desktop (right-click → *Open Terminal Here*):
