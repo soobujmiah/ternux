@@ -44,8 +44,8 @@ for the complete status index.
 | Area | What's there |
 |---|---|
 | Host & guests | No-root Termux host, 4 maintained PRoot Linux profiles, resumable pinned installer |
-| Desktop | Xfce via Termux:X11, PulseAudio, Bangla input, Green theme, wallpaper gallery |
-| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device; the native desktop (`tx gui`) runs on Zink on Adreno devices |
+| Desktop | Xfce via Termux:X11, PulseAudio, Bengali (Avro) typing via IBus on the native (`tx gui`) and guest desktops — Ctrl+Space switches English/Bangla, Green theme, wallpaper gallery |
+| Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device; the native desktop (`tx gui`) runs on Zink on Adreno devices (MFAC Mesa from TUR is installed there for chips the stock Turnip rejects) |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
 | Manager API/CLI | 89 operations, each a plain `tx COMMAND`, shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
 | Native GTK Manager | `tx gui`: guest lifecycle and install wizard, backups, schedules, SSH, backend, and every other manager operation |
@@ -75,8 +75,8 @@ list (implemented / in progress / planned / dropped).
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/24713a24b2a08bb32ebdb69265734ec92a342055/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/24713a24b2a08bb32ebdb69265734ec92a342055/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

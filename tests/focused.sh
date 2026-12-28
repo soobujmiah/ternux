@@ -1086,6 +1086,8 @@ assert set(base_desktop_icon_ids) <= theme_icon_ids
 assert all("<ellipse" not in asset.read_text() for asset in theme_icon_root.rglob("*.svg"))
 phase_source = (root / "lib/phases.sh").read_text()
 assert 'icon_stage=\\$(mktemp -d /usr/share/icons/.Ternux-stage.XXXXXX)' in phase_source
+assert 'tnx_termux_pkg install -y $APT_FORCE mfac-mesa' in phase_source
+assert 'opt/mfac-mesa' in (root / "lib/core.sh").read_text()
 assert 'mv -T /usr/share/icons/Ternux "\\$icon_backup"' in phase_source
 assert 'cp -a "\\$asset_stage/icons/Ternux/." /usr/share/icons/Ternux/' not in phase_source
 # Ubuntu blocks snapd in PRoot, so its required base desktop browser uses Mozilla's

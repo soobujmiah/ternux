@@ -470,6 +470,15 @@ tnx_phase_packages() {
   if [ "$backend" != "virgl" ] && [ -e "${TERNUX_KGSL_DEVICE:-/dev/kgsl-3d0}" ]; then
     tnx_spin_run "Install the Freedreno Vulkan ICD" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE mesa-vulkan-icd-freedreno || \
       tnx_warn "Freedreno ICD unavailable"
+    # TUR's newer Turnip build: the stock Termux Turnip rejects some
+    # Adreno chips outright (44030000-class, device-verified), leaving
+    # the native desktop on silent llvmpipe -- 2D fine, acceleration
+    # gone. `tx gui` prefers mfac automatically when it enumerates, so
+    # install it with the rest of the host stack on Adreno devices
+    # instead of leaving a manual pkg step between install and a
+    # working native desktop. TUR is optional: warn-and-continue.
+    tnx_spin_run "Install MFAC Mesa (newer Turnip) for the native desktop" _tnx_retry_with_mirror_switch 3 tnx_termux_pkg install -y $APT_FORCE mfac-mesa || \
+      tnx_warn "MFAC Mesa unavailable (TUR repository); native acceleration depends on the stock Turnip accepting this GPU"
   fi
 
   local missing=""

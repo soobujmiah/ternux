@@ -44,8 +44,8 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 | ক্ষেত্র | যা আছে |
 |---|---|
 | Host ও guest | Root লাগে না এমন Termux host, ৪টা maintained PRoot Linux profile, resumable pinned installer |
-| Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, বাংলা input, Green theme, wallpaper gallery |
-| Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect; Adreno device-এ native desktop (`tx gui`) Zink-এ চলে |
+| Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, নেটিভ (`tx gui`) ও guest ডেস্কটপে IBus দিয়ে বাংলা (Avro) টাইপিং — Ctrl+Space-এ English/Bangla বদলায়, Green theme, wallpaper gallery |
+| Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect; Adreno device-এ native desktop (`tx gui`) Zink-এ চলে (স্টক Turnip যে চিপ বাদ দেয় সেগুলোর জন্য TUR থেকে MFAC Mesa ইনস্টল হয়) |
 | Dev ও creative | ঐচ্ছিক dev toolchain, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
 | Manager API/CLI | ৮৯টা operation, প্রতিটিই সরাসরি `tx COMMAND`; CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
 | Native GTK Manager | `tx gui`: guest lifecycle ও install wizard, backup, schedule, SSH, backend এবং বাকি সব manager operation |
@@ -73,8 +73,8 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/24713a24b2a08bb32ebdb69265734ec92a342055/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/24713a24b2a08bb32ebdb69265734ec92a342055/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/d32e9fdf9c91a26704f11eaed3bf94be626e30be/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

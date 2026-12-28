@@ -37,7 +37,7 @@ are a separate, later initiative and do not block this release.
 | Feature | Status | Tracker ID |
 |---|---|---|
 | Xfce4 via Termux:X11, PulseAudio routing | IMPLEMENTED | — |
-| Bangla input (Avro phonetic, IBus) | IMPLEMENTED | — |
+| Bangla input (Avro phonetic, IBus) on the native (`tx gui`) and guest desktops — Ctrl+Space switches English/Bangla | IMPLEMENTED | — |
 | Window-fit service (phone-sized work area) | IMPLEMENTED — code reviewed, no defect found; real-device dynamic-resize verified 2026-12-23 (xdotool-driven forced off-bounds move/resize, confirmed via daemon log and screenshots); physical rotation gesture itself not separately exercised | WINDOWFIT-001 |
 | Theme: Green (only theme) | IMPLEMENTED — professionally polished (keyboard-focus indicator added) | THEME-002 |
 | ~~Theme: Crimson~~ | DROPPED (2026-12-23 owner decision) | THEME-002 |

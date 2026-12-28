@@ -8,15 +8,15 @@
 #  https://github.com/soobujmiah/ternux
 # =============================================================================
 
-TERNUX_VERSION="3.6.12"
+TERNUX_VERSION="3.6.13"
 TERNUX_NAME="ternux"
 TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="f9641516b1b3cb71bf139f14545bd2f234fc3ee9"
-TERNUX_SOURCE_SHA256="0a774898363a9da231cc44766ebf2ac0d7538b65f89fc0fa85e75b48f660442b"
-TERNUX_GUEST_CLI_SHA256="4436f92718f6439687ab6013af768c6a616eb5e67627f643340b5b067096f045"
+TERNUX_SOURCE_COMMIT="f11d4524d06cf9558a4a76bb211e13c61c047e45"
+TERNUX_SOURCE_SHA256="b6b94d284a9556d10d9983bce7ab4e2f78e86cfa8f3217649a0d18471bda3216"
+TERNUX_GUEST_CLI_SHA256="8a5a088d96942276ca552af83eb71004451ab2da314aed59d7f5d1570daa6b8b"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
 TERNUX_LOG_FILE="$TERNUX_LOG_DIR/ternux.log"
@@ -889,6 +889,11 @@ tnx_native_gui_missing_packages() {
     done
     [ "$_tnx_icd_found" -eq 1 ] || echo mesa-vulkan-icd-freedreno
     tnx_has_cmd vulkaninfo || echo vulkan-tools
+    # Newer Turnip for chips the stock build rejects (see the
+    # installer phase): offered here too so an upgraded install that
+    # never re-ran the packages phase still gets the choice at first
+    # `tx gui`, where the native desktop actually needs it.
+    [ -d "${PREFIX:-/data/data/com.termux/files/usr}/opt/mfac-mesa/lib" ] || echo mfac-mesa
   fi
 }
 
