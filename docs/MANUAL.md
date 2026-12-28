@@ -436,7 +436,7 @@ The manual-only steps above do not install that CLI. To remove a manual setup,
 run the scoped uninstaller from Termux:
 
 ```bash
-s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/14e2d857c18ba257f5271b15ad4323cf62b306ed/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/14e2d857c18ba257f5271b15ad4323cf62b306ed/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
+s=$(mktemp) && (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/uninstall.sh -o "$s" || wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/2492b344cc7d2d44302b273d38cd40e3d5a468e0/uninstall.sh) && bash "$s"; r=$?; rm -f "$s"; exit "$r"
 ```
 
 It prompts for the cleanup targets. Review each target before confirming.
