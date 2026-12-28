@@ -11,7 +11,7 @@
 # =============================================================================
 set -u
 
-TERNUX_GUEST_VERSION="3.6.8"
+TERNUX_GUEST_VERSION="3.6.9"
 
 _guest_help() {
   cat <<'EOF'

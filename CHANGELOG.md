@@ -12,6 +12,12 @@ Notable changes to ternux. Dates are ISO 8601.
 
 ## [Unreleased]
 
+## [3.6.9] — 2026-12-28
+
+- Un-hang the native IBus session init. The 3.6.8 device recheck (fresh install, `tx gui` clean) showed the daemon log file was never created — the init never reached its daemon-spawn line — while leaving the wrapper log empty: a pre-spawn hang, with unbounded `ibus list-engine` queries against a wedged predecessor daemon the prime suspect. Every IBus query in the shared init now runs under `timeout`, and the init logs a progress marker per step (starting, stale daemons cleared, applying settings, settings applied, ready) to the session log, so the next failure names its exact step instead of an empty file. Guest desktops gain only the timeouts and markers.
+
+- The About dialog's `tx info` GPU fallback gets a longer budget (45s) and also parses the human-readable `Renderer:` field, so a slow guest probe or a non-JSON answer no longer loses the name.
+
 ## [3.6.8] — 2026-12-28
 
 - Keep the native desktop's IBus daemon alive for the whole session. The 3.6.7 device recheck narrowed the failure to one link (`tx doctor`: packages, engine files and helpers all present; only "daemon not answering with Avro", wrapper log empty). The XFCE autostart entry now launches a small watchdog (`ternux-ibus-session-watch`) beside the launcher wrapper: while the XFCE session lives, it re-runs the scoped session init whenever the daemon stops answering with Avro loaded — Android's process killer taking the idle daemon mid-session no longer strands the desktop without its tray icon or `Ctrl+Space`. The init also scans this prefix's IBus component directory via `XDG_DATA_DIRS` and records a success line plus the loaded engine list in the daemon log, so an empty log can no longer hide a startup that believed it succeeded.

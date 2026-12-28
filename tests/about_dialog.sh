@@ -117,6 +117,20 @@ print("gpu diag:", "; ".join(diag))
 ' _ "$ROOT" || { echo "tx info fallback must name the GPU when host probes fail" >&2; exit 1; }
 rm -f "$TMP/fakebin/tx"
 
+# Same fallback through the human-readable output shape.
+cat > "$TMP/fakebin/tx" <<'EOF'
+#!/bin/sh
+printf 'Renderer:  Adreno (TM) 825 (Turnip)\n'
+EOF
+chmod +x "$TMP/fakebin/tx"
+env -u DISPLAY PATH="$TMP/fakebin:$PATH" python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ternux_about", sys.argv[-1] + "/lib/ternux-about.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert m.gpu_name(timeout=10) == "Adreno (TM) 825 (Turnip)"
+' _ "$ROOT" || { echo "tx info human-format fallback must name the GPU" >&2; exit 1; }
+rm -f "$TMP/fakebin/tx"
+
 # The shadow itself: upstream kept, wrapper installed, idempotent, bypassed
 # by env, and re-applied after a package upgrade restores the real binary.
 cp "$ROOT/lib/ternux-about.py" "$PREFIX/lib/ternux/ternux-about.py"
