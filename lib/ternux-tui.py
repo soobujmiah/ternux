@@ -62,7 +62,7 @@ TABS = (
     ("Backups", ("backup",), ("Backups",)),
     ("Jobs", ("jobs",), ("Schedule",)),
     ("Services", ("ssh", "boot", "service"), ("SSH", "Manager service")),
-    ("Setup", (), ("Appearance", "Graphics", "Extensions", "Storage", "Device profiles")),
+    ("Setup", (), ("Appearance", "Graphics", "Extensions", "Storage", "Device profiles", "Blender")),
     ("Health", (), ("Overview", "Logs", "Updates")),
     ("All", (), ()),
 )

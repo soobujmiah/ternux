@@ -3619,6 +3619,17 @@ TX_WRAPPER
         return 1
       }
   fi
+  # `tx blender mcp-install` ships this server into the guest; it must be
+  # part of the installed CLI or the operation has nothing to transfer.
+  if [ -d "$resource_root/blender-gpu-mcp" ]; then
+    mkdir -p "$lib_dir/blender-gpu-mcp" &&
+      cp -a "$resource_root/blender-gpu-mcp/." "$lib_dir/blender-gpu-mcp/" &&
+      rm -rf "$lib_dir/blender-gpu-mcp/__pycache__" || {
+        tnx_fail "Could not install the Blender GPU MCP server."
+        [ -n "$cleanup_dir" ] && rm -rf "$cleanup_dir"
+        return 1
+      }
+  fi
   if [ -d "$resource_root/ternux-assets" ]; then
     mkdir -p "$lib_dir/ternux-assets" &&
       cp -a "$resource_root/ternux-assets/." "$lib_dir/ternux-assets/" || {
