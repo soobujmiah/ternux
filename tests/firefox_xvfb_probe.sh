@@ -63,12 +63,17 @@ unset LD_LIBRARY_PATH LIBGL_DRIVERS_PATH VK_DRIVER_FILES VK_ICD_FILENAMES || tru
 
 screenshot="$probe_dir/shot.png"
 cd "$probe_dir"
-if ! timeout 180 "$browser" --headless --no-remote --profile "$probe_dir/profile" \
+# Firefox builds differ in --screenshot argument parsing: some accept
+# --screenshot=<path>, others treat the value as a URL and only honor a
+# bare --screenshot (which writes screenshot.png in the cwd). Try the
+# explicit path first, then the bare form, and accept either output.
+timeout 180 "$browser" --headless --no-remote --profile "$probe_dir/profile" \
   --screenshot="$screenshot" --window-size=1280,800 \
-  "http://127.0.0.1:$port/" >"$probe_dir/firefox.log" 2>&1; then
-  echo "Headless Firefox screenshot run failed; log follows." >&2
-  cat "$probe_dir/firefox.log" >&2
-  exit 1
+  "http://127.0.0.1:$port/" >"$probe_dir/firefox.log" 2>&1 || true
+if [ ! -s "$screenshot" ]; then
+  timeout 180 "$browser" --headless --no-remote --profile "$probe_dir/profile" \
+    --screenshot --window-size=1280,800 \
+    "http://127.0.0.1:$port/" >>"$probe_dir/firefox.log" 2>&1 || true
 fi
 if [ ! -s "$screenshot" ] && [ -s "$probe_dir/screenshot.png" ]; then
   screenshot="$probe_dir/screenshot.png"
