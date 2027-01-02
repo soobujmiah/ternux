@@ -129,6 +129,16 @@ cmp "$fixture/$package_rel" "$tmp/rc-dist/apt-rc/$package_rel"
 cmp "$repo/InRelease" "$tmp/rc-dist/apt-rc/dists/stable/InRelease"
 [[ -x "$tmp/rc-dist/apt-rc/bootstrap.sh" ]] || { printf 'RC bootstrap is not executable.\n' >&2; exit 1; }
 
+# The same integrity checks preserve an isolated dev channel at apt-dev/.
+mkdir -p "$tmp/webroot/apt-dev" "$tmp/dev-dist"
+cp -a "$fixture/." "$tmp/webroot/apt-dev/"
+TERNUX_APT_BASE_URL="http://127.0.0.1:$TEST_SERVER_PORT/apt-dev" \
+TERNUX_APT_TEST_HTTP=1 TERNUX_APT_EXPECTED_FINGERPRINT="$fingerprint" \
+  bash "$helper" "$tmp/dev-dist" dev
+cmp "$fixture/$package_rel" "$tmp/dev-dist/apt-dev/$package_rel"
+cmp "$repo/InRelease" "$tmp/dev-dist/apt-dev/dists/stable/InRelease"
+[[ -x "$tmp/dev-dist/apt-dev/bootstrap.sh" ]] || { printf 'dev bootstrap is not executable.\n' >&2; exit 1; }
+
 # A modified package must not be copied into the rebuilt website, even with
 # the previously valid signed index still present.
 printf 'tampered package\n' > "$fixture/$package_rel"

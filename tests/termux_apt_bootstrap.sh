@@ -168,6 +168,17 @@ else
 fi
 if env PATH="$tmp/bin:$PATH" PREFIX="$prefix" TMPDIR="$prefix/tmp" \
   MOCK_FINGERPRINT="$expected" PKG_LOG="$tmp/pkg.log" \
+  bash "$root/packaging/termux/bootstrap-repository.sh" --channel dev --configure-only \
+  > "$tmp/dev.log"; then
+  grep -Fxq "deb [signed-by=$prefix/etc/apt/keyrings/ternux.gpg] https://soobujmiah.github.io/ternux/apt-dev stable main" \
+    "$prefix/etc/apt/sources.list.d/ternux-dev.list"
+  grep -Fxq 'Next: apt update && apt full-upgrade -y && apt install ternux-dev' "$tmp/dev.log"
+else
+  echo 'dev channel configure-only path failed' >&2
+  exit 1
+fi
+if env PATH="$tmp/bin:$PATH" PREFIX="$prefix" TMPDIR="$prefix/tmp" \
+  MOCK_FINGERPRINT="$expected" PKG_LOG="$tmp/pkg.log" \
   bash "$root/packaging/termux/bootstrap-repository.sh" --channel unknown --configure-only \
   > /dev/null 2>&1; then
   echo 'unknown APT channel was accepted' >&2

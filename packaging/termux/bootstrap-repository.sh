@@ -3,6 +3,7 @@ set -euo pipefail
 
 readonly stable_repo_url='https://soobujmiah.github.io/ternux/apt'
 readonly rc_repo_url='https://soobujmiah.github.io/ternux/apt-rc'
+readonly dev_repo_url='https://soobujmiah.github.io/ternux/apt-dev'
 readonly expected_fingerprint='E5527F4D5B83037FF77B65AE5E894BBB81168B1D'
 
 # A caller's toolchain LD_LIBRARY_PATH can shadow Termux's Bionic libraries.
@@ -15,12 +16,14 @@ usage() {
 Configure the signed Ternux Termux APT repository and install its CLI.
 
 Usage:
-  bash bootstrap-repository.sh [--channel stable|rc] [--configure-only]
+  bash bootstrap-repository.sh [--channel stable|rc|dev] [--configure-only]
 
 Requires a working curl or wget, gpg, pkg, apt-get, and a native Termux PREFIX.
 The downloaded primary key is checked against the embedded full fingerprint
 before APT trusts it.
 The default channel is stable. The rc channel is for pre-release qualification.
+The dev channel installs the ternux-dev package, which tracks the current
+main branch and is replaced by (and conflicts with) the stable ternux package.
 HELP
 }
 
@@ -37,8 +40,9 @@ while (($#)); do
   esac
 done
 case "$channel" in
-  stable) repo_url=$stable_repo_url; source_name=ternux.list ;;
-  rc) repo_url=$rc_repo_url; source_name=ternux-rc.list ;;
+  stable) repo_url=$stable_repo_url; source_name=ternux.list; package_name=ternux ;;
+  rc) repo_url=$rc_repo_url; source_name=ternux-rc.list; package_name=ternux ;;
+  dev) repo_url=$dev_repo_url; source_name=ternux-dev.list; package_name=ternux-dev ;;
   *) printf 'Unsupported APT channel: %s\n' "$channel" >&2; exit 2 ;;
 esac
 key_url="$repo_url/ternux-archive-key.asc"
@@ -122,11 +126,20 @@ install -m 600 "$work_dir/ternux.list" "$source_file"
 printf 'Verified and configured the Ternux APT signing key.\n'
 
 if ((configure_only)); then
-  printf 'Next: apt update && apt full-upgrade -y && apt install ternux\n'
+  printf 'Next: apt update && apt full-upgrade -y && apt install %s\n' "$package_name"
   exit 0
 fi
+other_package=ternux
+[[ "$package_name" == ternux ]] && other_package=ternux-dev
+if [[ "$package_name" != "$other_package" ]] && dpkg -s "$other_package" >/dev/null 2>&1; then
+  printf 'Removing %s; the %s channel package %s replaces it.\n' \
+    "$other_package" "$channel" "$package_name"
+  termux_pkg uninstall -y "$other_package" || \
+    printf 'Warning: could not remove %s automatically; remove it manually if installation reports a conflict.\n' \
+      "$other_package" >&2
+fi
 if termux_pkg update; then
-  termux_pkg install ternux
+  termux_pkg install "$package_name"
 else
   if curl_usable; then
     printf 'pkg update failed while curl is runnable; check the configured Termux repository and retry.\n' >&2
@@ -146,5 +159,5 @@ else
     printf 'curl is still unusable after apt-get recovery; Ternux was not installed.\n' >&2
     exit 1
   }
-  termux_apt_get install -y "${apt_options[@]}" ternux
+  termux_apt_get install -y "${apt_options[@]}" "$package_name"
 fi

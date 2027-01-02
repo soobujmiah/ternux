@@ -7,7 +7,10 @@ command -v docker >/dev/null 2>&1 || {
   exit 2
 }
 
-# The clean-container Firefox CI subset covers these three profiles. Kali is
+# The clean-container Firefox CI subset covers these three profiles. The
+# probe renders a local page headlessly under the guest software-GL
+# environment and pixel-checks the screenshot, so blank-page failures
+# (not just missing windows) fail the matrix. Kali is
 # part of the owner-confirmed v2 verified baseline through separate
 # reference-device evidence; it has not passed this clean-container matrix.
 profiles=(
@@ -30,7 +33,7 @@ for profile in "${profiles[@]}"; do
         debian)
           apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
           DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends \
-            dbus dbus-x11 desktop-file-utils firefox-esr openbox passwd xdotool xvfb
+            curl dbus dbus-x11 desktop-file-utils firefox-esr openbox passwd python3 xdotool xvfb
           ;;
         ubuntu)
           apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
@@ -38,11 +41,11 @@ for profile in "${profiles[@]}"; do
             ca-certificates curl dbus dbus-x11 desktop-file-utils libasound2t64 \
             libdbus-glib-1-2 libgbm1 libgtk-3-0t64 libnss3 libpango-1.0-0 \
             libx11-xcb1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
-            libxrender1 libxss1 libxt6 libxtst6 openbox passwd xdotool xz-utils xvfb
+            libxrender1 libxss1 libxt6 libxtst6 openbox passwd python3 xdotool xz-utils xvfb
           bash /ternux-install-firefox-esr.sh
           ;;
         alpine)
-          apk add --no-cache dbus dbus-x11 desktop-file-utils firefox-esr openbox shadow xdotool xvfb
+          apk add --no-cache curl dbus dbus-x11 desktop-file-utils firefox-esr openbox python3 shadow xdotool xvfb
           ;;
         *) echo "Unexpected v2 browser profile: $TNX_BROWSER_PROFILE" >&2; exit 2 ;;
       esac

@@ -403,7 +403,12 @@ it can load a page.
 **Fix:** current ternux disables only that inner sandbox layer for managed
 guest Firefox (`MOZ_DISABLE_CONTENT_SANDBOX=1` in the desktop session and
 the Ubuntu tarball wrapper) — the same setting the clean-container browser
-CI probe uses when namespaces are blocked. Guest sessions also seed software-rendering prefs into the default Firefox profile and the tarball wrapper forces Mesa software GL, because hardware WebRender and video decoding die silently under Zink/Turnip in PRoot and leave blank pages while the browser UI still draws. PRoot has no kernel isolation to
+CI probe uses when namespaces are blocked. Guest sessions also seed software-rendering prefs into the default Firefox profile and the tarball wrapper forces Mesa software GL, because hardware WebRender and video decoding die silently under Zink/Turnip in PRoot and leave blank pages while the browser UI still draws. Guest sessions therefore
+also export `MOZ_DISABLE_GPU_SANDBOX=1`, `MOZ_ENABLE_WAYLAND=0` and the Mesa
+software-GL variables (`LIBGL_ALWAYS_SOFTWARE=1`, `GALLIUM_DRIVER=llvmpipe`,
+`MESA_LOADER_DRIVER_OVERRIDE=llvmpipe`) for every desktop app, and the Ubuntu
+tarball wrapper sets the same block, so Firefox launched from the desktop menu
+or a guest terminal renders with software GL either way. PRoot has no kernel isolation to
 begin with (guest code already runs as the Termux app), so do not rely on
 sandbox protection for untrusted downloads in guest Firefox. Update ternux
 and restart the desktop (`tx stop`, then `tx start`); no reinstall is

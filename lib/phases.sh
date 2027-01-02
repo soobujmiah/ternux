@@ -2230,6 +2230,16 @@ export GTK_THEME=Green
 # to begin with, so disable only this inner layer for managed guests — the
 # same setting tests/firefox_xvfb_probe.sh uses where namespaces are blocked.
 export MOZ_DISABLE_CONTENT_SANDBOX=1
+# The GPU-process sandbox dies the same way a failing hardware GL
+# context does under PRoot, and a stray Wayland socket would move
+# Firefox off the X server this session provides. Pin every desktop
+# app to the same software-GL route the profile seeding below and
+# the Ubuntu tarball wrapper use: hardware WebRender under
+# Zink/Turnip in PRoot leaves blank pages while the browser chrome
+# still draws. The Blender guest helper keeps its own explicit Zink
+# environment outside this session, so guest 3D work is unaffected.
+export MOZ_DISABLE_GPU_SANDBOX=1 MOZ_ENABLE_WAYLAND=0
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
 # Hardware WebRender/video decode die silently in their GPU/decode
 # processes under Zink/Turnip + PRoot, leaving blank pages while the
 # browser chrome (parent process) still draws. Seed the default

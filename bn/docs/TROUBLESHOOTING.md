@@ -368,7 +368,13 @@ process মারা যায়।
 **সমাধান:** বর্তমান ternux managed guest Firefox-এর জন্য শুধু এই inner
 sandbox layer-টি বন্ধ করে (`MOZ_DISABLE_CONTENT_SANDBOX=1`, desktop session-এ
 ও Ubuntu tarball wrapper-এ) — namespace block থাকলে clean-container browser
-CI probe-ও একই setting ব্যবহার করে। Guest session default Firefox profile-এ সফটওয়্যার রেন্ডারিংয়ের pref বসায় এবং tarball wrapper Mesa-কে সফটওয়্যার GL ব্যবহারে বাধ্য করে, কারণ PRoot-এ হার্ডওয়্যার WebRender ও ভিডিও ডিকোডিং নীরবে বন্ধ হয়ে গেলে পেজ সাদা থাকে, অথচ ব্রাউজারের UI ঠিকই আঁকে। PRoot-এ এমনিতেই kernel isolation নেই
+CI probe-ও একই setting ব্যবহার করে। Guest session default Firefox profile-এ সফটওয়্যার রেন্ডারিংয়ের pref বসায় এবং tarball wrapper Mesa-কে সফটওয়্যার GL ব্যবহারে বাধ্য করে, কারণ PRoot-এ হার্ডওয়্যার WebRender ও ভিডিও ডিকোডিং নীরবে বন্ধ হয়ে গেলে পেজ সাদা থাকে, অথচ ব্রাউজারের UI ঠিকই আঁকে। গেস্ট সেশন তাই প্রতিটি ডেস্কটপ অ্যাপের
+জন্য `MOZ_DISABLE_GPU_SANDBOX=1`, `MOZ_ENABLE_WAYLAND=0` এবং Mesa
+সফটওয়্যার GL ভ্যারিয়েবল (`LIBGL_ALWAYS_SOFTWARE=1`,
+`GALLIUM_DRIVER=llvmpipe`, `MESA_LOADER_DRIVER_OVERRIDE=llvmpipe`) রপ্তানি
+করে, আর Ubuntu tarball wrapper-ও একই ব্লক বসায়; ফলে ডেস্কটপ মেনু বা
+গেস্ট টার্মিনাল থেকে চালানো Firefox দুই পথেই সফটওয়্যার GL দিয়ে রেন্ডার
+করে। PRoot-এ এমনিতেই kernel isolation নেই
 (guest code Termux app হিসেবেই চলে), তাই sandbox protection আশা করে guest
 Firefox-এ অপরিচিত download চালাবেন না। Ternux update করে desktop restart
 করুন (`tx stop`, তারপর `tx start`); reinstall লাগবে না। Guest terminal

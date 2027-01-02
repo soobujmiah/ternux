@@ -8,6 +8,8 @@ repository_dir="$artifact_dir/repository"
 distribution=stable
 component=main
 sign=0
+package=ternux
+version_override=""
 status_file=""
 release_tmp=""
 tool_log=""
@@ -27,7 +29,7 @@ usage() {
 Build a local Termux APT repository from the package artifacts.
 
 Usage:
-  bash packaging/termux/build-repository.sh [--sign]
+  bash packaging/termux/build-repository.sh [--sign] [--package NAME] [--version VERSION]
 
 Unsigned output is for local testing only. Public distribution must be signed.
 Signing uses an existing key in the current GnuPG home; this script never
@@ -42,6 +44,12 @@ HELP
 while (($#)); do
   case "$1" in
     --sign) sign=1 ;;
+    --package)
+      (($# >= 2)) || { printf 'Missing value for --package.\n' >&2; usage >&2; exit 2; }
+      package=$2; shift 2 ;;
+    --version)
+      (($# >= 2)) || { printf 'Missing value for --version.\n' >&2; usage >&2; exit 2; }
+      version_override=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -59,11 +67,15 @@ if [[ "$actual_artifact_dir" != "$expected_artifact_dir" ]]; then
   printf 'Refusing repository output outside the project artifacts directory.\n' >&2
   exit 1
 fi
-version="$(sed -n 's/^TERNUX_VERSION="\([^"]*\)"$/\1/p' "$repo_root/lib/core.sh" | head -n 1)"
+version="${version_override:-$(sed -n 's/^TERNUX_VERSION="\([^"]*\)"$/\1/p' "$repo_root/lib/core.sh" | head -n 1)}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][A-Za-z0-9.+~-]+)?$ ]]; then
   printf 'Could not read a valid Ternux version from lib/core.sh.\n' >&2
   exit 1
 fi
+case "$package" in
+  ternux|ternux-dev) ;;
+  *) printf 'Unsupported package name: %s\n' "$package" >&2; exit 2 ;;
+esac
 if [[ ! -d "$deb_dir" ]]; then
   printf 'Package artifacts were not found in %s. Build one first.\n' "$deb_dir" >&2
   exit 1
@@ -71,9 +83,9 @@ fi
 shopt -s nullglob
 deb_files=("$deb_dir"/*.deb)
 shopt -u nullglob
-if (( ${#deb_files[@]} != 1 )) || [[ ! -f "${deb_files[0]:-}" || "${deb_files[0]##*/}" != "ternux_${version}_all.deb" ]]; then
-  printf 'Expected exactly one current Ternux package (%s); refusing stale or unrelated .deb files.\n' \
-    "ternux_${version}_all.deb" >&2
+if (( ${#deb_files[@]} != 1 )) || [[ ! -f "${deb_files[0]:-}" || "${deb_files[0]##*/}" != "${package}_${version}_all.deb" ]]; then
+  printf 'Expected exactly one current %s package (%s); refusing stale or unrelated .deb files.\n' \
+    "$package" "${package}_${version}_all.deb" >&2
   exit 1
 fi
 if ! command -v "$tool" >/dev/null 2>&1; then
@@ -114,14 +126,14 @@ if [[ ! -s "$packages_file" || ! -s "$release_dir/Release" ]]; then
   printf 'Repository generator did not produce the expected stable/all index.\n' >&2
   exit 1
 fi
-deb_name="ternux_${version}_all.deb"
+deb_name="${package}_${version}_all.deb"
 deb_path="$deb_dir/$deb_name"
 if [[ ! -s "$deb_path" ]]; then
   printf 'Expected package artifact is missing: %s\n' "$deb_path" >&2
   exit 1
 fi
 deb_sha256="$(sha256sum "$deb_path" | awk '{print $1}')"
-if ! grep -Fxq 'Package: ternux' "$packages_file" ||
+if ! grep -Fxq "Package: $package" "$packages_file" ||
    ! grep -Fxq "Version: $version" "$packages_file" ||
    ! grep -Fxq 'Architecture: all' "$packages_file" ||
    ! grep -Fxq "Filename: dists/$distribution/$component/binary-all/$deb_name" "$packages_file" ||

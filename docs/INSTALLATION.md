@@ -108,10 +108,24 @@ apt update && apt full-upgrade -y
 
 This completes the rolling-release Termux package upgrade. If a partial upgrade
 left `pkg` or both downloaders unable to start, run `apt update && apt
-full-upgrade -y` to repair Termux, then retry. `pkg install ternux` is
-currently unavailable: the stable signed APT
-repository was withdrawn. The RC channel is only for candidate testing and its
-hosted availability is not currently verified.
+full-upgrade -y` to repair Termux, then retry. Ternux also publishes a signed APT repository, so after a
+one-time setup the package itself can be installed and updated like
+any other Termux package:
+
+```bash
+curl -fsSL https://soobujmiah.github.io/ternux/apt/bootstrap.sh | bash
+```
+
+`pkg install ternux` then installs the latest stable release, and
+`pkg update && pkg full-upgrade` keeps it current. Running the same
+bootstrap with `--channel dev` instead enables the development
+channel: `pkg install ternux-dev` tracks the current `main` branch
+(the same code the curl/wget installer above downloads), including
+builds that are not part of a stable release yet. `--channel rc`
+enables the candidate channel, which installs the same `ternux`
+package from pre-release builds. Switching channels removes the
+other channel's package first, because `ternux` and `ternux-dev`
+conflict with each other.
 
 ### Optional workload chooser
 
