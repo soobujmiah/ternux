@@ -1105,7 +1105,12 @@ assert "--proto '=https' --proto-redir '=https'" in firefox_installer
 assert "--max-filesize 250000000" in firefox_installer
 assert "--retry 3 --retry-delay 2 --retry-all-errors" in firefox_installer
 assert "--progress-bar" in firefox_installer and "Python's urllib" in firefox_installer
-assert "MOZ_DISABLE_CONTENT_SANDBOX=1 /opt/ternux/firefox-esr/firefox" in firefox_installer
+assert "MOZ_DISABLE_CONTENT_SANDBOX=1" in firefox_installer and "LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe" in firefox_installer
+assert "gfx.webrender.software" in phase_source and "media.hardware-video-decoding.enabled" in phase_source
+assert "_tnx_display_process_running xfwm4" in (root / "lib/manager.sh").read_text()
+assert "native_session_alive" in (root / "lib/manager.sh").read_text()
+assert "_tnx_display_process_pids" in (root / "lib/core.sh").read_text()
+assert "_tnx_display_pattern_pids" in (root / "lib/desktop.sh").read_text()
 assert (root / "lib/blender-gpu-mcp/server.py").read_bytes() == (root / "tools/blender-gpu-mcp/server.py").read_bytes()
 assert "timeout --signal=TERM --kill-after=10 900 apt install -y \\$DPKG_FORCE -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 curl" in phase_source
 assert "sudo apt install" not in firefox_installer
@@ -1525,7 +1530,7 @@ if env TERNUX_STATE_DIR="$TMP/state-launcher" HOME="$launcher_home" bash -c '
   grep -q "image-style --create -t int -s 4" "$1/lib/phases.sh" &&
   grep -Fq "monitor0/workspace0/last-image" "$1/lib/phases.sh" &&
   grep -Fq "monitor1/workspace0/last-image" "$1/lib/phases.sh" &&
-  grep -q "pgrep -x xfdesktop" "$1/lib/phases.sh" &&
+  grep -q "tnx_display_process_running xfdesktop" "$1/lib/phases.sh" &&
   grep -q "xfdesktop --reload" "$1/lib/phases.sh" &&
   test "$(grep -n -m1 "/Net/ThemeName --create -t string -s Green" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" -lt "$(grep -n -m1 "^  startxfce4 &\$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" &&
   test "$(grep -n -m1 "monitorbuiltin/workspace0/last-image --create -t string -s /usr/share/backgrounds/ternux/05-quantum-grid.svg" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" -lt "$(grep -n -m1 "^  startxfce4 &\$" "$TERNUX_STATE_DIR/distros/debian/launcher.sh" | cut -d: -f1)" &&
@@ -3250,7 +3255,9 @@ AM
     chmod +x "$mockbin/am"
     . "$1/lib/desktop.sh"
     tnx_distro_state_set debian display 0 || exit
-    pgrep(){ case "$*" in *termux-x11*|*xfce4-session*|*xfwm4*|*xfdesktop*) return 0;; esac; return 1; }
+    DISPLAY=:0 sleep 30 & stub_pid=$!
+    trap "kill $stub_pid 2>/dev/null || true" EXIT
+    pgrep(){ case "$*" in *termux-x11*) return 0;; *xfce4-session*|*xfwm4*|*xfdesktop*) echo "$stub_pid"; return 0;; esac; return 1; }
     tnx_x11_functional(){ return 0; }
     tnx_pulseaudio_ready(){ return 0; }
     tnx_has_cmd(){ [ "$1" = flock ]; }

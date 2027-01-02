@@ -219,7 +219,7 @@ grep -q 'ensure_panel_ui' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-init"
   { echo "session-init never starts the ibus tray UI (switching works, button invisible)" >&2; exit 1; }
 grep -q 'panel-ui-only' "$ROOT/lib/ternux-assets/bin/ternux-ibus-session-watch" ||
   { echo "session-watch does not keep the ibus tray UI alive" >&2; exit 1; }
-grep -q 'pgrep -x xfce4-session' "$ROOT/lib/doctor.sh" ||
+grep -q '_tnx_display_process_running xfce4-session' "$ROOT/lib/doctor.sh" ||
   { echo "tx doctor skips the live daemon check without DISPLAY in its shell" >&2; exit 1; }
 grep -q 'Start the native Ternux desktop' "$ROOT/lib/phases.sh" ||
   { echo "install next-steps guide lost the native GUI command" >&2; exit 1; }

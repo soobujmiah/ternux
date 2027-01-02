@@ -35,6 +35,43 @@ TERNUX_DISTRO_VERIFIED="debian ubuntu kali alpine"
 TERNUX_DISTRO_KNOWN="debian ubuntu kali alpine archlinux fedora opensuse void artix chimera deepin manjaro pardus rockylinux adelie"
 TERNUX_NATIVE_DISPLAY=0
 
+# Guests share the host pid namespace view: a PRoot/bwrap guest's xfwm4,
+# xfdesktop and xfce4-session are ordinary host processes on their own
+# displays, so a bare host `pgrep -x xfwm4` matches them too. Every
+# session launcher here exports DISPLAY into what it starts, so a
+# process belongs to a display only when its environ names it (a .N
+# suffix is ignored). These helpers list/check processes by that owner.
+_tnx_pids_on_display() {
+  # $1 = pgrep flag (-x exact comm, -f full cmdline), $2 = pattern,
+  # $3 = display (empty = unfiltered: every match is listed).
+  local pgrep_flag="$1" pattern="$2" want="${3:-}" pid disp
+  if [ -n "$want" ]; then
+    want="$(printf '%s' "$want" | sed 's/\.[0-9][0-9]*$//')"
+  fi
+  for pid in $(pgrep "$pgrep_flag" "$pattern" 2>/dev/null || true); do
+    if [ -n "$want" ]; then
+      [ -r "/proc/$pid/environ" ] || continue
+      disp="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^DISPLAY=//p' | head -n 1)"
+      disp="$(printf '%s' "$disp" | sed 's/\.[0-9][0-9]*$//')"
+      [ "$disp" = "$want" ] || continue
+    fi
+    printf '%s\n' "$pid"
+  done
+  return 0
+}
+
+_tnx_display_process_pids() {
+  _tnx_pids_on_display -x "$1" "${2:-}"
+}
+
+_tnx_display_pattern_pids() {
+  _tnx_pids_on_display -f "$1" "${2:-}"
+}
+
+_tnx_display_process_running() {
+  [ -n "$(_tnx_display_process_pids "$1" "${2:-}")" ]
+}
+
 tnx_distro() {
   if [ -z "${_TNX_DISTRO:-}" ]; then
     _TNX_DISTRO="${TERNUX_DISTRO:-}"

@@ -186,6 +186,8 @@ Termux:X11 অ্যাপের অসামঞ্জস্য বা গ্র
 নির্দিষ্ট কারণ ধরে নেবেন না। `DPMS` extension বা system-bus warning থাকলেও
 ডেস্কটপ চলতে পারে; এগুলো একা কারণ প্রমাণ করে না।
 
+`tx gui`-এর একটি নির্দিষ্ট ব্যর্থতা বর্তমান ternux-এ ঠিক করা হয়েছে: গেস্ট ডেস্কটপ চলাকালীন `tx gui` শুধু Ternux Manager উইন্ডোটি কালো পর্দার উপর খুললে (প্যানেল নেই, ওয়ালপেপার নেই), native session পরীক্ষা guest-এর window manager-কে native ভেবে ভুল করেছিল—দুটোই একই host process তালিকায় দেখা যায়। এখন DISPLAY দিয়ে session আলাদা করা হয়। Ternux update করে আবার `tx gui` চালান।
+
 Termux হোস্টে চালান (অন্য গেস্ট হলে `debian` বদলান):
 
 ```bash
@@ -366,7 +368,7 @@ process মারা যায়।
 **সমাধান:** বর্তমান ternux managed guest Firefox-এর জন্য শুধু এই inner
 sandbox layer-টি বন্ধ করে (`MOZ_DISABLE_CONTENT_SANDBOX=1`, desktop session-এ
 ও Ubuntu tarball wrapper-এ) — namespace block থাকলে clean-container browser
-CI probe-ও একই setting ব্যবহার করে। PRoot-এ এমনিতেই kernel isolation নেই
+CI probe-ও একই setting ব্যবহার করে। Guest session default Firefox profile-এ সফটওয়্যার রেন্ডারিংয়ের pref বসায় এবং tarball wrapper Mesa-কে সফটওয়্যার GL ব্যবহারে বাধ্য করে, কারণ PRoot-এ হার্ডওয়্যার WebRender ও ভিডিও ডিকোডিং নীরবে বন্ধ হয়ে গেলে পেজ সাদা থাকে, অথচ ব্রাউজারের UI ঠিকই আঁকে। PRoot-এ এমনিতেই kernel isolation নেই
 (guest code Termux app হিসেবেই চলে), তাই sandbox protection আশা করে guest
 Firefox-এ অপরিচিত download চালাবেন না। Ternux update করে desktop restart
 করুন (`tx stop`, তারপর `tx start`); reinstall লাগবে না। Guest terminal

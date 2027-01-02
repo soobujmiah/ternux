@@ -2230,6 +2230,53 @@ export GTK_THEME=Green
 # to begin with, so disable only this inner layer for managed guests — the
 # same setting tests/firefox_xvfb_probe.sh uses where namespaces are blocked.
 export MOZ_DISABLE_CONTENT_SANDBOX=1
+# Hardware WebRender/video decode die silently in their GPU/decode
+# processes under Zink/Turnip + PRoot, leaving blank pages while the
+# browser chrome (parent process) still draws. Seed the default
+# Firefox profile with software-rendering prefs; user.js is re-read on
+# every start, so this also repairs profiles created before this
+# seeding existed. Only the managed block below is ever rewritten --
+# a hand-written user.js gains the same lines appended instead of
+# being replaced.
+ternux_ff_dir="$HOME/.mozilla/firefox"
+if [ -r "$ternux_ff_dir/profiles.ini" ]; then
+  ternux_ff_line="$(awk '
+    function flush() { if (isdefault && path != "") { print isrel "\t" path; isdefault=0 } }
+    /^\[/ { flush(); path=""; isrel="1"; next }
+    /^Path=/ { path=substr($0, 6) }
+    /^IsRelative=/ { isrel=substr($0, 12) }
+    /^Default=1/ { isdefault=1 }
+    END { flush() }
+  ' "$ternux_ff_dir/profiles.ini" 2>/dev/null | head -n 1)"
+  ternux_ff_isrel="${ternux_ff_line%%$'\t'*}"
+  ternux_ff_path="${ternux_ff_line#*$'\t'}"
+  case "$ternux_ff_path" in
+    ''|"$ternux_ff_line") ternux_ff_path="" ;;
+  esac
+  if [ -n "$ternux_ff_path" ]; then
+    case "$ternux_ff_isrel" in
+      0) ternux_ff_profile="$ternux_ff_path" ;;
+      *) ternux_ff_profile="$ternux_ff_dir/$ternux_ff_path" ;;
+    esac
+    if [ -d "$ternux_ff_profile" ]; then
+      ternux_ff_prefs='// ternux-managed: keep Firefox on software rendering in PRoot guests.
+user_pref("gfx.webrender.software", true);
+user_pref("media.hardware-video-decoding.enabled", false);
+'
+      ternux_ff_userjs="$ternux_ff_profile/user.js"
+      if [ -f "$ternux_ff_userjs" ]; then
+        if [ "$(head -n 1 "$ternux_ff_userjs" 2>/dev/null)" = "${ternux_ff_prefs%%$'\n'*}" ]; then
+          printf '%s' "$ternux_ff_prefs" > "$ternux_ff_userjs" 2>/dev/null || true
+        elif ! grep -q 'ternux-managed: keep Firefox' "$ternux_ff_userjs" 2>/dev/null; then
+          printf '\n%s' "$ternux_ff_prefs" >> "$ternux_ff_userjs" 2>/dev/null || true
+        fi
+      else
+        printf '%s' "$ternux_ff_prefs" > "$ternux_ff_userjs" 2>/dev/null || true
+      fi
+    fi
+  fi
+  unset ternux_ff_dir ternux_ff_line ternux_ff_isrel ternux_ff_path ternux_ff_profile ternux_ff_prefs ternux_ff_userjs
+fi
 if [ -r /etc/ternux/mesa-overlay ]; then
   read -r ternux_mesa_overlay < /etc/ternux/mesa-overlay || ternux_mesa_overlay=
   case "$ternux_mesa_overlay" in
@@ -2337,21 +2384,34 @@ exec /usr/local/bin/ternux-session-bus bash -c '
   fi
   startxfce4 &
   session_pid=$!
+  # The native (:0) session processes share this pid namespace; only
+  # processes whose environ names this display prove that
+  # THIS desktop is ready.
+  tnx_display_process_running() {
+    local _pname="$1" _pid _disp _want
+    _want="$(printf "%s" "$DISPLAY" | sed "s/\.[0-9][0-9]*$//")"
+    for _pid in $(pgrep -x "$_pname" 2>/dev/null || true); do
+      [ -r "/proc/$_pid/environ" ] || continue
+      _disp="$(tr "\0" "\n" < "/proc/$_pid/environ" 2>/dev/null | sed -n "s/^DISPLAY=//p" | head -n 1 | sed "s/\.[0-9][0-9]*$//")"
+      [ "$_disp" = "$_want" ] && return 0
+    done
+    return 1
+  }
   tries=0
   xfwm4_timed=0
   panel_timed=0
   xfdesktop_timed=0
-  until { xfconf-query -c xsettings -l >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1 && pgrep -x xfwm4 >/dev/null 2>&1; } || [ "$tries" -ge 100 ] || ! kill -0 "$session_pid" 2>/dev/null; do
-    if [ "$xfwm4_timed" -eq 0 ] && pgrep -x xfwm4 >/dev/null 2>&1; then echo "[TIMING] xfwm4 ready after ${SECONDS}s"; xfwm4_timed=1; fi
-    if [ "$panel_timed" -eq 0 ] && pgrep -x xfce4-panel >/dev/null 2>&1; then echo "[TIMING] panel ready after ${SECONDS}s"; panel_timed=1; fi
-    if [ "$xfdesktop_timed" -eq 0 ] && pgrep -x xfdesktop >/dev/null 2>&1; then echo "[TIMING] desktop ready after ${SECONDS}s"; xfdesktop_timed=1; fi
+  until { xfconf-query -c xsettings -l >/dev/null 2>&1 && tnx_display_process_running xfdesktop && tnx_display_process_running xfwm4; } || [ "$tries" -ge 100 ] || ! kill -0 "$session_pid" 2>/dev/null; do
+    if [ "$xfwm4_timed" -eq 0 ] && tnx_display_process_running xfwm4; then echo "[TIMING] xfwm4 ready after ${SECONDS}s"; xfwm4_timed=1; fi
+    if [ "$panel_timed" -eq 0 ] && tnx_display_process_running xfce4-panel; then echo "[TIMING] panel ready after ${SECONDS}s"; panel_timed=1; fi
+    if [ "$xfdesktop_timed" -eq 0 ] && tnx_display_process_running xfdesktop; then echo "[TIMING] desktop ready after ${SECONDS}s"; xfdesktop_timed=1; fi
     tries=$((tries + 1))
     sleep 0.2
   done
-  [ "$xfwm4_timed" -eq 1 ] || { ! pgrep -x xfwm4 >/dev/null 2>&1 || echo "[TIMING] xfwm4 ready after ${SECONDS}s"; }
-  [ "$panel_timed" -eq 1 ] || { ! pgrep -x xfce4-panel >/dev/null 2>&1 || echo "[TIMING] panel ready after ${SECONDS}s"; }
-  [ "$xfdesktop_timed" -eq 1 ] || { ! pgrep -x xfdesktop >/dev/null 2>&1 || echo "[TIMING] desktop ready after ${SECONDS}s"; }
-  if ! kill -0 "$session_pid" 2>/dev/null || ! pgrep -x xfdesktop >/dev/null 2>&1 || ! pgrep -x xfwm4 >/dev/null 2>&1; then echo "ERROR: XFCE session, window manager, or desktop did not become ready."; exit 1; fi
+  [ "$xfwm4_timed" -eq 1 ] || { ! tnx_display_process_running xfwm4 || echo "[TIMING] xfwm4 ready after ${SECONDS}s"; }
+  [ "$panel_timed" -eq 1 ] || { ! tnx_display_process_running xfce4-panel || echo "[TIMING] panel ready after ${SECONDS}s"; }
+  [ "$xfdesktop_timed" -eq 1 ] || { ! tnx_display_process_running xfdesktop || echo "[TIMING] desktop ready after ${SECONDS}s"; }
+  if ! kill -0 "$session_pid" 2>/dev/null || ! tnx_display_process_running xfdesktop || ! tnx_display_process_running xfwm4; then echo "ERROR: XFCE session, window manager, or desktop did not become ready."; exit 1; fi
   shortcut_path="/commands/custom/<Primary>space"
   shortcut_ready=0
   shortcut_attempt=0

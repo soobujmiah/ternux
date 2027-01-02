@@ -93,7 +93,14 @@ cat > /usr/local/bin/firefox-esr <<'WRAPPER'
 # content sandbox needs, and PRoot guests run under the Termux app UID, so
 # with the sandbox enabled every content process dies and no page loads.
 # PRoot is not a kernel isolation boundary anyway; disable only this layer.
-exec env MOZ_DISABLE_CONTENT_SANDBOX=1 /opt/ternux/firefox-esr/firefox --no-remote "$@"
+# Software GL only: the hardware WebRender path (Zink/Turnip under
+# PRoot) dies in its GPU process and leaves blank pages while the
+# browser chrome still draws, and the desktop session's Mesa overlay
+# env must not leak into the browser either.
+exec env -u LD_LIBRARY_PATH -u LIBGL_DRIVERS_PATH -u VK_DRIVER_FILES \
+  -u VK_ICD_FILENAMES -u MESA_LOADER_DRIVER_OVERRIDE \
+  MOZ_DISABLE_CONTENT_SANDBOX=1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
+  /opt/ternux/firefox-esr/firefox --no-remote "$@"
 WRAPPER
 ln -sfn firefox-esr /usr/local/bin/firefox
 chmod 0755 /usr/local/bin/firefox-esr

@@ -1859,9 +1859,30 @@ EOF
     am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity -d "$tag" >/dev/null 2>&1 || true
   fi
 
-  if pgrep -x xfwm4 >/dev/null 2>&1; then
+  # Only a complete native (:0) session is reusable. Guest desktops
+  # share the host pid namespace on their own displays, so an unscoped
+  # `pgrep -x xfwm4` here mistook a running guest for the native
+  # desktop and `tx gui` opened just the Manager window on a black
+  # root (no panel, no wallpaper) whenever a guest was up. A partial
+  # native session (xfwm4 left by a crashed session) is stopped first
+  # -- native-display pids only -- so the fresh start below is not
+  # blocked by it.
+  if _tnx_display_process_running xfwm4 "$display" &&
+     _tnx_display_process_running xfdesktop "$display" &&
+     _tnx_display_process_running xfce4-session "$display"; then
     tnx_info "Reusing the already-running native desktop."
   else
+    local _tnx_stale_pid _tnx_stale_wait=0
+    for _tnx_stale_pid in $(_tnx_display_process_pids xfce4-session "$display") \
+                         $(_tnx_display_process_pids xfwm4 "$display") \
+                         $(_tnx_display_process_pids xfdesktop "$display") \
+                         $(_tnx_display_process_pids xfce4-panel "$display"); do
+      kill "$_tnx_stale_pid" 2>/dev/null || true
+    done
+    while [ "$_tnx_stale_wait" -lt 30 ] && _tnx_display_process_running xfwm4 "$display"; do
+      sleep 0.1
+      _tnx_stale_wait=$((_tnx_stale_wait + 1))
+    done
     # Give the native :0 desktop the same GPU route a guest would get
     # (ADR-0005: :0 is a real desktop, not just a window), with the same
     # Zink/VirGL/llvmpipe precedence tnx_gpu_backend_auto applies to guests.
@@ -1975,6 +1996,20 @@ EOF
       fi
     fi
 
+    # Seed xfwm4 like the guest session does (lib/phases.sh): its
+    # persisted vblank "auto" brings this device class up on a black
+    # root after a few restarts, and GL compositing through
+    # Zink/Turnip is not reliable enough here to leave enabled. One
+    # short-lived session bus is enough for xfconf-query to write the
+    # channel before startxfce4 reads it.
+    if command -v xfconf-query >/dev/null 2>&1 && command -v dbus-run-session >/dev/null 2>&1; then
+      DISPLAY="$display" dbus-run-session -- sh -c '
+        xfconf-query -c xfwm4 -p /general/use_compositing -s false 2>/dev/null ||
+          xfconf-query -c xfwm4 -p /general/use_compositing --create -t bool -s false 2>/dev/null || true
+        xfconf-query -c xfwm4 -p /general/vblank_mode -s off 2>/dev/null ||
+          xfconf-query -c xfwm4 -p /general/vblank_mode --create -t string -s off 2>/dev/null || true
+      ' >/dev/null 2>&1 || true
+    fi
     tnx_info "Starting the native XFCE desktop ($display, $backend)..."
     # Bengali typing shares the guest desktops' mechanism: a per-session
     # IBus daemon, Ctrl+Space cycling English <-> Avro through the
@@ -2011,7 +2046,7 @@ EOF
     fi
     _tnx_native_track_pid "$!" "$control_dir/native-xfce.pid"
     local waited=0
-    while ! { pgrep -x xfwm4 >/dev/null 2>&1 && pgrep -x xfdesktop >/dev/null 2>&1; }; do
+    while ! { _tnx_display_process_running xfwm4 "$display" && _tnx_display_process_running xfdesktop "$display"; }; do
       if [ "$waited" -ge 300 ]; then
         tnx_fail "Timed out waiting for the native XFCE desktop to start."
         return 1
@@ -2040,13 +2075,24 @@ EOF
   # desktop may share it. If the Manager is closed first, the supervisor
   # just exits and the desktop session stays as it is.
   setsid nohup sh -c '
-    mgr_pid=$1; control_dir=$2; gui_pid_file=$3
-    while kill -0 "$mgr_pid" 2>/dev/null && pgrep -x xfce4-session >/dev/null 2>&1; do sleep 2; done
-    pgrep -x xfce4-session >/dev/null 2>&1 && exit 0
+    mgr_pid=$1; control_dir=$2; gui_pid_file=$3; native_display=$4
+    # Only the native session counts: a guest desktop session
+    # shares this pid namespace and must not keep the Manager (or the
+    # native X server) alive after the native session has ended.
+    native_session_alive() {
+      for _pid in $(pgrep -x xfce4-session 2>/dev/null || true); do
+        [ -r "/proc/$_pid/environ" ] || continue
+        _disp=$(tr "\0" "\n" < "/proc/$_pid/environ" 2>/dev/null | sed -n "s/^DISPLAY=//p" | head -n 1 | sed "s/\.[0-9][0-9]*$//")
+        [ "$_disp" = "$native_display" ] && return 0
+      done
+      return 1
+    }
+    while kill -0 "$mgr_pid" 2>/dev/null && native_session_alive; do sleep 2; done
+    native_session_alive && exit 0
     kill "$mgr_pid" 2>/dev/null; sleep 1; kill -9 "$mgr_pid" 2>/dev/null
     [ -r "$control_dir/native-x11.pid" ] && kill "$(cat "$control_dir/native-x11.pid")" 2>/dev/null
     [ "$(cat "$gui_pid_file" 2>/dev/null)" = "$mgr_pid" ] && rm -f "$gui_pid_file" "$gui_pid_file.identity"
-  ' _ "$_tnx_manager_pid" "$control_dir" "$gui_pid_file" >/dev/null 2>&1 &
+  ' _ "$_tnx_manager_pid" "$control_dir" "$gui_pid_file" ":$TERNUX_NATIVE_DISPLAY" >/dev/null 2>&1 &
   tnx_ok "Ternux Manager is open on the native desktop ($display)."
 }
 
