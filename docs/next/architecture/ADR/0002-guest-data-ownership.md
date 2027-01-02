@@ -25,6 +25,14 @@ shared-storage permission, `/sdcard` is mounted into guests by default; it is
 external user data and is never treated as guest-owned or removed on uninstall.
 Additional directory grants remain explicit and revocable.
 
+> **Implementation note (repository full audit, 2027-01-02):** the current
+> release deliberately defaults to deny-all and mounts `/sdcard` only after
+> an explicit `tx storage allow-all` or a scoped `tx storage grant` (see
+> `docs/project/SECURITY-MODEL.md` and `docs/release-gates.json`). The
+> mount-by-default sentence above describes the Next-architecture target,
+> not today's behavior, until a reviewed migration changes the release
+> default.
+
 ## Consequences
 
 The registry and uninstall UI must enumerate ownership and disk use. Legacy
