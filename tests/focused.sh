@@ -2254,7 +2254,7 @@ if env PREFIX="$TMP/prefix-uninstall-stop-failure" TERNUX_STATE_DIR="$TMP/state-
   _tnx_uninstall_host_cli(){ printf "host-cli\n" >> "$log"; return 0; }
   tnx_cmd_uninstall all >/dev/null 2>&1 && exit 1
   [ "$(cat "$log")" = stop-failed ] &&
-  [= preserve-me ]
+  [ "$(cat "$TERNUX_STATE_DIR/state")" = preserve-me ]
 ' _ "$ROOT"; then
   ok "full uninstall aborts before cleanup when a desktop cannot stop"
 else
