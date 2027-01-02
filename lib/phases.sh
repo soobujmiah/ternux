@@ -2222,6 +2222,14 @@ if [ "${GALLIUM_DRIVER:-}" = virpipe ]; then
 fi
 export GTK_IM_MODULE=ibus QT_IM_MODULE=ibus QT_QPA_PLATFORMTHEME=gtk3 XMODIFIERS=@im=ibus
 export GTK_THEME=Green
+# Firefox's content sandbox creates a user+mount namespace via
+# clone(CLONE_NEWUSER|CLONE_NEWNS). Android seccomp denies namespace creation
+# to app processes and PRoot guests run under Termux's app UID, so the
+# sandbox cannot start and every content process dies before loading a page
+# (the browser opens, but no link loads). PRoot provides no kernel isolation
+# to begin with, so disable only this inner layer for managed guests — the
+# same setting tests/firefox_xvfb_probe.sh uses where namespaces are blocked.
+export MOZ_DISABLE_CONTENT_SANDBOX=1
 if [ -r /etc/ternux/mesa-overlay ]; then
   read -r ternux_mesa_overlay < /etc/ternux/mesa-overlay || ternux_mesa_overlay=
   case "$ternux_mesa_overlay" in

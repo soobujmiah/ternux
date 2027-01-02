@@ -351,6 +351,33 @@ File পরে regenerate হতে পারে। Public resolver ব্যব
 
 ---
 
+<h2 id="firefox-opens-but-no-page-loads">Firefox খোলে কিন্তু কোনো পেজ লোড হয় না</h2>
+
+**লক্ষণ:** Firefox window খোলে, কিন্তু প্রতিটি tab blank থাকে, crash করে
+("Gah. Your tab just crashed"), বা load শেষ হয় না — অথচ guest-এর অন্য
+প্রোগ্রাম network ব্যবহার করতে পারে।
+
+**কারণ:** Firefox-এর content sandbox `clone(CLONE_NEWUSER|CLONE_NEWNS)` দিয়ে
+user/mount namespace তৈরি করে। Android-এর seccomp policy app process-কে
+namespace তৈরি করতে দেয় না, আর PRoot guest Termux app UID-এর অধীনে চলে।
+ফলে sandbox শুরু হতে পারে না এবং page load করার আগেই প্রতিটি content
+process মারা যায়।
+
+**সমাধান:** বর্তমান ternux managed guest Firefox-এর জন্য শুধু এই inner
+sandbox layer-টি বন্ধ করে (`MOZ_DISABLE_CONTENT_SANDBOX=1`, desktop session-এ
+ও Ubuntu tarball wrapper-এ) — namespace block থাকলে clean-container browser
+CI probe-ও একই setting ব্যবহার করে। PRoot-এ এমনিতেই kernel isolation নেই
+(guest code Termux app হিসেবেই চলে), তাই sandbox protection আশা করে guest
+Firefox-এ অপরিচিত download চালাবেন না। Ternux update করে desktop restart
+করুন (`tx stop`, তারপর `tx start`); reinstall লাগবে না। Guest terminal
+থেকে manual check:
+
+```bash
+MOZ_DISABLE_CONTENT_SANDBOX=1 firefox-esr
+```
+
+---
+
 <h2 id="display-never-appears">ডিসপ্লে আসছে না</h2>
 
 **লক্ষণ:** লঞ্চার `Waiting for Termux-X11 display socket…` দেখিয়ে ৩০

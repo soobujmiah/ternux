@@ -89,7 +89,11 @@ fi
 
 cat > /usr/local/bin/firefox-esr <<'WRAPPER'
 #!/bin/sh
-exec /opt/ternux/firefox-esr/firefox --no-remote "$@"
+# Android seccomp denies the clone(CLONE_NEWUSER|CLONE_NEWNS) Firefox's
+# content sandbox needs, and PRoot guests run under the Termux app UID, so
+# with the sandbox enabled every content process dies and no page loads.
+# PRoot is not a kernel isolation boundary anyway; disable only this layer.
+exec env MOZ_DISABLE_CONTENT_SANDBOX=1 /opt/ternux/firefox-esr/firefox --no-remote "$@"
 WRAPPER
 ln -sfn firefox-esr /usr/local/bin/firefox
 chmod 0755 /usr/local/bin/firefox-esr

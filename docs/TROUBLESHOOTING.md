@@ -386,6 +386,33 @@ your DNS queries, so ternux does not silently force one.
 
 ---
 
+## Firefox opens but no page loads
+
+**Symptom:** the Firefox window opens, but every tab stays blank, crashes
+("Gah. Your tab just crashed"), or never finishes loading — while other
+guest programs can use the network.
+
+**Cause:** Firefox's content sandbox creates a user/mount namespace with
+`clone(CLONE_NEWUSER|CLONE_NEWNS)`. Android's seccomp policy denies
+namespace creation to app processes, and PRoot runs the guest under Termux's
+app UID, so the sandbox cannot start and every content process dies before
+it can load a page.
+
+**Fix:** current ternux disables only that inner sandbox layer for managed
+guest Firefox (`MOZ_DISABLE_CONTENT_SANDBOX=1` in the desktop session and
+the Ubuntu tarball wrapper) — the same setting the clean-container browser
+CI probe uses when namespaces are blocked. PRoot has no kernel isolation to
+begin with (guest code already runs as the Termux app), so do not rely on
+sandbox protection for untrusted downloads in guest Firefox. Update ternux
+and restart the desktop (`tx stop`, then `tx start`); no reinstall is
+needed. Manual check from a guest terminal:
+
+```bash
+MOZ_DISABLE_CONTENT_SANDBOX=1 firefox-esr
+```
+
+---
+
 ## Display never appears
 
 **Symptom:** the launcher prints `Waiting for Termux-X11 display socket…`
