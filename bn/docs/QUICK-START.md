@@ -30,8 +30,8 @@ alt_url: "/docs/QUICK-START.html"
 ```bash
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/63de00e040abe3b3d986a4c1343e1fd019dd9158/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/63de00e040abe3b3d986a4c1343e1fd019dd9158/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/83c28fb18d25615bbed8a6c4bf4d5949d6dd30cf/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/83c28fb18d25615bbed8a6c4bf4d5949d6dd30cf/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
@@ -42,10 +42,11 @@ pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
 নেমে ব্যর্থ ধাপ থেকে অসম্পূর্ণ গেস্টের কাজ চলবে। আবার চেষ্টার আগে গেস্ট মুছবেন না।
 
 আংশিক হালনাগাদের পর `pkg` বা `curl` না চললে `apt update && apt full-upgrade -y`
-চালিয়ে টার্মাক্স মেরামত করে আবার চেষ্টা করুন। স্বাক্ষরিত স্থিতিশীল এপিটি
-ভান্ডার প্রত্যাহার করা হয়েছে, তাই `pkg install ternux` এখন পাওয়া যায় না।
-আরসি প্যাকেজ-চ্যানেলটি শুধু প্রার্থী সংস্করণ পরীক্ষার জন্য; সেটি হোস্ট করা আছে
-কিনা বর্তমানে যাচাই করা হয়নি।
+চালিয়ে টার্মাক্স মেরামত করে আবার চেষ্টা করুন। টার্নাক্স সাইন করা এপিটি
+ভান্ডার থেকেও পাওয়া যায়: [ইনস্টলেশন গাইড](INSTALLATION.html)-এর একবারের
+বুটস্ট্র্যাপ চালালে `pkg install ternux` সর্বশেষ স্থিতিশীল রিলিজ ইনস্টল করে,
+আর `pkg install ternux-dev` বর্তমান `main` ব্রাঞ্চ ট্র্যাক করে। চ্যানেলের
+বিস্তারিত [এপিটি চ্যানেলের অবস্থা](TERMUX-APT.md)-এ আছে।
 
 ইন্টারঅ্যাক্টিভ টার্মিনালে প্রথমে তালিকা থেকে এক বা একাধিক গেস্ট প্রোফাইল বাছুন।
 উপরে/নিচে তীরচিহ্ন অথবা `j`/`k` দিয়ে চলুন; স্পেসবার বা প্রোফাইল নম্বর দিয়ে

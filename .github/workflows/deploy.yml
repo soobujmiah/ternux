@@ -31,10 +31,11 @@ jobs:
       - run: npm run build
       - name: Install signed-repository verification tools
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends curl gnupg xz-utils
-      - name: Preserve both previously published signed APT channels
+      - name: Preserve previously published signed APT channels
         run: |
           bash packaging/termux/preserve-pages-apt.sh dist stable
           bash packaging/termux/preserve-pages-apt.sh dist rc
+          bash packaging/termux/preserve-pages-apt.sh dist dev
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: dist

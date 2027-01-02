@@ -14,10 +14,10 @@ claim বা release gate নয়। [পরবর্তী সংস্কর
 
 ### ১. বিশ্বাসযোগ্য package বিতরণ
 
-Key rotation, পুনরুৎপাদনযোগ্য metadata, নিরাপদ upgrade/rollback ও repository
-health page-সহ signed Termux package channel বিবেচনা করা। বর্তমানে package
-repository অপ্রাপ্য। Prototype-এর জন্য আলাদা feasibility review ও owner approval
-দরকার।
+Signed Termux package channel এখন stable, RC ও development build প্রকাশ
+করে ([এপিটি চ্যানেলের অবস্থা](TERMUX-APT.md) দেখুন)। ওই channel-এর জন্য এখনো
+বিবেচ্য: key rotation, পুনরুৎপাদনযোগ্য metadata, নিরাপদ rollback ও repository
+health page—প্রতিটির জন্য আলাদা feasibility review ও owner approval দরকার।
 
 ### ২. আরও distro-র যোগ্যতা যাচাই
 

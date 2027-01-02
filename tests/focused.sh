@@ -1106,6 +1106,12 @@ assert "--max-filesize 250000000" in firefox_installer
 assert "--retry 3 --retry-delay 2 --retry-all-errors" in firefox_installer
 assert "--progress-bar" in firefox_installer and "Python's urllib" in firefox_installer
 assert "MOZ_DISABLE_CONTENT_SANDBOX=1" in firefox_installer and "LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe" in firefox_installer
+assert "MOZ_DISABLE_GPU_SANDBOX=1" in phase_source and "MOZ_DISABLE_GPU_SANDBOX=1" in firefox_installer
+assert "MOZ_ENABLE_WAYLAND=0" in phase_source and "MOZ_ENABLE_WAYLAND=0" in firefox_installer
+assert "LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_LOADER_DRIVER_OVERRIDE=llvmpipe" in phase_source
+probe_source = (root / "tests/firefox_xvfb_probe.sh").read_text()
+assert "TERNUX_PROBE_OK" in probe_source and "MOZ_DISABLE_CONTENT_SANDBOX=1" in probe_source
+assert "GALLIUM_DRIVER=llvmpipe" in probe_source and "blue_samples" in probe_source
 assert "gfx.webrender.software" in phase_source and "media.hardware-video-decoding.enabled" in phase_source
 assert "_tnx_display_process_running xfwm4" in (root / "lib/manager.sh").read_text()
 assert "native_session_alive" in (root / "lib/manager.sh").read_text()

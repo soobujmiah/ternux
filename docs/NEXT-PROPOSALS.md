@@ -14,10 +14,11 @@ review methods.
 
 ### 1. Trusted package distribution
 
-Consider a signed Termux package channel with key rotation, reproducible
-metadata, safe upgrade and rollback, and a repository health page. The package
-repository is currently unavailable. A prototype requires a separate feasibility
-review and owner approval.
+A signed Termux package channel now publishes the stable, RC and development
+builds (see [APT channel status](TERMUX-APT.md)). Still to consider for
+that channel: key rotation, reproducible metadata, safe rollback, and a
+repository health page, each requiring a separate feasibility review and
+owner approval.
 
 ### 2. Qualification for additional distros
 

@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 usage() {
-  printf 'Usage: %s <built-site-dist-directory> [stable|rc]\n' "${0##*/}" >&2
+  printf 'Usage: %s <built-site-dist-directory> [stable|rc|dev]\n' "${0##*/}" >&2
 }
 
 if (($# < 1 || $# > 2)); then usage; exit 2; fi
@@ -11,6 +11,7 @@ channel=${2:-stable}
 case "$channel" in
   stable) repo_path=apt ;;
   rc) repo_path=apt-rc ;;
+  dev) repo_path=apt-dev ;;
   *) printf 'Unsupported APT channel: %s\n' "$channel" >&2; usage; exit 2 ;;
 esac
 if [[ ! -d "$dist_input" || -L "$dist_input" ]]; then

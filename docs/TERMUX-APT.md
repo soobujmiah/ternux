@@ -1,47 +1,34 @@
 ---
 title: "Ternux Termux APT channel status"
-description: "Current status of Ternux package distribution and the owner-gated v3.6.0 publication workflow."
+description: "Current status of Ternux package distribution across the signed stable, RC, and development APT channels."
 lang: "en"
 alt_url: "/bn/docs/TERMUX-APT.html"
 ---
 
 The historical stable APT distribution was withdrawn on 2026-11-14. The
-source tag remains for provenance. The public /apt bootstrap, key, index and
-package paths are not yet a working installation route; existing
-installations are unaffected.
+source tag remains for provenance; those v2.0.0 paths are not an installation
+route. Current Ternux releases are distributed through three signed channels
+hosted on the project Pages site, each configured once with its own bootstrap
+script (see the [installation guide](../README.md)):
 
-The owner decided on 2026-12-16 to republish the APT channel and later
-reaffirmed that decision. The release workflow builds and verifies a signed
-v3.6.0 candidate and supports three manual modes:
+- **Stable** (`/apt`, package `ternux`): the latest tagged release.
+  `pkg install ternux` installs it after the one-time setup.
+- **RC** (`/apt-rc`, package `ternux`): pre-release candidates built from
+  `main`, for qualification testing only.
+- **Development** (`/apt-dev`, package `ternux-dev`): built from the current
+  `main` branch and published automatically whenever a change alters the
+  packaged payload, so `pkg install ternux-dev` tracks the same code the
+  curl/wget installer downloads. The `ternux-dev` package conflicts with and
+  replaces `ternux`; the bootstrap removes the other channel's package before
+  installing, so channels can be switched freely.
 
-- verify-signing: build and verify the signed candidate without deploying it.
-- publish-rc: publish the candidate under the isolated /apt-rc path while
-  preserving any existing stable repository.
-- publish-stable: replace /apt with the signed v3.6.0 repository while
-  preserving the RC channel. This mode is restricted to the repository owner,
-  requires an explicit confirmation input, and passes through the protected
-  apt-release and github-pages environments.
-
-This workflow change prepares the publication path; it does not publish
-anything. RC candidates can be published from main. Stable publication can
-only be triggered from the immutable v3.6.0 tag by the repository owner with
-explicit confirmation and protected environment approval. No stable
-publication has been triggered as part of this change.
-Rechecked on 2026-11-16, the stable APT bootstrap/key/index and the RC signed
-index return HTTP 404. The RC bootstrap and signing key return HTTP 200, but
-neither hosted repository can currently install `ternux` with `pkg install`.
-The owner decided on 2026-12-16 to republish the stable APT channel.
-This is an implementation decision, not
-evidence that the repository is already live.
-Until the owner explicitly runs and approves the stable workflow and the
-published key, signed index, package metadata and URLs are verified, stable
-APT remains unavailable. Do not use pkg install ternux yet. The pinned source
-installer remains the supported installation route; see the
-[main installation guide](../README.md).
-
-Current implementation and release evidence are summarized in the
-[project roadmap](project/PROJECT-ROADMAP.html) and
-[requirements tracker](project/REQUIREMENTS-TRACKER.html).
+Publication is owner-controlled where it ships releases: stable can only be
+published from the `v<version>` tag matching `TERNUX_VERSION`, by the
+repository owner, with an explicit confirmation input, through the protected
+`apt-release` and `github-pages` environments. RC and development builds are
+signed with the same key. Every website deployment re-verifies each existing
+channel's signature and checksums before preserving it; a channel whose
+signed index does not verify is never carried into a new deployment.
 
 ## Trust fingerprint
 
@@ -65,10 +52,10 @@ The withdrawn stable repository contained ternux_2.0.0_all.deb, SHA-256
 4ef03210c71e3d5671671e9a49fc83f6aebf7cdb5e5a28cb32db61d49e85c89f. These
 values are retained for audit and do not provide a current download route.
 
-## RC channel
+## RC and development channels
 
-The RC bootstrap and key URLs may be reachable independently of the signed
-index. A candidate channel is not usable until its signed InRelease, public
-key, package index, package checksum and bootstrap have all been verified.
-Routine website deployments must preserve only repositories that pass the
-signature and checksum checks.
+The RC and development bootstraps follow the same rule as stable: a channel
+is usable only when its signed `InRelease`, public key, package index,
+package checksum and bootstrap have all been verified. Routine website
+deployments preserve all three channels under that check, so publishing a
+documentation-only change never unpublishes a working package channel.

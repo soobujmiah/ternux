@@ -62,13 +62,20 @@ never put it in the repository, package artifacts, website, or shared storage.
 
 ## Release workflow
 
-The release-only GitHub Actions workflow `termux-apt-release.yml` accepts
-manual runs from `main`. `verify-signing` validates signing setup without
-deployment; `publish-rc` publishes an isolated candidate under `/apt-rc/` and
-preserves an existing stable tree. The v2 stable channel is retired: the
-`withdraw-v2` mode deploys the website with the signed RC tree preserved and
-`/apt/` omitted. There is no mode to republish v2 stable. A future v3 stable
-publisher requires a separately reviewed versioned workflow and gates.
+The release GitHub Actions workflow `termux-apt-release.yml` publishes the
+signed channels. It accepts manual runs and, for development builds, pushes
+to `main` that change the packaged payload:
+
+- `verify-signing` validates signing setup without deployment.
+- `publish-dev` builds the `ternux-dev` package (`<version>+git.<short-sha>`)
+  from `main` and publishes it under `/apt-dev/`, preserving the stable and
+  RC trees. Pushes to `main` run this mode automatically.
+- `publish-rc` publishes the `ternux` candidate built from `main` under the
+  isolated `/apt-rc/` path, preserving the other channels.
+- `publish-stable` replaces `/apt/` with the `ternux` package for the
+  current `TERNUX_VERSION`, preserving the other channels. It only runs from
+  the matching `v<version>` tag, by the repository owner, with the explicit
+  confirmation input, through the protected environments.
 
 Configure the protected `apt-release` environment with the armored private
 signing key and optional passphrase secrets, plus the full primary-key
@@ -79,20 +86,25 @@ The v2 primary-key fingerprint is published independently from GitHub Pages
 in [`docs/TERMUX-APT.md`](../../docs/TERMUX-APT.md):
 `E5527F4D5B83037FF77B65AE5E894BBB81168B1D`. The workflow publishes the public
 key at `apt/ternux-archive-key.asc`; it never publishes private signing
-material. Publishing RC requires an explicit workflow dispatch after the relevant
-candidate checks pass.
+material. Publishing RC or stable requires an explicit workflow dispatch
+after the relevant candidate checks pass; development builds publish
+automatically from `main`.
 
 ## Install from a published repository
 
 The signed repository bootstrap is conditional on an explicitly published
-channel. The v2 stable repository has been withdrawn. The stable bootstrap/key/index
-return HTTP 404; the RC bootstrap/key return HTTP 200, but its signed index
-returns HTTP 404 as checked on 2026-11-15. Do not present
-`pkg install ternux` as a working install command until a signed repository is
-published and its clean Termux install is verified.
+channel. Three channels exist: stable (`/apt/`, package `ternux`, latest
+tagged release), RC (`/apt-rc/`, package `ternux`, candidates from `main`),
+and development (`/apt-dev/`, package `ternux-dev`, current `main` builds,
+published automatically). The historical v2 stable repository remains
+withdrawn and is not republished. A channel is only presented as a working
+`pkg install` route after its signed index, package metadata and a clean
+Termux install have been verified.
 
 When a channel is published, its bootstrap verifies the pinned primary-key
-fingerprint, writes a `signed-by` source, refreshes APT, and installs Ternux. It
+fingerprint, writes a `signed-by` source for that channel, refreshes APT,
+removes the sibling channel's package (`ternux` and `ternux-dev` conflict),
+and installs the channel's package. It
 must never use `[trusted=yes]`. See the paired
 [English](../../docs/TERMUX-APT.md) and
 [Bengali](../../bn/docs/TERMUX-APT.md) user guide for current availability.
