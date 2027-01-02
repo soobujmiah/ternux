@@ -14,8 +14,8 @@ TERNUX_DESC="Linux desktop for Android with Zink and VirGL graphics routes"
 TERNUX_REPO="https://github.com/soobujmiah/ternux"
 # Immutable source snapshot shared by the standalone bootstrap and CLI fallback.
 # Keep these values aligned with install.sh; refresh only from a reviewed archive.
-TERNUX_SOURCE_COMMIT="5927b6c3705811e878e1ae4da062a1f0750306c7"
-TERNUX_SOURCE_SHA256="f44b0c5a78189f2c9e4abe5d2fb4a347eb6436ce28ca930a8bb4a79945deb8c8"
+TERNUX_SOURCE_COMMIT="31a20ec840f377734b4430c9f8a03e3caef788a6"
+TERNUX_SOURCE_SHA256="2ef061fea6f4e5db432ad4ff6af43f5fc0b9fc49ace33c82f565578d6cc168aa"
 TERNUX_GUEST_CLI_SHA256="ab59a321fab1fab9942edad9819b83ef0e8b73fa45585f3a6d057875d6331e56"
 TERNUX_STATE_DIR="${TERNUX_STATE_DIR:-$HOME/.local/share/ternux}"
 TERNUX_LOG_DIR="${TERNUX_LOG_DIR:-${TMPDIR:-/data/data/com.termux/files/usr/tmp}/ternux}"
