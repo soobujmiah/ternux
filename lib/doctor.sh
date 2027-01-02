@@ -268,7 +268,7 @@ _tnx_dr_host() {
     local _dr_ime_key
     _dr_ime_key="$(printf '%s' "$_dr_ime_display" | sed 's/[^A-Za-z0-9_.-]/_/g')"
     local _dr_ime_addr="${IBUS_ADDRESS:-unix:path=${PREFIX:-/data/data/com.termux/files/usr}/var/lib/ternux/runtime/ibus-${_dr_ime_key}.sock}"
-    if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
+    if [ -n "${DISPLAY:-}" ] || _tnx_display_process_running xfce4-session "$_dr_ime_display"; then
       # list-engine indents engine lines ("  ibus-avro - ..."), and a
       # daemon can list Avro yet hold no global engine -- in which state
       # it accepts no input at all (3.6.10 device log: "No engine is

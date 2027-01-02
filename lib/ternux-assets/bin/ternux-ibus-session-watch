@@ -28,7 +28,18 @@ log="${HOME:-/tmp}/.cache/ternux/ibus-session-init.log"
 mkdir -p "$(dirname "$log")" 2>/dev/null || true
 # Give the launcher wrapper's own init a head start before judging it.
 sleep 5
-while pgrep -x xfce4-session >/dev/null 2>&1; do
+# Other displays' sessions (a guest beside the native desktop, or the
+# reverse) share this pid namespace; only a session on THIS display
+# keeps the watcher alive.
+session_alive() {
+  for _pid in $(pgrep -x xfce4-session 2>/dev/null || true); do
+    [ -r "/proc/$_pid/environ" ] || continue
+    _disp=$(tr '\0' '\n' < "/proc/$_pid/environ" 2>/dev/null | sed -n 's/^DISPLAY=//p' | head -n 1 | sed 's/\.[0-9][0-9]*$//')
+    [ "$_disp" = "$DISPLAY" ] && return 0
+  done
+  return 1
+}
+while session_alive; do
   # list-engine indents engine lines ("  ibus-avro - ..."); an anchored
   # pattern reads a healthy daemon as down forever (3.6.10 device log).
   if ! IBUS_ADDRESS="unix:path=$socket" timeout 10 ibus list-engine 2>/dev/null | grep -Eq '^[[:space:]]*(ibus-avro|m17n:bn:avro-phonetic)([[:space:]]|$)'; then

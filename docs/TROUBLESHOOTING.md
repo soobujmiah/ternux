@@ -201,6 +201,8 @@ rendering problem. `DPMS` extension and missing system-bus warnings can occur
 without preventing the desktop; neither proves the cause. Do not assume one
 without further evidence.
 
+One specific `tx gui` failure is fixed in current ternux: if `tx gui` opened only the Ternux Manager window over a black screen (no panel, no wallpaper) while a guest desktop was running, the native-session check mistook the guest's window manager for the native one — both appear in the same host process list. Sessions are now told apart by their DISPLAY. Update ternux, then run `tx gui` again.
+
 In the Termux host (replace `debian` if another guest was started), collect:
 
 ```bash
@@ -401,7 +403,7 @@ it can load a page.
 **Fix:** current ternux disables only that inner sandbox layer for managed
 guest Firefox (`MOZ_DISABLE_CONTENT_SANDBOX=1` in the desktop session and
 the Ubuntu tarball wrapper) — the same setting the clean-container browser
-CI probe uses when namespaces are blocked. PRoot has no kernel isolation to
+CI probe uses when namespaces are blocked. Guest sessions also seed software-rendering prefs into the default Firefox profile and the tarball wrapper forces Mesa software GL, because hardware WebRender and video decoding die silently under Zink/Turnip in PRoot and leave blank pages while the browser UI still draws. PRoot has no kernel isolation to
 begin with (guest code already runs as the Termux app), so do not rely on
 sandbox protection for untrusted downloads in guest Firefox. Update ternux
 and restart the desktop (`tx stop`, then `tx start`); no reinstall is
@@ -497,8 +499,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1118f0257f0ddd20e2041e3c20698defc2370a2f/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/1118f0257f0ddd20e2041e3c20698defc2370a2f/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/63de00e040abe3b3d986a4c1343e1fd019dd9158/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/63de00e040abe3b3d986a4c1343e1fd019dd9158/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```
