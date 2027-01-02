@@ -48,10 +48,12 @@ prompt too. The startup check is a convenience gate;
 the Termux app owner can bypass it and access guest files.
 
 If a partial upgrade left `pkg` or curl unable to start, run
-`apt update && apt full-upgrade -y` to repair Termux, then retry. The stable
-signed APT repository was withdrawn, so `pkg install ternux` is currently
-unavailable; the RC package channel is only for candidate testing and its
-hosted availability is not currently verified.
+`apt update && apt full-upgrade -y` to repair Termux, then retry. Ternux is
+also distributed through a signed APT repository: run the one-time bootstrap
+in the [installation guide](INSTALLATION.html) and `pkg install ternux`
+installs the latest stable release, while `pkg install ternux-dev` tracks the
+current `main` branch. See [APT channel status](TERMUX-APT.md) for the
+channel details.
 
 With a controlling terminal, first choose one or more named guest profiles in the checklist: move with Up/Down or `j`/`k`, press Space or a profile number to toggle a selection, then Enter to continue. Debian is the recommended default. **The owner-confirmed v2 desktop baseline is Debian, Ubuntu, Kali Linux, and Alpine.** Clean Firefox guest CI covers Debian, Ubuntu, and Alpine; Kali has narrower installed-device evidence and is not in that clean-browser matrix. Evidence depth is not identical across these four profiles, and results are device-specific. Eleven additional named recipes remain available but are outside the v2 desktop support promise. See the device record for evidence scope. The next checklist selects optional workloads; press Enter or `0` for the base desktop, or choose the displayed numbers. In a non-interactive run, `--yes` keeps the Debian base profile. See [all guest profiles and package-family recipes](INSTALLATION.html#choosing-a-guest-distribution).
 
