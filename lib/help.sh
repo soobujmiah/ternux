@@ -42,6 +42,7 @@ tnx_help() {
   tnx_help_tree_row workload '[list] · optional software a new guest can be installed with'
   tnx_help_tree_row extension '[list|ls|install NAME|repair NAME|remove NAME|uninstall NAME]'
   tnx_help_tree_row storage '[status|list|grant DIRECTORY|revoke DIRECTORY|allow-all|deny-all|scoped-only|policy MODE]'
+  tnx_help_tree_row blender '[status|eevee-path|mcp-install] · guest Blender EEVEE GPU path and Blender GPU MCP'
   tnx_help_tree_row auth '[startup|migrate]'
   tnx_help_tree_row password '[startup|sudo|on|off|status]'
   tnx_print_two_col mic 'Request Android microphone permission'
@@ -255,6 +256,9 @@ Usage: tx guests | displays | capabilities | adb | backup | ssh | cron | doctor
        tx storage status | storage list
        tx storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY]
        tx storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY]
+       tx blender status
+       tx blender eevee-path [--idempotency-key KEY]
+       tx blender mcp-install [--idempotency-key KEY]
 
 Status, guest, display, and capability snapshots are read-only. Direct commands
 work without the optional socket service. Migration apply is an explicit,
@@ -714,6 +718,30 @@ Supports --json for machine-readable output.
 HELP
 }
 
+
+tnx_help_blender() {
+  cat <<'EOF'
+Usage: tx blender [status | eevee-path | mcp-install]
+
+Blender is an optional guest workload (tx install --with-blender). These
+commands manage its established headless GPU render route inside the selected
+guest: Xvfb on :9 plus GALLIUM_DRIVER=zink, so EEVEE Next renders on the
+Adreno GPU through Zink/Turnip instead of failing with EGL_BAD_MATCH or
+llvmpipe. status is read-only. eevee-path installs Blender and Xvfb when
+missing and writes /usr/local/bin/ternux-blender-eevee in the guest; render
+headlessly with ternux-blender-eevee -b scene.blend -o out -f.
+mcp-install installs Ternux's custom Blender GPU MCP server in the guest
+(/usr/local/lib/ternux/blender-gpu-mcp/server.py) and writes a client
+registration snippet under ~/.config/ternux/. Register it in a guest agent
+client with:
+  claude mcp add --scope user blender-gpu -- python3 /usr/local/lib/ternux/blender-gpu-mcp/server.py
+
+Examples:
+  tx blender status
+  tx blender eevee-path
+  tx blender mcp-install
+EOF
+}
 
 tnx_help_storage() {
   cat <<'EOF'

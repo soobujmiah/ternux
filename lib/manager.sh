@@ -38,6 +38,9 @@ declare -Ag TNX_MANAGER_OPERATION_HANDLER=(
   [manager.backup.remove]=tnx_manager_op_backup_remove
   [manager.backup.restore]=tnx_manager_op_backup_restore
   [manager.benchmark]=tnx_manager_op_benchmark
+  [manager.blender.eevee_path]=tnx_manager_op_blender_eevee_path
+  [manager.blender.mcp_install]=tnx_manager_op_blender_mcp_install
+  [manager.blender.status]=tnx_manager_op_blender_status
   [manager.boot.disable]=tnx_manager_op_boot_disable
   [manager.boot.enable]=tnx_manager_op_boot_enable
   [manager.boot.status]=tnx_manager_op_boot_status
@@ -129,6 +132,9 @@ declare -Ag TNX_MANAGER_OPERATION_DESCRIPTION=(
   [manager.backup.remove]="Permanently delete one backup archive by its exact ID."
   [manager.backup.restore]="Restore a previously inspected backup using its exact manifest digest."
   [manager.benchmark]="Read-only device benchmark summary (same as 'tx benchmark')."
+  [manager.blender.eevee_path]="Install the headless EEVEE GPU path (Blender, Xvfb and the ternux-blender-eevee helper) in the selected guest."
+  [manager.blender.mcp_install]="Install the custom Blender GPU MCP server in the selected guest and write its client registration snippet."
+  [manager.blender.status]="Read Blender, EEVEE GPU path and Blender GPU MCP state in the selected guest."
   [manager.boot.disable]="Disable optional Termux:Boot autostart for the manager service."
   [manager.boot.enable]="Enable optional Termux:Boot autostart for the manager service and, if already installed, cronie's crond."
   [manager.boot.status]="Read optional Termux:Boot autostart state for the manager service."
@@ -228,6 +234,9 @@ declare -Ag TNX_MANAGER_OPERATION_CLIENTS=(
   [manager.backup.remove]="cli,control_center,gtk,tui"
   [manager.backup.restore]="cli,control_center,gtk,tui"
   [manager.benchmark]="cli,control_center,gtk,tui"
+  [manager.blender.eevee_path]="cli,control_center,gtk,tui"
+  [manager.blender.mcp_install]="cli,control_center,gtk,tui"
+  [manager.blender.status]="cli,control_center,gtk,tui"
   [manager.boot.disable]="cli,control_center,gtk,tui"
   [manager.boot.enable]="cli,control_center,gtk,tui"
   [manager.boot.status]="cli,control_center,gtk,tui"
@@ -314,6 +323,8 @@ declare -Ag TNX_MANAGER_OPERATION_ACCESS=(
   [manager.backup.recover]="mutating"
   [manager.backup.remove]="mutating"
   [manager.backup.restore]="mutating"
+  [manager.blender.eevee_path]="mutating"
+  [manager.blender.mcp_install]="mutating"
   [manager.boot.disable]="mutating"
   [manager.boot.enable]="mutating"
   [manager.cron.disable]="mutating"
@@ -548,6 +559,9 @@ tnx_manager_op_profile_compare()   { _tnx_manager_need tnx_cmd_profile profile  
 tnx_manager_op_schedule_history()  { tnx_manager_schedule_history "$1"; }
 tnx_manager_op_schedule_run()      { _tnx_manager_idempotent_call manager.schedule.run "$1" -- tnx_manager_schedule_run "$1" "$2"; }
 tnx_manager_op_storage_policy()    { _tnx_manager_need tnx_cmd_storage storage     && _tnx_manager_idempotent_call manager.storage.policy "$1" -- tnx_cmd_storage "$1"; }
+tnx_manager_op_blender_status()    { _tnx_manager_need tnx_cmd_blender blender && tnx_cmd_blender status; }
+tnx_manager_op_blender_eevee_path() { _tnx_manager_need tnx_cmd_blender blender && _tnx_manager_idempotent_call manager.blender.eevee_path "" -- tnx_cmd_blender eevee-path; }
+tnx_manager_op_blender_mcp_install() { _tnx_manager_need tnx_cmd_blender blender && _tnx_manager_idempotent_call manager.blender.mcp_install "" -- tnx_cmd_blender mcp-install; }
 tnx_manager_op_update_run()        { _tnx_manager_need tnx_cmd_update update       && _tnx_manager_idempotent_call manager.update.run "" -- _tnx_manager_captured manager.update.run previous_version "$TERNUX_VERSION" -- tnx_cmd_update run; }
 tnx_manager_op_wallpaper_current() { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper current; }
 tnx_manager_op_wallpaper_refresh() { _tnx_manager_need tnx_cmd_wallpaper wallpaper && tnx_cmd_wallpaper refresh; }
@@ -2391,7 +2405,7 @@ _tnx_manager_command() {
         { tnx_fail "Usage: tx $action"; return 2; }
       operation="manager.$action"
       ;;
-    backend|distro|extension|gpu|theme|update|wallpaper|profile|logs|storage)
+    backend|distro|extension|gpu|theme|update|wallpaper|profile|logs|storage|blender)
       # Commands that also have their own top-level spelling -- `tx
       # backend show` and `tx backend show` run the same
       # function, so there is one implementation per command rather than
@@ -2400,9 +2414,9 @@ _tnx_manager_command() {
       local _verb="${1:-}" _count=$(($# - 1)) _want=0 _hint="" _keyed=0
       if [ "$#" -ge 3 ] && [ "${@: -2:1}" = --idempotency-key ]; then _count=$((_count - 2)); _keyed=1; fi
       case "$action:$_verb" in
-        backend:show|distro:list|extension:list|gpu:show|theme:show|theme:list|update:check|wallpaper:list|wallpaper:current|profile:show|profile:list|logs:list|logs:show|storage:status|storage:list) ;;
+        backend:show|distro:list|extension:list|gpu:show|theme:show|theme:list|update:check|wallpaper:list|wallpaper:current|profile:show|profile:list|logs:list|logs:show|storage:status|storage:list|blender:status) ;;
         backend:detect|wallpaper:refresh) ;;
-        backend:update|update:run|logs:clear) _hint=" [--idempotency-key KEY]" ;;
+        backend:update|update:run|logs:clear|blender:eevee-path|blender:mcp-install) _hint=" [--idempotency-key KEY]" ;;
         backend:set|theme:set|wallpaper:set|profile:load|profile:compare) _want=1; _hint=" NAME" ;;
         distro:search) _want=1; _hint=" TEXT" ;;
         profile:save|extension:install|extension:repair|extension:remove) _want=1; _hint=" NAME [--idempotency-key KEY]" ;;
@@ -2414,7 +2428,7 @@ _tnx_manager_command() {
           if [ "$_count" -eq 1 ]; then set -- "$1" "$2" "" "${@:3}"; _count=2; fi
           ;;
         *)
-          tnx_fail "Usage: tx backend show|detect|update|set NAME | distro list|search TEXT|image-install IMAGE [NAME] | extension list|install NAME|repair NAME|remove NAME | gpu show | theme show|list|set NAME | update check|run | wallpaper list|current|refresh|set NAME | profile show|list|load NAME|save NAME|compare NAME | logs list|show|clear | storage status|list|grant DIR|revoke DIR|policy MODE"
+          tnx_fail "Usage: tx backend show|detect|update|set NAME | distro list|search TEXT|image-install IMAGE [NAME] | extension list|install NAME|repair NAME|remove NAME | gpu show | theme show|list|set NAME | update check|run | wallpaper list|current|refresh|set NAME | profile show|list|load NAME|save NAME|compare NAME | logs list|show|clear | storage status|list|grant DIR|revoke DIR|policy MODE | blender status|eevee-path|mcp-install"
           return 2
           ;;
       esac

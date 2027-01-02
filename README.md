@@ -14,7 +14,7 @@
 [![GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-22c55e?style=for-the-badge&logo=gnu&logoColor=white&labelColor=101816)](LICENSE)
 
 [![Native GTK Manager](https://img.shields.io/badge/Native%20GTK%20Manager-implemented-55c2ff?style=for-the-badge&logo=gtk&logoColor=white&labelColor=101816)](docs/project/ALL-FEATURES.md)
-[![Typed Manager API](https://img.shields.io/badge/Manager%20API-89%20typed%20ops-c084fc?style=for-the-badge&logo=json&logoColor=white&labelColor=101816)](docs/project/MANAGER-API-DESIGN.md)
+[![Typed Manager API](https://img.shields.io/badge/Manager%20API-92%20typed%20ops-c084fc?style=for-the-badge&logo=json&logoColor=white&labelColor=101816)](docs/project/MANAGER-API-DESIGN.md)
 [![Browser Control Center](https://img.shields.io/badge/Control%20Center-loopback%20only-8b9dff?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=101816)](docs/project/ALL-FEATURES.md)
 [![Argon2id](https://img.shields.io/badge/Password%20KDF-Argon2id-39e68c?style=for-the-badge&logo=letsencrypt&logoColor=white&labelColor=101816)](docs/project/KDF-MIGRATION-ADR.md)
 [![Adreno evidence](https://img.shields.io/badge/GPU-Adreno%20825%20measured-8bf5a6?style=for-the-badge&logo=vulkan&logoColor=white&labelColor=101816)](docs/BENCHMARKS.md)
@@ -47,7 +47,7 @@ for the complete status index.
 | Desktop | Xfce via Termux:X11, PulseAudio, Bengali (Avro) typing via IBus on the native (`tx gui`) and guest desktops — Ctrl+Space switches English/Bangla, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL and llvmpipe fallback, auto-detected per device; the native desktop (`tx gui`) runs on Zink on Adreno devices (MFAC Mesa from TUR is installed there for chips the stock Turnip rejects) |
 | Dev & creative | Optional dev toolchains, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | 89 operations, each a plain `tx COMMAND`, shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
+| Manager API/CLI | 92 operations, each a plain `tx COMMAND`, shared by the CLI, GTK, terminal and browser clients; the CLI works on its own |
 | Native GTK Manager | `tx gui`: guest lifecycle and install wizard, backups, schedules, SSH, backend, and every other manager operation |
 | Terminal UI | `tx tui`: the same operations without X11, also over SSH |
 | Termux desktop programs | `tx app`: a browser, Synaptic and 39 other programs from Termux's own repositories, also offered during installation |

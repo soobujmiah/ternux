@@ -148,6 +148,9 @@ tx logs list | logs show | logs clear [--idempotency-key KEY] [--json]
 tx storage status | storage list [--json]
 tx storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
 tx storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
+tx blender status [--json]
+tx blender eevee-path [--idempotency-key KEY] [--json]
+tx blender mcp-install [--idempotency-key KEY] [--json]
 tx ssh [--json]
 tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx ssh start
@@ -625,6 +628,30 @@ ternux storage scoped-only
 ternux storage allow-all
 ternux storage deny-all
 ternux storage revoke /sdcard/Llms
+```
+
+### `tx blender`
+
+Blender is an optional guest workload (`tx install --with-blender`). These
+commands manage its established headless GPU route inside the selected guest —
+Xvfb on `:9` plus `GALLIUM_DRIVER=zink`, the same path the Blender GPU MCP
+server uses — so EEVEE Next renders on the Adreno GPU through Zink/Turnip
+instead of failing with `EGL_BAD_MATCH` (no display) or `llvmpipe` (no Zink).
+`status` is read-only. `eevee-path` installs Blender and Xvfb in the guest
+when missing and writes `/usr/local/bin/ternux-blender-eevee`; render inside
+the guest with `ternux-blender-eevee -b scene.blend -o out -f`.
+`mcp-install` installs Ternux's custom Blender GPU MCP server in the guest
+(`/usr/local/lib/ternux/blender-gpu-mcp/server.py`) and writes a client
+registration snippet to the guest user's `~/.config/ternux/blender-gpu-mcp.json`;
+register it in a guest agent client with
+`claude mcp add --scope user blender-gpu -- python3 /usr/local/lib/ternux/blender-gpu-mcp/server.py`.
+The same three operations appear in the GTK Manager, terminal UI and browser
+Control Center under the Blender group. See [Blender GPU MCP](BLENDER-MCP.html).
+
+```bash
+tx blender status
+tx blender eevee-path
+tx blender mcp-install
 ```
 
 ### `tx install`

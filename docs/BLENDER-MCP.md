@@ -11,6 +11,28 @@ same `DISPLAY=:9 GALLIUM_DRIVER=zink blender -b --factory-startup` path used by
 the measured EEVEE workflow; it does not add an in-Blender plugin or change the
 render baseline.
 
+## Install it with Ternux
+
+The same operations are available as typed commands and in the GTK Manager,
+terminal UI and browser Control Center (Blender group), so no manual guest
+shell steps are needed:
+
+```bash
+tx blender status        # Blender, Xvfb, EEVEE helper and MCP state in the guest
+tx blender eevee-path    # install Blender/Xvfb if missing + the ternux-blender-eevee helper
+tx blender mcp-install   # install this MCP server in the guest + registration snippet
+```
+
+`eevee-path` writes `/usr/local/bin/ternux-blender-eevee` in the guest, which
+keeps the verified command below intact (Xvfb on `:9`, `GALLIUM_DRIVER=zink`,
+`blender -b --factory-startup`) and can be used directly:
+`ternux-blender-eevee -b scene.blend -o out -f`. `mcp-install` copies the
+server to `/usr/local/lib/ternux/blender-gpu-mcp/server.py` in the guest and
+writes `~/.config/ternux/blender-gpu-mcp.json` as a registration snippet for
+the guest user. An agent must run *inside* the guest to reach guest Blender;
+register the server with that guest's client as shown below, substituting the
+guest path for `~/ternux/...`.
+
 ## Make sure the agent can see the tools
 
 MCP access is specific to the client session. This command registers the server

@@ -14,7 +14,7 @@
 [![লাইসেন্স](https://img.shields.io/badge/License-GPL--3.0--or--later-22c55e?style=for-the-badge&logo=gnu&logoColor=white&labelColor=101816)](../LICENSE)
 
 [![Native GTK Manager](https://img.shields.io/badge/Native%20GTK%20Manager-implemented-55c2ff?style=for-the-badge&logo=gtk&logoColor=white&labelColor=101816)](../docs/project/ALL-FEATURES.md)
-[![Typed Manager API](https://img.shields.io/badge/Manager%20API-89%20typed%20ops-c084fc?style=for-the-badge&logo=json&logoColor=white&labelColor=101816)](../docs/project/MANAGER-API-DESIGN.md)
+[![Typed Manager API](https://img.shields.io/badge/Manager%20API-92%20typed%20ops-c084fc?style=for-the-badge&logo=json&logoColor=white&labelColor=101816)](../docs/project/MANAGER-API-DESIGN.md)
 [![Browser Control Center](https://img.shields.io/badge/Control%20Center-loopback%20only-8b9dff?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=101816)](../docs/project/ALL-FEATURES.md)
 [![Argon2id](https://img.shields.io/badge/Password%20KDF-Argon2id-39e68c?style=for-the-badge&logo=letsencrypt&logoColor=white&labelColor=101816)](../docs/project/KDF-MIGRATION-ADR.md)
 [![Adreno evidence](https://img.shields.io/badge/GPU-Adreno%20825%20measured-8bf5a6?style=for-the-badge&logo=vulkan&logoColor=white&labelColor=101816)](../docs/BENCHMARKS.md)
@@ -47,7 +47,7 @@ Kali Linux ও Alpine** চারটা maintained desktop profile; আরও �
 | Desktop | Termux:X11 দিয়ে Xfce, PulseAudio, নেটিভ (`tx gui`) ও guest ডেস্কটপে IBus দিয়ে বাংলা (Avro) টাইপিং — Ctrl+Space-এ English/Bangla বদলায়, Green theme, wallpaper gallery |
 | Graphics | Zink/Turnip, VirGL ও llvmpipe fallback, device অনুযায়ী auto-detect; Adreno device-এ native desktop (`tx gui`) Zink-এ চলে (স্টক Turnip যে চিপ বাদ দেয় সেগুলোর জন্য TUR থেকে MFAC Mesa ইনস্টল হয়) |
 | Dev ও creative | ঐচ্ছিক dev toolchain, Blender, local LLM (CPU+Vulkan), Stable Diffusion preview |
-| Manager API/CLI | ৮৯টা operation, প্রতিটিই সরাসরি `tx COMMAND`; CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
+| Manager API/CLI | ৯২টা operation, প্রতিটিই সরাসরি `tx COMMAND`; CLI, GTK, terminal ও browser client একই operation চালায়; CLI একাই কাজ করে |
 | Native GTK Manager | `tx gui`: guest lifecycle ও install wizard, backup, schedule, SSH, backend এবং বাকি সব manager operation |
 | Terminal UI | `tx tui`: X11 ছাড়াই একই operation, SSH দিয়েও চলে |
 | Termux desktop program | `tx app`: browser, Synaptic ও Termux-এর নিজস্ব repository-র আরও ৩৯টা program; installation-এর সময়ও বাছা যায় |

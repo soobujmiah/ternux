@@ -160,6 +160,11 @@ ACTIONS: tuple[Action, ...] = (
            (Param("path", "Directory", hint="/sdcard/Documents"),), CHANGE, QUICK, True),
     Action("manager.storage.revoke", "Storage", "Revoke a directory", ("storage", "revoke", "{path}"),
            (Param("path", "Directory", "grants"),), CHANGE, QUICK, True),
+    Action("manager.blender.status", "Blender", "Blender, EEVEE path and MCP status", ("blender", "status")),
+    Action("manager.blender.eevee_path", "Blender", "Install EEVEE GPU path", ("blender", "eevee-path"), (), CHANGE, LONG, True,
+           warning="Installs Blender and Xvfb in the guest when missing; renders then use the Adreno GPU through Zink/Turnip."),
+    Action("manager.blender.mcp_install", "Blender", "Install Blender GPU MCP", ("blender", "mcp-install"), (), CHANGE, QUICK, True,
+           warning="Installs a local stdio MCP server in the guest that runs the Blender Python scripts an agent gives it."),
 
     Action("manager.backup", "Backups", "Backups", ("backup",)),
     Action("manager.backup.create", "Backups", "Create a backup", ("backup", "create"), (), CHANGE),

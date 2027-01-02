@@ -149,6 +149,9 @@ tx logs list | logs show | logs clear [--idempotency-key KEY] [--json]
 tx storage status | storage list [--json]
 tx storage grant|revoke /sdcard/DIRECTORY [--idempotency-key KEY] [--json]
 tx storage policy allow-all|deny-all|scoped-only [--idempotency-key KEY] [--json]
+tx blender status [--json]
+tx blender eevee-path [--idempotency-key KEY] [--json]
+tx blender mcp-install [--idempotency-key KEY] [--json]
 tx ssh [--json]
 tx ssh enroll --key "ssh-ed25519 AAAA... [comment]"
 tx ssh start
@@ -610,6 +613,30 @@ ternux storage scoped-only
 ternux storage allow-all
 ternux storage deny-all
 ternux storage revoke /sdcard/Llms
+```
+
+### `tx blender`
+
+ব্লেন্ডার একটি ঐচ্ছিক গেস্ট ওয়ার্কলোড (`tx install --with-blender`)। এই কমান্ডগুলো
+নির্বাচিত গেস্ট-এর ভেতরে এর প্রতিষ্ঠিত হেডলেস জিপিইউ পথ পরিচালনা করে — `:9`-এ
+`Xvfb` ও `GALLIUM_DRIVER=zink`, কাস্টম ব্লেন্ডার জিপিইউ এমসিপি সার্ভার যে পথটি
+ব্যবহার করে — যাতে `EEVEE Next`, `EGL_BAD_MATCH` (ডিসপ্লে ছাড়া) বা `llvmpipe`
+(`Zink` ছাড়া) ব্যর্থতার বদলে `Zink`/`Turnip` হয়ে অ্যাড্রেনো জিপিইউ-তে রেন্ডার হয়।
+`status` শুধু পড়ে। গেস্ট-এ ব্লেন্ডার বা `Xvfb` না থাকলে `eevee-path` সেগুলো
+ইন্সটল করে এবং `/usr/local/bin/ternux-blender-eevee` লেখে; গেস্ট-এর ভেতরে
+`ternux-blender-eevee -b scene.blend -o out -f` দিয়ে রেন্ডার করুন।
+`mcp-install` টার্নাক্সের কাস্টম ব্লেন্ডার জিপিইউ এমসিপি সার্ভার গেস্ট-এ ইন্সটল করে
+(`/usr/local/lib/ternux/blender-gpu-mcp/server.py`) এবং গেস্ট ব্যবহারকারীর
+`~/.config/ternux/blender-gpu-mcp.json`-এ ক্লায়েন্ট রেজিস্ট্রেশন স্নিপেট লেখে;
+গেস্ট এজেন্ট ক্লায়েন্টে এটি রেজিস্টার করুন:
+`claude mcp add --scope user blender-gpu -- python3 /usr/local/lib/ternux/blender-gpu-mcp/server.py`।
+একই তিনটি অপারেশন জিটিকে ম্যানেজার, টার্মিনাল ইউআই ও ব্রাউজার কন্ট্রোল সেন্টারে
+ব্লেন্ডার গ্রুপে পাওয়া যায়। [ব্লেন্ডার জিপিইউ এমসিপি](BLENDER-MCP.html) দেখুন।
+
+```bash
+tx blender status
+tx blender eevee-path
+tx blender mcp-install
 ```
 
 ### `tx install`

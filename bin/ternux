@@ -348,7 +348,7 @@ COMMAND="$1"; shift
 # what; `tx storage policy MODE` exists only there.
 _tnx_command_is_typed() {
   case "$COMMAND" in
-    info|state|doctor|verify|repair|benchmark|distro|extension|backend|gpu|theme|update|wallpaper|profile|logs|storage) ;;
+    info|state|doctor|verify|repair|benchmark|distro|extension|backend|gpu|theme|update|wallpaper|profile|logs|storage|blender) ;;
     *) return 1 ;;
   esac
   [ -n "${TERNUX_MANAGER_CLIENT:-}" ] && return 0
