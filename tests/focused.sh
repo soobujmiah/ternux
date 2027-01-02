@@ -1105,6 +1105,8 @@ assert "--proto '=https' --proto-redir '=https'" in firefox_installer
 assert "--max-filesize 250000000" in firefox_installer
 assert "--retry 3 --retry-delay 2 --retry-all-errors" in firefox_installer
 assert "--progress-bar" in firefox_installer and "Python's urllib" in firefox_installer
+assert "MOZ_DISABLE_CONTENT_SANDBOX=1 /opt/ternux/firefox-esr/firefox" in firefox_installer
+assert (root / "lib/blender-gpu-mcp/server.py").read_bytes() == (root / "tools/blender-gpu-mcp/server.py").read_bytes()
 assert "timeout --signal=TERM --kill-after=10 900 apt install -y \\$DPKG_FORCE -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 curl" in phase_source
 assert "sudo apt install" not in firefox_installer
 for icon in ("synaptic", "python3.14"):

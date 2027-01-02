@@ -102,4 +102,20 @@ local_args=()
 if tnx_storage_guest_args local_args; then fail "unknown policy value was accepted"; fi
 [ "${#local_args[@]}" -eq 0 ] || fail "malformed policy created a storage bind"
 
+# allow-all must fail closed (without writing the full policy) when Android
+# shared storage is unavailable even after the setup prompt, and must run
+# that prompt when storage becomes available through it.
+tnx_cmd_storage deny-all >/dev/null
+assert_mode none
+TEST_SDCARD_UNAVAILABLE=1
+tnx_has_cmd() { [ "${1:-}" = termux-setup-storage ]; }
+termux-setup-storage() { :; }
+if tnx_cmd_storage allow-all >/dev/null 2>&1; then fail "allow-all accepted unavailable Android storage"; fi
+assert_mode none
+termux-setup-storage() { TEST_SDCARD_UNAVAILABLE=0; : > "$TMP/termux-setup-storage.marker"; }
+tnx_cmd_storage allow-all >/dev/null
+[ -e "$TMP/termux-setup-storage.marker" ] || fail "allow-all did not request Android storage permission"
+assert_mode full
+assert_bind "$TEST_SDCARD:/sdcard"
+
 echo "PASS: storage defaults to deny-all, preserves explicit scoped grants, and fails closed"

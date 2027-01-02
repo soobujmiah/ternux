@@ -386,6 +386,33 @@ your DNS queries, so ternux does not silently force one.
 
 ---
 
+## Firefox opens but no page loads
+
+**Symptom:** the Firefox window opens, but every tab stays blank, crashes
+("Gah. Your tab just crashed"), or never finishes loading — while other
+guest programs can use the network.
+
+**Cause:** Firefox's content sandbox creates a user/mount namespace with
+`clone(CLONE_NEWUSER|CLONE_NEWNS)`. Android's seccomp policy denies
+namespace creation to app processes, and PRoot runs the guest under Termux's
+app UID, so the sandbox cannot start and every content process dies before
+it can load a page.
+
+**Fix:** current ternux disables only that inner sandbox layer for managed
+guest Firefox (`MOZ_DISABLE_CONTENT_SANDBOX=1` in the desktop session and
+the Ubuntu tarball wrapper) — the same setting the clean-container browser
+CI probe uses when namespaces are blocked. PRoot has no kernel isolation to
+begin with (guest code already runs as the Termux app), so do not rely on
+sandbox protection for untrusted downloads in guest Firefox. Update ternux
+and restart the desktop (`tx stop`, then `tx start`); no reinstall is
+needed. Manual check from a guest terminal:
+
+```bash
+MOZ_DISABLE_CONTENT_SANDBOX=1 firefox-esr
+```
+
+---
+
 ## Display never appears
 
 **Symptom:** the launcher prints `Waiting for Termux-X11 display socket…`
@@ -470,8 +497,8 @@ apt update && apt full-upgrade -y
 # Option B: download and run the latest installer with curl/wget fallback:
 pkg update -y && pkg upgrade -y && pkg install -y curl wget && bash -c '
   s=$(mktemp) &&
-  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh -o "$s" ||
-   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/10f19ab556494743927d04226a352547a92edbde/install.sh) &&
+  (curl -fsSL https://raw.githubusercontent.com/soobujmiah/ternux/1118f0257f0ddd20e2041e3c20698defc2370a2f/install.sh -o "$s" ||
+   wget -qO "$s" https://raw.githubusercontent.com/soobujmiah/ternux/1118f0257f0ddd20e2041e3c20698defc2370a2f/install.sh) &&
   bash "$s"; r=$?; rm -f "$s"; exit "$r"
 '
 ```

@@ -94,8 +94,14 @@ PRoot into a sandbox:
 ### Host/guest data-flow inventory
 
 Every storage-, credential-, and identity-sensitive bind a managed guest
-login can receive is constructed and guarded in one place,
-`guest_login_isolated()` in `lib/phases.sh`. (GPU device-node binds like
+login can receive is constructed and guarded in three mirrored
+implementations that must stay in parity: `tnx_storage_guest_args()` in
+`lib/core.sh` (used by `tnx_guest_login()` for direct CLI guest commands),
+`guest_login_isolated()` in `lib/phases.sh` (desktop launches), and the
+generated `_ternux_guest_login()` shell helper in `lib/phases.sh` (the
+interactive `db`/`ubuntu` aliases). `tests/focused.sh` carries
+adversarial guards for the shared policy parsing in all three, including
+symlink-policy, wrong-mode-bits, and path-escape refusals. (GPU device-node binds like
 `/dev/kgsl-3d0` are supplied by the specific caller that already knows
 which workload/backend needs them — e.g. the Vulkan/VirGL launch paths —
 and are passed through this function as opaque extra arguments rather

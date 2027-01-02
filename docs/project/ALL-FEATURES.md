@@ -61,8 +61,8 @@ are a separate, later initiative and do not block this release.
 ## Manager API / CLI
 | Feature | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (89 operations) | IMPLEMENTED | MANAGER-013 |
-| `tx -h` help text completeness | IMPLEMENTED — every top-level command and all 89 registered operations documented, regression-guarded | HELP-001 |
+| Typed manager operation catalog (92 operations) | IMPLEMENTED | MANAGER-013 |
+| `tx -h` help text completeness | IMPLEMENTED — every top-level command and all 92 registered operations documented, regression-guarded | HELP-001 |
 | Every operation is `tx COMMAND`, with no `manager` in between; the older spelling still works | IMPLEMENTED | CLI-002 |
 | `tx info`: parallel checks, remembered graphics probes, companion apps found or reported as unknown | IMPLEMENTED (no reference-device run yet) | CLI-003 |
 | `tx status` native section: `tx gui` display/Xfce/manager state and MFAC Mesa presence, in human and JSON output | IMPLEMENTED | CLI-004 |

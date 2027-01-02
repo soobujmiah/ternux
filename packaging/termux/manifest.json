@@ -96,6 +96,14 @@
       "source": "lib/benchmark.sh",
       "perm": "644"
     },
+    "lib/ternux/blender-gpu-mcp/server.py": {
+      "source": "lib/blender-gpu-mcp/server.py",
+      "perm": "644"
+    },
+    "lib/ternux/blender.sh": {
+      "source": "lib/blender.sh",
+      "perm": "644"
+    },
     "lib/ternux/control-center/app.css": {
       "source": "lib/control-center/app.css",
       "perm": "644"

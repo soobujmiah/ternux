@@ -60,8 +60,8 @@ initiative — এই release-কে block করে না।
 ## Manager API / CLI
 | ফিচার | Status | Tracker ID |
 |---|---|---|
-| Typed manager operation catalog (৮৯টা operation) | IMPLEMENTED | MANAGER-013 |
-| `tx -h` help text সম্পূর্ণতা | IMPLEMENTED — প্রতিটি top-level command ও ৮৯টা registered operation-ই documented, regression-guarded | HELP-001 |
+| Typed manager operation catalog (৯২টা operation) | IMPLEMENTED | MANAGER-013 |
+| `tx -h` help text সম্পূর্ণতা | IMPLEMENTED — প্রতিটি top-level command ও ৯২টা registered operation-ই documented, regression-guarded | HELP-001 |
 | প্রতিটি operation সরাসরি `tx COMMAND`, মাঝখানে `manager` নেই; পুরোনো বানানও চলে | IMPLEMENTED | CLI-002 |
 | `tx info`: পাশাপাশি check, মনে রাখা graphics probe, companion app পাওয়া গেছে বা জানা যায়নি | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | CLI-003 |
 | `tx app`: native Termux desktop-এর ৪১টা program, `tx install`-ও এগুলো দেখায় | IMPLEMENTED (reference device-এ এখনো চালানো হয়নি) | APPS-001 |

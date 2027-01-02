@@ -20,7 +20,7 @@ cat >> "$TMP/lib/manager.sh" <<'STUB'
 tnx_manager_dispatch() { printf 'op %s\n' "$*"; }
 tnx_cmd_manager_start() { echo service; }
 STUB
-for module in desktop:start,stop,restart,status distro:distro theme:theme storage:storage info:info update:update; do
+for module in desktop:start,stop,restart,status distro:distro theme:theme storage:storage info:info update:update blender:blender; do
   for name in $(tr , ' ' <<<"${module#*:}"); do printf 'tnx_cmd_%s() { printf "cmd %s %%s\\n" "$*"; }\n' "$name" "$name" >> "$TMP/lib/${module%%:*}.sh"; done
 done
 tx() { TERNUX_LIB_DIR="$TMP/lib" TERNUX_FORCE_LIB_DIR=1 bash "$TMP/bin/ternux" "$@" 2>&1; }
@@ -53,6 +53,9 @@ is "cmd distro uninstall debian" guest uninstall debian
 is "cmd theme set Green" theme set Green
 is "op manager.storage.policy cli deny-all" storage policy deny-all
 is "op manager.storage.grant cli /sdcard/A --idempotency-key $K" storage grant /sdcard/A --idempotency-key $K
+is "op manager.blender.eevee_path cli --idempotency-key $K" blender eevee-path --idempotency-key $K
+is "op manager.blender.mcp_install cli --idempotency-key $K" blender mcp-install --idempotency-key $K
+[ "$(TERNUX_MANAGER_CLIENT=tui tx blender status)" = "op manager.blender.status tui" ] || fail "a client's call skipped the operation registry"
 [ "$(TERNUX_MANAGER_CLIENT=tui tx theme set Green)" = "op manager.theme.set tui Green" ] || fail "a client's call skipped the operation registry"
 is "cmd distro exec debian -- tool --idempotency-key x" distro exec debian -- tool --idempotency-key x
 # What boot scripts, crontabs and habits of earlier releases contain.

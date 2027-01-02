@@ -10,7 +10,7 @@
 _ternux_completions() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
   local prev="${COMP_WORDS[COMP_CWORD-1]}"
-  local cmds="install distro app workload extension storage auth password mic cam update uninstall start stop restart status guest guests displays migrate job tui gui web control info doctor repair verify benchmark state profile logs backend gpu wallpaper theme backup schedule cron ssh adb service boot capabilities guides manager"
+  local cmds="install distro app workload extension storage blender auth password mic cam update uninstall start stop restart status guest guests displays migrate job tui gui web control info doctor repair verify benchmark state profile logs backend gpu wallpaper theme backup schedule cron ssh adb service boot capabilities guides manager"
   local word=""
   local global_opts="--help -h --json --verbose --quiet --version -V"
 
@@ -37,6 +37,7 @@ _ternux_completions() {
     boot) word="status enable disable" ;;
     migrate) word="--apply --recover" ;;
     storage) word="status list grant revoke allow-all deny-all scoped-only policy" ;;
+    blender) word="status eevee-path mcp-install" ;;
     extension|ext) word="list install repair remove" ;;
     theme) word="show list set" ;;
     wallpaper) word="list current set refresh" ;;

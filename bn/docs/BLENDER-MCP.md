@@ -10,6 +10,28 @@ alt_url: "/docs/BLENDER-MCP.html"
 তিনটি সরঞ্জাম দেয়। এটি ব্লেন্ডারের ভেতরে প্লাগইন যোগ করে না, মাপা ইভি-ইই
 কাজের ধারা বা রেন্ডার-ভিত্তিমাপও বদলায় না।
 
+## Ternux দিয়ে install করুন
+
+একই operation typed command হিসেবে এবং GTK Manager, terminal UI ও browser
+Control Center-এর Blender গ্রুপেও পাওয়া যায়, তাই guest shell-এ manual ধাপ
+লাগে না:
+
+```bash
+tx blender status        # guest-এ Blender, Xvfb, EEVEE helper ও MCP অবস্থা
+tx blender eevee-path    # না থাকলে Blender/Xvfb install + ternux-blender-eevee helper
+tx blender mcp-install   # এই MCP server guest-এ install + registration snippet
+```
+
+`eevee-path` যাচাই করা কমান্ডটি অপরিবর্তিত রাখে (Xvfb `:9`-এ,
+`GALLIUM_DRIVER=zink`, `blender -b --factory-startup`) এমন
+`/usr/local/bin/ternux-blender-eevee` guest-এ লেখে, যা সরাসরি ব্যবহার করা যায়:
+`ternux-blender-eevee -b scene.blend -o out -f`। `mcp-install` server-টি
+guest-এ `/usr/local/lib/ternux/blender-gpu-mcp/server.py`-তে কপি করে এবং guest
+user-এর জন্য `~/.config/ternux/blender-gpu-mcp.json` registration snippet লেখে।
+Agent-কে guest Blender-এ পৌঁছতে *guest-এর ভেতরে* চলতে হবে; নিচের দেখানো
+guest path ব্যবহার করে ওই guest-এর client-এ server register করুন
+(`~/ternux/...` পথের বদলে)।
+
 ## এজেন্টের কাছে সরঞ্জাম দেখা যাচ্ছে কি না দেখুন
 
 এমসিপি-র সুযোগ নির্দিষ্ট ক্লায়েন্ট অধিবেশনের জন্য। নিচের কমান্ডটি বর্তমান
