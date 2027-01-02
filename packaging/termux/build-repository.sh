@@ -46,10 +46,10 @@ while (($#)); do
     --sign) sign=1 ;;
     --package)
       (($# >= 2)) || { printf 'Missing value for --package.\n' >&2; usage >&2; exit 2; }
-      package=$2; shift 2 ;;
+      package=$2; shift ;;
     --version)
       (($# >= 2)) || { printf 'Missing value for --version.\n' >&2; usage >&2; exit 2; }
-      version_override=$2; shift 2 ;;
+      version_override=$2; shift ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
